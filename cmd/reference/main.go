@@ -77,7 +77,7 @@ func external(path string) error {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: reference fetch | verify | measure | report")
+		return errors.New("usage: reference fetch | verify | accept | measure | report")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -85,19 +85,28 @@ func run(ctx context.Context, args []string) error {
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	base := flags.String("cache", filepath.Join(home, ".local/share/gotla"), "external tool and run directory")
-	suite := flags.String("suite", "public", "public or full")
+	defaultSuite := "public"
+	if args[0] == "accept" {
+		defaultSuite = "local"
+	}
+	suite := flags.String("suite", defaultSuite, "local (accept only), public or full")
+	candidate := flags.String("candidate", "", "native executable for accept or measure")
+	filter := flags.String("case", "", "run one acceptance case")
 	private := flags.String("private", "", "external manifest for full suite")
 	timeout := flags.Duration("timeout", 3*time.Minute, "per-process timeout")
 	if err = flags.Parse(args[1:]); err != nil {
 		return err
 	}
+	if *filter != "" && args[0] != "accept" || *candidate != "" && args[0] != "accept" && args[0] != "measure" {
+		return errors.New("use -case with accept and -candidate with accept or measure")
+	}
 	if args[0] == "report" && flags.NArg() == 1 {
 		return regenerate(flags.Arg(0))
 	}
-	if flags.NArg() != 0 || !slices.Contains([]string{"fetch", "verify", "measure"}, args[0]) {
-		return errors.New("expected fetch, verify, measure or report DIR")
+	if flags.NArg() != 0 || !slices.Contains([]string{"fetch", "verify", "measure", "accept"}, args[0]) {
+		return errors.New("expected fetch, verify, accept, measure or report DIR")
 	}
-	if runtime.GOOS != "darwin" || runtime.GOARCH != "arm64" {
+	if args[0] != "accept" && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64") {
 		return errors.New("reference pins require macOS arm64")
 	}
 	if !filepath.IsAbs(*base) || *timeout <= 0 {
@@ -114,8 +123,10 @@ func run(ctx context.Context, args []string) error {
 	if err = corpus.Read("testdata/suites/public.json", &pub); err != nil {
 		return err
 	}
-	if err = corpus.Read("testdata/tools.json", &pins); err != nil {
-		return err
+	if args[0] != "accept" {
+		if err = corpus.Read("testdata/tools.json", &pins); err != nil {
+			return err
+		}
 	}
 	if args[0] == "fetch" {
 		return corpus.Install(*base, pub.Files, pins)
@@ -125,16 +136,26 @@ func run(ctx context.Context, args []string) error {
 	if err := plan.selectCases(pub, *private); err != nil {
 		return err
 	}
+	if args[0] == "accept" {
+		return plan.accept(ctx, *candidate, *filter)
+	}
+	if *candidate != "" {
+		plan.candidate, err = binary(*candidate)
+		if err != nil {
+			return err
+		}
+	}
 	return plan.collect(ctx, pins, runner.Run)
 }
 
 var names = []string{"tlc", "manyan", "everystate"}
 
 type session struct {
-	run     record.Run
-	base    string
-	sources map[string]string
-	timeout time.Duration
+	run       record.Run
+	candidate record.Tool
+	base      string
+	sources   map[string]string
+	timeout   time.Duration
 }
 
 func (s *session) selectCases(pub corpus.Manifest, private string) error {
@@ -145,8 +166,8 @@ func (s *session) selectCases(pub corpus.Manifest, private string) error {
 	if err != nil {
 		return err
 	}
-	if len(cases) != 30 {
-		return errors.New("public suite must contain 30 cases")
+	if len(cases) != corpus.PublicCases {
+		return fmt.Errorf("public suite must contain %d cases", corpus.PublicCases)
 	}
 	s.sources = map[string]string{}
 	for _, c := range cases {
@@ -159,6 +180,11 @@ func (s *session) selectCases(pub corpus.Manifest, private string) error {
 		if err := s.includePrivate(private); err != nil {
 			return err
 		}
+	case "local":
+		if s.run.Mode != "accept" || private != "" {
+			return errors.New("local suite is for offline acceptance only")
+		}
+		s.run.Cases = slices.DeleteFunc(s.run.Cases, func(c record.Case) bool { return c.Workload })
 	case "public":
 		if private != "" || s.run.Mode == "measure" {
 			return errors.New("private workloads and measurement require -suite full")
@@ -180,6 +206,9 @@ func (s *session) selectCases(pub corpus.Manifest, private string) error {
 		identities[c.Identity()] = true
 		s.run.Cases[i].Directives, err = corpus.Configuration(c, s.sources[c.ID], s.base)
 		if err != nil {
+			return err
+		}
+		if _, err = adapter.ConfiguredChecks(s.run.Cases[i]); err != nil {
 			return err
 		}
 		if err = corpus.Stage(c, s.sources[c.ID], s.base, ""); err != nil {
@@ -251,6 +280,14 @@ func (s *session) collect(ctx context.Context, pins []record.Tool, start process
 	r.Revision = output("git", "describe", "--always", "--dirty")
 	r.Environment = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "LANG=C", "TZ=UTC", "HOME=."}
 	r.Tools = corpus.Tools(s.base, pins)
+	if s.candidate.Name != "" {
+		r.Tools["gotla"] = s.candidate
+		r.Pins = map[string]string{}
+		for _, c := range r.Cases {
+			r.Pins[c.ID] = c.Identity()
+		}
+	}
+	order := toolNames(*r)
 	r.Timeout = s.timeout.String()
 	rounds := 2
 	if r.Mode == "measure" {
@@ -258,11 +295,11 @@ func (s *session) collect(ctx context.Context, pins []record.Tool, start process
 	}
 	for round := 1; round <= rounds; round++ {
 		for _, c := range r.Cases {
-			for i := range names {
+			for i := range order {
 				if ctx.Err() != nil {
 					return ctx.Err()
 				}
-				name := names[(i+round-1)%len(names)]
+				name := order[(i+round-1)%len(order)]
 				fmt.Fprintf(os.Stderr, "%d/%d %s %s\n", round, rounds, c.ID, name)
 				trial, err := s.one(ctx, dest, c, name, round, start)
 				if err != nil {
@@ -296,6 +333,12 @@ func (s *session) one(ctx context.Context, dest string, c record.Case, name stri
 	if command.Path == "" || tool.Path == "" {
 		trial.Capture.Failure = "missing tool or checksum mismatch"
 		return trial, nil
+	}
+	if name == "gotla" {
+		if err := checkBuild(tool); err != nil {
+			return trial, err
+		}
+		start = preserveProject(start)
 	}
 	trial.Capture, err = execute(ctx, s.timeout, c, command, logs, s.sources[c.ID], s.base, s.run.Environment, start)
 	return trial, err

@@ -23,6 +23,8 @@ Set up the dependency checks, shared contract tests, and package benchmark conve
 
 Record tool versions, checks, worker counts, and machine details. Measure wall time and peak resident memory for Manyan, everystate, and TLC. Keep the reference tools separate from the native CLI.
 
+Define the [first-release acceptance suite](acceptance.md) before implementing the checker. Run it against a test double to validate the driver. Keep native verdicts and performance pending until a real executable can supply them.
+
 Test the dependency rule with a fixture that introduces an indirect forbidden import. Verify that CI reports the full path.
 
 **Done when** a second run reproduces the expected verdicts and the benchmark report identifies any missing or incomparable results. The suite covers the models in [TLA-006](product.md#tla-006-performance) and the correctness scenarios in TLA-010 through TLA-015 and TLA-017.

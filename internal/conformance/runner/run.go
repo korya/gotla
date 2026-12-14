@@ -57,7 +57,17 @@ func Run(ctx context.Context, in record.Invocation, dir, logs string, env []stri
 		}
 	}()
 	start := time.Now()
-	err = cmd.Run()
+	if !in.Interrupt {
+		err = cmd.Run()
+	} else if err = cmd.Start(); err == nil {
+		// Test graceful SIGINT separately from the hard deadline.
+		delivered := make(chan error, 1)
+		timer := time.AfterFunc(300*time.Millisecond, func() { delivered <- cmd.Process.Signal(os.Interrupt) })
+		err = cmd.Wait()
+		if timer.Stop() || <-delivered != nil {
+			result.Failure = "checker exited before interrupt"
+		}
+	}
 	result.WallNS = time.Since(start).Nanoseconds()
 	cause := context.Cause(ctx)
 	cancel(nil)

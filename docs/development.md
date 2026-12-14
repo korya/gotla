@@ -36,6 +36,10 @@ go test -run '^$' -bench . -benchmem -count=5 ./internal/conformance/replay
 
 Compare repeated measurements for ns/op, B/op and allocs/op. Investigate regressions before merging. The [release limits](product.md#tla-006-performance) use separate whole-process measurements.
 
+## Test a native candidate
+
+Follow the [acceptance suite](acceptance.md) for one-case and full runs. The package checks use a test double until a native executable is available.
+
 ## Run public references
 
 These commands target Apple Silicon Macs. The download step uses `curl` and `tar` to populate an external cache. It verifies the [tool pins](../testdata/tools.json) and [public inputs](../testdata/suites/public.json). The comparison uses a dedicated Temurin runtime inside the cache. No system installation or change to your Java settings is needed.
@@ -47,7 +51,7 @@ go run ./cmd/reference verify -suite public
 
 Use `-cache` with the same absolute path on both commands to override `$HOME/.local/share/gotla`. Verification runs offline after setup. The public job runs on pushes to `master` and manual dispatches on that branch. It uploads only the public summary and analyzed results.
 
-Each checker runs twice on 30 cases. Each launch uses a fresh copy with one worker and an explicit configuration. The harness hashes the original files before and after execution.
+Each checker runs twice on 36 cases. Each launch uses a fresh copy with one worker and an explicit configuration. The harness hashes the original files before and after execution.
 
 Use `-timeout 3m` to set the per-process deadline. The default is three minutes. Each output stream has a 16 MiB limit. A limit hit, missing trial or unexplained difference produces a gap and a failing exit.
 
@@ -70,7 +74,9 @@ go run ./cmd/reference report "$RUN_DIRECTORY"
 
 The harness compares each observation against [reviewed expectations](../testdata/expected/public.json). Expected violations count as successful trials only after independent replay. The replay rules cover the small scalar fixtures in this suite. Missing or unsupported witnesses produce gaps.
 
-The reference tools report aggregate success for a configured run. For those builds the adapter requires a matching configuration, successful exit, completion message and final state count with an empty queue. It rejects contradictory or skipped-check diagnostics. The tools do not independently attest each passing property. The harness checks printed values separately for the Report fixture.
+The harness reads checks independently from the pinned configuration before launch. It repeats this step from the saved configuration when rebuilding a report. List checks in directive order and append `deadlock` when enabled. Missing snapshots and mismatches fail validation. Older 30-case reports can be regenerated only if they include the configuration snapshots.
+
+The reference tools report aggregate success for a configured run. For those builds the adapter requires a matching configuration, successful exit, completion message and final state count with an empty queue. It rejects contradictory or skipped-check diagnostics. The report records these names under `Aggregate`. It reserves `Completed` for individually identified results. The harness checks printed values separately for the Report fixture.
 
 The Inner fixture has one reviewed difference. TLC and Manyan reject a constant false invariant. Everystate reports a violation in the initial state. The harness preserves both classifications and checks the latter witness.
 
@@ -94,9 +100,9 @@ go run ./cmd/reference verify -suite full -private "$MANIFEST"
 go run ./cmd/reference measure -suite full -private "$MANIFEST"
 ```
 
-Verification covers 32 cases twice. Measurement selects the two private configurations, EWD840 and Paxos. It runs five rounds on one Mac and rotates tool order. Close competing workloads first. The runner measures the direct child from launch through exit and records its peak resident bytes. Keep wrappers out of the measured command.
+Verification covers 38 cases twice. Measurement selects the two private configurations, EWD840 and Paxos. It runs five rounds on one Mac and rotates tool order. Close competing workloads first. The runner measures the direct child from launch through exit and records its peak resident bytes. Keep wrappers out of the measured command.
 
-A comparison requires five equivalent completed trials per tool. Review raw samples whenever a report identifies a gap. Only Manyan sets the future limits. The native checker must meet both limits on every workload. Until it ships, the release rule runs on synthetic observations only.
+A comparison requires five equivalent completed trials per tool. Review raw samples whenever a report identifies a gap. Only Manyan sets the future limits. The native checker must meet both limits on every workload. Use `measure -candidate "$GOTLA"` with the full suite flags to include a native build. The current tests exercise the release rule with synthetic observations.
 
 ## Initial public measurements
 

@@ -55,6 +55,8 @@ func legal(c record.Case, o record.Observation) bool {
 		case "NoWrap":
 			return o.Kind == "action" && len(states) == 4
 		}
+	case "Seeds":
+		return o.Kind == "invariant" && o.Property == "BelowTwo" && single(states, "n", "2")
 	case "Clip":
 		// The excluded successor still has to satisfy both checks.
 		return single(states, "x", "0", "1") && ((o.Kind == "action" && o.Property == "Stay") || (o.Kind == "invariant" && o.Property == "Small"))

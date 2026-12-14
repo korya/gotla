@@ -25,6 +25,7 @@ TLC supplies the reference verdicts. On each benchmark, median wall time and med
 | [Product requirements](docs/product.md) | The problem, first release, acceptance criteria, and benchmark suite |
 | [Implementation plan](docs/plan.md) | Ten milestones and the evidence needed to complete each one |
 | [Milestone 1](docs/milestone-1.md) | Reference corpus, replay rules, benchmark methodology and CI |
+| [Acceptance suite](docs/acceptance.md) | First-release scenarios, candidate runs and remaining product evidence |
 | [Architecture](docs/architecture.md) | Module boundaries, checker and formatter design, independent tests, and benchmarks |
 | [Illustrated architecture discussion](go-tla-architecture.pdf) | Proposed modules, interfaces, and tradeoffs across nine design decisions |
 

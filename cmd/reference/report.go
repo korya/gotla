@@ -17,7 +17,15 @@ import (
 
 func trialName(round int, id, tool string) string { return fmt.Sprintf("%02d-%s-%s", round, id, tool) }
 
+func toolNames(r record.Run) []string {
+	if _, ok := r.Tools["gotla"]; ok && r.Mode == "measure" {
+		return append(slices.Clone(names), "gotla")
+	}
+	return names
+}
+
 func analyze(dir string, r record.Run, c record.Case, t *record.Trial) error {
+	t.Observation, t.Gap = record.Observation{}, ""
 	if t.Identity != c.Identity() {
 		return errors.New("workload identity mismatch")
 	}
@@ -25,7 +33,7 @@ func analyze(dir string, r record.Run, c record.Case, t *record.Trial) error {
 	if err != nil {
 		return err
 	}
-	if t.Command.Path != expected.Path || t.Command.Workers != expected.Workers || !slices.Equal(expected.Args, t.Command.Args) {
+	if t.Command.Interrupt || r.Tools[t.Tool].Name != t.Tool || t.Command.Path != expected.Path || t.Command.Workers != expected.Workers || !slices.Equal(expected.Args, t.Command.Args) {
 		return errors.New("unexpected invocation")
 	}
 	if t.Capture.Failure != "" {
@@ -86,10 +94,13 @@ func regenerate(dir string) error {
 
 func (p *report) evaluate(dir string) error {
 	r := &p.Run
-	if r.Version != record.Schema {
+	if r.Version != record.Schema && r.Version != 1 {
 		return errors.New("unrecognized schema")
 	}
-	rounds, count := 2, 30
+	rounds, count := 2, corpus.PublicCases
+	if r.Version == 1 {
+		count = 30
+	}
 	if r.Suite == "full" {
 		count += 2
 	} else if r.Suite != "public" {
@@ -118,7 +129,7 @@ func (p *report) evaluate(dir string) error {
 			return fmt.Errorf("unknown or duplicate case %s", c.ID)
 		}
 		seen[c.Identity()], seen[c.ID] = true, true
-		for _, name := range names {
+		for _, name := range toolNames(*r) {
 			for round := 1; round <= rounds; round++ {
 				key := trialName(round, c.ID, name)
 				t := trials[key]
@@ -143,6 +154,11 @@ func (p *report) evaluate(dir string) error {
 			}
 		}
 	}
+	if r.Pins != nil || len(toolNames(*r)) > len(names) {
+		if err := compare.Release(*r, r.Pins); err != nil {
+			p.Gaps = append(p.Gaps, err.Error())
+		}
+	}
 	if len(trials) > 0 {
 		return errors.New("unexpected trials")
 	}
@@ -156,7 +172,12 @@ func (p report) markdown() string {
 	fmt.Fprintf(&b, "Pinned builds include TLC %s (%s), Manyan %s and everystate %s. Each command requests one worker.\n\n",
 		r.Tools["tlc"].Version, r.Tools["java"].Version, r.Tools["manyan"].Version, r.Tools["everystate"].Version)
 	if r.Mode == "measure" {
-		b.WriteString("Native gotla comparisons pending. No release decision.\n\n| Workload | Tool | Valid | Median wall (ms) | Median peak (bytes) | Gap |\n| --- | --- | ---: | ---: | ---: | --- |\n")
+		if candidate, ok := r.Tools["gotla"]; ok {
+			fmt.Fprintf(&b, "Native candidate %s. Both medians must be at most 110%% of Manyan on each workload. See gaps below.\n\n", candidate.Version)
+		} else {
+			b.WriteString("Native gotla comparisons pending. No release decision.\n\n")
+		}
+		b.WriteString("| Workload | Tool | Valid | Median wall (ms) | Median peak (bytes) | Gap |\n| --- | --- | ---: | ---: | ---: | --- |\n")
 		for _, s := range p.Series {
 			if s.Gap != "" {
 				fmt.Fprintf(&b, "| %s | %s | %d | - | - | %s |\n", s.CaseID, s.Tool, s.Valid, s.Gap)

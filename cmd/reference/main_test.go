@@ -82,7 +82,8 @@ func TestRegenerateMeasurement(t *testing.T) {
 	const log = "Model checking completed. No error has been found.\n4 states generated, 3 distinct states found, 0 states left on queue.\n"
 	var target string
 	for _, id := range []string{"a", "b", "c", "d"} {
-		c := record.Case{ID: id, Root: id, Config: id + ".cfg", Checks: []string{"Bounded"}, Workload: true}
+		c := record.Case{ID: id, Root: id, Config: id + ".cfg", Checks: []string{"Bounded"}, Workload: true, Directives: "INVARIANT Bounded CHECK_DEADLOCK FALSE"}
+		c.Files = map[string]record.File{c.Config: {SHA256: record.Digest([]byte(c.Directives))}}
 		r.Cases = append(r.Cases, c)
 		r.Expected[id] = record.Expectation{Fact: record.Fact{Kind: "pass", Count: 3}}
 		for _, name := range names {
@@ -134,4 +135,112 @@ func TestRegenerateMeasurement(t *testing.T) {
 	if err != nil || string(after) != string(good) {
 		t.Fatal("report changed without new evidence", err)
 	}
+}
+
+func BenchmarkSnapshot(b *testing.B) {
+	dir := b.TempDir()
+	for _, name := range []string{"Switch.tla", "Switch.cfg"} {
+		data, err := os.ReadFile(filepath.Join("../../testdata/models", name))
+		if err != nil {
+			b.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0600); err != nil {
+			b.Fatal(err)
+		}
+	}
+	for b.Loop() {
+		got, err := snapshot(dir)
+		if err != nil || len(got) != 2 {
+			b.Fatal(got, err)
+		}
+	}
+}
+
+// Drive a complete four-tool measurement with synthetic captures. The exact
+// 110% boundary passes, then an excess on just one model must fail on replay.
+func TestCandidateMeasurement(t *testing.T) {
+	cache := t.TempDir()
+	s := session{base: cache, timeout: time.Second, sources: map[string]string{}}
+	s.run = record.Run{Mode: "measure", Suite: "full", Expected: map[string]record.Expectation{}}
+	var pins []record.Tool
+	for _, name := range []string{"java", "tlc", "everystate", "manyan", "gotla"} {
+		digest := record.Digest([]byte(name))
+		dir := filepath.Join(cache, "tools", digest)
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(name), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if name == "gotla" {
+			var err error
+			s.candidate, err = binary(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			pins = append(pins, record.Tool{Name: name, Version: "1", Path: name, SHA256: digest})
+		}
+	}
+	const cfg = "INVARIANT Bounded"
+	for _, id := range []string{"one", "two", "three", "four"} {
+		c := record.Case{ID: id, Root: id, Config: id + ".cfg", Checks: []string{"Bounded", "deadlock"}, Directives: cfg, Workload: true}
+		c.Files = map[string]record.File{c.Config: {SHA256: record.Digest([]byte(cfg))}}
+		if err := os.WriteFile(filepath.Join(cache, c.Config), []byte(cfg), 0600); err != nil {
+			t.Fatal(err)
+		}
+		s.sources[id] = cache
+		s.run.Cases = append(s.run.Cases, c)
+		s.run.Expected[id] = record.Expectation{Fact: record.Fact{Kind: "pass", Count: 3}}
+	}
+	fake := func(_ context.Context, in record.Invocation, _, logs string, _ []string) record.Capture {
+		n := int64(100)
+		log := "Model checking completed. No error has been found.\n4 states generated, 3 distinct states found, 0 states left on queue.\n"
+		if in.Path == s.candidate.Path {
+			n = 110
+			log = `{"version":1,"outcome":"pass","exhaustive":true,"count":3,"completed":["Bounded","deadlock"]}`
+		}
+		if err := os.WriteFile(filepath.Join(logs, "stdout"), []byte(log), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(logs, "stderr"), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		return record.Capture{WallNS: n, PeakBytes: n}
+	}
+	if err := s.collect(t.Context(), pins, fake); err != nil {
+		t.Fatal(err)
+	}
+	dirs, err := filepath.Glob(filepath.Join(cache, "runs", "measure-*"))
+	if err != nil || len(dirs) != 1 || len(s.run.Trials) != 80 {
+		t.Fatal(dirs, err)
+	}
+	dir := dirs[0]
+	reject := func(r record.Run, want string) {
+		t.Helper()
+		if err := write(filepath.Join(dir, "run.json"), r); err != nil {
+			t.Fatal(err)
+		}
+		if regenerate(dir) == nil {
+			t.Fatal("false pass", want)
+		}
+		b, err := os.ReadFile(filepath.Join(dir, "report.md"))
+		if err != nil || !strings.Contains(string(b), want) {
+			t.Fatal(want, err)
+		}
+	}
+	r := s.run
+	r.Trials = r.Trials[1:]
+	reject(r, "missing trial")
+	for i, t := range s.run.Trials {
+		if t.Tool == "gotla" && t.CaseID == "three" {
+			s.run.Trials[i].Capture.PeakBytes++
+		}
+	}
+	reject(s.run, "memory exceeds 110%")
+	s.run.Cases[0].Checks = append(s.run.Cases[0].Checks, "Phantom")
+	reject(s.run, "differ from manifest")
+	s.run.Cases[0].Directives = ""
+	reject(s.run, "missing or changed configuration snapshot")
 }

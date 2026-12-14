@@ -25,7 +25,7 @@ func public(t testing.TB) Manifest {
 func TestManifest(t *testing.T) {
 	m := public(t)
 	cases, err := m.Resolve()
-	if err != nil || len(cases) != 30 {
+	if err != nil || len(cases) != PublicCases {
 		t.Fatal(len(cases), err)
 	}
 	for _, c := range cases {
@@ -86,7 +86,7 @@ func BenchmarkResolve(b *testing.B) {
 	m := public(b)
 	for b.Loop() {
 		cases, err := m.Resolve()
-		if err != nil || len(cases) != 30 {
+		if err != nil || len(cases) != PublicCases {
 			b.Fatal(err)
 		}
 	}

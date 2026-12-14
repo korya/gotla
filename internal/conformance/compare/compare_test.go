@@ -24,10 +24,15 @@ func synthetic() (record.Run, map[string]string) {
 			if tool == "gotla" {
 				n = 110
 			}
+			obs := record.Observation{Fact: fact, Completed: c.Checks}
+			if tool == "manyan" {
+				obs.Completed = nil
+				obs.Aggregate = c.Checks
+			}
 			for round := 1; round <= 5; round++ {
 				r.Trials = append(r.Trials, record.Trial{CaseID: name, Identity: pins[name], Tool: tool, Round: round,
 					Command: record.Invocation{Workers: 1, Path: tool}, Capture: record.Capture{WallNS: n, PeakBytes: n},
-					Observation: record.Observation{Fact: fact, Completed: c.Checks}})
+					Observation: obs})
 			}
 		}
 	}
@@ -39,7 +44,7 @@ func TestRelease(t *testing.T) {
 	if err := Release(r, pins); err != nil {
 		t.Fatal(err)
 	}
-	if !within(math.MaxInt64, math.MaxInt64) || within(math.MaxInt64, 1) {
+	if within(0, 1) || !within(math.MaxInt64, math.MaxInt64) || within(math.MaxInt64, 1) {
 		t.Error("overflow")
 	}
 	r.Trials[0].Capture.WallNS = 999
@@ -48,7 +53,9 @@ func TestRelease(t *testing.T) {
 		t.Fatal("outlier changed median", err)
 	}
 	for name, edit := range map[string]func(*record.Run){
-		"bad exit": func(r *record.Run) { r.Trials[0].Capture.Exit = 1 },
+		"different args": func(r *record.Run) { r.Trials[1].Command.Args = []string{"other"} },
+		"wrong count":    func(r *record.Run) { r.Trials[1].Observation.Count++ },
+		"bad exit":       func(r *record.Run) { r.Trials[0].Capture.Exit = 1 },
 		"swapped build": func(r *record.Run) {
 			for i := range 5 {
 				r.Trials[i].Command.Path = "other"
@@ -92,9 +99,21 @@ func TestRelease(t *testing.T) {
 func TestMatch(t *testing.T) {
 	c := record.Case{Checks: []string{"Report"}}
 	e := record.Expectation{Fact: record.Fact{Kind: "pass", Count: 3, Values: []string{"0", "1", "2"}}}
-	o := record.Observation{Fact: e.Fact, Completed: c.Checks}
+	o := record.Observation{Fact: e.Fact, Aggregate: c.Checks}
 	if err := Match(c, e, "tlc", o); err != nil {
 		t.Fatal(err)
+	}
+	if Match(c, e, "gotla", o) == nil {
+		t.Fatal("native checker passed with aggregate evidence")
+	}
+	e.Differences = map[string]record.Fact{"everystate": {Kind: "invariant", Property: "Report"}, "gotla": {Kind: "invariant", Property: "Report"}}
+	alt := record.Observation{Fact: e.Differences["everystate"]}
+	if Match(c, e, "everystate", alt) == nil {
+		t.Fatal("missing witness")
+	}
+	alt.Trace.States = []record.State{{"n": "0"}}
+	if Match(c, e, "everystate", alt) != nil || Match(c, e, "gotla", alt) == nil {
+		t.Fatal("reviewed exception leaked to the candidate")
 	}
 	o.Values = nil
 	if Match(c, e, "tlc", o) == nil {

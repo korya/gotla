@@ -216,6 +216,63 @@
       "Imports": [
         "NaturalsInduction"
       ]
+    },
+    "Bounds.tla": {
+      "SHA256": "73338051108f0653125c4c82115a726a638589816cd19daeed1cf2f074fe6db8",
+      "Imports": [
+        "Naturals"
+      ]
+    },
+    "Choices.cfg": {
+      "SHA256": "421edf357f3a2aea71979df415d538085aa9163233e42db760e8eef9d6e9b6b6"
+    },
+    "Choices.tla": {
+      "SHA256": "adef33f2ea36e1ce2b7128f16f8d9104ea3e0759ce1ff33c9cfdb3e600834128",
+      "Imports": [
+        "Naturals",
+        "FiniteSets"
+      ]
+    },
+    "Combined.cfg": {
+      "SHA256": "64c4542a9cfc0fc135279924fdbd6b9b1b693e20d9b4178ac593adad5ac797bb"
+    },
+    "Envelope.tla": {
+      "SHA256": "24a060c584bb227d6abf31975a20bd68f29fa15d5acb027ed9d8e427b67687cb",
+      "Imports": [
+        "Bounds"
+      ]
+    },
+    "Override.cfg": {
+      "SHA256": "624bbfca535286d684f8e1673d4ebbeac6d045b2737f003c3c083ed3367df024"
+    },
+    "Seeds.cfg": {
+      "SHA256": "113b9e67a821b21073c8a5690c8676b5a9c59a1fc8c8b5c09e1e0b0561b1f57e"
+    },
+    "Seeds.tla": {
+      "SHA256": "949697618f28427313bcc23d8b9e126bad50e3501e8d83be9623f7f758135130",
+      "Imports": [
+        "Naturals"
+      ]
+    },
+    "UseLimit.cfg": {
+      "SHA256": "6a851f7332e1e4003277837c6fe4d7f041bcd9f582653ee7364fd3a2d0f9e2e5"
+    },
+    "UseLimit.tla": {
+      "SHA256": "7e716bd9856b07deb08cc3998184bf89a013691fc45a19b595b05560aa357410",
+      "Imports": [
+        "Naturals",
+        "Envelope"
+      ]
+    },
+    "Values.cfg": {
+      "SHA256": "a717d19e8ae064738db180e06dc5f93112ad63eff16095681b8b7d5c70399355"
+    },
+    "Values.tla": {
+      "SHA256": "01215c6e3c14b4019db62f80b26a1e5fb55888604e67508d8fcbe19d0c431bc4",
+      "Imports": [
+        "Naturals",
+        "Sequences"
+      ]
     }
   },
   "Cases": [
@@ -521,6 +578,63 @@
         "deadlock"
       ],
       "Workload": true
+    },
+    {
+      "ID": "Values-Values",
+      "Root": "Values",
+      "Config": "Values.cfg",
+      "Checks": [
+        "Shape",
+        "Stored",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Choices-Choices",
+      "Root": "Choices",
+      "Config": "Choices.cfg",
+      "Checks": [
+        "Subset",
+        "Partition",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "UseLimit-UseLimit",
+      "Root": "UseLimit",
+      "Config": "UseLimit.cfg",
+      "Checks": [
+        "InRange",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "UseLimit-Override",
+      "Root": "UseLimit",
+      "Config": "Override.cfg",
+      "Checks": [
+        "InRange",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Counter-Combined",
+      "Root": "Counter",
+      "Config": "Combined.cfg",
+      "Checks": [
+        "Bounded",
+        "NoWrap",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Seeds-Seeds",
+      "Root": "Seeds",
+      "Config": "Seeds.cfg",
+      "Checks": [
+        "BelowTwo",
+        "deadlock"
+      ]
     }
   ]
 }

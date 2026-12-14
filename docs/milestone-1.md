@@ -64,10 +64,11 @@ Keep small models in `testdata/models` and expectations in `testdata/expected`. 
 | 2 deadlock settings | Terminal with deadlock detection enabled and disabled | Deadlock in the second state and a pass |
 | 3 checks on a saved translation | Switch with its original algorithm and generated region | Boolean invariant passes, flag changes, termination fails by stuttering |
 | 2 invalid inputs | Malformed expression and a missing next-state operator | Input error, file and available location |
+| 6 additional model cases | Values, Choices, two UseLimit configurations, Counter with combined checks and Seeds | Structured values, set choices, nested instances, overrides, multiple checks and an initial violation |
 | 2 public workloads | MCPaxos with `MCPaxosTiny.cfg` and EWD840 with `EWD840.cfg` | Complete verdicts, enabled checks and distinct states |
 | 2 private workloads | External manifest with two fixed project configurations | Same evidence, retained locally |
 
-The public correctness suite has 30 cases. The full suite adds the two private cases. Time only the four workloads in the last two rows.
+The public correctness suite has 36 cases. The full suite adds the two private cases. Time only the four workloads in the last two rows. The [acceptance suite](acceptance.md) adds seven CLI scenarios for native candidates.
 
 Pin public sources in `testdata/suites/public.json` at the [TLA-006 revisions](product.md#tla-006-performance). Fetch the TLAPS modules plus Functions and Folds for Paxos. Check every digest before staging. Reject aliases for the same workload under different IDs.
 
@@ -134,7 +135,7 @@ Run five rounds on the same idle Mac. Rotate tool order and run one process at a
 
 Pass open files directly to the child for both output streams. This keeps [output copying](https://pkg.go.dev/os/exec#Cmd.Wait) outside the measured interval. Measure monotonic wall time from launch through wait. Read peak resident bytes from the direct child's [process usage](https://pkg.go.dev/os#ProcessState.SysUsage) on macOS. Include JVM startup and result output. Exclude staging, decoding and replay.
 
-Require five valid samples per tool and configuration before comparing medians. Verify matching inputs, checks, host, worker count and completed verdicts. Track requested, completed and pending checks separately. Require observed completion evidence for each requested check. A manifest alone cannot supply that evidence.
+Require five valid samples per tool and configuration before comparing medians. Verify matching inputs, checks, host, worker count and completed verdicts. Track requested, completed and pending checks separately. Require per-check completion from gotla. For pinned reference builds, record aggregate completion separately and verify the requested checks against the configuration snapshot. A manifest alone cannot supply that evidence.
 
 Reject mixed builds within a series, missing metrics, duplicate trials and partial checks. Record the reason for each exclusion.
 
@@ -156,7 +157,7 @@ The design fails if a skipped check can pass or an incomparable trial can qualif
 
 | Assumption | Result and consequence |
 | --- | --- |
-| The public corpus runs twice | Confirmed on macOS arm64 with TLC 2.19, Manyan 0.23.0 and everystate 0.4.6. Across 180 launches the exit codes and leading diagnostic summaries repeated per tool. |
+| The original 30-case public corpus runs twice | Confirmed on macOS arm64 with TLC 2.19, Manyan 0.23.0 and everystate 0.4.6. Across 180 launches the exit codes and leading diagnostic summaries repeated per tool. |
 | Exit codes identify failed checks | Refuted. Both NoWrap and temporal failures returned 13. For Inner, TLC and Manyan returned 151 while everystate returned 12. Preserve the distinction in 1.4. |
 | Results expose the required facts | Confirmed for sampled cases. All tools printed the set {0, 1, 2} for Report and counted three states. EWD840 reached 302 distinct states and Paxos reached 3,921. |
 | Go metadata exposes indirect imports | Confirmed. A temporary module changed from clean to `format -> helper -> cli`. Moving the helper import into an external test left the production graph clean. The test graph retained the path. |
