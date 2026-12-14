@@ -31,7 +31,11 @@ Test the dependency rule with a fixture that introduces an indirect forbidden im
 
 ### 2. Load existing projects
 
+The [Milestone 2 blueprint](milestone-2.md) covers project loading, source fidelity, configuration binding and independent verification.
+
 Read TLA+ modules and configurations, resolve imports and names, and check substitutions and operator bindings. Build the parser and semantic analyzer in Go. Use SANY to check nested instances, shadowing, proof syntax, comments, and source locations during development. Check that a developer can select a configuration explicitly or use the matching file beside the root module.
+
+Expose both commands in this milestone. `gotla validate` resolves the project without a configuration. `gotla check` also binds the selected configuration and reports `incomplete` after successful binding until exploration is available.
 
 Benchmark parsing, resolution, and binding separately. Verify source round trips before the formatter ships.
 

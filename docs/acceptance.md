@@ -1,10 +1,21 @@
 # First-release acceptance suite
 
-The native checker is pending. Milestone 1 establishes expected behavior and exercises the test harness. A product result requires a run against an actual gotla build.
+The native CLI validates modules and binds configurations. Exploration and checker verdicts remain pending. Use the [front-end suite](development.md#test-the-native-front-end) to verify the implemented stages.
+
+Use these cases to test actual input diagnostics through the checker interface.
+
+```sh
+go build -o bin/gotla ./cmd/gotla
+GOTLA="$PWD/bin/gotla"
+go run ./cmd/reference accept -candidate "$GOTLA" -case Syntax-Bounded
+go run ./cmd/reference accept -candidate "$GOTLA" -case Counter-Wrong
+```
 
 ## Run a candidate
 
-Start with one passing counter. Run the whole local suite after each change to see the remaining failures. Each case runs twice in fresh directories. The first line of output gives the external run directory. Open `acceptance.json` for the candidate digest, filter, invocations, exit codes and failures. Each trial retains separate stdout and stderr.
+The full release suite will fail until exploration is available. Start with the counter when implementing safety checks. Run the whole local suite after each change to see the remaining failures. Each case runs twice in fresh directories.
+
+The first line of output gives the external run directory. Open `acceptance.json` for the candidate digest, filter, invocations, exit codes and failures. Each trial retains separate stdout and stderr.
 
 ```sh
 go run ./cmd/reference accept -candidate "$GOTLA" -case Counter-Bounded
@@ -74,4 +85,4 @@ For example, the counter pass produces one JSON object on stdout.
 
 ## Evidence available today
 
-`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Only the reference tools have run the models so far.
+`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate native tests load every checked-in model and compare pending checks. Only the reference tools have completed exploration so far.
