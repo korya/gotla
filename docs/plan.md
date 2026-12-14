@@ -4,19 +4,32 @@ The first six milestones deliver a native macOS checker for existing TLA+ projec
 
 The [illustrated architecture discussion](../go-tla-architecture.pdf) shows candidate designs. The implementation choices below are proposals to test against the requirements.
 
+## Completion criteria for every milestone
+
+Each milestone must satisfy the [module boundaries](architecture.md#module-boundaries) and [component testing requirements](architecture.md#component-tests-and-benchmarks) in addition to its own acceptance criteria.
+
+- Check allowed dependencies in CI. Changes behind a stable contract must leave unrelated production code and its tests untouched.
+- Run the same contract suite against each interchangeable implementation. Demonstrate replacement with a test double when only one implementation exists.
+- Include independent tests and benchmarks for every critical component as it ships. Record the workload, timing, and allocations. Exercise the integrated CLI separately.
+- Compare changes against a recorded baseline when one exists. Investigate regressions and retain the whole-process acceptance limits in TLA-006.
+
 ## First release
 
 ### 1. Establish reference results and benchmarks
 
-Build a repeatable comparison with TLC using the pinned models and configurations. Record expected verdicts, violated properties, and examples of valid counterexamples. Keep reference results separate from the output of the checker under test.
+Set up the dependency checks, shared contract tests, and package benchmark conventions. Build a repeatable comparison with TLC using the pinned models and configurations. Record expected verdicts, violated properties, and examples of valid counterexamples. Keep reference results separate from the output of the checker under test.
 
 Record tool versions, checks, worker counts, and machine details. Measure wall time and peak resident memory for Manyan, everystate, and TLC. Keep the reference tools separate from the native CLI.
+
+Test the dependency rule with a fixture that introduces an indirect forbidden import. Verify that CI reports the full path.
 
 **Done when** a second run reproduces the expected verdicts and the benchmark report identifies any missing or incomparable results. The suite covers the models in [TLA-006](product.md#tla-006-performance) and the correctness scenarios in TLA-010 through TLA-015 and TLA-017.
 
 ### 2. Load existing projects
 
 Read TLA+ modules and configurations, resolve imports and names, and check substitutions and operator bindings. Evaluate Go SANY reuse against nested instances, shadowing, proof syntax, comments, and source locations. Check that a developer can select a configuration explicitly or use the matching file beside the root module.
+
+Benchmark parsing, resolution, and binding separately. Verify source round trips before the formatter ships.
 
 **Done when** the original project files load without edits and invalid inputs yield diagnostics at the expected locations. Exercise TLA-001, TLA-008, and the configuration selection in TLA-018.
 
@@ -25,6 +38,8 @@ Read TLA+ modules and configurations, resolve imports and names, and check subst
 Start with a finite model and a single worker. Support both `INIT` with `NEXT` and the basic `SPECIFICATION` form. Evaluate initial states and transitions, identify repeated states, check invariants and deadlocks, and produce replayable traces. Report the five outcomes in TLA-016.
 
 Measure the first working model against Manyan before expanding language coverage. Profile value allocation, state comparisons, and the memory retained for search and traces. Compare compact state representations on identical checks.
+
+Run search against scripted successors and an alternate store. Benchmark compiled evaluation, safety checks, state storage, and graph traversal independently.
 
 **Done when** passing, failing, and deadlock examples agree with TLC and their traces replay independently. Record the first runtime and memory comparison, including any gap to TLA-006. This milestone exercises TLA-002, TLA-003, TLA-009, TLA-012, TLA-014, TLA-016, and TLA-018.
 
@@ -37,6 +52,8 @@ Expand support for finite sets, sequences, records, functions, standard modules,
 ### 5. Check liveness and fairness
 
 Check temporal properties over reachable behaviors, including transitions back to known states and indefinite stuttering. Distinguish weak and strong fairness. Show how a failing behavior reaches a loop and which part repeats.
+
+Use prepared graphs to test and benchmark temporal analysis without running the parser or generating states.
 
 **Done when** all six service scenarios in TLA-013 agree with TLC and each failing trace satisfies TLA-015. Check the saved PlusCal translation from TLA-017 without regenerating it. Verify its three properties independently, including the violation where the initial state repeats forever.
 
@@ -51,6 +68,8 @@ Use the profiles from earlier milestones to reduce execution time and peak memor
 ### 7. Support Linux, formatting, and PlusCal translation
 
 Run the native checker on Linux. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.
+
+Test CLI flags with a substitute formatting operation. Benchmark layout from a prepared tree and verify candidates independently of file access.
 
 **Done when** the migration suite passes on Linux and macOS and the authoring workflows satisfy TLA-005. A second formatting pass produces identical bytes. Compare the behavior of models translated by Go and Java.
 

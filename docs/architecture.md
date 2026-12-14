@@ -1,0 +1,467 @@
+# gotla architecture
+
+gotla will check existing TLA+ projects and format their source through one native Go CLI. The checker and formatter share a parser, so both interpret indentation, operator precedence, and source locations consistently. The main engineering risk is fitting the entire process inside the memory budget of the smallest benchmark.
+
+**Proposed for review.** The [product requirements](product.md) define the contract and the [implementation plan](plan.md) sets release order. This design revises the parser recommendation in the [illustrated discussion](../go-tla-architecture.pdf).
+
+[Module boundaries](#module-boundaries) · [Component benchmarks](#component-tests-and-benchmarks) · [Architecture diagram](#1-separate-the-reference-suite-from-the-cli) · [Parser](#2-preserve-the-source-and-resolve-the-model) · [Evaluator](#3-compile-once-and-enumerate-successors) · [Search](#4-separate-transition-checks-from-state-discovery) · [Liveness](#5-find-fair-counterexamples) · [Formatter](#7-format-source-and-translate-pluscal) · [Measurements](#assumptions-validated) · [Decisions](#decisions-for-review)
+
+## Approach
+
+Parse each module into a compact syntax tree that refers back to its original bytes. The formatter works on a single module and checks its own output before writing. The checker resolves the whole project, applies the configuration, and compiles the resulting model into instructions with numbered operands.
+
+One worker enumerates initial states and successors in reusable memory. Search retains each distinct state once, checks transitions even when the destination already exists, and records additional edges only for temporal analysis. Both human and machine output come from one result.
+
+Owning the parser costs more work on language compatibility. It gives us control over source fidelity and memory use. The full Go SANY loader exceeded our measured memory budget.
+
+## Module boundaries
+
+A change to a CLI flag must leave the formatting engine and its tests untouched. The same rule applies when replacing a parser, evaluator, state store, or reporter behind an unchanged contract. Each critical component must run its own tests and benchmarks without building the executable or running another stage first.
+
+Use one Go module with internal packages. The composition root in `cmd/gotla` chooses concrete implementations and passes them to the operations that need them. Keep flags, file access, output streams, and exit codes outside the engines.
+
+The arrows below show permitted imports, distinct from the runtime data flow in step 1. The diagram groups packages by role.
+
+```mermaid
+flowchart TD
+    Root["cmd/gotla · wiring"] --> UI["CLI and reporters"]
+    Root --> Ops["Application operations"]
+    Root --> IO["File adapters"]
+    Root --> Engine["Parser, formatter and checker packages"]
+    UI --> Requests["Operation requests and results"]
+    Ops --> Requests
+    Ops --> Data["Source, syntax, model, program and state types"]
+    Engine --> Data
+    IO --> Data
+    Requests --> Shared["Diagnostics and source locations"]
+    Data --> Shared
+    Engine --> Shared
+    Ops --> Shared
+    IO --> Shared
+```
+
+Within the data group, allow one-way imports such as `syntax → source`, `model → resolved`, and `state → value`. Keep `program` independent of parser and resolver types. Store the resolved project in `internal/resolved` and parsed settings in `internal/settings` so the binder imports neither implementation.
+
+### Rules for dependencies
+
+- **Composition.** Keep each operation in a separate package under `internal/app/`. Pass a typed function for a single operation or a small interface defined by the consumer. Avoid a shared registry of services.
+- **CLI.** `internal/cli` translates arguments into requests and calls injected operations. `internal/report` consumes structured results. Neither package constructs a parser, formatter, or checker.
+- **Data.** Give each shared representation one owner. Keep the source snapshot, syntax tree, bound model, executable program, state views, and results in distinct packages. They expose no engine implementations, filesystem handles, or CLI options.
+- **Engines.** Depend only on the data and operations a stage consumes. No engine imports the CLI, application, reporters, filesystem adapters, reference tools, or test harness. Keep mutable state local to a run or worker.
+- **Effects.** Inject module reads, output sinks, and file replacement at the application boundary. An engine returns values and diagnostics or emits model events through a supplied callback. It never writes a file, prints a message, or exits the process on its own.
+
+For example, the CLI consumes a formatting function with the signature below. A CLI test substitutes a recording function and verifies the request. The application receives parser, renderer, verifier, reader, and writer functions when the executable starts.
+
+```go
+// Package cli. The request carries an operation and path, never raw flags.
+type FormatFile func(context.Context, authoring.Request) (authoring.Result, error)
+```
+
+The composition root adapts concrete functions to consumer signatures. For example, it can supply a closure that constructs an evaluator and store, then calls `search.Explore`. The application sees the operation and its result without importing those implementations.
+
+A stable contract includes meaning, ownership, error behavior, and side effects. Run the same behavioral tests against every implementation of a replaceable component. When a contract must change, identify the affected consumers and update their tests together. A new grammar construct may legitimately require parser, formatter, and resolver changes.
+
+### What a change should touch
+
+| Change | Expected edits | Independent proof |
+| --- | --- | --- |
+| Rename a formatting flag | CLI mapping, help, and CLI tests | An injected operation receives the same request. Existing formatter tests run unchanged. |
+| Change wrapping rules | Layout code and expected output fixtures | The verifier rejects structural changes. Checking still accepts the original files. |
+| Replace the parser | New parser and wiring | Run both parsers against the same syntax, source-range, and diagnostic suite. Formatter and resolver code stay unchanged. |
+| Replace the state store | Store implementation and wiring | Reuse collision, lifetime, and duplicate tests. Search and temporal code stay unchanged. |
+| Add a report format | Reporter, selection flag, and wiring | Render saved results without executing a model. |
+
+### Enforcing the boundaries
+
+Add a dependency test under `internal/archtest` in milestone 1. Read `go list -deps -json ./...` and traverse direct import edges to check both direct and transitive dependencies. Keep the allowed imports beside the test. Fail CI on an unclassified package or a forbidden path and print the full import chain.
+
+For example, reject `format → helper → cli` and `search → store`. Check test imports separately using `go list -deps -test -json ./...`. Fixture builders must not reintroduce unrelated stages. Keep reference executables outside the isolated test environment and run comparisons in a separate job.
+
+## Out of scope
+
+The first release targets macOS and requires safety, liveness, weak fairness, and strong fairness. Milestone 2 establishes the formatter's source representation and round-trip tests. Milestone 7 delivers formatting and PlusCal translation alongside Linux support.
+
+- The checker reads existing PlusCal translations. It never translates or reformats files implicitly.
+- Java and other reference tools run in the comparison suite only. Custom Java operators and Java checkpoint imports have no first-release requirement.
+- The initial Go packages stay internal. Public embedding APIs, distributed search, and durable checkpoint formats need separate design work.
+- The package paths, signatures, and CLI spellings below are proposals. This repository currently contains documentation only.
+
+## Design and implementation order
+
+### 1. Separate the reference suite from the CLI
+
+Start with `testdata/` for small models and `internal/conformance/` for development-only comparisons. Record the module graph, file hashes, configuration, checks, tool builds, and worker count with each result. Keep expected outcomes separate from newly generated output.
+
+Use TLC for verdicts and validate witnesses independently. Compare named properties and legal behaviors even when two tools find different traces. Measure the entire process against Manyan and use everystate as a secondary comparison.
+
+```mermaid
+flowchart TD
+    Files["Original module bytes"] --> Syntax["Syntax tree and byte ranges"]
+    Syntax --> Fmt["Formatter"]
+    Fmt --> Verify["Reparse and compare"]
+    Verify --> Output["Preview, check or write"]
+    Syntax --> Sem["Resolve names and imports"]
+    Sem --> Bind["Bind model"]
+    Cfg["Configuration"] --> Bind
+    Bind --> Program["Executable program"]
+    Program --> Eval["Enumerate and evaluate predicates"]
+    Eval --> Search["Explore and check safety"]
+    Search <-->|Lookup and insert| Store["Distinct states"]
+    Search --> Parents["Parent IDs and actions"]
+    Search -->|Temporal obligations| Graph["Behavior graph and cycle checks"]
+    Search --> Result["Check result"]
+    Graph --> Result
+    Result --> Render["Text or JSON"]
+```
+
+The application coordinates both paths. Only the outer adapters interpret flags, print diagnostics, and set the process status. A safety failure can end a run early. A safety pass alone cannot complete a run with pending temporal checks.
+
+Application packages orchestrate the following calls through injected functions. Each example names a concrete implementation that the composition root can supply.
+
+| Caller | Proposed Go call | Contract |
+| --- | --- | --- |
+| Validate, check, or format | `parser.Parse(file)` | Return syntax tied to one immutable file snapshot, plus diagnostics. |
+| Format | `format.Render(tree)` | Return candidate bytes. No parsing, file access, or write policy. |
+| Format | `verify.Compare(before, after)` | Compare two trees and their source snapshots. Return diagnostics on drift. |
+| Validate or check | `resolve.Project(modules)` | Resolve an in-memory collection of parsed modules. |
+| Check | `bind.Model(project, cfg)` | Return selected operators and obligations in a bound model. |
+| Check | `compile.Lower(bound)` | Return a program that can outlive the syntax and resolution tables. |
+| Check | `search.Explore(ctx, steps, visited, checks, recorder)` | Explore through supplied operations. Return safety findings, completion status, and statistics. |
+| Check | `temporal.Check(ctx, graph, monitor)` | Analyze a completed graph and return a fair witness or a completed obligation. |
+
+The check operation requests exploration of the compiled program. Its injected implementation supplies successor generation and predicate evaluation separately. Safety-only checks omit graph collection. Once exploration completes, the application runs any pending temporal checks and combines all findings into one result.
+
+### 2. Preserve the source and resolve the model
+
+Build the parser in Go. Use the Java syntax and semantic analyzer, SANY, as a development reference. The checker and formatter use the same grammar and tree traversal routines.
+
+| Proposed package | Owns | Hands to its callers |
+| --- | --- | --- |
+| `internal/source` | Immutable file bytes, line starts, paths | File IDs and half-open byte ranges |
+| `internal/syntax` | Tree, token, grouping, and comment representations | A read-only tree tied to one source snapshot |
+| `internal/parser` | Scanning, grammar and layout-sensitive grouping | A syntax tree and diagnostics |
+| `internal/app/load` | Module discovery through injected readers and parsers | Parsed modules indexed by identity |
+| `internal/resolve` | Module graph, scopes, arity, substitution and expression levels | Declarations with stable identities within the project |
+| `internal/config` | Configuration grammar and locations | Named settings with their original ranges |
+| `internal/bind` | Configuration binding and feature checks | A description and obligations defined in `internal/model` |
+| `internal/compile` | Slot assignment and instruction selection | An immutable `program.Program` and a source map |
+
+Evaluate isolated Go SANY components during milestone 2. Compare nested instances, shadowing, substitutions, proof syntax, comment attachment, and source ranges against the reference corpus. Consider reuse when a component passes these tests and reduces the code we would maintain. Benchmark its memory impact independently of full project loading.
+
+**Syntax.** Store tokens and nodes in contiguous arrays indexed by integers. Each node covers a range of tokens. Recover whitespace, comments, and text outside the module from the untouched source, including the final gap after the last token. Keep both byte offsets and a way to compute layout columns across tabs and Unicode.
+
+Use precedence ranges and associativity for infix operators. Track the starting column of each nested conjunction or disjunction list. Preserve parentheses, proof steps, labels, and the attachment of comments to surrounding tokens. The first parser test reconstructs every input byte without formatting.
+
+**Resolution.** The loader follows `EXTENDS` and `INSTANCE` through the project and standard modules. Report missing modules and import cycles with the referencing spans. Distinguish a declaration from its spelling and pair it with the substitutions for its instance. Two instances of the same operator can bind different constants.
+
+**Binding.** An explicit configuration takes priority over a matching file beside the root module. Bind constants, model values, overrides, constraints, and named properties.
+
+The binder records applicable `ASSUME` clauses. The check operation uses the evaluator to test them after substitution and before exploration. Report a failed assumption with its source. Accept `INIT` with `NEXT` or decompose a supported `SPECIFICATION` into initial conditions, actions, allowed stuttering, and temporal assumptions.
+
+A single requested property can produce several obligations. Keep its configured name and source span on each component. Distinguish initial predicates, state invariants, action checks, and temporal obligations. Configure deadlock checking separately.
+
+The [EWD840 example](https://github.com/tlaplus/Examples/blob/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/ewd840/EWD840.tla#L173-L174) checks a second specification through an instance. Its [abstract specification](https://github.com/tlaplus/Examples/blob/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/ewd840/SyncTerminationDetection.tla#L53-L54) requires an initial predicate, an action property, and weak fairness. Fairness in the model restricts behaviors. Fairness in the requested property must be checked. Treating it as another assumption could hide a violation.
+
+A legal but unsupported construct makes the check incomplete. Reject unsupported combinations of reductions and temporal checks before exploring. See the [TLC configuration reference](https://docs.tlapl.us/using:tlc:config_file).
+
+**Lifetime.** A check can drop syntax and resolution tables once compilation finishes. Retain only the program, source mapping, names, and diagnostic data needed during execution. Formatting never requires a configuration, a state graph, or successful resolution of other modules.
+
+### 3. Compile once and enumerate successors
+
+Lower the model to a compact instruction stream before exploring states. Assign slots to constants, variables, bound names, and temporary results. Keep distinct operations for reading a current value, testing a candidate next value, and binding an unassigned next value.
+
+Start with a direct interpreter for these instructions. This avoids repeated name lookup and keeps source locations available for failures. Benchmark specialized Go operations for frequent expressions before considering code generation or a more complex execution engine.
+
+Search defines the capabilities it needs. A test can supply an explicit graph and a small store. The evaluator and production store satisfy these interfaces without importing search.
+
+```go
+// Package search. The callback borrows its candidate until it returns.
+// state.Emit is a shared function type used by both sides.
+type Steps interface {
+    Initial(context.Context, state.Emit) error
+    Next(context.Context, state.View, state.Emit) error
+}
+
+type Visited interface {
+    Intern(state.View) (id state.ID, fresh bool, err error)
+    Lookup(state.ID) (state.View, error)
+}
+```
+
+Define `state.Emit` as `func(state.ActionID, state.View) error`. Use an explicit initial action marker for seeds. A successful insertion owns a frozen copy. A lookup returns a read-only view valid through the current expansion, including intervening insertions.
+
+Supply separate operations for constraints, initial predicates, invariants, and action properties. Attach an optional graph recorder for admitted seeds, vertices, and edges. The temporal engine reads the completed graph through its own read-only interface. It never reaches into the frontier or the store's index.
+
+Keep replaceable boundaries around complete operations. Within an expression or hash loop, prefer concrete data and direct calls. Measure dispatch costs and allocations before specializing a boundary. Any faster implementation must pass the same contract tests.
+
+The evaluator owns the current frame and temporary storage. For a disjunction or bounded existential, save the assignment position, explore one choice, and undo its assignments before trying another. Propagate cancellation and callback failures immediately.
+
+A false guard ends one branch. A satisfied initial or next-state branch that leaves variables unassigned is an input error. Stop before filtering the candidate and identify the missing variables and source. This rule applies even with deadlock checking disabled.
+
+The compiler tracks operators with observable effects, including `PrintT`. Preserve evaluation order, lazy branches, and the number of observable calls. Never cache, duplicate, or speculatively replay an effectful expression. Keep model output separate from diagnostics and the final result.
+
+#### Values and state identity
+
+Use compact tagged values in `internal/value`. Store small scalars directly and refer to immutable composite values by handles. New candidates can borrow scratch values from one worker. Promote only the data needed by retained states, witnesses, or emitted output before resetting that scratch space.
+
+Hash and compare values by TLA+ meaning. A set's construction order cannot affect its identity. Equivalent tuples and functions must agree when they represent the same mapping. Never use raw allocation addresses or worker-local handles as global identities.
+
+`internal/store` uses a hash to find candidates and exact comparison to confirm equality. A collision can cost another comparison. It must never hide a reachable state. Start with compact integer IDs and checked capacity limits. Overflow must stop the check safely.
+
+This design combines [Manyan's direct hashing and selective encoding](https://github.com/soasme/manyan/blob/v0.23.0/docs/optimizations.md) with [everystate's slot-based execution](https://github.com/mattzcarey/everystate/blob/v0.4.6/ARCHITECTURE.md). Exact comparison costs memory. Measure packed state bytes against shared composite values using the same verdicts, traces, and output.
+
+### 4. Separate transition checks from state discovery
+
+`internal/search` owns a breadth-first frontier of state IDs. Search records a parent ID and incoming action in a separate trace table keyed by each new state ID. The visited store knows nothing about paths. Initial states have no parent. Reconstruct a safety trace by following parents backwards, then append the actual failing transition when needed.
+
+```mermaid
+flowchart LR
+    A(("0")) --> B(("1"))
+    B --> C(("2"))
+    C -->|"NoWrap fails"| A
+```
+
+The counter in [TLA-011](product.md#tla-011-state-and-action-violations) returns to zero. Its shortest path to zero contains no steps. The evidence for the violation is the path through two followed by the edge back to zero.
+
+For each generated successor, keep three decisions separate.
+
+1. **Does a successor exist?** Count generated steps for deadlock detection before filtering or deduplicating them. An implicit temporal stutter cannot mask a deadlock.
+2. **Which safety checks apply?** Check action properties even on edges to known states. Evaluate invariants on new states and preserve TLC's checks on candidates excluded by constraints.
+3. **What must survive?** Admit only eligible states to the frontier. Save all required temporal transitions between admitted states, including back edges and self-loops. Copy a rejected candidate if it ends a counterexample.
+
+Use the [TLC successor order](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org.lamport.tlatools/src/tlc2/tool/Worker.java#L335-L369) as the reference for competing failures. Evaluate constraints before the visited lookup. Check applicable invariants before action properties. Only enqueue a new state once those checks succeed.
+
+For [initial states](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org.lamport.tlatools/src/tlc2/tool/ModelChecker.java#L1112-L1166), apply state constraints and check invariants and initial predicates. Check initial predicates only on seeds, including excluded seeds. Never run action checks without a predecessor.
+
+### 5. Find fair counterexamples
+
+`internal/temporal` checks for an infinite behavior that satisfies the specification and violates a requested property. Build a compact graph only when the bound model requires temporal analysis. Register every admitted initial ID and every reachable vertex, even when it has no outgoing edges.
+
+The graph reader supplies initial IDs, outgoing transitions, and the facts required by the monitor. Include state predicates, enabledness, and action predicates for real and permitted stuttering steps. The recorder can compute these facts during exploration. A test can supply them directly without a store or evaluator.
+
+Keep the graph and read-only state lookup available until analysis and witness reconstruction finish. The result owns its trace values before the run releases the store. No borrowed scratch memory can cross that boundary.
+
+For each remaining temporal obligation, combine the model’s temporal assumptions with the negation of that obligation. Use a generalized Büchi automaton as the monitor. Each acceptance set represents an obligation that a qualifying run must visit infinitely often. Explore pairs of model states and monitor states, including legal stuttering. The same model state can appear with different pending obligations.
+
+Search the reachable product graph for strongly connected components containing an accepting cycle. Require a real cycle, including a self-loop for a singleton. Construct a closed walk that visits every required acceptance set. Reconstruct its prefix in the product graph, since ordinary search parents can lose the monitor history.
+
+Fairness concerns a step satisfying `A` that changes the specified variables. Evaluate enabledness from the action's semantics and occurrence from the state pair. An action label alone cannot establish either condition.
+
+| Assumption | A repeating behavior that never takes the required step is allowed when… |
+| --- | --- |
+| Weak fairness | The step is disabled in at least one state of the loop. |
+| Strong fairness | The step is disabled in every state of the loop. |
+
+Encode these obligations in the monitor. A single fairness test over an entire component can miss a smaller qualifying loop. Validate the selected prefix and loop against all assumptions and the failed property. The [TLC liveness overview](https://docs.tlapl.us/codebase:liveness) describes the related behavior graph and cycle search.
+
+### 6. Report one result and enforce the resource limits
+
+`cmd/gotla` wires `internal/cli` to the application operations. The check operation owns cancellation, limits, and the final decision. `internal/report` renders the same typed result as text or versioned JSON. Report the distinct state count separately from values the model prints. A trace contains the actual states and source references. Internal IDs stay inside the checker.
+
+| Outcome | Required evidence |
+| --- | --- |
+| Pass | Exhausted frontier and completed checks for every requested property |
+| Violation | Failing check and replayable trace, with a loop for liveness |
+| Incomplete | Cancellation, a detected limit, or an unsupported feature and its location when known |
+| Input error | Invalid module or configuration and the relevant source location |
+| Execution error | Failed operation and available diagnostic |
+
+Keep requested, completed, and pending checks distinct. A validated violation can finish a run early. A write failure must reach the caller even when the normal result destination fails. Reserve a separate process status for that case.
+
+**Budget.** Measure launch through exit and peak resident memory using [TLA-006](product.md#tla-006-performance). Pin the two representative configurations alongside Paxos and EWD840 before running the suite. Run every tool five times on the same Mac with one worker, identical inputs, and identical checks.
+
+Require completed checks and matching verdicts before comparing medians. A missing configuration, failed run, or invalid comparison for gotla or Manyan fails the gate. Record gaps for TLC and everystate separately. Each configuration must meet both 110% limits relative to Manyan.
+
+Profile parsing, binding, compilation, successor generation, state storage, and temporal analysis separately to explain misses. Phase timings never replace the end-to-end comparison. Check peak memory as soon as the front end can load each benchmark.
+
+**Parallelism.** Start with one worker. If profiles justify parallel search, split a frontier into batches and give each worker private scratch space. Coordinate exact insertion and parent assignment, then advance when the current depth finishes. Keep effectful paths serial until equivalent output is demonstrated. Measure scaling separately from release acceptance.
+
+### 7. Format source and translate PlusCal
+
+`internal/app/formatfile` parses a snapshot, calls `internal/format`, reparses the candidate, and asks `internal/verify` to compare the trees. Only a verified candidate can reach a caller or a file writer. The layout engine can run from a prepared tree without loading the parser, resolver, or evaluator.
+
+The CLI maps preview, check, and write modes onto the same operation. A check compares verified bytes with the original. A write delegates replacement to the file adapter. `internal/pluscal` owns algorithm parsing, translation, source mappings, and checksum handling. Only the translation operation may regenerate a translation.
+
+```mermaid
+flowchart TD
+    A["Parse and protect source regions"] --> B["Choose layout and render"]
+    B --> D["Reparse candidate"]
+    D --> E{"Structure and protected bytes match?"}
+    E -->|Yes| F["Return candidate"]
+    E -->|No| G["Diagnostic, leave file untouched"]
+```
+
+**Why grouping matters.** These expressions use identical tokens. TLC evaluated the first as false and the second as true. Moving the final disjunction changes which list contains it.
+
+```tla
+P == \/ /\ FALSE
+        /\ \/ FALSE
+           \/ TRUE
+```
+
+```tla
+P == \/ /\ FALSE
+        /\ \/ FALSE
+     \/ TRUE
+```
+
+Use a small layout representation with text, conditional breaks, groups, and indentation. Start with four spaces and a soft 80-column target. Align the bullets of each list as a group. A line can exceed the target to preserve parsing, comments, proof structure, or an indivisible token.
+
+1. Preserve comment text, annotations, and their token anchors. Protect embedded PlusCal, translation markers, generated TLA+, and checksums as byte ranges. Preserve the preamble and everything after the module terminator byte for byte.
+2. Render from syntax, retaining original operator spellings and parentheses. Copy protected ranges verbatim. Refuse ambiguous or overlapping boundaries.
+3. Reparse the candidate. Compare node kinds, token spellings, grouping, proof structure, comment anchors, and protected bytes while ignoring layout offsets. Reject any unexpected difference.
+4. Verify idempotence in tests by formatting the result again. Compare original and formatted models independently with SANY and TLC on the reference corpus.
+
+| Proposed invocation | File behavior |
+| --- | --- |
+| `gotla check Spec.tla` | Use the matching configuration and leave all inputs intact. |
+| `gotla check Spec.tla --config Large.cfg` | Use the selected configuration without changing either file. |
+| `gotla validate Spec.tla` | Parse and resolve the project, report diagnostics, and leave source untouched. |
+| `gotla translate Spec.tla` | Preview the translated module without writing it. |
+| `gotla translate Spec.tla --write` | Update the verified translation and its metadata in the requested file. |
+| `gotla fmt Spec.tla` | Print verified source to standard output. |
+| `gotla fmt Spec.tla --check` | Report formatting drift for CI and distinguish it from invalid input. |
+| `gotla fmt Spec.tla --write` | Replace only the requested file after verification. |
+
+The file adapter performs writes only when the application authorizes them. In write mode, stage verified bytes beside the original, preserve permissions, check that the source still matches the snapshot, then rename. Refuse symbolic links and nonregular targets in write mode. Skip unchanged files. Refuse a detected concurrent edit and clean up temporary output on failure.
+
+A rename prevents readers from seeing a partial file. An unrelated writer could still edit the file between the final comparison and rename. Coordinate cooperating writers with a per-file lock and recommend preview mode when another editor may save concurrently.
+
+Translation supports both PlusCal syntaxes. Check generated definitions and markers against the reference translator and compare model behavior after translation. Report a missing required translation or a checksum mismatch and identify which source the checker evaluated. Formatting never repairs stale translations.
+
+### 8–10. Extend the same boundaries
+
+- **Milestone 8.** `internal/simulate` consumes the same successor stream. `internal/trace` validates witnesses. `internal/checkpoint` versions saved state and rejects incompatible models or configurations. Simulation results remain separate from exhaustive verdicts.
+- **Milestone 9.** Use the workflow inventory to define adapters for interactive evaluation, XML, typesetting, and distributed checking. Test each format against its consumer before claiming compatibility.
+- **Milestone 10.** Run the full inventory through native binaries in clean environments. Record each workflow's inputs, expected behavior, and observed outcome in the compatibility matrix.
+
+## Assumptions validated
+
+The [reproduction notes](architecture-probes.md) include the temporary examples, source snippets, and raw memory measurements.
+
+### Isolation is testable before the checker exists
+
+**Confirmed for a temporary Go prototype.** A formatter stub consumed a prepared tree. A discovery function used the same test with a linear store and a map-backed store. Both packages passed their tests and ran their benchmarks with a deliberately broken CLI package. A dependency check detected both direct and indirect imports of the CLI.
+
+The two stores also passed a check for borrowed input and stable views across insertions. These probes test the proposed boundaries. Production packages and performance measurements remain future work.
+
+### Memory can rule out a front end before exploration
+
+**Refuted for the full Go SANY loader.** A development probe loaded and semantically checked the public roots using [tlago v0.1.10](https://github.com/glycerine/tlago/tree/v0.1.10). It called `LoadSanySpec` and `CheckSpec` and exited before model exploration. Manyan completed the corresponding checks with substantially less peak resident memory.
+
+| Public configuration | Manyan 0.23.0 full check | 110% of observed Manyan peak | Go SANY load and semantic checks only |
+| --- | ---: | ---: | ---: |
+| MCPaxosTiny | 7,440 KiB | 8,184 KiB | 135,840 KiB |
+| EWD840 | 4,560 KiB | 5,016 KiB | 36,496 KiB |
+
+These are median process peaks over five fresh launches on an Apple M4 Max running macOS 26.5.1. The probe used Go 1.27.5. The macOS `time -l` measurement reports maximum resident set size in bytes. Divide by 1,024 for KiB. Manyan used one worker and the public inputs from TLA-006. The stages differ, so these measurements only test whether the loader alone fits the observed budget.
+
+The [syntax-only API](https://github.com/glycerine/tlago/blob/v0.1.10/sany_parser.go#L47-L58) also exceeded both ceilings in isolation. A Go probe called `ParseSanySyntax` on each root without loading imports. Median peaks over five launches were 19,280 KiB for MCPaxos and 19,728 KiB for EWD840. These numbers include package initialization. They leave open the cost of reusing individual scanner routines.
+
+**Partial for the proposed representation.** A separate Go process read the three EWD840 source files and touched a 12-byte record per three input bytes. Its median peak was 4,336 KiB over five launches. That leaves only 680 KiB against this observed ceiling. The allocation experiment omits parsing, execution, and the graph.
+
+If loading alone exceeds the limit, measure startup, retained source, and temporary allocations separately before expanding coverage. If the smallest working checker still exceeds it, revisit representation and runtime costs before adopting more optimizations. Keep the approved thresholds unchanged.
+
+### Syntax must retain grouping and source bytes
+
+**Confirmed for the layout example.** TLC 2.19 distinguished the two expressions in step 7. A token-only equivalence check would have accepted a change in meaning. The [Go SANY scanner](https://github.com/glycerine/tlago/blob/v0.1.10/sany_token_manager.go#L255-L262) skips whitespace, while its [module representation](https://github.com/glycerine/tlago/blob/v0.1.10/ast.go#L23-L44) retains the original source. Round-trip tests must cover both structure and bytes.
+
+### Discovery alone cannot drive property checks
+
+**Confirmed for the tested cases.** TLC 2.19 reported the counter's action violation on the return to zero. A second probe started at zero, incremented by one, and constrained exploration to `x < 1`. TLC retained one distinct state and reported no deadlock. Separate runs still detected an invariant violation at one and an action violation on that transition.
+
+TLC rejected a two-variable successor that assigned only one variable, even with deadlock checks disabled. Keep that case separate from a model whose guards allow no transition.
+
+**Confirmed for a composite property.** A Boolean example checked an initial predicate, a next-state condition, and weak fairness under one property name. The matching model passed. Independent changes produced an initial violation, a transition violation, and a stuttering counterexample when the specification dropped its fairness assumption.
+
+**Partial for temporal coverage.** TLC reproduced all six verdicts in [TLA-013](product.md#tla-013-progress-under-fairness-assumptions). The alternating example with weak fairness repeated two clock states. The stronger assumption excluded that loop. These observations establish expected behavior for the examples.
+
+A separate model started with a false Boolean, disabled deadlock checks, and had no explicit successor. TLC refuted eventual truth by stuttering forever in the initial state. A graph built solely from explicit edges would lose that state.
+
+## Project conventions to follow
+
+- [README.md:5](../README.md) describes a documentation-only project. At `d478bc0` there are no Go callers, package manifest, task runner, test framework, mocks, or CI workflows. Step 1 establishes the test harness.
+- [docs/product.md:36–40](product.md#rules-for-every-check) requires exhaustive passes and unchanged inputs. Steps 2–7 separate reading, checking, and explicit writing.
+- [Implementation plan, milestone 3](plan.md#3-check-safety-and-measure-the-first-working-model) calls for early single-worker measurements. Steps 1, 3, and 6 keep the same process boundary.
+- [Implementation plan, milestone 7](plan.md#7-support-linux-formatting-and-pluscal-translation) places formatting in milestone 7. Steps 2 and 7 share syntax tests.
+- The [illustrated discussion](../go-tla-architecture.pdf), pages 3–4 and 10–12, sketches the package boundaries and CLI. Steps 2–7 refine those contracts. No existing build, lint, or command interface constrains implementation.
+- The initial CLI has no server, database migrations, remote execution service, or background jobs. It needs no ports or deployment conventions.
+
+## Test plan
+
+### Component tests and benchmarks
+
+Every critical package ships with independently runnable correctness tests and Go benchmarks in the same milestone as its implementation. Use package-local `*_test.go` files and small deterministic inputs. Build inputs directly at the boundary under test. Keep cross-package pipelines and reference tools in separate integration suites.
+
+| Component | Isolated correctness test | Timed operation and workload |
+| --- | --- | --- |
+| Scanner and parser | Source bytes with comments, proof syntax and nested lists | Scan bytes and parse modules separately. Report bytes per second. |
+| Loader and resolver | In-memory imports, cycles, shadowing and substitutions | Load a fixed module graph with fake reads. Resolve prebuilt trees separately. |
+| Configuration and binding | Overrides, missing constants, composite obligations | Parse configuration bytes. Bind prepared settings to a resolved project separately. |
+| Compiler | Hand-built models with known slots and source maps | Lower a bound model and report time per instruction produced. |
+| Values and evaluator | Equal representations, branch rollback, unassigned variables and effects | Hash and compare values. Enumerate successors of a prepared program with a counting callback. |
+| State store | Forced collisions, mutations of borrowed input and duplicate states | Measure new insertions, existing lookups, and mixed loads separately. Track retained bytes per state. |
+| Safety checks and search | Scripted graphs with excluded seeds, initial-only predicates, failing transitions, cycles, deadlocks and cancellation | Time predicate checks on state pairs and exploration with scripted successors separately. Report transitions per second. |
+| Temporal analysis | Hand-built graphs with fair and unfair subcycles | Build a monitor and search a prepared product graph separately. Vary graph density. |
+| Trace and reporting | Known parent chains, loops, source spans and all five outcomes | Reconstruct a trace, then render prepared results in separate benchmarks. |
+| Layout and verification | Prepared trees, protected regions and candidates with changed grouping | Render a tree. Compare two prepared trees separately. Measure bytes per second. |
+| PlusCal | Both syntaxes, checksums, generated definitions and mappings | Parse an algorithm and translate a prepared algorithm separately. |
+
+CI runs package tests and checks that each critical package exposes a runnable benchmark. Record the expected tests, benchmarks, and workloads per package in the test harness. Fail on missing entries, skipped checks, or a benchmark filter that matches nothing.
+
+Run the complete benchmark suite on a controlled host for comparisons. Keep quick CI runs separate from measured baselines. These commands illustrate independent runs once the packages exist.
+
+```sh
+go test ./internal/format
+go test -run '^$' -bench . -benchmem ./internal/parser
+go test -run '^$' -bench . -benchmem ./internal/search
+```
+
+Keep fixture construction and unrelated setup outside the timed loop. Reset mutable state between trials so an insertion benchmark cannot turn into a lookup benchmark. Consume outputs and check expected work counts to detect skipped work.
+
+Record time, allocated bytes, and allocations per operation alongside workload size, Go version, hardware, and revision. Compare repeated samples against the same workload on the base revision. Investigate regressions before merging. Allocation totals and retained memory measure different costs. Neither replaces whole-process peak memory in TLA-006.
+
+### Integration and release tests
+
+| Level | Scenarios | Failure signal |
+| --- | --- | --- |
+| Unit | Token gaps, tabs, Unicode, CRLF, nested lists, substitutions, rollback, value equality, deliberately identical hashes | Lost bytes, wrong binding, leaked assignments, or merged unequal states |
+| Integration | Configuration overrides, false assumptions, incomplete assignments, disabled deadlocks, excluded successors, duplicate destinations, cancellation and failed output | Different obligations, verdicts, output, or trace |
+| Model output | Repeat TLA-010 and independently compare the distinct count with three and the unique printed values with `{0, 1, 2}` | Either measurement differs, even if the other matches |
+| Temporal | Isolated root with legal stuttering, alternating enabledness, fair subcycles, self-loops and independent enumeration on tiny graphs | Missing witness, unfair loop, or false violation |
+| Authoring | Validate broken imports, translate both syntaxes, check missing translations and mismatched metadata | Incorrect diagnostics, unidentified checked source, or behavior differing from the reference translation |
+| Formatting | Preambles, trailing text, comments, annotations, proofs, PlusCal, invalid sources, repeated formatting, symbolic links, competing edits and write failures | Changed grouping, bytes in protected regions, second-pass drift, or damaged file |
+| End to end | Original projects on clean macOS, human and CI results, five-run comparisons, then Linux in milestone 7 | Changed inputs, missing verdicts, invalid witnesses, or a missed resource limit |
+| Manual | Inspect a failing transition and loop against source, then review formatter diffs for a proof-heavy module | A reader cannot locate the failure or explain an edit |
+
+Keep independent expected outcomes for hand-built examples. Differential tests alone could allow two implementations to agree on the same mistake. A replay check must evaluate each step and property independently of the stored action label.
+
+## Risks and mitigations
+
+- **Language coverage.** A new parser can reject valid modules. Compare against pinned SANY results and minimize each mismatch into a regression test.
+- **Memory growth.** Composite values, product graphs, and caches can dominate state storage. Track each separately, bound optional caches, and report detected exhaustion as incomplete.
+- **Hidden work.** A small expression can enumerate an enormous set. Check cancellation during enumeration and cycle search. Never report a partial traversal as a pass.
+- **Source integrity.** The formatter and parser can share a mistake. Independently parse formatted fixtures, compare TLC behavior, and keep writes opt-in.
+- **Untrusted inputs.** Limit recursive expansion, detect import cycles, and keep module loading local. Never execute Java overrides or model-provided host commands implicitly.
+
+## Counterfactual
+
+**Modularity check.** A CLI rename must leave formatter tests and benchmarks runnable in isolation. A store replacement must pass the same discovery tests without edits to search. A new critical stage needs an explicit dependency rule, contract tests, and its own benchmark before its milestone can close.
+
+**Confirmed with gaps.** Every acceptance criterion has a planned verification step. Performance feasibility and full language coverage remain unproven until the implementation runs the suite.
+
+| Product criteria | Design steps | Evidence required |
+| --- | --- | --- |
+| TLA-001, TLA-008, TLA-018 | 2, 6 | Unmodified files, correct configuration selection, located diagnostics |
+| TLA-002, TLA-010, TLA-011, TLA-012, TLA-014 | 1, 3, 4 | Matching verdicts, model output, and valid safety traces |
+| TLA-003, TLA-004, TLA-009, TLA-016 | 3, 6 | Native local and CI runs with all five outcomes |
+| TLA-005 | 2, 7 | Idempotent formatting, protected regions, and equivalent translations |
+| TLA-006 | 1, 3, 6 | Both medians within budget for every configuration |
+| TLA-007 | 8–10 | Consumer-verified workflow inventory |
+| TLA-013, TLA-015, TLA-017 | 2, 5, 7 | Fair cycles and stuttering on saved translations before translation ships |
+
+## Decisions for review
+
+- **Front end.** Approve a native parser and resolver with SANY as a development reference? The proposal drops the full Go SANY loader from the shipped checker.
+- **Formatting.** Approve one style with four-space indentation and a soft 80-column target? Preview is the proposed default, with explicit check and write modes.
+- **CLI.** Approve `gotla` as the executable name and preview by default for translation? The earlier illustration uses `tla`. Confirm the proposed command behaviors and machine output in the product requirements before implementation.

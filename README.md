@@ -16,6 +16,7 @@ TLC supplies the reference verdicts. On each benchmark, median wall time and med
 | --- | --- |
 | [Product requirements](docs/product.md) | The problem, first release, acceptance criteria, and benchmark suite |
 | [Implementation plan](docs/plan.md) | Ten milestones and the evidence needed to complete each one |
+| [Architecture proposal](docs/architecture.md) | Module boundaries, checker and formatter design, independent tests, and benchmarks |
 | [Illustrated architecture discussion](go-tla-architecture.pdf) | Proposed modules, interfaces, and tradeoffs across nine design decisions |
 
 The illustrated discussion predates the approved requirements. The product requirements govern release scope and the plan sets the sequence of work.
