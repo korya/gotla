@@ -263,7 +263,7 @@ func (s *session) collect(ctx context.Context, pins []record.Tool, start process
 					return ctx.Err()
 				}
 				name := names[(i+round-1)%len(names)]
-				fmt.Fprintf(os.Stderr, "%d/%d %s %s\\n", round, rounds, c.ID, name)
+				fmt.Fprintf(os.Stderr, "%d/%d %s %s\n", round, rounds, c.ID, name)
 				trial, err := s.one(ctx, dest, c, name, round, start)
 				if err != nil {
 					return err
