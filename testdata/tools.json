@@ -1,0 +1,33 @@
+[
+  {
+    "Name": "tlc",
+    "Version": "2.19",
+    "URL": "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar",
+    "Path": "tla2tools.jar",
+    "SHA256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+  },
+  {
+    "Name": "java",
+    "Version": "Temurin 21.0.13.1+2",
+    "URL": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13.1_2.tar.gz",
+    "Archive": "848feb1906c7de79de4f8391636042193fbd46eff86e26299506c4656f62c260",
+    "Path": "jdk-21.0.13.1+2-jre/Contents/Home/bin/java",
+    "SHA256": "8261edc44ac1643e7aba9f0df5155b6d81f7977cc8a0374bb7630d838d2a3910"
+  },
+  {
+    "Name": "manyan",
+    "Version": "0.23.0",
+    "URL": "https://github.com/soasme/manyan/releases/download/v0.23.0/manyan-0.23.0-macos-arm64.tar.gz",
+    "Archive": "83439846c5199cbb39602e0dfa5a6c96cf5df6ced0f621d41680c235dfa37fd9",
+    "Path": "manyan-0.23.0-macos-arm64/manyan",
+    "SHA256": "b1baebd1a32e9fc489ee3c41263dae5eba22938afe012cdcee82eda4e735ffde"
+  },
+  {
+    "Name": "everystate",
+    "Version": "0.4.6",
+    "URL": "https://github.com/mattzcarey/everystate/releases/download/v0.4.6/everystate-darwin-arm64.tar.gz",
+    "Archive": "2a2d6dbc216a694699d295b882d2448d16b4dcf11b97da4ed2f2d35c09991bc4",
+    "Path": "everystate",
+    "SHA256": "31e0ee7cd61d87d0d387312bc2459e7343d814831485c56a4870e9889f1edd9d"
+  }
+]

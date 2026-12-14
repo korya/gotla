@@ -1,0 +1,117 @@
+package compare
+
+import (
+	"fmt"
+	"math"
+	"testing"
+
+	"github.com/korya/gotla/internal/conformance/record"
+)
+
+func synthetic() (record.Run, map[string]string) {
+	r := record.Run{Mode: "measure", Suite: "full", Host: "Mac", Expected: map[string]record.Expectation{}, Tools: map[string]record.Tool{}}
+	pins := map[string]string{}
+	for i := range 4 {
+		name := fmt.Sprintf("model%d", i)
+		c := record.Case{ID: name, Root: name, Config: name + ".cfg", Workload: true, Checks: []string{"Bounded"}, Files: map[string]record.File{name + ".cfg": {SHA256: record.Digest([]byte(name))}}}
+		pins[name] = c.Identity()
+		r.Cases = append(r.Cases, c)
+		fact := record.Fact{Kind: "pass", Count: 3}
+		r.Expected[name] = record.Expectation{Fact: fact}
+		for _, tool := range []string{"gotla", "manyan"} {
+			r.Tools[tool] = record.Tool{Name: tool, Path: tool, Version: "1", SHA256: record.Digest([]byte(tool))}
+			n := int64(100)
+			if tool == "gotla" {
+				n = 110
+			}
+			for round := 1; round <= 5; round++ {
+				r.Trials = append(r.Trials, record.Trial{CaseID: name, Identity: pins[name], Tool: tool, Round: round,
+					Command: record.Invocation{Workers: 1, Path: tool}, Capture: record.Capture{WallNS: n, PeakBytes: n},
+					Observation: record.Observation{Fact: fact, Completed: c.Checks}})
+			}
+		}
+	}
+	return r, pins
+}
+
+func TestRelease(t *testing.T) {
+	r, pins := synthetic()
+	if err := Release(r, pins); err != nil {
+		t.Fatal(err)
+	}
+	if !within(math.MaxInt64, math.MaxInt64) || within(math.MaxInt64, 1) {
+		t.Error("overflow")
+	}
+	r.Trials[0].Capture.WallNS = 999
+	r.Trials[1].Capture.PeakBytes = 999
+	if err := Release(r, pins); err != nil {
+		t.Fatal("outlier changed median", err)
+	}
+	for name, edit := range map[string]func(*record.Run){
+		"bad exit": func(r *record.Run) { r.Trials[0].Capture.Exit = 1 },
+		"swapped build": func(r *record.Run) {
+			for i := range 5 {
+				r.Trials[i].Command.Path = "other"
+			}
+		},
+		"empty":      func(r *record.Run) { r.Cases = nil },
+		"public":     func(r *record.Run) { r.Suite = "public" },
+		"duplicate":  func(r *record.Run) { r.Cases[0] = r.Cases[1] },
+		"substitute": func(r *record.Run) { r.Cases[0].Root = "other" },
+		"time": func(r *record.Run) {
+			for i := range 3 {
+				r.Trials[i].Capture.WallNS++
+			}
+		},
+		"memory": func(r *record.Run) {
+			for i := range 3 {
+				r.Trials[i].Capture.PeakBytes++
+			}
+		},
+		"missing":        func(r *record.Run) { r.Trials = r.Trials[:39] },
+		"repeat":         func(r *record.Run) { r.Trials[1].Round = 1 },
+		"tool":           func(r *record.Run) { delete(r.Tools, "manyan") },
+		"version":        func(r *record.Run) { r.Trials[3].Command.Path = "other" },
+		"workers":        func(r *record.Run) { r.Trials[1].Command.Workers = 2 },
+		"pending":        func(r *record.Run) { r.Trials[0].Observation.Pending = []string{"Bounded"} },
+		"mismatch":       func(r *record.Run) { r.Trials[0].Observation.Kind = "error" },
+		"missing metric": func(r *record.Run) { r.Trials[3].Capture.PeakBytes = 0 },
+		"missing check":  func(r *record.Run) { r.Trials[0].Observation.Completed = nil },
+		"gap":            func(r *record.Run) { r.Trials[3].Gap = "unverified" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			r, pins := synthetic()
+			edit(&r)
+			if Release(r, pins) == nil {
+				t.Fatal("invalid comparison passed")
+			}
+		})
+	}
+}
+
+func TestMatch(t *testing.T) {
+	c := record.Case{Checks: []string{"Report"}}
+	e := record.Expectation{Fact: record.Fact{Kind: "pass", Count: 3, Values: []string{"0", "1", "2"}}}
+	o := record.Observation{Fact: e.Fact, Completed: c.Checks}
+	if err := Match(c, e, "tlc", o); err != nil {
+		t.Fatal(err)
+	}
+	o.Values = nil
+	if Match(c, e, "tlc", o) == nil {
+		t.Fatal("missed printed values")
+	}
+	o.Fact = e.Fact
+	o.Count++
+	if Match(c, e, "tlc", o) == nil {
+		t.Fatal("missed state count")
+	}
+}
+
+func BenchmarkRelease(b *testing.B) {
+	r, pins := synthetic()
+	for b.Loop() {
+		if err := Release(r, pins); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

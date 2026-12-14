@@ -1,0 +1,36 @@
+package runner
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/korya/gotla/internal/conformance/record"
+)
+
+func TestRun(t *testing.T) {
+	dir := t.TempDir()
+	in := record.Invocation{Path: "/bin/sh", Args: []string{"-c", "echo out; echo err >&2; exit 13"}}
+	r := Run(t.Context(), in, dir, dir, nil)
+	if r.Exit != 13 || r.Stdout != "out\n" || r.Stderr != "err\n" || r.Failure != "" || r.PeakBytes <= 0 || r.WallNS <= 0 {
+		t.Fatalf("%+v", r)
+	}
+	in.Args = []string{"-c", "sleep 30"}
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	r = Run(ctx, in, dir, dir, nil)
+	if !strings.Contains(r.Failure, "deadline") || r.WallNS > int64(5*time.Second) {
+		t.Fatal(r)
+	}
+	if Run(t.Context(), in, dir, filepath.Join(dir, "missing"), nil).Failure == "" {
+		t.Fatal("write failed silently")
+	}
+	in.Path = filepath.Join(dir, "unknown")
+	r = Run(t.Context(), in, dir, dir, os.Environ())
+	if r.Failure == "" || r.Exit >= 0 {
+		t.Fatal(r)
+	}
+}

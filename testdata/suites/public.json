@@ -1,0 +1,526 @@
+{
+  "Files": {
+    "Action.cfg": {
+      "SHA256": "08c9875005ae9abc0b6e4561a41063f75b33a1447f411e328f9b5b39be637bd7"
+    },
+    "Allow.cfg": {
+      "SHA256": "5a320f2bb048b1d7422b7a1391e112b02d88ec5dfb3a7dfb24e871985941a1d4"
+    },
+    "Bad.cfg": {
+      "SHA256": "817faebdc9fd7233e019188a206aa2785baf86be928714f2dfcd606d7e105f0f"
+    },
+    "Bad.tla": {
+      "SHA256": "bbef8cb62fbde5031da73e5c7b9a4b1c9770d09cd955288c62abd17a90af1543"
+    },
+    "BaseFALSE.cfg": {
+      "SHA256": "46b1f355421275ab2ffbe3deb510ba607ace77917dfac554a631ae497566895c"
+    },
+    "BaseTRUE.cfg": {
+      "SHA256": "10a13fb0617f6e4eb888a138f46c1e97324f161776a1c833090c40554b4e1330"
+    },
+    "BelowTwo.cfg": {
+      "SHA256": "113b9e67a821b21073c8a5690c8676b5a9c59a1fc8c8b5c09e1e0b0561b1f57e"
+    },
+    "Bounded.cfg": {
+      "SHA256": "88294a00d6352e509d416a8b3553932e834aad852f3357e577704e577a32b1a8"
+    },
+    "Clip.cfg": {
+      "SHA256": "bb527dbc3b9085d554d68506e893a4e2c07deba73a9ed56e71ab5fa69da1a7df"
+    },
+    "Clip.tla": {
+      "SHA256": "b86a41de32ae131f88ff00028aa6c1aebdc94eabfc15a670a160f0109c9958b6",
+      "Imports": [
+        "Naturals"
+      ]
+    },
+    "Correct.cfg": {
+      "SHA256": "5873f00d660d45c3dd8ad4835a9750d6a9a23a4e53ff6f1b41e9f3da4837b0cc"
+    },
+    "Counter.tla": {
+      "SHA256": "386a9e1c29827f5f5a07b196bc1c717ee194eb85af1a37e5861d22081d997d2f",
+      "Imports": [
+        "Naturals",
+        "TLC"
+      ]
+    },
+    "Inner.tla": {
+      "SHA256": "f0818462284261d44397e598d6fe54c98a805926e98b14870e8df5f481edc750"
+    },
+    "Invariant.cfg": {
+      "SHA256": "fe7ebaf536067c04fd683a5e726ee5105403b43782b20675a3a6b9fd20b36f4e"
+    },
+    "Layout.cfg": {
+      "SHA256": "5cda3b27710301c1e2c7ff717d7c548bdbe7c5d77a9f56430efa29b54f2cc10d"
+    },
+    "Mixed.tla": {
+      "SHA256": "722f688672dc0c79ce310de884b0b4c754046bdf499a63ef762e6d728a532ef3"
+    },
+    "NoFair.cfg": {
+      "SHA256": "eeed8a1d7d82b877a67f211ab67b8505427851b34e9956e88e3e8e788e6ae189"
+    },
+    "NoWrap.cfg": {
+      "SHA256": "de6b3c792f98a5a8c2d26c4c7e2253f015edbf67f1d7554908e523c828849164"
+    },
+    "Outer.tla": {
+      "SHA256": "51e4924771a682a84b44fa67045af515e52f8adf9e67b3f47f16553379048001"
+    },
+    "Pass.cfg": {
+      "SHA256": "0dfe7b623d14fdcdd0e73fe37a3ece7c21b3af8e322cb5ac9f5d33b1a26def2d"
+    },
+    "Progress.tla": {
+      "SHA256": "d7e125d2a78bec3cb6b8e8fc6080293cebe2eb1232126835d9670da3a874917f"
+    },
+    "Quiet.cfg": {
+      "SHA256": "553ea0fbd42b052b03a71f30399e4e5b83f4859d8644f7722a875efc09f2b678"
+    },
+    "Quiet.tla": {
+      "SHA256": "f60cb21dc6366df14431a18a77d178858d134d8d20054b7b0f2c5db8384a05db"
+    },
+    "Report.cfg": {
+      "SHA256": "7094c7430d0b3d3a9e1925e58689c362c0cfc11619912bba4f49949cba7a8368"
+    },
+    "StrongFALSE.cfg": {
+      "SHA256": "dec9343076446f55a2a8027429b27fd151c24700b89d6d0f753563d29b3723f8"
+    },
+    "StrongTRUE.cfg": {
+      "SHA256": "db1a5fb1e69b815cb735167b8270327d5f03bc1579dec94f24facc33d13473b9"
+    },
+    "Stutter.cfg": {
+      "SHA256": "4a90f7e530950d340e727d49512a130fcd0bacc430c154b2ed57454b9dfde860"
+    },
+    "Switch.cfg": {
+      "SHA256": "8861a9b437856c62495ec11ce886f48b74ec8f283450abe013ed3aa9f5042590"
+    },
+    "Switch.tla": {
+      "SHA256": "7165a92ebbc749cfdc11bca52c7700aa7b7b441dd67556ddbcd30366f26492a3"
+    },
+    "Syntax.tla": {
+      "SHA256": "7ef419326896af84d303af892bcb964ec608be634bd8dc5a93b86fb725f5f58e"
+    },
+    "Terminal.cfg": {
+      "SHA256": "0ade4ca6282bcb77c0cb4ba15108bd5b6429d44d42196ee9c07e8887a28115d2"
+    },
+    "Terminal.tla": {
+      "SHA256": "84879a71cced269d55ddef8c9f23cc5a98f2ad484cd449567c0c96888215245b"
+    },
+    "WeakFALSE.cfg": {
+      "SHA256": "327090863fb55d4d0c2534b3d79b29b2d73c0c95be8f7810b33561bcf7c74681"
+    },
+    "WeakTRUE.cfg": {
+      "SHA256": "c3a7b008c49c327eccb302374242664c7c16cc59a3747111a91438cb2c124db8"
+    },
+    "Wrong.cfg": {
+      "SHA256": "35351229ea8354475f187fa990180347f5c7c3154927721e1164924c4aa4e0d5"
+    },
+    "WrongStart.cfg": {
+      "SHA256": "c6281fab3add9437f4d7829075a192da79a43c9286b1af05c4b1a7980dce8ed9"
+    },
+    "WrongStep.cfg": {
+      "SHA256": "a77f836e80bad7cacf9396aaead858c08134ed20272d358aa21283d76f3ac9a4"
+    },
+    "Consensus.tla": {
+      "SHA256": "13b1270ded32c406c5a4c062d61bebb6e61197023f94aae52574474636b7198b",
+      "URL": "https://raw.githubusercontent.com/tlaplus/Examples/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/PaxosHowToWinATuringAward/Consensus.tla",
+      "Imports": [
+        "Naturals",
+        "FiniteSets",
+        "TLAPS",
+        "FiniteSetTheorems"
+      ]
+    },
+    "EWD840.cfg": {
+      "SHA256": "9a217ccbacc3209c0b132606eef01ccd62c5fc2889cc2ce32c06b478bb9f0e89",
+      "URL": "https://raw.githubusercontent.com/tlaplus/Examples/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/ewd840/EWD840.cfg"
+    },
+    "EWD840.tla": {
+      "SHA256": "774e52d30200ff2f6ff386cbc90056b67eb13368ad9e7ab3bf38844c68bb9a48",
+      "URL": "https://raw.githubusercontent.com/tlaplus/Examples/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/ewd840/EWD840.tla",
+      "Imports": [
+        "Naturals",
+        "TLAPS",
+        "SyncTerminationDetection"
+      ]
+    },
+    "FiniteSetTheorems.tla": {
+      "SHA256": "484bf0f9ab6a69ef45f7282f7f92dcf1e6ae139e44117b0d5a4427635818e773",
+      "URL": "https://raw.githubusercontent.com/tlaplus/tlapm/3d9a552eaa963ed13473bdbe2313bc5dfdb31833/library/FiniteSetTheorems.tla",
+      "Imports": [
+        "FiniteSets",
+        "Integers",
+        "Functions",
+        "WellFoundedInduction"
+      ]
+    },
+    "Folds.tla": {
+      "SHA256": "aa59063fd600bb640b2ae24dc85ef770277ef5bf7955092b76b8b471790086da",
+      "URL": "https://raw.githubusercontent.com/tlaplus/tlapm/3d9a552eaa963ed13473bdbe2313bc5dfdb31833/test/fast/regression/consensus/Folds.tla"
+    },
+    "Functions.tla": {
+      "SHA256": "b54ff63b7c76c327525c17c188d5f9f5e53d92f3fd701f5e2ba54f0f54391063",
+      "URL": "https://raw.githubusercontent.com/tlaplus/tlapm/3d9a552eaa963ed13473bdbe2313bc5dfdb31833/test/fast/regression/consensus/Functions.tla",
+      "Imports": [
+        "Integers",
+        "Folds"
+      ]
+    },
+    "MCPaxos.tla": {
+      "SHA256": "b923b4753fe9dbf250d46e4fed0472b91f1e79056c80660d7268b0e3e5eabecd",
+      "URL": "https://raw.githubusercontent.com/tlaplus/Examples/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/PaxosHowToWinATuringAward/MCPaxos.tla",
+      "Imports": [
+        "Paxos",
+        "TLC"
+      ]
+    },
+    "MCPaxosTiny.cfg": {
+      "SHA256": "c0ad171f9cda7abe84a6a2f1cc4b5b408d419f2d47843d79134590eb0efb4af1",
+      "URL": "https://raw.githubusercontent.com/tlaplus/Examples/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/PaxosHowToWinATuringAward/MCPaxosTiny.cfg"
+    },
+    "NaturalsInduction.tla": {
+      "SHA256": "08f52420cdaaf11292ed366782b5ce5b596bb7cbe789526a1cfd8806dbf98624",
+      "URL": "https://raw.githubusercontent.com/tlaplus/tlapm/3d9a552eaa963ed13473bdbe2313bc5dfdb31833/library/NaturalsInduction.tla",
+      "Imports": [
+        "Integers"
+      ]
+    },
+    "Paxos.tla": {
+      "SHA256": "74be5e2d7f96db8b39073284dc183338a3f66552e87bae56857dd9d0e0c8cb9e",
+      "URL": "https://raw.githubusercontent.com/tlaplus/Examples/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/PaxosHowToWinATuringAward/Paxos.tla",
+      "Imports": [
+        "Integers",
+        "Voting"
+      ]
+    },
+    "SyncTerminationDetection.tla": {
+      "SHA256": "59c00946e0f5d997b1d5764586f67855394c03910611c9a986554f8fabaf4720",
+      "URL": "https://raw.githubusercontent.com/tlaplus/Examples/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/ewd840/SyncTerminationDetection.tla",
+      "Imports": [
+        "Naturals"
+      ]
+    },
+    "TLAPS.tla": {
+      "SHA256": "168d7c1606062b35451f465c464f1d3cf609e4ca75b45f07c698cc748b2d1540",
+      "URL": "https://raw.githubusercontent.com/tlaplus/tlapm/3d9a552eaa963ed13473bdbe2313bc5dfdb31833/library/TLAPS.tla"
+    },
+    "Voting.tla": {
+      "SHA256": "d4bde738c5ad59042370210548eb3ff9ab3177fd03144fd0ab266cb1dcdeff11",
+      "URL": "https://raw.githubusercontent.com/tlaplus/Examples/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/PaxosHowToWinATuringAward/Voting.tla",
+      "Imports": [
+        "Integers",
+        "TLAPS",
+        "Consensus"
+      ]
+    },
+    "WellFoundedInduction.tla": {
+      "SHA256": "6f2f274c2e987d1edcf004d8e37b053f1f82b912e66d6a51bae0af8012ddcbec",
+      "URL": "https://raw.githubusercontent.com/tlaplus/tlapm/3d9a552eaa963ed13473bdbe2313bc5dfdb31833/library/WellFoundedInduction.tla",
+      "Imports": [
+        "NaturalsInduction"
+      ]
+    }
+  },
+  "Cases": [
+    {
+      "ID": "Inner-Layout",
+      "Root": "Inner",
+      "Config": "Layout.cfg",
+      "Checks": [
+        "P",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Outer-Layout",
+      "Root": "Outer",
+      "Config": "Layout.cfg",
+      "Checks": [
+        "P",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Clip-Clip",
+      "Root": "Clip",
+      "Config": "Clip.cfg",
+      "Checks": [
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Clip-Invariant",
+      "Root": "Clip",
+      "Config": "Invariant.cfg",
+      "Checks": [
+        "Small",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Clip-Action",
+      "Root": "Clip",
+      "Config": "Action.cfg",
+      "Checks": [
+        "Stay",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Counter-Bounded",
+      "Root": "Counter",
+      "Config": "Bounded.cfg",
+      "Checks": [
+        "Bounded",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Counter-BelowTwo",
+      "Root": "Counter",
+      "Config": "BelowTwo.cfg",
+      "Checks": [
+        "BelowTwo",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Counter-NoWrap",
+      "Root": "Counter",
+      "Config": "NoWrap.cfg",
+      "Checks": [
+        "NoWrap",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Counter-Report",
+      "Root": "Counter",
+      "Config": "Report.cfg",
+      "Checks": [
+        "Report",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Bad-Bad",
+      "Root": "Bad",
+      "Config": "Bad.cfg",
+      "Checks": []
+    },
+    {
+      "ID": "Mixed-Correct",
+      "Root": "Mixed",
+      "Config": "Correct.cfg",
+      "Checks": [
+        "Correct",
+        "deadlock"
+      ],
+      "Fairness": [
+        "WF_x(Advance)"
+      ]
+    },
+    {
+      "ID": "Mixed-WrongStart",
+      "Root": "Mixed",
+      "Config": "WrongStart.cfg",
+      "Checks": [
+        "WrongStart",
+        "deadlock"
+      ],
+      "Fairness": [
+        "WF_x(Advance)"
+      ]
+    },
+    {
+      "ID": "Mixed-WrongStep",
+      "Root": "Mixed",
+      "Config": "WrongStep.cfg",
+      "Checks": [
+        "WrongStep",
+        "deadlock"
+      ],
+      "Fairness": [
+        "WF_x(Advance)"
+      ]
+    },
+    {
+      "ID": "Mixed-NoFair",
+      "Root": "Mixed",
+      "Config": "NoFair.cfg",
+      "Checks": [
+        "Correct",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Quiet-Quiet",
+      "Root": "Quiet",
+      "Config": "Quiet.cfg",
+      "Checks": [
+        "Progress"
+      ]
+    },
+    {
+      "ID": "Progress-BaseFALSE",
+      "Root": "Progress",
+      "Config": "BaseFALSE.cfg",
+      "Checks": [
+        "ProgressMade",
+        "deadlock"
+      ],
+      "Fairness": [
+        "WF_vars(Tick)"
+      ]
+    },
+    {
+      "ID": "Progress-BaseTRUE",
+      "Root": "Progress",
+      "Config": "BaseTRUE.cfg",
+      "Checks": [
+        "ProgressMade",
+        "deadlock"
+      ],
+      "Fairness": [
+        "WF_vars(Tick)"
+      ]
+    },
+    {
+      "ID": "Progress-WeakFALSE",
+      "Root": "Progress",
+      "Config": "WeakFALSE.cfg",
+      "Checks": [
+        "ProgressMade",
+        "deadlock"
+      ],
+      "Fairness": [
+        "WF_vars(Tick)",
+        "WF_vars(Serve)"
+      ]
+    },
+    {
+      "ID": "Progress-WeakTRUE",
+      "Root": "Progress",
+      "Config": "WeakTRUE.cfg",
+      "Checks": [
+        "ProgressMade",
+        "deadlock"
+      ],
+      "Fairness": [
+        "WF_vars(Tick)",
+        "WF_vars(Serve)"
+      ]
+    },
+    {
+      "ID": "Progress-StrongFALSE",
+      "Root": "Progress",
+      "Config": "StrongFALSE.cfg",
+      "Checks": [
+        "ProgressMade",
+        "deadlock"
+      ],
+      "Fairness": [
+        "WF_vars(Tick)",
+        "SF_vars(Serve)"
+      ]
+    },
+    {
+      "ID": "Progress-StrongTRUE",
+      "Root": "Progress",
+      "Config": "StrongTRUE.cfg",
+      "Checks": [
+        "ProgressMade",
+        "deadlock"
+      ],
+      "Fairness": [
+        "WF_vars(Tick)",
+        "SF_vars(Serve)"
+      ]
+    },
+    {
+      "ID": "Terminal-Terminal",
+      "Root": "Terminal",
+      "Config": "Terminal.cfg",
+      "Checks": [
+        "BooleanState",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Terminal-Allow",
+      "Root": "Terminal",
+      "Config": "Allow.cfg",
+      "Checks": [
+        "BooleanState"
+      ]
+    },
+    {
+      "ID": "Switch-Pass",
+      "Root": "Switch",
+      "Config": "Pass.cfg",
+      "Checks": [
+        "TypeOK",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Switch-Switch",
+      "Root": "Switch",
+      "Config": "Switch.cfg",
+      "Checks": [
+        "NeverSet",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Switch-Stutter",
+      "Root": "Switch",
+      "Config": "Stutter.cfg",
+      "Checks": [
+        "Termination",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Counter-Wrong",
+      "Root": "Counter",
+      "Config": "Wrong.cfg",
+      "Checks": [
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "Syntax-Bounded",
+      "Root": "Syntax",
+      "Config": "Bounded.cfg",
+      "Checks": [
+        "Bounded",
+        "deadlock"
+      ]
+    },
+    {
+      "ID": "EWD840-EWD840",
+      "Root": "EWD840",
+      "Config": "EWD840.cfg",
+      "Checks": [
+        "TypeOK",
+        "TerminationDetection",
+        "Inv",
+        "Liveness",
+        "TDSpec"
+      ],
+      "Workload": true,
+      "Fairness": [
+        "WF_vars(System)"
+      ]
+    },
+    {
+      "ID": "MCPaxos-MCPaxosTiny",
+      "Root": "MCPaxos",
+      "Config": "MCPaxosTiny.cfg",
+      "Checks": [
+        "Inv",
+        "prop_1560336937635612000",
+        "deadlock"
+      ],
+      "Workload": true
+    }
+  ]
+}

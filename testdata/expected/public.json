@@ -1,0 +1,300 @@
+{
+  "Bad-Bad": {
+    "Kind": "incomplete-assignment",
+    "Property": "y"
+  },
+  "Clip-Action": {
+    "Kind": "action",
+    "Property": "Stay",
+    "Example": {
+      "States": [
+        {
+          "x": "0"
+        },
+        {
+          "x": "1"
+        }
+      ],
+      "Loop": 0
+    }
+  },
+  "Clip-Clip": {
+    "Kind": "pass",
+    "Count": 1
+  },
+  "Clip-Invariant": {
+    "Kind": "invariant",
+    "Property": "Small",
+    "Example": {
+      "States": [
+        {
+          "x": "0"
+        },
+        {
+          "x": "1"
+        }
+      ],
+      "Loop": 0
+    }
+  },
+  "Counter-BelowTwo": {
+    "Kind": "invariant",
+    "Property": "BelowTwo",
+    "Example": {
+      "States": [
+        {
+          "n": "0"
+        },
+        {
+          "n": "1"
+        },
+        {
+          "n": "2"
+        }
+      ],
+      "Loop": 0
+    }
+  },
+  "Counter-Bounded": {
+    "Kind": "pass",
+    "Count": 3
+  },
+  "Counter-NoWrap": {
+    "Kind": "action",
+    "Property": "NoWrap",
+    "Example": {
+      "States": [
+        {
+          "n": "0"
+        },
+        {
+          "n": "1"
+        },
+        {
+          "n": "2"
+        },
+        {
+          "n": "0"
+        }
+      ],
+      "Loop": 0
+    }
+  },
+  "Counter-Report": {
+    "Kind": "pass",
+    "Count": 3,
+    "Values": [
+      "0",
+      "1",
+      "2"
+    ]
+  },
+  "Counter-Wrong": {
+    "Kind": "config-error",
+    "Property": "Missing"
+  },
+  "EWD840-EWD840": {
+    "Kind": "pass",
+    "Count": 302
+  },
+  "Inner-Layout": {
+    "Kind": "constant-false",
+    "Property": "P",
+    "Differences": {
+      "everystate": {
+        "Kind": "invariant",
+        "Property": "P"
+      }
+    },
+    "Example": {
+      "States": [
+        {
+          "x": "FALSE"
+        }
+      ],
+      "Loop": 0
+    }
+  },
+  "MCPaxos-MCPaxosTiny": {
+    "Kind": "pass",
+    "Count": 3921
+  },
+  "Mixed-Correct": {
+    "Kind": "pass",
+    "Count": 2
+  },
+  "Mixed-NoFair": {
+    "Kind": "temporal",
+    "Property": "Correct",
+    "Example": {
+      "States": [
+        {
+          "x": "FALSE"
+        }
+      ],
+      "Loop": 1
+    }
+  },
+  "Mixed-WrongStart": {
+    "Kind": "initial",
+    "Property": "WrongStart",
+    "Example": {
+      "States": [
+        {
+          "x": "FALSE"
+        }
+      ],
+      "Loop": 0
+    }
+  },
+  "Mixed-WrongStep": {
+    "Kind": "action",
+    "Property": "WrongStep",
+    "Example": {
+      "States": [
+        {
+          "x": "FALSE"
+        },
+        {
+          "x": "TRUE"
+        }
+      ],
+      "Loop": 0
+    }
+  },
+  "Outer-Layout": {
+    "Kind": "pass",
+    "Count": 2
+  },
+  "Progress-BaseFALSE": {
+    "Kind": "temporal",
+    "Property": "ProgressMade",
+    "Example": {
+      "States": [
+        {
+          "turn": "TRUE",
+          "done": "FALSE"
+        },
+        {
+          "turn": "FALSE",
+          "done": "FALSE"
+        }
+      ],
+      "Loop": 1
+    }
+  },
+  "Progress-BaseTRUE": {
+    "Kind": "temporal",
+    "Property": "ProgressMade",
+    "Example": {
+      "States": [
+        {
+          "turn": "TRUE",
+          "done": "FALSE"
+        },
+        {
+          "turn": "FALSE",
+          "done": "FALSE"
+        }
+      ],
+      "Loop": 1
+    }
+  },
+  "Progress-StrongFALSE": {
+    "Kind": "pass",
+    "Count": 4
+  },
+  "Progress-StrongTRUE": {
+    "Kind": "pass",
+    "Count": 4
+  },
+  "Progress-WeakFALSE": {
+    "Kind": "temporal",
+    "Property": "ProgressMade",
+    "Example": {
+      "States": [
+        {
+          "turn": "TRUE",
+          "done": "FALSE"
+        },
+        {
+          "turn": "FALSE",
+          "done": "FALSE"
+        }
+      ],
+      "Loop": 1
+    }
+  },
+  "Progress-WeakTRUE": {
+    "Kind": "pass",
+    "Count": 4
+  },
+  "Quiet-Quiet": {
+    "Kind": "temporal",
+    "Property": "Progress",
+    "Example": {
+      "States": [
+        {
+          "x": "FALSE"
+        }
+      ],
+      "Loop": 1
+    }
+  },
+  "Switch-Pass": {
+    "Kind": "pass",
+    "Count": 2
+  },
+  "Switch-Stutter": {
+    "Kind": "temporal",
+    "Property": "Termination",
+    "Example": {
+      "States": [
+        {
+          "flag": "FALSE",
+          "pc": "\"SetFlag\""
+        }
+      ],
+      "Loop": 1
+    }
+  },
+  "Switch-Switch": {
+    "Kind": "invariant",
+    "Property": "NeverSet",
+    "Example": {
+      "States": [
+        {
+          "flag": "FALSE",
+          "pc": "\"SetFlag\""
+        },
+        {
+          "flag": "TRUE",
+          "pc": "\"Done\""
+        }
+      ]
+    }
+  },
+  "Syntax-Bounded": {
+    "Kind": "syntax-error",
+    "Property": "Syntax.tla:3:13"
+  },
+  "Terminal-Allow": {
+    "Kind": "pass",
+    "Count": 2
+  },
+  "Terminal-Terminal": {
+    "Kind": "deadlock",
+    "Property": "deadlock",
+    "Example": {
+      "States": [
+        {
+          "x": "FALSE"
+        },
+        {
+          "x": "TRUE"
+        }
+      ],
+      "Loop": 0
+    }
+  }
+}
