@@ -8,7 +8,7 @@ import (
 	"fmt"
 )
 
-const Schema = 1
+const Schema = 2
 
 type File struct {
 	SHA256  string
@@ -43,9 +43,10 @@ func (c Case) Identity() string {
 
 type Tool struct{ Name, Version, URL, Archive, Path, SHA256 string }
 type Invocation struct {
-	Path    string
-	Args    []string
-	Workers int
+	Path      string
+	Args      []string
+	Workers   int
+	Interrupt bool `json:",omitempty"`
 }
 type Capture struct {
 	Exit              int
@@ -68,7 +69,10 @@ type Fact struct {
 }
 type Observation struct {
 	Fact
-	Trace              Witness `json:",omitzero"`
+	Trace Witness `json:",omitzero"`
+	// Aggregate lists checks in an exhaustively completed configuration.
+	// Completed is reserved for individually identified outcomes.
+	Aggregate          []string `json:",omitempty"`
 	Completed, Pending []string
 }
 type Expectation struct {
@@ -92,6 +96,7 @@ type Run struct {
 	Cases                                             []Case
 	Expected                                          map[string]Expectation
 	Trials                                            []Trial
+	Pins                                              map[string]string `json:",omitempty"`
 }
 
 func (f Fact) Violation() bool {

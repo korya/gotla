@@ -21,7 +21,11 @@ State 4: <Next>
 n = 0
 `
 
-var counter = record.Case{Root: "Counter", Config: "NoWrap.cfg", Checks: []string{"NoWrap", "deadlock"}}
+func configured(text string, checks ...string) record.Case {
+	return record.Case{Root: "Counter", Config: "NoWrap.cfg", Checks: checks, Directives: text, Files: map[string]record.File{"NoWrap.cfg": {SHA256: record.Digest([]byte(text))}}}
+}
+
+var counter = configured("INIT Init\nNEXT Next\nPROPERTY NoWrap\n", "NoWrap", "deadlock")
 
 func TestContract(t *testing.T) {
 	for _, tool := range []string{"tlc", "everystate", "manyan"} {
@@ -63,20 +67,20 @@ func TestContract(t *testing.T) {
 }
 
 func TestDiagnostics(t *testing.T) {
-	if _, err := Decode(record.Case{Root: "Progress"}, "tlc", record.Capture{Stdout: success}); err == nil {
+	if _, err := Decode(func() record.Case { c := counter; c.Root = "Progress"; return c }(), "tlc", record.Capture{Stdout: success}); err == nil {
 		t.Fatal("missing temporal phase")
 	}
-	o, err := Decode(record.Case{Checks: []string{"Report"}}, "tlc", record.Capture{Stdout: "0\n1\n1\n2\n" + success})
+	o, err := Decode(configured("INVARIANT Report CHECK_DEADLOCK FALSE", "Report"), "tlc", record.Capture{Stdout: "0\n1\n1\n2\n" + success})
 	if err != nil || !slices.Equal(o.Values, []string{"0", "1", "2"}) {
 		t.Fatal(o, err)
 	}
 	trace := "Error: Temporal properties were violated.\nState 1: <Init>\nx = FALSE\nState 2: Stuttering\n"
-	c := record.Case{Checks: []string{"Termination"}}
+	c := configured("PROPERTY Termination CHECK_DEADLOCK FALSE", "Termination")
 	o, err = Decode(c, "tlc", record.Capture{Exit: 13, Stdout: trace})
 	if err != nil || o.Trace.Loop != 1 || o.Kind != "temporal" {
 		t.Fatal(o, err)
 	}
-	c.Checks = append(c.Checks, "Other")
+	c = configured("PROPERTIES Termination Other CHECK_DEADLOCK FALSE", "Termination", "Other")
 	if _, err = Decode(c, "tlc", record.Capture{Exit: 13, Stdout: trace}); err == nil {
 		t.Fatal("guessed a property")
 	}
@@ -99,6 +103,18 @@ func BenchmarkDecode(b *testing.B) {
 		o, err := Decode(counter, "tlc", raw)
 		if err != nil || len(o.Trace.States) != 4 {
 			b.Fatal(err)
+		}
+	}
+}
+
+func TestPhantomCheck(t *testing.T) {
+	c := counter
+	c.Directives = "INIT Init\nNEXT Next\nPROPERTY NoWrap\n"
+	c.Files = map[string]record.File{c.Config: {SHA256: record.Digest([]byte(c.Directives))}}
+	c.Checks = []string{"NoWrap", "NonexistentInvariant", "deadlock"}
+	for _, tool := range []string{"tlc", "manyan", "everystate"} {
+		if got, err := Decode(c, tool, record.Capture{Stdout: success}); err == nil {
+			t.Errorf("%s falsely completed %v", tool, got.Completed)
 		}
 	}
 }

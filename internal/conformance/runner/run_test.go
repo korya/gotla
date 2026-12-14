@@ -34,3 +34,14 @@ func TestRun(t *testing.T) {
 		t.Fatal(r)
 	}
 }
+
+func TestOutputLimit(t *testing.T) {
+	dir := t.TempDir()
+	// A child can exit before the periodic size check. Always check again at exit.
+	in := record.Invocation{Path: "/bin/dd", Args: []string{"if=/dev/zero", "bs=1048576", "count=17"}}
+	got := Run(t.Context(), in, dir, dir, nil)
+	info, err := os.Stat(filepath.Join(dir, "stdout"))
+	if !strings.Contains(got.Failure, "output limit") || err != nil || info.Size() != maxLog {
+		t.Fatalf("expected capped output, got %v %v %q", info, err, got.Failure)
+	}
+}

@@ -1,4 +1,8 @@
 {
+  "cmd/reference": {
+    "Tests":["TestCLI","TestFocusedAcceptance","TestRegenerateMeasurement","TestCandidateMeasurement","TestProcessContract","TestReportRejectsIncomplete"],
+    "Benchmarks":{"BenchmarkSnapshot":"Hash the staged Switch module and its configuration"}
+  },
   "internal/archtest": {
     "Tests":["TestBoundaries","TestForbiddenPaths"],
     "Benchmarks":{"BenchmarkPaths":"Three packages with an indirect forbidden dependency"}
@@ -8,12 +12,14 @@
     "Benchmarks":{"BenchmarkEvents":"Two JSON event streams for one critical package"}
   },
   "internal/conformance/adapter": {
-    "Tests":["TestContract","TestDiagnostics"],
-    "Benchmarks":{"BenchmarkDecode":"A four-state action counterexample"}
+    "Tests":["TestContract","TestDiagnostics","TestConfiguredChecks","TestPhantomCheck","TestNative"],
+    "Benchmarks":{"BenchmarkDecode":"A four-state action counterexample",
+      "BenchmarkNative":"A JSON pass with two checks and repeated model output",
+      "BenchmarkConfiguredChecks":"A pinned configuration with one property and deadlock checking"}
   },
   "internal/conformance/corpus": {
-    "Tests":["TestManifest","TestStage"],
-    "Benchmarks":{"BenchmarkResolve":"Public manifest with 30 cases and their module closures"}
+    "Tests":["TestManifest","TestStage","TestInstall"],
+    "Benchmarks":{"BenchmarkResolve":"Public manifest with 36 cases and their module closures"}
   },
   "internal/conformance/replay": {
     "Tests":["TestWitnesses","TestFairness"],

@@ -14,6 +14,8 @@ import (
 	"github.com/korya/gotla/internal/conformance/record"
 )
 
+const PublicCases = 36
+
 type Manifest struct {
 	Directory string
 	Files     map[string]record.File

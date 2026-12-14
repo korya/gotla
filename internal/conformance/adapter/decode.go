@@ -30,8 +30,15 @@ func Decode(c record.Case, tool string, raw record.Capture) (record.Observation,
 		return o, errors.New(raw.Failure)
 	}
 	text := strings.ReplaceAll(raw.Stdout+"\n"+raw.Stderr, "\r\n", "\n")
-	if !slices.Contains([]string{"manyan", "everystate", "tlc"}, tool) {
+	if !slices.Contains([]string{"manyan", "everystate", "tlc", "gotla"}, tool) {
 		return o, fmt.Errorf("unknown tool %s", tool)
+	}
+	configured, err := ConfiguredChecks(c)
+	if err != nil {
+		return o, err
+	}
+	if tool == "gotla" {
+		return Native(c, raw)
 	}
 	first := diagnostic.FindStringSubmatch(text)
 	if raw.Exit == 0 {
@@ -57,7 +64,7 @@ func Decode(c record.Case, tool string, raw record.Capture) (record.Observation,
 		}
 		o.Kind = "pass"
 		o.Count = n
-		o.Completed = slices.Clone(c.Checks)
+		o.Aggregate = configured
 		if slices.Contains(c.Checks, "Report") {
 			values := number.FindAllString(text, -1)
 			slices.Sort(values)
@@ -69,7 +76,7 @@ func Decode(c record.Case, tool string, raw record.Capture) (record.Observation,
 		return o, fmt.Errorf("exit %d without a diagnostic", raw.Exit)
 	}
 	msg := first[1]
-	o.Pending = slices.Clone(c.Checks)
+	o.Pending = slices.Clone(configured)
 	switch {
 	case raw.Exit == 150 && c.Root == "Syntax" && strings.Contains(msg, "Parsing or semantic analysis failed") && strings.Contains(text, "Syntax.tla") && (strings.Contains(text, "line 3, col 13") || strings.Contains(text, "line 3, column 13")):
 		o.Kind, o.Property = "syntax-error", "Syntax.tla:3:13"

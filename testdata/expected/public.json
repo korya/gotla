@@ -3,6 +3,10 @@
     "Kind": "incomplete-assignment",
     "Property": "y"
   },
+  "Choices-Choices": {
+    "Kind": "pass",
+    "Count": 4
+  },
   "Clip-Action": {
     "Kind": "action",
     "Property": "Stay",
@@ -58,6 +62,27 @@
   "Counter-Bounded": {
     "Kind": "pass",
     "Count": 3
+  },
+  "Counter-Combined": {
+    "Kind": "action",
+    "Property": "NoWrap",
+    "Example": {
+      "States": [
+        {
+          "n": "0"
+        },
+        {
+          "n": "1"
+        },
+        {
+          "n": "2"
+        },
+        {
+          "n": "0"
+        }
+      ],
+      "Loop": 0
+    }
   },
   "Counter-NoWrap": {
     "Kind": "action",
@@ -241,6 +266,18 @@
       "Loop": 1
     }
   },
+  "Seeds-Seeds": {
+    "Kind": "invariant",
+    "Property": "BelowTwo",
+    "Example": {
+      "States": [
+        {
+          "n": "2"
+        }
+      ],
+      "Loop": 0
+    }
+  },
   "Switch-Pass": {
     "Kind": "pass",
     "Count": 2
@@ -296,5 +333,17 @@
       ],
       "Loop": 0
     }
+  },
+  "UseLimit-Override": {
+    "Kind": "pass",
+    "Count": 4
+  },
+  "UseLimit-UseLimit": {
+    "Kind": "pass",
+    "Count": 3
+  },
+  "Values-Values": {
+    "Kind": "pass",
+    "Count": 3
   }
 }

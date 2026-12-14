@@ -1,6 +1,6 @@
 {
   "cmd/checkci": {"Allow":["internal/testcheck"]},
-  "cmd/reference": {"Allow":[
+  "cmd/reference": {"Critical":true,"Allow":[
     "internal/conformance/adapter",
     "internal/conformance/compare",
     "internal/conformance/corpus",

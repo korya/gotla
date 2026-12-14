@@ -45,7 +45,7 @@ func TestWitnesses(t *testing.T) {
 			t.Error("accepted missing witness", c.ID)
 		}
 	}
-	if checked != 15 {
+	if checked != 17 {
 		t.Fatal("witness count", checked)
 	}
 }

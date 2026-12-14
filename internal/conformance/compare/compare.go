@@ -10,15 +10,28 @@ import (
 	"github.com/korya/gotla/internal/conformance/record"
 )
 
+func covered(c record.Case, tool string, o record.Observation) bool {
+	if len(o.Pending) > 0 {
+		return false
+	}
+	if tool == "gotla" || o.Kind != "pass" {
+		got, want := slices.Clone(o.Completed), slices.Clone(c.Checks)
+		slices.Sort(got)
+		slices.Sort(want)
+		return len(o.Aggregate) == 0 && slices.Equal(got, want)
+	}
+	return len(o.Completed) == 0 && slices.Equal(o.Aggregate, c.Checks)
+}
+
 func Match(c record.Case, e record.Expectation, tool string, o record.Observation) error {
 	want := e.Fact
-	if special, ok := e.Differences[tool]; ok && tool != "tlc" {
+	if special, ok := e.Differences[tool]; ok && (tool == "everystate" || tool == "manyan") {
 		want = special
 	}
 	if want.Kind == "" || o.Kind != want.Kind || o.Property != want.Property || o.Count != want.Count || !slices.Equal(o.Values, want.Values) {
 		return fmt.Errorf("expected %+v, observed %+v", want, o.Fact)
 	}
-	if o.Kind == "pass" && (len(o.Pending) > 0 || !slices.Equal(o.Completed, c.Checks)) {
+	if o.Kind == "pass" && !covered(c, tool, o) {
 		return fmt.Errorf("incomplete coverage")
 	}
 	if o.Violation() && len(o.Trace.States) == 0 {
@@ -66,7 +79,7 @@ func Summarize(r record.Run, c record.Case, tool string) Series {
 			reason = "failed capture or missing measurement"
 		case t.Observation.Kind != r.Expected[c.ID].Kind || t.Observation.Property != r.Expected[c.ID].Property:
 			reason = "verdict differs from reference"
-		case len(t.Observation.Pending) != 0 || !slices.Equal(t.Observation.Completed, c.Checks):
+		case !covered(c, tool, t.Observation):
 			reason = "pending checks"
 		default:
 			if err := Match(c, r.Expected[c.ID], tool, t.Observation); err != nil {
@@ -108,8 +121,8 @@ func within(actual, base int64) bool {
 	return ah < bh || ah == bh && al <= bl
 }
 
-// Release is exercised with synthetic gotla observations until the native CLI
-// ships. The caller supplies the independently frozen workload identities.
+// Release checks both medians against Manyan for every workload identity
+// frozen before measurement.
 func Release(r record.Run, pins map[string]string) error {
 	if len(pins) != 4 || len(r.Cases) != 4 || r.Mode != "measure" || r.Suite != "full" {
 		return fmt.Errorf("need four pinned workloads")
