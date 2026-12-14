@@ -1,0 +1,99 @@
+# Developing gotla
+
+Go 1.27 runs the package checks from the repository root. CI pins Go 1.27.5 on macOS. Public and private reference runs have a separate setup below.
+
+## Check a change
+
+```sh
+gofmt -l .
+go vet ./...
+go run ./cmd/checkci
+```
+
+The first command should print nothing. The last command runs uncached tests and one iteration of each benchmark. It checks Go's JSON events for missing or skipped tests and actual benchmark measurements. These checks run without reference executables, external models, Java or Docker.
+
+### Add a package
+
+1. Give the package a rule in [packages.json](../internal/archtest/packages.json). List every local package it may reach, including indirect dependencies. Reserve `TestAllow` for extra test dependencies.
+2. Mark each critical component with `Critical`. Register its required tests, benchmarks and workloads in [workloads.json](../internal/testcheck/workloads.json). Review removals from either registry against the base revision.
+3. Test each replaceable implementation against the same contract. When only one exists, use a double to prove callers can replace it.
+4. Build fixtures outside `b.Loop` and check work counts. Benchmark one component at a time. Keep state fresh when measuring operations that mutate it.
+
+Run the dependency checks alone to see the full import chains in the negative fixture.
+
+```sh
+go test -count=1 -v ./internal/archtest
+```
+
+### Compare package benchmarks
+
+Run the same command on an idle Mac at the base and candidate revisions. Keep the Go version, benchmark inputs and hardware fixed. Store results outside the checkout alongside the commit, workload size, Go version and machine details.
+
+```sh
+go test -count=1 ./internal/conformance/replay
+go test -run '^$' -bench . -benchmem -count=5 ./internal/conformance/replay
+```
+
+Compare repeated measurements for ns/op, B/op and allocs/op. Investigate regressions before merging. The [release limits](product.md#tla-006-performance) use separate whole-process measurements.
+
+## Run public references
+
+These commands target Apple Silicon Macs. The download step uses `curl` and `tar` to populate an external cache. It verifies the [tool pins](../testdata/tools.json) and [public inputs](../testdata/suites/public.json). The comparison uses a dedicated Temurin runtime inside the cache. No system installation or change to your Java settings is needed.
+
+```sh
+go run ./cmd/reference fetch
+go run ./cmd/reference verify -suite public
+```
+
+Use `-cache` with the same absolute path on both commands to override `$HOME/.local/share/gotla`. Verification runs offline after setup. The public job runs on pushes to `master` and manual dispatches on that branch. It uploads only the public summary and analyzed results.
+
+Each checker runs twice on 30 cases. Each launch uses a fresh copy with one worker and an explicit configuration. The harness hashes the original files before and after execution.
+
+Use `-timeout 3m` to set the per-process deadline. The default is three minutes. Each output stream has a 16 MiB limit. A limit hit, missing trial or unexplained difference produces a gap and a failing exit.
+
+### Interpret the results
+
+Look for the run directory on the first line of standard output. Each run retains the following evidence.
+
+| File | Contents |
+| --- | --- |
+| `run.json` | Versioned manifest snapshot, expectations, environment, tool identities, invocations, trial order, exit codes and raw timings |
+| `NN-case-tool/stdout` and `stderr` | Original logs, retained separately for each launch |
+| `results.json` | Decoded verdicts, completed and pending checks, witnesses, exclusions and measurements |
+| `report.md` | Comparison by case or medians by workload |
+
+Regenerate the analysis from the recorded inputs and logs without starting a checker.
+
+```sh
+go run ./cmd/reference report "$RUN_DIRECTORY"
+```
+
+The harness compares each observation against [reviewed expectations](../testdata/expected/public.json). Expected violations count as successful trials only after independent replay. The replay rules cover the small scalar fixtures in this suite. Missing or unsupported witnesses produce gaps.
+
+The reference tools report aggregate success for a configured run. For those builds the adapter requires a matching configuration, successful exit, completion message and final state count with an empty queue. It rejects contradictory or skipped-check diagnostics. The tools do not independently attest each passing property. The harness checks printed values separately for the Report fixture.
+
+The Inner fixture has one reviewed difference. TLC and Manyan reject a constant false invariant. Everystate reports a violation in the initial state. The harness preserves both classifications and checks the latter witness.
+
+## Run the full suite locally
+
+Keep the two additional workloads, their manifest, the cache and all reports outside the repository. Full reports can include original file names, configuration text, diagnostics and model output. Never upload them to public CI.
+
+Point `MANIFEST` at an external JSON file. Use the public manifest as the schema example. Include these fields in the same file.
+
+| Field | Meaning |
+| --- | --- |
+| `Directory` | Absolute directory containing the original flat module graph and configurations |
+| `Files` | Map from filename to `SHA256` and optional `Imports` containing module names without extensions |
+| `Cases` | Two entries with IDs `private-1` and `private-2`, in order. Each sets `Root`, `Config`, `Workload` to true and `Checks` to the requested names. |
+| `Expected` | Map from each ID to independently reviewed facts such as `Kind` and `Count` for a pass |
+
+List `deadlock` when enabled. Set `DisableDeadlock` for a command-line override. Use `Fairness` for assumptions. Built-in modules come from the pinned tools. Compute local file digests with `shasum -a 256`.
+
+```sh
+go run ./cmd/reference verify -suite full -private "$MANIFEST"
+go run ./cmd/reference measure -suite full -private "$MANIFEST"
+```
+
+Verification covers 32 cases twice. Measurement selects the two private configurations, EWD840 and Paxos. It runs five rounds on one Mac and rotates tool order. Close competing workloads first. The runner measures the direct child from launch through exit and records its peak resident bytes. Keep wrappers out of the measured command.
+
+A comparison requires five equivalent completed trials per tool. Review raw samples whenever a report identifies a gap. Only Manyan sets the future limits. The native checker must meet both limits on every workload. Until it ships, the release rule runs on synthetic observations only.

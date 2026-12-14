@@ -17,6 +17,8 @@ Each milestone must satisfy the [module boundaries](architecture.md#module-bound
 
 ### 1. Establish reference results and benchmarks
 
+The [Milestone 1 blueprint](milestone-1.md) details the five steps, test corpus, CI checks, and measurement rules.
+
 Set up the dependency checks, shared contract tests, and package benchmark conventions. Build a repeatable comparison with TLC using the pinned models and configurations. Record expected verdicts, violated properties, and examples of valid counterexamples. Keep reference results separate from the output of the checker under test.
 
 Record tool versions, checks, worker counts, and machine details. Measure wall time and peak resident memory for Manyan, everystate, and TLC. Keep the reference tools separate from the native CLI.
