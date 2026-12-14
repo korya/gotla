@@ -153,3 +153,21 @@ func BenchmarkPaths(b *testing.B) {
 		}
 	}
 }
+
+func TestProductIsolation(t *testing.T) {
+	data, err := os.ReadFile("packages.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rules map[string]rule
+	if err = json.Unmarshal(data, &rules); err != nil {
+		t.Fatal(err)
+	}
+	for _, engine := range []string{"internal/parser", "internal/config", "internal/resolve", "internal/bind", "cmd/gotla"} {
+		const bridge = "internal/conformance/frontend"
+		g := graph{engine: {owner: engine, imports: []string{bridge}}, bridge: {owner: bridge}}
+		if len(violations(g, rules)) == 0 {
+			t.Fatalf("allowed %s to import the comparison driver", engine)
+		}
+	}
+}

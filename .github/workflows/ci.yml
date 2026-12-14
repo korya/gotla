@@ -47,6 +47,10 @@ jobs:
           cache: false
       - run: go run ./cmd/reference fetch -cache "$RUNNER_TEMP/gotla"
       - run: go run ./cmd/reference verify -cache "$RUNNER_TEMP/gotla"
+      - name: Compare native front end with SANY
+        run: |
+          go build -o "$RUNNER_TEMP/gotla-bin" ./cmd/gotla
+          go run ./cmd/reference frontend -suite public -cache "$RUNNER_TEMP/gotla" -candidate "$RUNNER_TEMP/gotla-bin"
       - name: Save public evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -55,3 +59,4 @@ jobs:
           path: |
             ${{ runner.temp }}/gotla/runs/verify-*/report.md
             ${{ runner.temp }}/gotla/runs/verify-*/results.json
+            ${{ runner.temp }}/gotla/frontend-*/frontend.json

@@ -1,0 +1,834 @@
+{
+  "Inner-Layout": {
+    "Identity": "1e3be3ace6d621575972a95db7770fff9197062f3f2f8eb6e9f945edee622b1b",
+    "Symbol": {
+      "Name": "P",
+      "Level": 0,
+      "Arity": 0,
+      "Line": 5,
+      "Column": 1
+    },
+    "ListSizes": [
+      1,
+      2,
+      2
+    ],
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT P"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "P=invariant"
+    ]
+  },
+  "Outer-Layout": {
+    "Identity": "f3dbc0e568ccb017d5ae0426c564020557658d36a68571b1a5be1a4f85f7f563",
+    "Symbol": {
+      "Name": "P",
+      "Level": 0,
+      "Arity": 0,
+      "Line": 5,
+      "Column": 1
+    },
+    "ListSizes": [
+      2,
+      2,
+      1
+    ],
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT P"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "P=invariant"
+    ]
+  },
+  "Clip-Clip": {
+    "Identity": "924d855d3adfd46861922cac56642282f7c03f98ce72029a8d94758244e67d19",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 4,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "CONSTRAINT Small"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ]
+  },
+  "Clip-Invariant": {
+    "Identity": "4f0dfa147b9ad39001e89dac2166502bb2576842b28424b7890a36a7c2ee19ec",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 4,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "CONSTRAINT Small",
+      "INVARIANT Small"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Small=invariant"
+    ]
+  },
+  "Clip-Action": {
+    "Identity": "58a548b4327826df396963c8c1351e3342589be0b34311ca4ada5af387e9d7dc",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 4,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "CONSTRAINT Small",
+      "PROPERTY Stay"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Stay=action"
+    ]
+  },
+  "Counter-Bounded": {
+    "Identity": "3c132f805b1402469a385df9eea83de1d85b94a7dcd2b0e1a3e149e891bf5bee",
+    "Symbol": {
+      "Name": "NoWrap",
+      "Level": 3,
+      "Arity": 0,
+      "Line": 8,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT Bounded"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Bounded=invariant"
+    ]
+  },
+  "Counter-BelowTwo": {
+    "Identity": "af8d05d7068ff9d5160b658155e6e42d6c0a6b7f45eebe97f1275eebb02186ab",
+    "Symbol": {
+      "Name": "NoWrap",
+      "Level": 3,
+      "Arity": 0,
+      "Line": 8,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT BelowTwo"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "BelowTwo=invariant"
+    ]
+  },
+  "Counter-NoWrap": {
+    "Identity": "410bf316ee7d5ef3d3847756a9953f3e49906b7321160011a0b72f7f0bf07b20",
+    "Symbol": {
+      "Name": "NoWrap",
+      "Level": 3,
+      "Arity": 0,
+      "Line": 8,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "PROPERTY NoWrap"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "NoWrap=action"
+    ]
+  },
+  "Counter-Report": {
+    "Identity": "2a840536ad5e98f1770c959573b8ef6d5c2212a380db93603419c1d5a499abb3",
+    "Symbol": {
+      "Name": "NoWrap",
+      "Level": 3,
+      "Arity": 0,
+      "Line": 8,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT Report"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Report=invariant"
+    ]
+  },
+  "Bad-Bad": {
+    "Identity": "16334ccda8b988b096886f7ccb785c65070c13e0218e0acc3a3977286b53f395",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 3,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "CHECK_DEADLOCK FALSE"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ]
+  },
+  "Mixed-Correct": {
+    "Identity": "fcde826d20eac1bf79ca842a178eb289a086cb3d18e333621d0eca0e5de8b588",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 3,
+      "Column": 1
+    },
+    "Settings": [
+      "SPECIFICATION FairSpec",
+      "PROPERTY Correct"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_"
+    ],
+    "Obligations": [
+      "Correct=initial",
+      "Correct=action",
+      "Correct=fairness:WF_"
+    ]
+  },
+  "Mixed-WrongStart": {
+    "Identity": "e4a4ae3915dc6fe68218426943a382a1589edfe18b4dda66c468f0c34d0245e7",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 3,
+      "Column": 1
+    },
+    "Settings": [
+      "SPECIFICATION FairSpec",
+      "PROPERTY WrongStart"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_"
+    ],
+    "Obligations": [
+      "WrongStart=initial",
+      "WrongStart=action",
+      "WrongStart=fairness:WF_"
+    ]
+  },
+  "Mixed-WrongStep": {
+    "Identity": "b32db34fdd9d113a8203ef09cf6add04b5bb7d94717ac30dd399a6406585aff6",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 3,
+      "Column": 1
+    },
+    "Settings": [
+      "SPECIFICATION FairSpec",
+      "PROPERTY WrongStep"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_"
+    ],
+    "Obligations": [
+      "WrongStep=initial",
+      "WrongStep=action",
+      "WrongStep=fairness:WF_"
+    ]
+  },
+  "Mixed-NoFair": {
+    "Identity": "dbe00af7f9f927baf91a20ee2626dee1605ce0acae78c53480c19a5e78f3ee52",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 3,
+      "Column": 1
+    },
+    "Settings": [
+      "SPECIFICATION Spec",
+      "PROPERTY Correct"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Correct=initial",
+      "Correct=action",
+      "Correct=fairness:WF_"
+    ]
+  },
+  "Quiet-Quiet": {
+    "Identity": "e30f8f42c2f1b9def56d18b24cea08192c3f276c7cf5bc382945014f71aed1c8",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 3,
+      "Column": 1
+    },
+    "Settings": [
+      "SPECIFICATION Spec",
+      "PROPERTY Progress",
+      "CHECK_DEADLOCK FALSE"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Progress=temporal"
+    ]
+  },
+  "Progress-BaseFALSE": {
+    "Identity": "16b54bd85af85e9119339cfc490741cd7d4be6d371eb6b1f9b1fd704ebfe0114",
+    "Symbol": {
+      "Name": "Serve",
+      "Level": 2,
+      "Arity": 0,
+      "Line": 9,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT AlwaysReady=FALSE",
+      "SPECIFICATION Base",
+      "PROPERTY ProgressMade"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_"
+    ],
+    "Obligations": [
+      "ProgressMade=temporal"
+    ]
+  },
+  "Progress-BaseTRUE": {
+    "Identity": "9ad05afd67d25ededccbd0bc8e56d7523591cd73abe57409f36efd4655dd0cc7",
+    "Symbol": {
+      "Name": "Serve",
+      "Level": 2,
+      "Arity": 0,
+      "Line": 9,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT AlwaysReady=TRUE",
+      "SPECIFICATION Base",
+      "PROPERTY ProgressMade"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_"
+    ],
+    "Obligations": [
+      "ProgressMade=temporal"
+    ]
+  },
+  "Progress-WeakFALSE": {
+    "Identity": "2c30fa2fca8ffbd3f405005c3424a9b26c61b946d9a6fbc49bf6eef3f2704e9c",
+    "Symbol": {
+      "Name": "Serve",
+      "Level": 2,
+      "Arity": 0,
+      "Line": 9,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT AlwaysReady=FALSE",
+      "SPECIFICATION Weak",
+      "PROPERTY ProgressMade"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_",
+      "fairness:WF_"
+    ],
+    "Obligations": [
+      "ProgressMade=temporal"
+    ]
+  },
+  "Progress-WeakTRUE": {
+    "Identity": "af8957db018f7ea7ad6d0d66fba75442e6ac0b48b8c46d20e52bb8e2b8a1fa32",
+    "Symbol": {
+      "Name": "Serve",
+      "Level": 2,
+      "Arity": 0,
+      "Line": 9,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT AlwaysReady=TRUE",
+      "SPECIFICATION Weak",
+      "PROPERTY ProgressMade"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_",
+      "fairness:WF_"
+    ],
+    "Obligations": [
+      "ProgressMade=temporal"
+    ]
+  },
+  "Progress-StrongFALSE": {
+    "Identity": "c3a6b29e94f173a2513e01aed088e32d32428d8f26c16fc5634754853eea2a62",
+    "Symbol": {
+      "Name": "Serve",
+      "Level": 2,
+      "Arity": 0,
+      "Line": 9,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT AlwaysReady=FALSE",
+      "SPECIFICATION Strong",
+      "PROPERTY ProgressMade"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_",
+      "fairness:SF_"
+    ],
+    "Obligations": [
+      "ProgressMade=temporal"
+    ]
+  },
+  "Progress-StrongTRUE": {
+    "Identity": "f0e2aca204cd4335d8a2b431e97eee6b36fb8d08062d9dc6698a99fe18096f35",
+    "Symbol": {
+      "Name": "Serve",
+      "Level": 2,
+      "Arity": 0,
+      "Line": 9,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT AlwaysReady=TRUE",
+      "SPECIFICATION Strong",
+      "PROPERTY ProgressMade"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_",
+      "fairness:SF_"
+    ],
+    "Obligations": [
+      "ProgressMade=temporal"
+    ]
+  },
+  "Terminal-Terminal": {
+    "Identity": "cf5c7b3e3b5119edce349e30b654f62888f11c840f1d1d5e6816c47681e82190",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 3,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT BooleanState"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "BooleanState=invariant"
+    ]
+  },
+  "Terminal-Allow": {
+    "Identity": "5de0109928b08e3f94e11c7bc34e7e1246038d2ad45ad9558dcc008de55b81a9",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 3,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT BooleanState",
+      "CHECK_DEADLOCK FALSE"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "BooleanState=invariant"
+    ]
+  },
+  "Switch-Pass": {
+    "Identity": "cc0e7b00734831dcd591ee16213c553cecfdc397257c1e7cf29c57ed7d761516",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 12,
+      "Column": 1
+    },
+    "Settings": [
+      "SPECIFICATION Spec",
+      "INVARIANT TypeOK"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "TypeOK=invariant"
+    ]
+  },
+  "Switch-Switch": {
+    "Identity": "7a8280ead4441d790131418e28b152cdf86fe5ef9afd511581187503c7bf42d1",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 12,
+      "Column": 1
+    },
+    "Settings": [
+      "SPECIFICATION Spec",
+      "INVARIANT NeverSet"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "NeverSet=invariant"
+    ]
+  },
+  "Switch-Stutter": {
+    "Identity": "592a59a9262715863c6f14020faa1385c8f55f2deac9ccd724b3be946613e91b",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 12,
+      "Column": 1
+    },
+    "Settings": [
+      "SPECIFICATION Spec",
+      "PROPERTY Termination"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Termination=temporal"
+    ]
+  },
+  "Counter-Wrong": {
+    "Identity": "afaff5128712aca1614357087f352f32d81557feefcfdebfd708038a308a406e",
+    "Symbol": {
+      "Name": "NoWrap",
+      "Level": 3,
+      "Arity": 0,
+      "Line": 8,
+      "Column": 1
+    },
+    "Error": "config-error:Wrong.cfg:2:6"
+  },
+  "Syntax-Bounded": {
+    "Identity": "e26c6fdd72d5a497a1c438218f4d8af474c7e5d918f753cf7c08c571b8ac3d82",
+    "Error": "syntax-error:Syntax.tla:3:13"
+  },
+  "EWD840-EWD840": {
+    "Identity": "7e301cea5a29b73a419b3228d1902dc2e4a85266353ff050464d2383fe32568e",
+    "Symbol": {
+      "Name": "TDSpec",
+      "Level": 3,
+      "Arity": 0,
+      "Line": 174,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT N=3",
+      "SPECIFICATION Spec",
+      "CHECK_DEADLOCK FALSE",
+      "INVARIANT TypeOK",
+      "INVARIANT TerminationDetection",
+      "INVARIANT Inv",
+      "PROPERTY Liveness",
+      "PROPERTY TDSpec"
+    ],
+    "Behavior": [
+      "initial",
+      "next",
+      "fairness:WF_"
+    ],
+    "Obligations": [
+      "TypeOK=invariant",
+      "TerminationDetection=invariant",
+      "Inv=invariant",
+      "Liveness=temporal",
+      "TDSpec=initial",
+      "TDSpec=action",
+      "TDSpec=fairness:WF_"
+    ],
+    "Instance": "TD!Spec",
+    "Substitutions": {
+      "N": "N",
+      "active": "active",
+      "terminationDetected": "terminationDetected"
+    }
+  },
+  "MCPaxos-MCPaxosTiny": {
+    "Identity": "6242392dcf51a7feea41aea2743527dee0a3e818d2800a0086d37540367fa11d",
+    "Symbol": {
+      "Name": "prop_1560336937635612000",
+      "Level": 3,
+      "Arity": 0,
+      "Line": 40,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT MaxBallot=1",
+      "CONSTANT a1=a1",
+      "CONSTANT a2=a2",
+      "CONSTANT a3=a3",
+      "CONSTANT v1=v1",
+      "CONSTANT v2=v2",
+      "CONSTANT Acceptor<-const_1560336937634605000",
+      "CONSTANT Value<-const_1560336937634606000",
+      "CONSTANT Quorum<-const_1560336937634607000",
+      "CONSTANT None=None",
+      "CONSTANT Ballot<-def_ov_1560336937634609000",
+      "CONSTANT Ballot<-[Voting]def_ov_1560336937634610000",
+      "SPECIFICATION Spec",
+      "INVARIANT Inv",
+      "PROPERTY prop_1560336937635612000"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Inv=invariant",
+      "prop_1560336937635612000=initial",
+      "prop_1560336937635612000=action"
+    ]
+  },
+  "Values-Values": {
+    "Identity": "ab0014bd2dfa9da9fedd97dfcffef747382d78b9ed389ba3e2583e775d33e6dc",
+    "Symbol": {
+      "Name": "Stored",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 10,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT Shape",
+      "INVARIANT Stored"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Shape=invariant",
+      "Stored=invariant"
+    ]
+  },
+  "Choices-Choices": {
+    "Identity": "67b8386cf929474ad53a21ef53a6ef89d0a49b86e9b9570616e74bcdd6cd104c",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 5,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT Subset",
+      "INVARIANT Partition"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Subset=invariant",
+      "Partition=invariant"
+    ]
+  },
+  "UseLimit-UseLimit": {
+    "Identity": "6dec9ad4429aec6e0f749f1f14c0e62b147d9a30926bd40537fce8264bbdbb23",
+    "Symbol": {
+      "Name": "InRange",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 10,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT Bound=2",
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT InRange"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "InRange=invariant"
+    ],
+    "Instance": "Range!Valid",
+    "Substitutions": {
+      "Max": "Bound"
+    }
+  },
+  "UseLimit-Override": {
+    "Identity": "e82acd5345d96ecb7d51cc5cf1b79d0b99e919d70c8893d69d090d41257f328b",
+    "Symbol": {
+      "Name": "InRange",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 10,
+      "Column": 1
+    },
+    "Settings": [
+      "CONSTANT Bound<-Ceiling",
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT InRange"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "InRange=invariant"
+    ],
+    "Instance": "Range!Valid",
+    "Substitutions": {
+      "Max": "Bound"
+    }
+  },
+  "Counter-Combined": {
+    "Identity": "dbb4bedf5ce5f6cd21526a8019821f12dc5f93198146451a2286084d38ac2ee4",
+    "Symbol": {
+      "Name": "NoWrap",
+      "Level": 3,
+      "Arity": 0,
+      "Line": 8,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT Bounded",
+      "PROPERTY NoWrap"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "Bounded=invariant",
+      "NoWrap=action"
+    ]
+  },
+  "Seeds-Seeds": {
+    "Identity": "60149e604687b4eee3246f638ac6081c2d54004a3e3ad2c8ed1364e1e805558c",
+    "Symbol": {
+      "Name": "Init",
+      "Level": 1,
+      "Arity": 0,
+      "Line": 4,
+      "Column": 1
+    },
+    "Settings": [
+      "INIT Init",
+      "NEXT Next",
+      "INVARIANT BelowTwo"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "BelowTwo=invariant"
+    ]
+  }
+}

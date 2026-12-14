@@ -1,13 +1,31 @@
 {
   "cmd/checkci": {"Allow":["internal/testcheck"]},
-  "cmd/reference": {"Critical":true,"Allow":[
-    "internal/conformance/adapter",
-    "internal/conformance/compare",
-    "internal/conformance/corpus",
-    "internal/conformance/record",
-    "internal/conformance/replay",
-    "internal/conformance/runner"
-  ]},
+  "cmd/reference": {
+    "Critical": true,
+    "Allow": [
+      "internal/app/load",
+      "internal/app/project",
+      "internal/bind",
+      "internal/config",
+      "internal/conformance/adapter",
+      "internal/conformance/compare",
+      "internal/conformance/corpus",
+      "internal/conformance/frontend",
+      "internal/conformance/record",
+      "internal/conformance/replay",
+      "internal/conformance/runner",
+      "internal/conformance/sany",
+      "internal/files",
+      "internal/model",
+      "internal/parser",
+      "internal/resolve",
+      "internal/resolved",
+      "internal/scan",
+      "internal/settings",
+      "internal/source",
+      "internal/syntax"
+    ]
+  },
   "internal/archtest": {"Critical":true},
   "internal/testcheck": {"Critical":true},
   "internal/conformance/record": {},
@@ -47,6 +65,26 @@
       "internal/syntax"
     ]
   },
+  "internal/conformance/frontend": {
+    "Allow": [
+      "internal/app/load",
+      "internal/app/project",
+      "internal/bind",
+      "internal/config",
+      "internal/conformance/record",
+      "internal/files",
+      "internal/model",
+      "internal/parser",
+      "internal/resolve",
+      "internal/resolved",
+      "internal/scan",
+      "internal/settings",
+      "internal/source",
+      "internal/syntax"
+    ],
+    "TestAllow": ["internal/conformance/corpus"]
+  },
+  "internal/conformance/sany": {"Allow":["internal/conformance/record"],"Critical":true},
   "cmd/gotla": {
     "Allow": [
       "internal/app/load",

@@ -6,12 +6,13 @@
       "TestRegenerateMeasurement",
       "TestCandidateMeasurement",
       "TestProcessContract",
-      "TestReportRejectsIncomplete"
+      "TestReportRejectsIncomplete",
+      "TestFrontend"
     ],
     "Benchmarks": {"BenchmarkSnapshot":"Hash the staged Switch module and its configuration"}
   },
   "internal/archtest": {
-    "Tests": ["TestBoundaries","TestForbiddenPaths"],
+    "Tests": ["TestBoundaries","TestForbiddenPaths","TestProductIsolation"],
     "Benchmarks": {"BenchmarkPaths":"Three packages with an indirect forbidden dependency"}
   },
   "internal/testcheck": {
@@ -66,5 +67,9 @@
   "internal/report": {
     "Tests": ["TestRender","TestJSONContract"],
     "Benchmarks": {"BenchmarkRender":"Render a prepared incomplete JSON result with two pending checks"}
+  },
+  "internal/conformance/sany": {
+    "Tests": ["TestSANY"],
+    "Benchmarks": {"BenchmarkSANY":"Decode an offline SANY XML document with one declaration"}
   }
 }

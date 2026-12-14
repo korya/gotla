@@ -77,7 +77,7 @@ func external(path string) error {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: reference fetch | verify | accept | measure | report")
+		return errors.New("usage: reference fetch | verify | frontend | accept | measure | report")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -86,27 +86,32 @@ func run(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	base := flags.String("cache", filepath.Join(home, ".local/share/gotla"), "external tool and run directory")
 	defaultSuite := "public"
-	if args[0] == "accept" {
+	front := args[0] == "frontend"
+	if args[0] == "accept" || front {
 		defaultSuite = "local"
 	}
-	suite := flags.String("suite", defaultSuite, "local (accept only), public or full")
-	candidate := flags.String("candidate", "", "native executable for accept or measure")
+	suite := flags.String("suite", defaultSuite, "local (accept or frontend), public or full")
+	candidate := flags.String("candidate", "", "native executable for accept, frontend or measure")
+	facts := flags.String("facts", "", "external front-end facts for the full suite")
 	filter := flags.String("case", "", "run one acceptance case")
 	private := flags.String("private", "", "external manifest for full suite")
 	timeout := flags.Duration("timeout", 3*time.Minute, "per-process timeout")
 	if err = flags.Parse(args[1:]); err != nil {
 		return err
 	}
-	if *filter != "" && args[0] != "accept" || *candidate != "" && args[0] != "accept" && args[0] != "measure" {
+	if *facts != "" && (!front || *suite != "full") {
+		return errors.New("-facts requires frontend -suite full")
+	}
+	if *filter != "" && args[0] != "accept" || *candidate != "" && !front && args[0] != "accept" && args[0] != "measure" {
 		return errors.New("use -case with accept and -candidate with accept or measure")
 	}
 	if args[0] == "report" && flags.NArg() == 1 {
 		return regenerate(flags.Arg(0))
 	}
-	if flags.NArg() != 0 || !slices.Contains([]string{"fetch", "verify", "measure", "accept"}, args[0]) {
-		return errors.New("expected fetch, verify, accept, measure or report DIR")
+	if flags.NArg() != 0 || !slices.Contains([]string{"fetch", "verify", "measure", "accept", "frontend"}, args[0]) {
+		return errors.New("expected fetch, verify, frontend, accept, measure or report DIR")
 	}
-	if args[0] != "accept" && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64") {
+	if !(front && *suite == "local") && args[0] != "accept" && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64") {
 		return errors.New("reference pins require macOS arm64")
 	}
 	if !filepath.IsAbs(*base) || *timeout <= 0 {
@@ -135,6 +140,9 @@ func run(ctx context.Context, args []string) error {
 	plan.run.Mode, plan.run.Suite = args[0], *suite
 	if err := plan.selectCases(pub, *private); err != nil {
 		return err
+	}
+	if front {
+		return plan.frontend(ctx, *candidate, *facts, pins)
 	}
 	if args[0] == "accept" {
 		return plan.accept(ctx, *candidate, *filter)
@@ -181,7 +189,7 @@ func (s *session) selectCases(pub corpus.Manifest, private string) error {
 			return err
 		}
 	case "local":
-		if s.run.Mode != "accept" || private != "" {
+		if s.run.Mode != "accept" && s.run.Mode != "frontend" || private != "" {
 			return errors.New("local suite is for offline acceptance only")
 		}
 		s.run.Cases = slices.DeleteFunc(s.run.Cases, func(c record.Case) bool { return c.Workload })
