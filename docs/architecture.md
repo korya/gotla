@@ -84,7 +84,7 @@ The first release targets macOS and requires safety, liveness, weak fairness, an
 - The checker reads existing PlusCal translations. It never translates or reformats files implicitly.
 - Java and other reference tools run in the comparison suite only. Custom Java operators and Java checkpoint imports have no first-release requirement.
 - The initial Go packages stay internal. Public embedding APIs, distributed search, and durable checkpoint formats need separate design work.
-- The package paths, signatures, and detailed flag spellings remain proposals. This repository currently contains documentation only.
+- The product package paths, signatures and flag spellings remain proposals. The [development harness](development.md) implements the reference suite.
 
 ## Design and implementation order
 

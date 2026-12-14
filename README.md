@@ -2,7 +2,15 @@
 
 gotla is a planned native Go CLI for checking existing TLA+ projects without installing Java or Docker. The goal is to change the command you run while keeping your TLA+ modules, imports, and model configurations intact.
 
-The product requirements are approved. This repository contains planning documents. There is no runnable checker yet.
+The repository includes a development harness for comparing TLC, Manyan and everystate. The native checker and formatter are planned. See the [development guide](docs/development.md) for setup and verification.
+
+## Run the package checks
+
+Use Go 1.27 from the repository root. The checks run without Java or Docker.
+
+```sh
+go run ./cmd/checkci
+```
 
 ## First release
 
@@ -16,6 +24,7 @@ TLC supplies the reference verdicts. On each benchmark, median wall time and med
 | --- | --- |
 | [Product requirements](docs/product.md) | The problem, first release, acceptance criteria, and benchmark suite |
 | [Implementation plan](docs/plan.md) | Ten milestones and the evidence needed to complete each one |
+| [Milestone 1](docs/milestone-1.md) | Reference corpus, replay rules, benchmark methodology and CI |
 | [Architecture](docs/architecture.md) | Module boundaries, checker and formatter design, independent tests, and benchmarks |
 | [Illustrated architecture discussion](go-tla-architecture.pdf) | Proposed modules, interfaces, and tradeoffs across nine design decisions |
 
