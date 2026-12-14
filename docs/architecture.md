@@ -2,9 +2,9 @@
 
 gotla will check existing TLA+ projects and format their source through one native Go CLI. The checker and formatter share a parser, so both interpret indentation, operator precedence, and source locations consistently. The main engineering risk is fitting the entire process inside the memory budget of the smallest benchmark.
 
-**Proposed for review.** The [product requirements](product.md) define the contract and the [implementation plan](plan.md) sets release order. This design revises the parser recommendation in the [illustrated discussion](../go-tla-architecture.pdf).
+The [product requirements](product.md) define the contract and the [implementation plan](plan.md) sets release order. This design revises the parser recommendation in the [illustrated discussion](../go-tla-architecture.pdf).
 
-[Module boundaries](#module-boundaries) · [Component benchmarks](#component-tests-and-benchmarks) · [Architecture diagram](#1-separate-the-reference-suite-from-the-cli) · [Parser](#2-preserve-the-source-and-resolve-the-model) · [Evaluator](#3-compile-once-and-enumerate-successors) · [Search](#4-separate-transition-checks-from-state-discovery) · [Liveness](#5-find-fair-counterexamples) · [Formatter](#7-format-source-and-translate-pluscal) · [Measurements](#assumptions-validated) · [Decisions](#decisions-for-review)
+[Module boundaries](#module-boundaries) · [Component benchmarks](#component-tests-and-benchmarks) · [Architecture diagram](#1-separate-the-reference-suite-from-the-cli) · [Parser](#2-preserve-the-source-and-resolve-the-model) · [Evaluator](#3-compile-once-and-enumerate-successors) · [Search](#4-separate-transition-checks-from-state-discovery) · [Liveness](#5-find-fair-counterexamples) · [Formatter](#7-format-source-and-translate-pluscal) · [Measurements](#assumptions-validated) · [Decisions](#approved-decisions)
 
 ## Approach
 
@@ -84,7 +84,7 @@ The first release targets macOS and requires safety, liveness, weak fairness, an
 - The checker reads existing PlusCal translations. It never translates or reformats files implicitly.
 - Java and other reference tools run in the comparison suite only. Custom Java operators and Java checkpoint imports have no first-release requirement.
 - The initial Go packages stay internal. Public embedding APIs, distributed search, and durable checkpoint formats need separate design work.
-- The package paths, signatures, and CLI spellings below are proposals. This repository currently contains documentation only.
+- The package paths, signatures, and detailed flag spellings remain proposals. This repository currently contains documentation only.
 
 ## Design and implementation order
 
@@ -133,7 +133,7 @@ The check operation requests exploration of the compiled program. Its injected i
 
 ### 2. Preserve the source and resolve the model
 
-Build the parser in Go. Use the Java syntax and semantic analyzer, SANY, as a development reference. The checker and formatter use the same grammar and tree traversal routines.
+Build our own parser and semantic analyzer in Go. Use the Java syntax and semantic analyzer, SANY, as a development reference. The checker and formatter use the same grammar and tree traversal routines.
 
 | Proposed package | Owns | Hands to its callers |
 | --- | --- | --- |
@@ -146,7 +146,7 @@ Build the parser in Go. Use the Java syntax and semantic analyzer, SANY, as a de
 | `internal/bind` | Configuration binding and feature checks | A description and obligations defined in `internal/model` |
 | `internal/compile` | Slot assignment and instruction selection | An immutable `program.Program` and a source map |
 
-Evaluate isolated Go SANY components during milestone 2. Compare nested instances, shadowing, substitutions, proof syntax, comment attachment, and source ranges against the reference corpus. Consider reuse when a component passes these tests and reduces the code we would maintain. Benchmark its memory impact independently of full project loading.
+Compare nested instances, shadowing, substitutions, proof syntax, comment attachment, and source ranges against the reference corpus. Keep SANY outside the shipped executable.
 
 **Syntax.** Store tokens and nodes in contiguous arrays indexed by integers. Each node covers a range of tokens. Recover whitespace, comments, and text outside the module from the untouched source, including the final gap after the last token. Keep both byte offsets and a way to compute layout columns across tabs and Unicode.
 
@@ -305,7 +305,7 @@ P == \/ /\ FALSE
      \/ TRUE
 ```
 
-Use a small layout representation with text, conditional breaks, groups, and indentation. Start with four spaces and a soft 80-column target. Align the bullets of each list as a group. A line can exceed the target to preserve parsing, comments, proof structure, or an indivisible token.
+Use a small layout representation with text, conditional breaks, groups, and indentation. Use four spaces per indentation level and a soft 80-column target. Align the bullets of each list as a group. A line can exceed the target to preserve parsing, comments, proof structure, or an indivisible token.
 
 1. Preserve comment text, annotations, and their token anchors. Protect embedded PlusCal, translation markers, generated TLA+, and checksums as byte ranges. Preserve the preamble and everything after the module terminator byte for byte.
 2. Render from syntax, retaining original operator spellings and parentheses. Copy protected ranges verbatim. Refuse ambiguous or overlapping boundaries.
@@ -455,13 +455,13 @@ Keep independent expected outcomes for hand-built examples. Differential tests a
 | TLA-001, TLA-008, TLA-018 | 2, 6 | Unmodified files, correct configuration selection, located diagnostics |
 | TLA-002, TLA-010, TLA-011, TLA-012, TLA-014 | 1, 3, 4 | Matching verdicts, model output, and valid safety traces |
 | TLA-003, TLA-004, TLA-009, TLA-016 | 3, 6 | Native local and CI runs with all five outcomes |
-| TLA-005 | 2, 7 | Idempotent formatting, protected regions, and equivalent translations |
+| TLA-005, TLA-019 | 2, 7 | Idempotent formatting, protected regions, equivalent translations, and read-only previews |
 | TLA-006 | 1, 3, 6 | Both medians within budget for every configuration |
 | TLA-007 | 8–10 | Consumer-verified workflow inventory |
 | TLA-013, TLA-015, TLA-017 | 2, 5, 7 | Fair cycles and stuttering on saved translations before translation ships |
 
-## Decisions for review
+## Approved decisions
 
-- **Front end.** Approve a native parser and resolver with SANY as a development reference? The proposal drops the full Go SANY loader from the shipped checker.
-- **Formatting.** Approve one style with four-space indentation and a soft 80-column target? Preview is the proposed default, with explicit check and write modes.
-- **CLI.** Approve `gotla` as the executable name and preview by default for translation? The earlier illustration uses `tla`. Confirm the proposed command behaviors and machine output in the product requirements before implementation.
+- **Front end.** Build a native Go parser and semantic analyzer for gotla. Use SANY as a development reference.
+- **Formatting.** Use one style with four spaces per indentation level and a soft 80-column target. Preserve meaning and protected text when a line must run longer.
+- **CLI.** Name the executable `gotla`. Formatting and translation preview their results by default. Writing to the source file requires an explicit request.
