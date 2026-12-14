@@ -36,9 +36,43 @@ go test -run '^$' -bench . -benchmem -count=5 ./internal/conformance/replay
 
 Compare repeated measurements for ns/op, B/op and allocs/op. Investigate regressions before merging. The [release limits](product.md#tla-006-performance) use separate whole-process measurements.
 
-## Test a native candidate
+## Test the native front end
 
-Follow the [acceptance suite](acceptance.md) for one-case and full runs. The package checks use a test double until a native executable is available.
+The local suite runs offline with the Go toolchain. It tests the real process as well as the underlying module and configuration data. Run from the repository root.
+
+```sh
+go build -o bin/gotla ./cmd/gotla
+GOTLA="$PWD/bin/gotla"
+go run ./cmd/reference frontend -candidate "$GOTLA"
+```
+
+Use the [reference setup](#run-public-references) for public inputs and the pinned SANY build on Apple Silicon. The public comparison runs automatically on master. The full comparison stays local.
+
+```sh
+go run ./cmd/reference frontend -suite public -candidate "$GOTLA"
+go run ./cmd/reference frontend -suite full -candidate "$GOTLA" \
+    -private "$MANIFEST" -facts "$FRONTEND_FACTS"
+```
+
+The [reviewed facts](../testdata/frontend/public.json) pin each case identity, a selected declaration, configuration settings and obligation roles. Some cases also pin list grouping or instance substitutions. Negative cases pin the diagnostic category and location.
+
+Keep external expectations in a separate JSON file outside the repository. Use the same schema for the two private IDs and copy their identities from the reviewed reference run. Derive facts from the original files, SANY and TLC. Never regenerate expectations from the native results.
+
+The driver stores `frontend.json` and separate logs in the external directory printed on startup. A gap fails the comparison. The report includes the executable digest, environment details, input identities and per-process timings. `LoadOnly` reports medians from five successful launches per workload. These measurements cannot qualify a release.
+
+| Suite | Correctness runs | Additional workload launches | Total |
+| --- | ---: | ---: | ---: |
+| Local | 34 × 2 | 0 | 68 |
+| Public | 36 × 2 | 2 × 3 | 78 |
+| Full | 38 × 2 | 4 × 3 | 88 |
+
+Inspect [Milestone 2](milestone-2.md) for module boundaries and the [probe notes](milestone-2-probes.md) for independent reference checks. The [release suite](acceptance.md) expects eventual checker verdicts and uses a separate report.
+
+### Compatibility limits
+
+The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences and TLC. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. It does not verify proofs, translate algorithms or format source.
+
+General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as symmetry and views produce an incomplete result. `check` supports one worker. A bound model retains checks as pending until the evaluator and search engine can run them.
 
 ## Run public references
 

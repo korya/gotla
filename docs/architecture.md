@@ -465,3 +465,4 @@ Keep independent expected outcomes for hand-built examples. Differential tests a
 - **Front end.** Build a native Go parser and semantic analyzer for gotla. Use SANY as a development reference.
 - **Formatting.** Use one style with four spaces per indentation level and a soft 80-column target. Preserve meaning and protected text when a line must run longer.
 - **CLI.** Name the executable `gotla`. Formatting and translation preview their results by default. Writing to the source file requires an explicit request.
+- **Milestone 2 commands.** Expose `gotla validate` for configuration-free project validation and `gotla check` for configured models. Until exploration is available, `check` reports `incomplete` after successful binding.
