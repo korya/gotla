@@ -1,6 +1,6 @@
 # Developing gotla
 
-Go 1.27 runs the package checks from the repository root. CI pins Go 1.27.5 on macOS. Public and private reference runs have a separate setup below.
+Go 1.27 runs the package checks from the repository root. CI pins Go 1.27.5 on macOS. The Go-only job uses Intel runners. The reference job uses Apple Silicon for the pinned binaries. Public and private reference runs have a separate setup below.
 
 ## Check a change
 

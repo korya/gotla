@@ -22,7 +22,7 @@ CI checks package boundaries, tests and benchmarks on every pull request. A sepa
 
 Create `go.mod` for `github.com/korya/gotla`. Start with the standard library and Go 1.27. Pin Go 1.27.5 in CI. Add the first harness tests with the module so CI runs real work. Document local commands and tool setup in `docs/development.md`.
 
-Use two jobs in `.github/workflows/ci.yml` on [macOS runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Start with `macos-15`. Pin actions by commit, grant read access to contents and bound job duration.
+Use two jobs in `.github/workflows/ci.yml` on [macOS runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Use `macos-15-intel` for package checks and `macos-15` for the Apple Silicon binaries. Pin actions by commit, grant read access to contents and bound job duration.
 
 | Job | Trigger | Work |
 | --- | --- | --- |
