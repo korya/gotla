@@ -1,6 +1,6 @@
 # Reproducing the architecture probes
 
-These small experiments test the [architecture proposal](architecture.md) before implementation. They exercise package isolation, memory costs, and property semantics. They do not establish gotla release performance.
+These small experiments test the [architecture](architecture.md) before implementation. They exercise package isolation, memory costs, and property semantics. They do not establish gotla release performance.
 
 ## Package isolation
 

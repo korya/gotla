@@ -2,7 +2,7 @@
 
 The first six milestones deliver a native macOS checker for existing TLA+ projects. The remaining milestones extend platform support and cover the broader Java CLI workflows. The [product requirements](product.md#acceptance-criteria) define acceptance for each release.
 
-The [illustrated architecture discussion](../go-tla-architecture.pdf) shows candidate designs. The implementation choices below are proposals to test against the requirements.
+The [illustrated architecture discussion](../go-tla-architecture.pdf) shows candidate designs. The [approved decisions](architecture.md#approved-decisions) govern the front end, formatting style, and executable name.
 
 ## Completion criteria for every milestone
 
@@ -27,7 +27,7 @@ Test the dependency rule with a fixture that introduces an indirect forbidden im
 
 ### 2. Load existing projects
 
-Read TLA+ modules and configurations, resolve imports and names, and check substitutions and operator bindings. Evaluate Go SANY reuse against nested instances, shadowing, proof syntax, comments, and source locations. Check that a developer can select a configuration explicitly or use the matching file beside the root module.
+Read TLA+ modules and configurations, resolve imports and names, and check substitutions and operator bindings. Build the parser and semantic analyzer in Go. Use SANY to check nested instances, shadowing, proof syntax, comments, and source locations during development. Check that a developer can select a configuration explicitly or use the matching file beside the root module.
 
 Benchmark parsing, resolution, and binding separately. Verify source round trips before the formatter ships.
 
@@ -71,7 +71,7 @@ Run the native checker on Linux. Add formatting, a CI formatting check, and tran
 
 Test CLI flags with a substitute formatting operation. Benchmark layout from a prepared tree and verify candidates independently of file access.
 
-**Done when** the migration suite passes on Linux and macOS and the authoring workflows satisfy TLA-005. A second formatting pass produces identical bytes. Compare the behavior of models translated by Go and Java.
+**Done when** the migration suite passes on Linux and macOS and the authoring workflows satisfy TLA-005 and TLA-019. Verify that formatting and translation preview by default and write only on explicit request. A second formatting pass produces identical bytes. Compare the behavior of models translated by Go and Java.
 
 ### 8. Support long and repeatable runs
 

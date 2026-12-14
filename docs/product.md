@@ -43,7 +43,7 @@ Checking a project leaves its inputs unchanged, including on failure or cancella
 
 **Prefix** TLA
 
-The first release requires TLA-001 through TLA-004, TLA-006, and TLA-008 through TLA-018. TLA-005 and TLA-007 describe the longer-term toolchain.
+The first release requires TLA-001 through TLA-004, TLA-006, and TLA-008 through TLA-018. TLA-005, TLA-007, and TLA-019 describe the longer-term toolchain.
 
 ### TLA-001 Existing project inputs
 
@@ -154,4 +154,10 @@ Use a module containing a PlusCal algorithm and its saved TLA+ translation witho
 
 ### TLA-018 Routine invocation
 
-Put the passing configuration from TLA-017 beside the root module with the same base name. A single check command with only the module path finds that configuration and passes. Explicitly selecting the configuration that requires the flag to stay false reports the expected violation.
+Put the passing configuration from TLA-017 beside the root module with the same base name. Running `gotla check` with only the module path finds that configuration and passes. Explicitly selecting the configuration that requires the flag to stay false reports the expected violation.
+
+### TLA-019 Formatting style and source previews
+
+Run `gotla fmt` on a module with nested expressions and an embedded PlusCal algorithm. The preview uses four spaces per indentation level and targets 80 columns. It may exceed that width to preserve meaning, comments, protected text, or indivisible tokens.
+
+Run `gotla translate` on the original module. Both commands print their results and leave the input unchanged by default. With an explicit write request, each command saves the same bytes it previewed for the same input.
