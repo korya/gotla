@@ -1,0 +1,140 @@
+package parser
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/korya/gotla/internal/scan"
+	"github.com/korya/gotla/internal/source"
+	s "github.com/korya/gotla/internal/syntax"
+)
+
+func file(t testing.TB, path string) *source.File {
+	t.Helper()
+	b, err := os.ReadFile("../../testdata/models/" + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, e := source.New(path, string(b))
+	if e != nil {
+		t.Fatal(e)
+	}
+	return f
+}
+
+func TestRoundTrip(t *testing.T) {
+	names, err := filepath.Glob("../../testdata/models/*.tla")
+	if err != nil || len(names) < 17 {
+		t.Fatal(names, err)
+	}
+	for _, path := range names {
+		f := file(t, filepath.Base(path))
+		tree, e := Parse(t.Context(), f)
+		if tree.Reconstruct() != f.Text {
+			t.Fatal(path)
+		}
+		if f.Path == "Syntax.tla" {
+			if e == nil {
+				t.Fatal("invalid syntax accepted")
+			}
+			l, c := e.At.Position()
+			if l != 3 || c != 13 {
+				t.Fatal(e)
+			}
+			continue
+		}
+		if e != nil {
+			t.Fatal(e)
+		}
+		for _, n := range tree.Nodes[1:] {
+			if n.First > n.Head || n.Head >= n.End || int(n.End) > len(tree.Items) {
+				t.Fatal(f.Path, n)
+			}
+		}
+		if f.Path == "Switch.tla" {
+			if tree.Ambiguous || len(tree.Protected) < 2 {
+				t.Fatal("lost protected region")
+			}
+			r := tree.Protected[1]
+			region := f.Text[r.Start:r.End]
+			if !strings.Contains(region, "chksum") || !strings.HasSuffix(region, "END TRANSLATION") {
+				t.Fatal(region)
+			}
+		}
+	}
+}
+
+func TestLayout(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		outer int
+	}{{"Inner", 1}, {"Outer", 2}} {
+		tree, e := Parse(t.Context(), file(t, tc.name+".tla"))
+		if e != nil {
+			t.Fatal(e)
+		}
+		p := tree.Last(tree.Root)
+		body := tree.Last(p)
+		n := 0
+		for j := tree.First(body); j != 0; j = tree.Next(j) {
+			n++
+		}
+		if tree.Name(p) != "P" || tree.Nodes[body].Kind != s.List || n != tc.outer {
+			t.Fatal(tc, n)
+		}
+	}
+	for _, expr := range []string{"1 = 2 = 3", "(1 + )", "x +", "IF TRUE THEN 1", "[x |-> 1", "{x,}", strings.Repeat("(", 600) + "x" + strings.Repeat(")", 600)} {
+		f, _ := source.New("M", "---- MODULE M ----\nP == "+expr+"\n====")
+		if _, e := Parse(t.Context(), f); e == nil {
+			t.Fatal(expr)
+		}
+	}
+}
+
+func TestProof(t *testing.T) {
+	f, _ := source.New("M", "---- MODULE M ----\nA(x) == x\nTHEOREM A(TRUE)\nPROOF\n<1>1. TRUE\n OBVIOUS\n<1>2. QED\n BY <1>1\n====")
+	tree, e := Parse(t.Context(), f)
+	if e != nil {
+		t.Fatal(e)
+	}
+	proof := tree.Last(tree.Last(tree.Root))
+	if tree.Nodes[proof].Kind != s.Proof || tree.Name(tree.First(proof)) != "<1>1." || tree.Name(tree.Last(proof)) != "BY" {
+		t.Fatal(proof)
+	}
+}
+
+func BenchmarkParse(b *testing.B) {
+	f := file(b, "Switch.tla")
+	tokens, e := scan.Scan(b.Context(), f, true)
+	if e != nil {
+		b.Fatal(e)
+	}
+	b.SetBytes(int64(len(f.Text)))
+	for b.Loop() {
+		t, e := Tokens(b.Context(), tokens)
+		if e != nil || t.Name(t.Root) != "Switch" {
+			b.Fatal(e)
+		}
+	}
+}
+
+func FuzzParse(f *testing.F) {
+	for _, s := range []string{"x = 1", "LET x == 1 IN x", "[f EXCEPT ![x] = @]", "\\A x \\in S : P(x)", "[x \\in S |-> x]"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, body string) {
+		if len(body) > 4096 {
+			t.Skip()
+		}
+		src, e := source.New("M", "---- MODULE M ----\nP == "+body+"\n====")
+		if e != nil {
+			return
+		}
+		tree, _ := Parse(t.Context(), src)
+		if tree.Reconstruct() != src.Text {
+			t.Fatal("source changed")
+		}
+	})
+}

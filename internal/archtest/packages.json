@@ -15,5 +15,56 @@
   "internal/conformance/compare": {"Critical":true,"Allow":["internal/conformance/record"]},
   "internal/conformance/corpus": {"Critical":true,"Allow":["internal/conformance/record"]},
   "internal/conformance/replay": {"Critical":true,"Allow":["internal/conformance/record"]},
-  "internal/conformance/runner": {"Allow":["internal/conformance/record"]}
+  "internal/conformance/runner": {"Allow":["internal/conformance/record"]},
+  "internal/source": {"Critical":true},
+  "internal/syntax": {"Allow":["internal/source"]},
+  "internal/scan": {"Allow":["internal/source","internal/syntax"],"Critical":true},
+  "internal/parser": {"Allow":["internal/scan","internal/source","internal/syntax"],"Critical":true},
+  "internal/settings": {"Allow":["internal/source"]},
+  "internal/config": {"Allow":["internal/scan","internal/settings","internal/source","internal/syntax"],"Critical":true},
+  "internal/resolved": {"Allow":["internal/source","internal/syntax"]},
+  "internal/resolve": {"Allow":["internal/resolved","internal/source","internal/syntax"],"Critical":true},
+  "internal/model": {"Allow":["internal/resolved","internal/settings","internal/source","internal/syntax"]},
+  "internal/bind": {
+    "Allow": ["internal/model","internal/resolved","internal/settings","internal/source","internal/syntax"],
+    "Critical": true
+  },
+  "internal/result": {},
+  "internal/report": {"Allow":["internal/result"],"Critical":true},
+  "internal/app/load": {"Allow":["internal/source","internal/syntax"],"Critical":true},
+  "internal/app/project": {
+    "Allow": ["internal/model","internal/resolved","internal/settings","internal/source","internal/syntax"]
+  },
+  "internal/files": {"Allow":["internal/source"]},
+  "internal/cli": {
+    "Allow": [
+      "internal/app/project",
+      "internal/model",
+      "internal/resolved",
+      "internal/result",
+      "internal/settings",
+      "internal/source",
+      "internal/syntax"
+    ]
+  },
+  "cmd/gotla": {
+    "Allow": [
+      "internal/app/load",
+      "internal/app/project",
+      "internal/bind",
+      "internal/cli",
+      "internal/config",
+      "internal/files",
+      "internal/model",
+      "internal/parser",
+      "internal/report",
+      "internal/resolve",
+      "internal/resolved",
+      "internal/result",
+      "internal/scan",
+      "internal/settings",
+      "internal/source",
+      "internal/syntax"
+    ]
+  }
 }

@@ -1,0 +1,250 @@
+// Package bind binds one configuration without mutating the resolved project.
+package bind
+
+import (
+	"context"
+	"strings"
+
+	"github.com/korya/gotla/internal/model"
+	r "github.com/korya/gotla/internal/resolved"
+	"github.com/korya/gotla/internal/settings"
+	"github.com/korya/gotla/internal/source"
+	s "github.com/korya/gotla/internal/syntax"
+)
+
+func problem(e settings.Entry, msg string) *source.Error {
+	err := e.At.Error("config-error", "%s: %s", msg, e.Name)
+	err.Property = e.Name
+	return err
+}
+
+// Qualified settings select the same declaration under a specific instance.
+// Keep that environment when handing the expression to later stages.
+func find(m *r.Module, n string) *r.Symbol {
+	var env *r.Instance
+	for {
+		name, tail, more := strings.Cut(n, "!")
+		x := m.Exports[name]
+		if !more {
+			if x != nil && env != nil {
+				copy := *x
+				copy.Context = r.Compose(x.Context, env)
+				return &copy
+			}
+			return x
+		}
+		if x == nil || x.Instance == nil {
+			return nil
+		}
+		env = r.Compose(x.Instance, env)
+		m = x.Instance.Module
+		n = tail
+	}
+}
+
+func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadlock bool) (*model.Model, *source.Error) {
+	m := &model.Model{Project: p, Settings: c, Deadlock: true, Assumptions: p.Root.Assumptions}
+	seen := map[string]bool{}
+	assigned := map[*r.Symbol]bool{}
+	for _, e := range c.Entries {
+		if ctx.Err() != nil {
+			return nil, e.At.Error("cancelled", "binding cancelled")
+		}
+		key := e.Directive
+		switch key {
+		case "CONSTANT":
+			key += ":" + e.Module + ":" + e.Name
+		case "INVARIANT", "PROPERTY":
+			key = "check:" + e.Name
+		case "CONSTRAINT", "ACTION_CONSTRAINT":
+			key += ":" + e.Name
+		}
+		if seen[key] {
+			return nil, problem(e, "duplicate "+e.Directive)
+		}
+		seen[key] = true
+		if e.Directive == "CHECK_DEADLOCK" {
+			m.Deadlock = e.Name == "TRUE"
+			continue
+		}
+		mod := p.Root
+		if e.Module != "" {
+			mod = nil
+			for u, other := range p.Modules {
+				if u.Tree.Name(u.Root) == e.Module {
+					if mod != nil {
+						return nil, problem(e, "ambiguous module "+e.Module)
+					}
+					mod = other
+				}
+			}
+			if mod == nil {
+				return nil, problem(e, "unknown module "+e.Module)
+			}
+		}
+		x := find(mod, e.Name)
+		if x == nil {
+			return nil, problem(e, "unknown operator")
+		}
+		if e.Directive == "CONSTANT" {
+			if x.Kind != s.Constant && x.Kind != s.Definition && x.Kind != s.Function {
+				return nil, problem(e, "invalid constant target")
+			}
+			a := model.Assignment{Setting: e, Target: x}
+			if e.Override {
+				y := find(p.Root, e.Value)
+				if y == nil || y.Instance != nil || x.Arity != y.Arity || y.Level > x.Level || x == y {
+					return nil, e.ValueAt.Error("config-error", "incompatible replacement %s", e.Value)
+				}
+				a.Replacement = y
+			} else if x.Arity != 0 || x.Level != r.Constant {
+				return nil, problem(e, "expected constant target")
+			}
+			assigned[x] = true
+			m.Assignments = append(m.Assignments, a)
+			continue
+		}
+		if x.Arity != 0 || x.Module == nil || x.Instance != nil || x.Kind != s.Definition {
+			return nil, problem(e, "expected a parameterless definition")
+		}
+		t := x.Module.Unit.Tree
+		expr := r.Expr{Module: x.Module, ID: t.Last(x.ID), Env: x.Context}
+		ob := model.Obligation{Request: e, Expr: expr, Kind: e.Directive}
+		switch e.Directive {
+		case "INIT", "NEXT":
+			if seen["SPECIFICATION"] {
+				return nil, problem(e, "cannot combine INIT or NEXT with SPECIFICATION")
+			}
+			if x.Level > r.Action || e.Directive == "INIT" && x.Level > r.State {
+				return nil, problem(e, "invalid behavior level")
+			}
+			if e.Directive == "INIT" {
+				ob.Kind = "initial"
+			} else {
+				ob.Kind = "next"
+			}
+			m.Behavior = append(m.Behavior, ob)
+		case "SPECIFICATION":
+			if seen["INIT"] || seen["NEXT"] {
+				return nil, problem(e, "cannot combine SPECIFICATION with INIT or NEXT")
+			}
+			if err := split(&m.Behavior, expr, e, true, 0); err != nil {
+				return nil, err
+			}
+		case "CONSTRAINT", "ACTION_CONSTRAINT":
+			if x.Level > r.Action || e.Directive == "CONSTRAINT" && x.Level > r.State {
+				return nil, problem(e, "invalid constraint level")
+			}
+			m.Constraints = append(m.Constraints, ob)
+		case "INVARIANT":
+			if x.Level > r.State {
+				return nil, problem(e, "invalid invariant level")
+			}
+			ob.Kind = "invariant"
+			m.Obligations = append(m.Obligations, ob)
+			m.Checks = append(m.Checks, e.Name)
+		case "PROPERTY":
+			if err := split(&m.Obligations, expr, e, false, 0); err != nil {
+				return nil, err
+			}
+			m.Checks = append(m.Checks, e.Name)
+		}
+	}
+	// Walk replacement chains once. An override cycle has no effective value.
+	replacements := map[*r.Symbol]model.Assignment{}
+	for _, a := range m.Assignments {
+		if a.Replacement != nil {
+			replacements[a.Target] = a
+		}
+	}
+	for x := range replacements {
+		path := map[*r.Symbol]bool{}
+		for a, ok := replacements[x]; ok; a, ok = replacements[x] {
+			path[x] = true
+			if path[a.Replacement] {
+				return nil, problem(a.Setting, "cyclic override")
+			}
+			delete(replacements, x)
+			x = a.Replacement
+		}
+	}
+	if !seen["SPECIFICATION"] && (!seen["INIT"] || !seen["NEXT"]) {
+		return nil, c.File.At(0, 0).Error("config-error", "expected SPECIFICATION or INIT and NEXT")
+	}
+	if seen["SPECIFICATION"] {
+		init, next := false, false
+		for _, b := range m.Behavior {
+			init = init || b.Kind == "initial"
+			next = next || b.Kind == "next"
+		}
+		if !init || !next {
+			return nil, c.File.At(0, 0).Error("unsupported", "unsupported specification shape")
+		}
+	}
+	for _, x := range p.Root.Exports {
+		if x.Kind == s.Constant && !assigned[x] {
+			return nil, x.At().Error("config-error", "missing assignment for %s", x.Name)
+		}
+	}
+	if disableDeadlock {
+		m.Deadlock = false
+	}
+	if m.Deadlock {
+		m.Checks = append(m.Checks, "deadlock")
+	}
+	return m, nil
+}
+
+func split(out *[]model.Obligation, x r.Expr, e settings.Entry, behavior bool, depth int) *source.Error {
+	if depth >= 256 || len(*out) > 65535 {
+		return e.At.Error("unsupported", "specification expansion limit")
+	}
+	t := x.Module.Unit.Tree
+	i := x.ID
+	n := t.Nodes[i]
+	a := t.First(i)
+	name := t.Name(i)
+	if n.Kind == s.Group {
+		x.ID = a
+		return split(out, x, e, behavior, depth+1)
+	}
+	if (n.Kind == s.Ref || n.Kind == s.Qualified) && x.Module.Levels[i] == r.Temporal {
+		ref := x.Module.Refs[i]
+		v := ref.Target
+		if v != nil && v.Kind == s.Definition && v.Module != nil {
+			y := r.Expr{Module: v.Module, ID: v.Module.Unit.Tree.Last(v.ID), Env: r.Compose(ref.Env, x.Env)}
+			return split(out, y, e, behavior, depth+1)
+		}
+	}
+	if (n.Kind == s.Binary || n.Kind == s.List) && name == "/\\" && x.Module.Levels[i] == r.Temporal {
+		for j := a; j != 0; j = t.Next(j) {
+			y := x
+			y.ID = j
+			if err := split(out, y, e, behavior, depth+1); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	kind := "temporal"
+	switch {
+	case x.Module.Levels[i] <= r.State:
+		kind = "initial"
+	case n.Kind == s.Fair:
+		kind = "fairness"
+	case n.Kind == s.Unary && name == "[]" && t.Nodes[a].Kind == s.Action && t.Name(a) == "[":
+		if behavior {
+			kind = "next"
+		} else {
+			kind = "action"
+		}
+	case behavior:
+		return e.At.Error("unsupported", "unsupported temporal component in %s", e.Name)
+	case n.Kind == s.Unary && name == "[]" && x.Module.Levels[a] <= r.State:
+		kind = "invariant"
+	case x.Module.Levels[i] == r.Action:
+		return e.At.Error("unsupported", "unboxed action property %s", e.Name)
+	}
+	*out = append(*out, model.Obligation{Kind: kind, Expr: x, Request: e})
+	return nil
+}
