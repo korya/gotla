@@ -1,0 +1,551 @@
+// Package resolve validates module graphs, declarations and expressions in memory.
+package resolve
+
+import (
+	"context"
+	"strings"
+
+	r "github.com/korya/gotla/internal/resolved"
+	"github.com/korya/gotla/internal/source"
+	s "github.com/korya/gotla/internal/syntax"
+)
+
+type scope struct {
+	outer *scope
+	names map[string]*r.Symbol
+}
+
+func (q *scope) child() *scope { return &scope{q, map[string]*r.Symbol{}} }
+
+func (q *scope) get(name string) *r.Symbol {
+	for ; q != nil; q = q.outer {
+		if x := q.names[name]; x != nil {
+			return x
+		}
+	}
+	return nil
+}
+
+func (q *scope) add(x *r.Symbol, at source.Span) {
+	if old := q.get(x.Name); old != nil && old != x {
+		if old.Module == nil && x.Module == nil {
+			return
+		}
+		e := at.Error("semantic-error", "conflicting declaration of %s", x.Name)
+		first := old.At()
+		e.Related = &first
+		panic(e)
+	}
+	q.names[x.Name] = x
+}
+
+type graph struct {
+	ctx     context.Context
+	project *r.Project
+	path    []string
+}
+
+type walker struct {
+	*graph
+	*s.Tree
+	mod    *r.Module
+	depth  int
+	update int
+}
+
+func Project(ctx context.Context, g *s.Graph) (project *r.Project, err *source.Error) {
+	defer func() {
+		if v := recover(); v != nil {
+			var ok bool
+			err, ok = v.(*source.Error)
+			if !ok {
+				panic(v)
+			}
+			project = nil
+		}
+	}()
+	project = &r.Project{Graph: g, Modules: map[*s.Unit]*r.Module{}}
+	w := graph{ctx: ctx, project: project}
+	project.Root = w.module(g.Root, nil, g.Root.Tree.At(g.Root.Root))
+	return
+}
+
+func (g *graph) module(u *s.Unit, outer *scope, at source.Span) *r.Module {
+	name := u.Tree.Name(u.Root)
+	if m, seen := g.project.Modules[u]; seen {
+		if m == nil {
+			panic(at.Error("semantic-error", "import cycle %s -> %s", strings.Join(g.path, " -> "), name))
+		}
+		return m
+	}
+	g.project.Modules[u] = nil
+	g.path = append(g.path, name)
+	m := &r.Module{Unit: u, Exports: map[string]*r.Symbol{}, Refs: map[s.ID]r.Reference{}, Levels: make([]r.Level, len(u.Tree.Nodes))}
+	w := walker{graph: g, Tree: u.Tree, mod: m}
+	q := outer.child()
+	for i := w.First(u.Root); i != 0; i = w.Next(i) {
+		if g.ctx.Err() != nil {
+			panic(w.At(i).Error("cancelled", "resolution cancelled"))
+		}
+		local := w.Nodes[i].Kind == s.Local
+		k := i
+		if local {
+			k = w.First(i)
+		}
+		n := w.Name(k)
+		switch w.Nodes[k].Kind {
+		case s.Module:
+			g.module(u.Nested[n], q, w.At(k))
+		case s.Extends:
+			if other := u.Imports[k]; other != nil {
+				imported := g.module(other, nil, w.At(k))
+				for _, x := range imported.Exports {
+					q.add(x, w.At(k))
+					m.Exports[x.Name] = x
+				}
+				m.Assumptions = append(m.Assumptions, imported.Assumptions...)
+			} else {
+				builtins := map[string]*r.Symbol{}
+				standard(n, builtins)
+				for _, x := range builtins {
+					q.add(x, w.At(k))
+					m.Exports[x.Name] = x
+				}
+			}
+		case s.Instance:
+			env := w.instance(q, k)
+			for name, x := range env.Module.Exports {
+				if x.Kind == s.Variable || x.Kind == s.Constant || x.Module == nil {
+					continue
+				}
+				copy := *x
+				copy.Context = env
+				q.add(&copy, w.At(k))
+				if !local {
+					m.Exports[name] = &copy
+				}
+			}
+		default:
+			x := w.declare(q, k)
+			if x != nil && !local {
+				m.Exports[n] = x
+			}
+		}
+	}
+	for _, x := range q.names {
+		if x.Kind == s.Recursive {
+			w.fail(x.ID, "missing definition for %s", x.Name)
+		}
+	}
+	g.path = g.path[:len(g.path)-1]
+	g.project.Modules[u] = m
+	return m
+}
+
+func (w *walker) fail(i s.ID, format string, args ...any) {
+	panic(w.At(i).Error("semantic-error", format, args...))
+}
+
+func (w *walker) symbol(i s.ID) *r.Symbol {
+	return &r.Symbol{Name: w.Name(i), Kind: w.Nodes[i].Kind, Module: w.mod, ID: i}
+}
+
+func (w *walker) param(i s.ID) *r.Symbol {
+	x := w.symbol(i)
+	x.MaxLevel = r.Temporal
+	n := w.Nodes[i]
+	if n.Head != n.First {
+		x.Arity = 2
+	} else if n.End > n.First+1 {
+		x.Arity = int(n.End-n.First-2) / 2
+	}
+	return x
+}
+
+func (w *walker) declare(q *scope, i s.ID) *r.Symbol {
+	x := w.symbol(i)
+	switch x.Kind {
+	case s.Variable:
+		x.Level = r.State
+	case s.Constant, s.Recursive:
+		x = w.param(i)
+	case s.Assume, s.Theorem:
+		body := w.First(i)
+		x.Level = w.visit(q, body)
+		if x.Kind == s.Assume {
+			if x.Level != r.Constant {
+				panic(w.Span(w.Nodes[i].First).Error("semantic-error", "ASSUME requires a constant expression"))
+			}
+			w.mod.Assumptions = append(w.mod.Assumptions, r.Expr{Module: w.mod, ID: body})
+		}
+		if proof := w.Next(body); proof != 0 {
+			w.visit(q, proof)
+		}
+		if w.Nodes[i].First == w.Nodes[i].Head {
+			return nil
+		}
+	case s.Definition, s.Function:
+		inner := q.child()
+		last := w.Last(i)
+		for arg := w.First(i); arg != last; arg = w.Next(arg) {
+			if w.Nodes[arg].Kind == s.Bound {
+				x.Level = max(x.Level, w.bound(inner, arg))
+				continue
+			}
+			p := w.param(arg)
+			inner.add(p, w.At(arg))
+			x.Parameters = append(x.Parameters, p.Arity)
+			x.Formals = append(x.Formals, p)
+			x.Arity++
+		}
+		if x.Kind == s.Function {
+			inner.add(x, w.At(i))
+		}
+		if w.Nodes[last].Kind == s.Instance {
+			x.Instance = w.instance(inner, last)
+		} else {
+			x.Level = max(x.Level, w.visit(inner, last))
+		}
+		if rec := q.names[x.Name]; rec != nil && rec.Kind == s.Recursive {
+			if rec.Arity != x.Arity {
+				w.fail(i, "inconsistent recursive declaration %s", x.Name)
+			}
+			*rec = *x
+			x = rec
+		}
+	default:
+		w.fail(i, "unexpected declaration %s", x.Name)
+	}
+	q.add(x, w.At(i))
+	w.mod.Levels[i] = x.Level
+	return x
+}
+
+func (w *walker) instance(q *scope, i s.ID) *r.Instance {
+	target := w.mod.Unit.Imports[i]
+	if target == nil {
+		panic(w.At(i).Error("unsupported", "standard module instance %s", w.Name(i)))
+	}
+	m := w.module(target, nil, w.At(i))
+	inst := &r.Instance{Module: m, Bindings: map[*r.Symbol]r.Expr{}}
+	for j := w.First(i); j != 0; j = w.Next(j) {
+		n := w.Name(j)
+		x := m.Exports[n]
+		if x == nil || x.Kind != s.Variable && x.Kind != s.Constant {
+			w.fail(j, "unknown substitution target %s", n)
+		}
+		if _, dup := inst.Bindings[x]; dup {
+			w.fail(j, "duplicate substitution for %s", n)
+		}
+		value := w.First(j)
+		level := w.argument(q, value, x.Arity)
+		if level > x.Level {
+			w.fail(j, "invalid substitution level for %s", n)
+		}
+		inst.Bindings[x] = r.Expr{Module: w.mod, ID: value}
+	}
+	for _, x := range m.Exports {
+		if x.Kind != s.Constant && x.Kind != s.Variable {
+			continue
+		}
+		if _, ok := inst.Bindings[x]; ok {
+			continue
+		}
+		y := q.get(x.Name)
+		if y == nil {
+			w.fail(i, "missing substitution for %s", x.Name)
+		}
+		if y.Arity != x.Arity || y.Level > x.Level {
+			w.fail(i, "invalid implicit substitution for %s", x.Name)
+		}
+		inst.Bindings[x] = r.Expr{Module: y.Module, ID: y.ID, Env: y.Context}
+	}
+	for _, assumption := range m.Assumptions {
+		assumption.Env = r.Compose(assumption.Env, inst)
+		w.mod.Assumptions = append(w.mod.Assumptions, assumption)
+	}
+	return inst
+}
+
+func (w *walker) lookup(q *scope, i s.ID) r.Reference {
+	name := w.Name(i)
+	var ref r.Reference
+	if w.Nodes[i].Kind == s.Qualified {
+		left := w.First(i)
+		parent := w.lookup(q, left)
+		if parent.Target.Arity > 0 && w.Nodes[left].Kind != s.Call {
+			w.fail(left, "instance %s requires arguments", parent.Target.Name)
+		}
+		if parent.Target.Instance == nil {
+			w.fail(left, "%s is not a module instance", w.Name(left))
+		}
+		env := parent.Target.Instance
+		ref.Target = env.Module.Exports[name]
+		ref.Env = r.Compose(env, parent.Env)
+	} else if w.Nodes[i].Kind == s.Call {
+		w.visit(q, i)
+		return w.mod.Refs[w.First(i)]
+	} else {
+		ref.Target = q.get(name)
+	}
+	if ref.Target == nil {
+		w.fail(i, "unknown operator %s", name)
+	}
+	ref.Env = r.Compose(ref.Target.Context, ref.Env)
+	w.mod.Refs[i] = ref
+	return ref
+}
+
+func (w *walker) argument(q *scope, i s.ID, arity int) r.Level {
+	if arity == 0 {
+		return w.visit(q, i)
+	}
+	switch w.Nodes[i].Kind {
+	case s.Ref, s.Qualified:
+		ref := w.lookup(q, i)
+		if ref.Target.Arity == arity {
+			return ref.Target.Level
+		}
+	case s.Lambda:
+		n := 0
+		for b := w.First(i); b != w.Last(i); b = w.Next(b) {
+			for j := w.First(b); j != 0; j = w.Next(j) {
+				n++
+			}
+		}
+		if n == arity {
+			return w.visit(q, i)
+		}
+	}
+	w.fail(i, "expected operator of arity %d", arity)
+	return 0
+}
+
+func (w *walker) bound(q *scope, i s.ID) r.Level {
+	var l r.Level
+	last := w.Last(i)
+	if w.Nodes[last].Kind != s.Parameter {
+		l = w.visit(q, last)
+	}
+	for a := w.First(i); a != 0 && w.Nodes[a].Kind == s.Parameter; a = w.Next(a) {
+		q.add(w.param(a), w.At(a))
+	}
+	return l
+}
+
+// Propagate an operator's argument ceiling to the formal parameters that
+// contribute to that argument. ENABLED has an independent result level.
+func (w *walker) limit(i s.ID, maxLevel r.Level) {
+	if w.Nodes[i].Kind == s.Ref {
+		x := w.mod.Refs[i].Target
+		if x != nil && x.Kind == s.Parameter {
+			x.MaxLevel = min(x.MaxLevel, maxLevel)
+		}
+		return
+	}
+	if w.Nodes[i].Kind == s.Unary && w.Name(i) == "ENABLED" {
+		return
+	}
+	for j := w.First(i); j != 0; j = w.Next(j) {
+		w.limit(j, maxLevel)
+	}
+}
+
+func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
+	if i == 0 {
+		return 0
+	}
+	w.depth++
+	if w.depth > 1024 {
+		panic(w.At(i).Error("unsupported", "expression too deep"))
+	}
+	if w.ctx.Err() != nil {
+		panic(w.At(i).Error("cancelled", "resolution cancelled"))
+	}
+	defer func() { w.mod.Levels[i] = level; w.depth-- }()
+	a := w.First(i)
+	name := w.Name(i)
+	switch w.Nodes[i].Kind {
+	case s.Literal:
+		if name == "@" && w.update == 0 {
+			w.fail(i, "@ outside EXCEPT")
+		}
+		return 0
+	case s.Ref, s.Qualified:
+		ref := w.lookup(q, i)
+		if ref.Target.Arity != 0 || ref.Target.Instance != nil {
+			w.fail(i, "%s requires %d arguments", name, ref.Target.Arity)
+		}
+		return ref.Target.Level
+	case s.Call:
+		x := w.lookup(q, a).Target
+		level = x.Level
+		argc := 0
+		for j := w.Next(a); j != 0; j = w.Next(j) {
+			arity := 0
+			if argc < len(x.Parameters) {
+				arity = x.Parameters[argc]
+			}
+			actual := w.argument(q, j, arity)
+			if argc < len(x.Formals) {
+				limit := x.Formals[argc].MaxLevel
+				if actual > limit {
+					w.fail(i, "argument %d of %s exceeds its allowed level", argc+1, name)
+				}
+				if limit < r.Temporal {
+					w.limit(j, limit)
+				}
+			}
+			level = max(level, actual)
+			argc++
+		}
+		if argc != x.Arity {
+			panic(w.Span(w.Nodes[a].End).Error("semantic-error", "%s requires %d arguments, got %d", name, x.Arity, argc))
+		}
+		return level
+	case s.Record:
+		seen := map[string]bool{}
+		for j := a; j != 0; j = w.Next(j) {
+			key := w.Name(j)
+			if seen[key] {
+				w.fail(j, "duplicate record field %s", key)
+			}
+			seen[key] = true
+			level = max(level, w.visit(q, j))
+		}
+		return level
+	case s.Sequent:
+		q = q.child()
+		for j := a; j != 0; j = w.Next(j) {
+			if w.Nodes[j].Kind == s.New {
+				p := w.First(j)
+				v := w.param(p)
+				switch w.Text(w.Nodes[j].First) {
+				case "STATE", "VARIABLE":
+					v.Level = r.State
+				case "ACTION":
+					v.Level = r.Action
+				case "TEMPORAL":
+					v.Level = r.Temporal
+				}
+				w.visit(q, w.Next(p))
+				q.add(v, w.At(p))
+			} else {
+				level = max(level, w.visit(q, j))
+			}
+		}
+		return level
+	case s.Proof:
+		q = q.child()
+		for j := a; j != 0; j = w.Next(j) {
+			w.visit(q, j)
+			n := w.Name(j)
+			if strings.HasPrefix(n, "<") && !strings.HasSuffix(n, ">.") {
+				v := w.symbol(j)
+				v.Name = strings.TrimSuffix(n, ".")
+				q.names[v.Name] = v
+			}
+		}
+		return 0
+	case s.Let:
+		q = q.child()
+		for w.Next(a) != 0 {
+			w.declare(q, a)
+			a = w.Next(a)
+		}
+		return w.visit(q, a)
+	case s.Image, s.Filter, s.Quantifier, s.Function, s.Lambda:
+		sub := q.child()
+		if w.Nodes[i].Kind == s.Filter {
+			v := w.First(a)
+			level = w.visit(q, w.Next(v))
+			switch w.Nodes[v].Kind {
+			case s.Ref:
+				sub.add(w.symbol(v), w.At(v))
+			case s.Tuple:
+				for j := w.First(v); j != 0; j = w.Next(j) {
+					sub.add(w.symbol(j), w.At(j))
+				}
+			default:
+				w.fail(v, "expected bound name")
+			}
+			return max(level, w.visit(sub, w.Next(a)))
+		}
+		body := w.Last(i)
+		if w.Nodes[i].Kind == s.Image {
+			body = a
+			a = w.Next(a)
+		}
+		for ; a != 0 && a != body; a = w.Next(a) {
+			level = max(level, w.bound(sub, a))
+		}
+		return max(level, w.visit(sub, body))
+	case s.Path:
+		for j := a; j != 0; j = w.Next(j) {
+			if w.Next(j) == 0 {
+				w.update++
+				level = max(level, w.visit(q, j))
+				w.update--
+			} else {
+				level = max(level, w.visit(q, j))
+			}
+		}
+		return level
+	}
+	for j := a; j != 0; j = w.Next(j) {
+		level = max(level, w.visit(q, j))
+	}
+	switch w.Nodes[i].Kind {
+	case s.Unary:
+		switch name {
+		case "'", "UNCHANGED":
+			w.limit(a, r.State)
+			if level > r.State {
+				panic(w.Span(w.Nodes[i].First).Error("semantic-error", "expected a state expression before %s", name))
+			}
+			return r.Action
+		case "ENABLED":
+			w.limit(a, r.Action)
+			if level > r.Action {
+				w.fail(i, "ENABLED requires an action")
+			}
+			return r.State
+		case "[]", "<>":
+			return r.Temporal
+		case "-":
+			if q.get("Int") == nil {
+				w.fail(i, "unary minus requires Integers")
+			}
+		}
+	case s.Binary, s.List:
+		if level == r.Temporal && (name == "/\\" || name == "\\/" || name == "=>" || name == "<=>") {
+			for j := a; j != 0; j = w.Next(j) {
+				if w.mod.Levels[j] == r.Action {
+					panic(w.Span(w.Nodes[i].First).Error("semantic-error", "action and temporal operands cannot be mixed"))
+				}
+			}
+		}
+		switch name {
+		case "~>", "-+->":
+			return r.Temporal
+		case "+", "-", "*", "%", "^", "..", "\\div", "<", ">", "=<", "<=", ">=", "\\geq", "\\leq", ":>", "@@", "\\o", "\\prec", "\\succ":
+			if q.get(name) == nil {
+				w.fail(i, "unknown operator %s", name)
+			}
+		}
+	case s.Action, s.Fair:
+		sub := w.Next(a)
+		if w.Nodes[i].Kind == s.Fair {
+			sub = a
+		}
+		w.limit(sub, r.State)
+		if w.mod.Levels[sub] > r.State || level > r.Action {
+			w.fail(i, "invalid action or subscript level")
+		}
+		if w.Nodes[i].Kind == s.Fair {
+			return r.Temporal
+		}
+		return r.Action
+	}
+	return level
+}
