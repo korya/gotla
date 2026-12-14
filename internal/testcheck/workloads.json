@@ -1,0 +1,26 @@
+{
+  "internal/archtest": {
+    "Tests":["TestBoundaries","TestForbiddenPaths"],
+    "Benchmarks":{"BenchmarkPaths":"Three packages with an indirect forbidden dependency"}
+  },
+  "internal/testcheck": {
+    "Tests":["TestEvents","TestRegistry"],
+    "Benchmarks":{"BenchmarkEvents":"Two JSON event streams for one critical package"}
+  },
+  "internal/conformance/adapter": {
+    "Tests":["TestContract","TestDiagnostics"],
+    "Benchmarks":{"BenchmarkDecode":"A four-state action counterexample"}
+  },
+  "internal/conformance/corpus": {
+    "Tests":["TestManifest","TestStage"],
+    "Benchmarks":{"BenchmarkResolve":"Public manifest with 30 cases and their module closures"}
+  },
+  "internal/conformance/replay": {
+    "Tests":["TestWitnesses","TestFairness"],
+    "Benchmarks":{"BenchmarkReplay":"A two-turn weak fairness loop"}
+  },
+  "internal/conformance/compare": {
+    "Tests":["TestRelease","TestMatch"],
+    "Benchmarks":{"BenchmarkRelease":"Four workloads, two builds and five trials per pair"}
+  }
+}
