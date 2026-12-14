@@ -1,0 +1,73 @@
+# Implementation plan
+
+The first six milestones deliver a native macOS checker for existing TLA+ projects. The remaining milestones extend platform support and cover the broader Java CLI workflows. The [product requirements](product.md#acceptance-criteria) define acceptance for each release.
+
+The [illustrated architecture discussion](../go-tla-architecture.pdf) shows candidate designs. The implementation choices below are proposals to test against the requirements.
+
+## First release
+
+### 1. Establish reference results and benchmarks
+
+Build a repeatable comparison with TLC using the pinned models and configurations. Record expected verdicts, violated properties, and examples of valid counterexamples. Keep reference results separate from the output of the checker under test.
+
+Record tool versions, checks, worker counts, and machine details. Measure wall time and peak resident memory for Manyan, everystate, and TLC. Keep the reference tools separate from the native CLI.
+
+**Done when** a second run reproduces the expected verdicts and the benchmark report identifies any missing or incomparable results. The suite covers the models in [TLA-006](product.md#tla-006-performance) and the correctness scenarios in TLA-010 through TLA-015 and TLA-017.
+
+### 2. Load existing projects
+
+Read TLA+ modules and configurations, resolve imports and names, and check substitutions and operator bindings. Evaluate Go SANY reuse against nested instances, shadowing, proof syntax, comments, and source locations. Check that a developer can select a configuration explicitly or use the matching file beside the root module.
+
+**Done when** the original project files load without edits and invalid inputs yield diagnostics at the expected locations. Exercise TLA-001, TLA-008, and the configuration selection in TLA-018.
+
+### 3. Check safety and measure the first working model
+
+Start with a finite model and a single worker. Support both `INIT` with `NEXT` and the basic `SPECIFICATION` form. Evaluate initial states and transitions, identify repeated states, check invariants and deadlocks, and produce replayable traces. Report the five outcomes in TLA-016.
+
+Measure the first working model against Manyan before expanding language coverage. Profile value allocation, state comparisons, and the memory retained for search and traces. Compare compact state representations on identical checks.
+
+**Done when** passing, failing, and deadlock examples agree with TLC and their traces replay independently. Record the first runtime and memory comparison, including any gap to TLA-006. This milestone exercises TLA-002, TLA-003, TLA-009, TLA-012, TLA-014, TLA-016, and TLA-018.
+
+### 4. Check model output and action properties
+
+Expand support for finite sets, sequences, records, functions, standard modules, substitutions, and constraints. Check action properties as well as invariants. Preserve model output from `PrintT` and report distinct state counts.
+
+**Done when** existing projects run without changes and agree with TLC on the safety checks. Verify the counter's output and state count in [TLA-010](product.md#tla-010-model-output-and-distinct-states). Confirm that TLA-011 catches the action violation even when the transition returns to a known state.
+
+### 5. Check liveness and fairness
+
+Check temporal properties over reachable behaviors, including transitions back to known states and indefinite stuttering. Distinguish weak and strong fairness. Show how a failing behavior reaches a loop and which part repeats.
+
+**Done when** all six service scenarios in TLA-013 agree with TLC and each failing trace satisfies TLA-015. Check the saved PlusCal translation from TLA-017 without regenerating it. Verify its three properties independently, including the violation where the initial state repeats forever.
+
+### 6. Meet the performance limits and release on macOS
+
+Use the profiles from earlier milestones to reduce execution time and peak memory. Repeat the conformance suite after each optimization. Run all four [benchmarks](product.md#tla-006-performance) five times per tool with one worker on the same Mac.
+
+**Done when** every model meets both 110% limits relative to Manyan and every first-release criterion passes. Check the native binary locally and in CI without Java or Docker. Publish the macOS binary with the measured results and supported workflows.
+
+## Subsequent releases
+
+### 7. Support Linux, formatting, and PlusCal translation
+
+Run the native checker on Linux. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.
+
+**Done when** the migration suite passes on Linux and macOS and the authoring workflows satisfy TLA-005. A second formatting pass produces identical bytes. Compare the behavior of models translated by Go and Java.
+
+### 8. Support long and repeatable runs
+
+Add seeded simulation, trace export and replay, and checkpoint recovery. Keep simulation results distinct from exhaustive model verdicts.
+
+**Done when** saved traces replay, seeded simulations reproduce their results, and resumed checks agree with uninterrupted checks. Exercise the corresponding workflows in [TLA-007](product.md#tla-007-command-line-workflow-coverage).
+
+### 9. Complete the Java CLI workflow inventory
+
+Identify the reference Java tools release and list each remaining workflow, required format, and downstream consumer. Cover interactive evaluation, SANY XML, TLA2TeX, and distributed checking. Test compatibility with existing artifacts wherever a workflow depends on them.
+
+**Done when** each workflow has an end-to-end example and its consumer accepts the resulting artifacts under TLA-007.
+
+### 10. Verify the full replacement
+
+Run the complete workflow inventory on supported platforms in clean environments. Migrate representative projects by changing local and CI commands while keeping their source inputs intact. Consider Windows support when a user requests it.
+
+**Done when** every product criterion passes and the compatibility matrix links each workflow to reproducible evidence.
