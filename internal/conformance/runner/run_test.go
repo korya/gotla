@@ -18,7 +18,7 @@ func TestRun(t *testing.T) {
 	if r.Exit != 13 || r.Stdout != "out\n" || r.Stderr != "err\n" || r.Failure != "" || r.PeakBytes <= 0 || r.WallNS <= 0 {
 		t.Fatalf("%+v", r)
 	}
-	in.Args = []string{"-c", "sleep 30"}
+	in.Args = []string{"-c", "/bin/sleep 30"}
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer cancel()
 	r = Run(ctx, in, dir, dir, nil)

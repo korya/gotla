@@ -53,6 +53,18 @@ func TestReportRejectsIncomplete(t *testing.T) {
 	if regenerate(d) == nil {
 		t.Fatal("empty suite passed")
 	}
+	// On macOS the same checkout can be reached through /tmp and /private/tmp.
+	link := filepath.Join(t.TempDir(), "checkout")
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Symlink(cwd, link); err != nil {
+		t.Fatal(err)
+	}
+	if external(link) == nil {
+		t.Fatal("accepted link to checkout")
+	}
 	if external(".") == nil {
 		t.Fatal("accepted checkout for private files")
 	}

@@ -49,11 +49,11 @@ func output(cmd string, args ...string) string {
 }
 
 func external(path string) error {
-	dir, err := filepath.EvalSymlinks(path)
+	dir, err := filepath.Abs(path)
 	if err != nil {
 		return err
 	}
-	dir, err = filepath.Abs(dir)
+	dir, err = filepath.EvalSymlinks(dir)
 	if err != nil {
 		return err
 	}
