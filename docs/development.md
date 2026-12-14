@@ -97,3 +97,18 @@ go run ./cmd/reference measure -suite full -private "$MANIFEST"
 Verification covers 32 cases twice. Measurement selects the two private configurations, EWD840 and Paxos. It runs five rounds on one Mac and rotates tool order. Close competing workloads first. The runner measures the direct child from launch through exit and records its peak resident bytes. Keep wrappers out of the measured command.
 
 A comparison requires five equivalent completed trials per tool. Review raw samples whenever a report identifies a gap. Only Manyan sets the future limits. The native checker must meet both limits on every workload. Until it ships, the release rule runs on synthetic observations only.
+
+## Initial public measurements
+
+Manyan set the smallest time and memory budgets on both public models. The table shows the initial local baseline from 2026-12-14. Each row summarizes five fresh one-worker processes on an Apple M4 Max with 128 GiB of memory and macOS 26.5.1. The harness rotated tool order and counted the full JVM startup for TLC.
+
+| Configuration | Checker | Median wall (ms) | Median peak resident bytes |
+| --- | --- | ---: | ---: |
+| EWD840 | Manyan 0.23.0 | 7.058 | 4,620,288 |
+| EWD840 | everystate 0.4.6 | 8.280 | 13,090,816 |
+| EWD840 | TLC 2.19 | 705.381 | 279,953,408 |
+| MCPaxosTiny | Manyan 0.23.0 | 164.297 | 7,585,792 |
+| MCPaxosTiny | everystate 0.4.6 | 348.343 | 15,417,344 |
+| MCPaxosTiny | TLC 2.19 | 1,677.830 | 954,597,376 |
+
+EWD840 leaves about 5.08 MB for the entire native process at 110% of this Manyan median. Local development continued during the measurement session. Short timings can vary with background work. Repeat the comparison alongside gotla on an idle host before making a release decision.
