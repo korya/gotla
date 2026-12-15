@@ -53,6 +53,12 @@ func root(x r.Expr) node {
 
 func (c *compiler) add(n node, i p.Instr) int {
 	id := len(c.out.Code)
+	// Keep the normal slice growth for small models. At larger sizes
+	// grow both tapes in step, avoiding a succession of full copies.
+	if id == 2048 || id == 8192 {
+		c.out.Code = slices.Grow(c.out.Code, 3*id)
+		c.out.Locations = slices.Grow(c.out.Locations, 3*id)
+	}
 	c.out.Code = append(c.out.Code, i)
 	c.out.Locations = append(c.out.Locations, n.at().Location())
 	return id
