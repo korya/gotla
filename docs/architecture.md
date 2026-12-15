@@ -204,7 +204,7 @@ A cache key must never force an unused argument. A hash selects a bucket and the
 
 Workers read cancellation on the first inner poll of an evaluation and every 32 polls thereafter. Action instructions, recursive entry and output keep immediate checks. This bounds the number of skipped poll sites. Time between sites depends on the operation.
 
-The [integrated safety measurements](interpreter-results.md) compare the default CLI with the earlier prototypes and Manyan. The [original Milestone 4.5 results](milestone-4.5-results.md) record the initial rollout.
+The [integrated safety measurements](../experiments/milestone-4.5/interpreter-results.md) compare the default CLI with the earlier prototypes and Manyan. The [original Milestone 4.5 results](../experiments/milestone-4.5/evaluator-results.md) record the initial rollout.
 
 Search defines the capabilities it needs. A test can supply an explicit graph and a small store. The evaluator and production store satisfy these interfaces without importing search.
 

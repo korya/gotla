@@ -1,10 +1,10 @@
 # Milestone 4.5 results
 
-Paxos finished about 4.26 times faster than Milestone 4 with the same checks. The candidate still missed [both release limits](product.md#tla-006-performance) on every measured model. EWD840 requires fairness and remains outside this development comparison.
+Paxos finished about 4.26 times faster than Milestone 4 with the same checks. The candidate still missed [both release limits](../../docs/product.md#tla-006-performance) on every measured model. EWD840 requires fairness and remains outside this development comparison.
 
 ## What changed
 
-The [plan](milestone-4.5.md) now covers argument forwarding, field lookup, compiler storage, bounded operator reuse and temporary collection buffers. The earlier [experiments](milestone-4.5-probes.md) measured a smaller prototype.
+The [plan](../../docs/milestone-4.5.md) now covers argument forwarding, field lookup, compiler storage, bounded operator reuse and temporary collection buffers. The earlier [experiments](evaluator-probes.md) measured a smaller prototype.
 
 The checker keeps the original interpreter as a control. A separate optimizer groups equivalent functions and recognizes stable operands. A worker owns all cached results and hints. The CLI, configuration, search order and state identity stay unchanged.
 
@@ -30,7 +30,7 @@ Private 1 showed substantial timing variation during local development. Other ch
 
 All 60 launches passed the reviewed checks. Each series has its own build identity and captures. The driver checked the requested properties, arguments, state counts, verdicts and process exits. The Go builds also agreed byte for byte on complete workload output.
 
-The [development commands](development.md#compare-safety-implementations) reproduce the four-way experiment. I used a temporary driver with the same order and checked the repository test separately on Paxos. That repeat measured 337.65 ms for the candidate and 166.55 ms for Manyan.
+The [development commands](../../docs/development.md#compare-safety-implementations) reproduce the four-way experiment. I used a temporary driver with the same order and checked the repository test separately on Paxos. That repeat measured 337.65 ms for the candidate and 166.55 ms for Manyan.
 
 ## Work avoided
 
@@ -49,7 +49,7 @@ F(a,b) == \A j \in {1} : IF a THEN TRUE ELSE b = j
 OK == F(TRUE, 1 \div x)
 ```
 
-The eager experiment reported division by zero. The implementation declines reuse when it cannot obtain an argument without evaluation. The [CLI tests](../cmd/gotla/finite_test.go) compare the optimized path and control for this case and check the expected verdict independently.
+The eager experiment reported division by zero. The implementation declines reuse when it cannot obtain an argument without evaluation. The [CLI tests](../../cmd/gotla/finite_test.go) compare the optimized path and control for this case and check the expected verdict independently.
 
 ## Work and allocation profiles
 
@@ -144,4 +144,4 @@ go test -count=1 -coverpkg=./... -coverprofile="$TMPDIR/gotla-coverage.out" ./..
 go tool cover -func "$TMPDIR/gotla-coverage.out"
 ```
 
-Follow the [front-end](development.md#test-the-native-front-end) and [acceptance](acceptance.md#run-a-candidate) instructions with each binary. Private models, filenames and logs stay outside this repository.
+Follow the [front-end](../../docs/development.md#test-the-native-front-end) and [acceptance](../../docs/acceptance.md#run-a-candidate) instructions with each binary. Private models, filenames and logs stay outside this repository.

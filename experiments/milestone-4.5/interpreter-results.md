@@ -1,6 +1,6 @@
 # Integrated interpreter performance
 
-The integrated checker cut wall time by more than half on all three measured workloads. Each workload met the [timing limit](product.md#tla-006-performance). All three exceeded the memory limit. The fourth release workload, EWD840, still requires fairness.
+The integrated checker cut wall time by more than half on all three measured workloads. Each workload met the [timing limit](../../docs/product.md#tla-006-performance). All three exceeded the memory limit. The fourth release workload, EWD840, still requires fairness.
 
 ## Comparison with the PR base
 
@@ -56,7 +56,7 @@ Each timing and memory entry reports a median over five fresh processes. Wall ti
 
 ### Repeat the comparison
 
-Use the [pinned tools](development.md#run-public-references) on an Apple Silicon Mac. Run these commands at the repository root to compare the two default builds and Manyan. The test overlay removes the separate membership control from the development harness. It leaves the checkout unchanged.
+Use the [pinned tools](../../docs/development.md#run-public-references) on an Apple Silicon Mac. Run these commands at the repository root to compare the two default builds and Manyan. The test overlay removes the separate membership control from the development harness. It leaves the checkout unchanged.
 
 ```sh
 export GOTLA_COMPARE="$(mktemp -d)"
@@ -81,13 +81,13 @@ go test -overlay "$GOTLA_COMPARE/three.json" -count=1 -timeout=30m -v -run '^Tes
 unset GOTLA_COMPARE
 ```
 
-The command runs MCPaxosTiny. To include the private workloads, set `GOTLA_COMPARE_PRIVATE` to the [local manifest](development.md#run-the-full-suite-locally) for the test process. The commands reproduce the build selection and trial order. The local measurement session also monitored CPU activity and retried busy trials.
+The command runs MCPaxosTiny. To include the private workloads, set `GOTLA_COMPARE_PRIVATE` to the [local manifest](../../docs/development.md#run-the-full-suite-locally) for the test process. The commands reproduce the build selection and trial order. The local measurement session also monitored CPU activity and retried busy trials.
 
 ## Earlier six-build experiment
 
 The integrated checker beat the intermediate direct-loop build on all three models. Elapsed time fell by **52.6% on MCPaxosTiny, 47.6% on Private 1 and 52.7% on Private 2**. It won all 15 matched rounds. Against Manyan the same executable took **15.1% less time, 18.2% more time and 4.7% more time**, respectively.
 
-All three measured safety workloads meet the revised [wall-time limit](product.md#tla-006-performance). The same samples passed on two workloads under the previous 10% allowance. Private 1 now passes with 489 ms to spare. Peak RSS still exceeds the 110% limit on all three, and EWD840 still requires fairness. The release criterion remains open.
+All three measured safety workloads meet the revised [wall-time limit](../../docs/product.md#tla-006-performance). The same samples passed on two workloads under the previous 10% allowance. Private 1 now passes with 489 ms to spare. Peak RSS still exceeds the 110% limit on all three, and EWD840 still requires fairness. The release criterion remains open.
 
 | Workload | Manyan median | Integrated median | Maximum time | Time to spare |
 | --- | ---: | ---: | ---: | ---: |
@@ -99,13 +99,13 @@ The allowance is the smaller of 25% of Manyan's median and 2 seconds. Only Priva
 
 ### Implementation
 
-The CLI now uses the [execution plan](architecture.md#3-compile-once-and-enumerate-successors) in a standard Go build. The planner selects eligible lookup and comparison paths, finds independent prefixes of existential predicates, and records which inputs can safely key cached values. It specializes only a two-clause filter comparing fields of the bound record with literals or locals. Checks keep their source locations and left-to-right evaluation order. Worker-local storage contains the lookup hints, completed values and per-source predicate results.
+The CLI now uses the [execution plan](../../docs/architecture.md#3-compile-once-and-enumerate-successors) in a standard Go build. The planner selects eligible lookup and comparison paths, finds independent prefixes of existential predicates, and records which inputs can safely key cached values. It specializes only a two-clause filter comparing fields of the bound record with literals or locals. Checks keep their source locations and left-to-right evaluation order. Worker-local storage contains the lookup hints, completed values and per-source predicate results.
 
 Inner loops check cancellation on the first poll and every 32 polls thereafter. Action steps, recursive calls and model output still check immediately. The original evaluator remains the comparison control in tests. The implementation builds on the [composite experiments](composite-experiments.md) and [dispatch experiments](dispatch-experiments.md). It needs no model-specific build, additional toolchain at runtime or CLI flags.
 
 ### Whole-process medians
 
-The [90 accepted measurements](interpreter-samples.csv) cover complete one-worker safety checks, including startup, loading, preparation and exploration. The two tables give independent medians over five rounds. These builds were measured together. The labels in the first column identify the corresponding CSV rows.
+The [90 accepted measurements](data/interpreter-samples.csv) cover complete one-worker safety checks, including startup, loading, preparation and exploration. The two tables give independent medians over five rounds. These builds were measured together. The labels in the first column identify the corresponding CSV rows.
 
 | Build | Configuration | MCPaxosTiny | Private 1 | Private 2 |
 | --- | --- | ---: | ---: | ---: |
@@ -133,7 +133,7 @@ The profile-guided build saved 0.4–0.5% at the median and won eight of 15 matc
 
 ## Cancellation and correctness
 
-The default build returned a median of 1.396 µs after cancellation. Across [100 trials per integrated build](interpreter-cancellation.csv), the default reached 6.041 µs at the 95th percentile and 26.250 µs at maximum. The profiled build measured 1.417, 5.875 and 23.958 µs.
+The default build returned a median of 1.396 µs after cancellation. Across [100 trials per integrated build](data/interpreter-cancellation.csv), the default reached 6.041 µs at the 95th percentile and 26.250 µs at maximum. The profiled build measured 1.417, 5.875 and 23.958 µs.
 
 A separate goroutine canceled an active two-bound existential scan. The measurement begins just before calling the cancel function and ends when the evaluator returns. This test does not bound Ctrl-C latency for a whole CLI process. A short expression may finish before the next scheduled poll.
 
@@ -145,5 +145,5 @@ Local checks included the full Go race suite, `go vet ./...` and `go run ./cmd/c
 
 - Apple M4 Max, macOS, Go 1.27.5 and pinned Manyan 0.23.0 on December 15, 2026. The working tree was based on `952b716`. The direct-loop baseline includes the changes described in [quantified predicates](quantified-predicates.md). The earlier tuned and fusion builds are the same executables used in the preceding dispatch comparison.
 - Build the default with `go build -o bin/gotla ./cmd/gotla`. The optional profile comparison used the same source with `-pgo` pointing to the earlier synthetic Go profile. The default executable matched the measured binary byte for byte. The SHA-256 digest was `29b8628bb2b0b8893669bb1bb984e64fe972b33481a6b057791e875429582b25`.
-- The [development harness](development.md#compare-safety-implementations) used a local test overlay to select six builds and log individual CPU and wall times. The checker binaries ran serially, with the order reversed every round. The harness waited for at least 50% host idle over roughly three seconds and rejected 13 busy trials below the 45% threshold. Short trials used a surrounding window. The CSV reports approximately two seconds around each short check. The comparison checked binary digests, model identities, requested checks, matching verdicts and state counts, per-tool output against earlier captures and non-overlap.
+- The [development harness](../../docs/development.md#compare-safety-implementations) used a local test overlay to select six builds and log individual CPU and wall times. The checker binaries ran serially, with the order reversed every round. The harness waited for at least 50% host idle over roughly three seconds and rejected 13 busy trials below the 45% threshold. Short trials used a surrounding window. The CSV reports approximately two seconds around each short check. The comparison checked binary digests, model identities, requested checks, matching verdicts and state counts, per-tool output against earlier captures and non-overlap.
 - Private inputs and identifiers stay local. The comparison covers the three matching safety workloads. EWD840 requires fairness. These results do not establish liveness, fairness, performance with multiple workers or full TLA+ compatibility.

@@ -1,12 +1,12 @@
 # Quantified predicates and repeated work
 
-The [Milestone 4.5 profile](milestone-4.5-results.md#remaining-costs) put quantifiers on most sampled stacks. That includes everything evaluated inside each loop. A faster loop addresses only part of that cost.
+The [Milestone 4.5 profile](evaluator-results.md#remaining-costs) put quantifiers on most sampled stacks. That includes everything evaluated inside each loop. A faster loop addresses only part of that cost.
 
 ## What changed
 
-[Planned workers](../internal/eval/quantifiers.go) loop directly over sets with one variable per bound group. An existential search stops on its first witness. A universal search stops on its first counterexample. Inner domains stay lazy and see the current outer binding. Single-group filters, images and `CHOOSE` use the same iteration order as the interpreter.
+[Planned workers](../../internal/eval/quantifiers.go) loop directly over sets with one variable per bound group. An existential search stops on its first witness. A universal search stops on its first counterexample. Inner domains stay lazy and see the current outer binding. Single-group filters, images and `CHOOSE` use the same iteration order as the interpreter.
 
-The [general iterator](../internal/eval/functions.go) handles tuples, shared bounds and direct integer ranges. Multi-group images and function construction also use it. This keeps a witness at the start of a billion-element range cheap. The original interpreter remains available as a control. The change preserves the full state graph and adds no persistent cache.
+The [general iterator](../../internal/eval/functions.go) handles tuples, shared bounds and direct integer ranges. Multi-group images and function construction also use it. This keeps a witness at the start of a billion-element range cheap. The original interpreter remains available as a control. The change preserves the full state graph and adds no persistent cache.
 
 ## Complete safety checks
 
@@ -26,9 +26,9 @@ The direct loops finished faster in all 15 paired runs. The native builds produc
 
 Peak memory rose slightly on all three models. The largest median increase was 0.25 MiB. These runs alone cannot distinguish a lasting increase from process variation.
 
-I used the [development comparison](development.md#compare-safety-implementations) on an Apple M4 Max with Go 1.27.5. Build `952b716` as `base` and the direct loops as `candidate`. I omitted the unrelated `without-membership` entry from the test's series with a temporary Go overlay. Each model ran five times per tool in fresh processes with one worker, alternating the order each round. Local development continued during the experiment. Wall time and peak resident memory are separate medians.
+I used the [development comparison](../../docs/development.md#compare-safety-implementations) on an Apple M4 Max with Go 1.27.5. Build `952b716` as `base` and the direct loops as `candidate`. I omitted the unrelated `without-membership` entry from the test's series with a temporary Go overlay. Each model ran five times per tool in fresh processes with one worker, alternating the order each round. Local development continued during the experiment. Wall time and peak resident memory are separate medians.
 
-The [release limits](product.md#tla-006-performance) at the time required at most 1.10 times Manyan on each metric for every model. These three safety comparisons omit EWD840, which requires fairness.
+The [release limits](../../docs/product.md#tla-006-performance) at the time required at most 1.10 times Manyan on each metric for every model. These three safety comparisons omit EWD840, which requires fairness.
 
 ## What repeats
 
@@ -78,7 +78,7 @@ The [four follow-up experiments](optimization-experiments.md) measured a worker-
 
 ## Verification
 
-The [unit tests](../internal/eval/quantifiers_test.go) exercise both workers, cancellation, empty domains, early exits, collection limits and fallback selection. The [CLI tests](../cmd/gotla/finite_test.go) check seven additional scenarios against the interpreter, including output before a fault, primed reads and a large lazy range.
+The [unit tests](../../internal/eval/quantifiers_test.go) exercise both workers, cancellation, empty domains, early exits, collection limits and fallback selection. The [CLI tests](../../cmd/gotla/finite_test.go) check seven additional scenarios against the interpreter, including output before a fault, primed reads and a large lazy range.
 
 A prepared eight-by-eight existential search took a median of 1,149 ns with the interpreter and 1,021 ns with direct loops. Both reported zero allocations per operation across five samples.
 

@@ -6,7 +6,7 @@ I would start with batching, review its cancellation semantics, then add fusion 
 
 ## Five-round medians
 
-Each fresh process completed a one-worker safety check. Timings include startup and model preparation. All eight Go builds used the same synthetic profile for Go profile-guided optimization. The [135 accepted samples](dispatch-experiments-samples.csv) include elapsed time, process CPU time, relative start, peak RSS and host activity.
+Each fresh process completed a one-worker safety check. Timings include startup and model preparation. All eight Go builds used the same synthetic profile for Go profile-guided optimization. The [135 accepted samples](data/dispatch-experiments-samples.csv) include elapsed time, process CPU time, relative start, peak RSS and host activity.
 
 | Build | Change | MCPaxosTiny | Private 1 | Private 2 |
 | --- | --- | ---: | ---: | ---: |
@@ -49,7 +49,7 @@ Each cell gives the change in median time relative to the named control. Negativ
 
 ## How much work changed?
 
-These are separate single-worker [diagnostic runs](dispatch-experiments-counters.csv). The expression counter counts entries to the general expression function. Evaluation checks count calls to the context error method in polling and its immediate replacements. The flow column counts additional action steps checking cancellation. Other checks in the application and search engine are outside these counts.
+These are separate single-worker [diagnostic runs](data/dispatch-experiments-counters.csv). The expression counter counts entries to the general expression function. Evaluation checks count calls to the context error method in polling and its immediate replacements. The flow column counts additional action steps checking cancellation. Other checks in the application and search engine are outside these counts.
 
 | Workload | Expression calls before → with fusion | Evaluation checks before → with batching | Flow checks in both |
 | --- | ---: | ---: | ---: |
@@ -65,7 +65,7 @@ The loop specialization explains the split by workload. MCPaxosTiny made 1,214,0
 
 ## Cancellation responsiveness
 
-The [latency samples](dispatch-experiments-cancellation.csv) measure from just before calling the Go cancel function until a running evaluator returns. A second goroutine cancels a two-dimensional existential scan after its first check and a short delay. Each build ran four alternating batches of 25 trials with two Go scheduler threads. The 95th percentile is the 95th ordered observation out of 100.
+The [latency samples](data/dispatch-experiments-cancellation.csv) measure from just before calling the Go cancel function until a running evaluator returns. A second goroutine cancels a two-dimensional existential scan after its first check and a short delay. Each build ran four alternating batches of 25 trials with two Go scheduler threads. The 95th percentile is the 95th ordered observation out of 100.
 
 | Build | Median µs | 95th percentile µs | Maximum observed µs |
 | --- | ---: | ---: | ---: |
