@@ -77,7 +77,7 @@ Separate CPU profiles still put most execution inside the interpreter. The two p
 
 Both private runs now perform only three garbage collections in the diagnostic build. Sampled allocation profiles still show the instruction and location slices among the largest sources of allocated bytes. The optimizer also copies the instruction slice on its first rewrite. Allocation samples include profiler overhead and cannot establish peak live memory.
 
-I recommend testing specialized loops for common quantified predicates next. Compare them against the current interpreter on the same prepared programs. The experiment must preserve cancellation, short-circuit order, effects and error locations. For memory, measure an alternative to copying the entire instruction slice when only a few sites change.
+The [follow-up experiment](quantified-predicates.md) tested specialized loops for common quantified predicates. For memory, measure an alternative to copying the entire instruction slice when only a few sites change.
 
 ## Independent benchmarks
 

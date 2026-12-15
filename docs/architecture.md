@@ -188,17 +188,23 @@ flowchart LR
     W --> S
 ```
 
-The optimizer copies the instruction slice on the first rewrite. It preserves instruction IDs and follows the original body for diagnostics. Stable references can bypass redundant argument slots. Recursive parameters keep their own slots. A field hint always checks the key against the current mapping.
+The optimizer copies the instruction slice on the first rewrite. It preserves instruction IDs and follows the original body for diagnostics. Stable references can bypass redundant argument slots. Recursive parameters keep their own slots. The planner chooses the lookup, comparison and Boolean paths once. It specializes a record filter only when both clauses compare fields of the bound record with literals or locals. The second comparison still runs only if the first succeeds. Other predicates retain their original evaluation order.
+
+For a multi-bound existential search the optimizer can mark a prefix of each alternative that is independent of the final bound variable. An empty inner domain never triggers a prefix. The first element evaluates each needed prefix in source order. Subsequent elements can skip alternatives whose prefix already failed. Unknown dependencies and effects prevent this optimization.
 
 | Reused value | Identity | Lifetime and fallback |
 | --- | --- | --- |
 | Derived function | Ordered expression tree, state direction, fixed slots and local binding order | One predicate on one worker. Skip generation, post-state interpretation, free locals, effects and unknown forms. Clear borrowed handles before scratch reset. |
-| Constant operator result | Instruction site and up to four available scalar arguments | One worker, at most 2,048 entries. Skip recursive entry and post-state interpretation. Keep only scalars or flat collections of at most twelve words. |
-| Field position | A hint indexed by instruction | One worker. A missing or mismatched key requires the ordinary checked search. |
+| Constant operator result | Instruction site and up to four available scalar arguments. Closed single-argument operators can share a compiler-assigned definition ID. | One worker, up to 512 direct entries and 2,048 entries in the fallback map. Skip recursive entry and post-state interpretation. Retain scalars or flat collections of at most twelve words. |
+| Record or function result | Instruction ID and up to three complete stable inputs, distinguishing current, successor and local slots | One worker, 16,384 buckets and up to 32,768 admissions. Skip borrowed keys and bound the newly retained tree to 96 words per admission. |
+| Source predicate | Instruction slot and up to two free scalar locals | One source expansion. Only predicates independent of the successor qualify. Clear the 256 entries at the next expansion. |
+| Field position | Instruction or scalar key and domain size | One worker. Check the actual key after a hint hit. A mismatch falls back to checked lookup. |
 
-An optimization may decline work at any point. A cache key must never force an unused argument. Only a successful evaluation can populate a slot. Direct membership still visits every explicit element in source order. Small collection buffers spill to ordinary slices without changing the model limits.
+A cache key must never force an unused argument. A hash selects a bucket and the complete key decides equality. Only successful evaluations can populate slots. Closed literal sets can use bit masks. Membership with dynamic elements preserves errors and events in source order. Direct constructors can fill canonical scratch storage without sorting again when the domain already establishes that order.
 
-The [Milestone 4.5 results](milestone-4.5-results.md) compare these choices with the unmodified checker.
+Workers read cancellation on the first inner poll of an evaluation and every 32 polls thereafter. Action instructions, recursive entry and output keep immediate checks. This bounds the number of skipped poll sites. Time between sites depends on the operation.
+
+The [integrated safety measurements](interpreter-results.md) compare the default CLI with the earlier prototypes and Manyan. The [original Milestone 4.5 results](milestone-4.5-results.md) record the initial rollout.
 
 Search defines the capabilities it needs. A test can supply an explicit graph and a small store. The evaluator and production store satisfy these interfaces without importing search.
 
