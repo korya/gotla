@@ -212,7 +212,9 @@ This design combines [Manyan's direct hashing and selective encoding](https://gi
 
 ### 4. Separate transition checks from state discovery
 
-`internal/search` owns a breadth-first frontier of state IDs. Search records a parent ID and incoming action in a separate trace table keyed by each new state ID. The visited store knows nothing about paths. Initial states have no parent. Reconstruct a safety trace by following parents backwards, then append the actual failing transition when needed.
+`internal/search` owns a breadth-first frontier of state IDs. The store assigns consecutive IDs starting at one. A head and a tail identify the queued range without a separate array.
+
+Search records a parent ID and incoming action in a separate trace table keyed by each new state ID. The visited store knows nothing about paths. Initial states have no parent. Reconstruct a safety trace by following parents backwards, then append the actual failing transition when needed.
 
 ```mermaid
 flowchart LR
@@ -465,4 +467,4 @@ Keep independent expected outcomes for hand-built examples. Differential tests a
 - **Front end.** Build a native Go parser and semantic analyzer for gotla. Use SANY as a development reference.
 - **Formatting.** Use one style with four spaces per indentation level and a soft 80-column target. Preserve meaning and protected text when a line must run longer.
 - **CLI.** Name the executable `gotla`. Formatting and translation preview their results by default. Writing to the source file requires an explicit request.
-- **Milestone 2 commands.** Expose `gotla validate` for configuration-free project validation and `gotla check` for configured models. Until exploration is available, `check` reports `incomplete` after successful binding.
+- **Milestone 2 commands.** Expose `gotla validate` for configuration-free project validation and `gotla check` for configured models. The [safety checker](milestone-3.md) runs the supported fragment and reports an incomplete result on deferred requests.

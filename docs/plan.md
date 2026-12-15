@@ -43,6 +43,8 @@ Benchmark parsing, resolution, and binding separately. Verify source round trips
 
 ### 3. Check safety and measure the first working model
 
+The [Milestone 3 blueprint](milestone-3.md) covers the safety checker and the [experiments](milestone-3-probes.md) behind the design. The [results](milestone-3-results.md) include the first complete comparison with Manyan on Counter.
+
 Start with a finite model and a single worker. Support both `INIT` with `NEXT` and the basic `SPECIFICATION` form. Evaluate initial states and transitions, identify repeated states, check invariants and deadlocks, and produce replayable traces. Report the five outcomes in TLA-016.
 
 Measure the first working model against Manyan before expanding language coverage. Profile value allocation, state comparisons, and the memory retained for search and traces. Compare compact state representations on identical checks.

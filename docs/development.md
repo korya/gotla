@@ -58,7 +58,7 @@ The [reviewed facts](../testdata/frontend/public.json) pin each case identity, a
 
 Keep external expectations in a separate JSON file outside the repository. Use the same schema for the two private IDs and copy their identities from the reviewed reference run. Derive facts from the original files, SANY and TLC. Never regenerate expectations from the native results.
 
-The driver stores `frontend.json` and separate logs in the external directory printed on startup. A gap fails the comparison. The report includes the executable digest, environment details, input identities and per-process timings. `LoadOnly` reports medians from five successful launches per workload. These measurements cannot qualify a release.
+The driver stores `frontend.json` and separate logs in the external directory printed on startup. A gap fails the comparison. The report includes the executable digest, environment details, input identities and per-process timings. Each trial records its process outcome. `ProcessCost` reports medians from five matching invocations per workload, including incomplete outcomes. These measurements cannot qualify a release.
 
 | Suite | Correctness runs | Additional workload launches | Total |
 | --- | ---: | ---: | ---: |
@@ -72,7 +72,22 @@ Inspect [Milestone 2](milestone-2.md) for module boundaries and the [probe notes
 
 The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences and TLC. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. It does not verify proofs, translate algorithms or format source.
 
-General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as symmetry and views produce an incomplete result. `check` supports one worker. A bound model retains checks as pending until the evaluator and search engine can run them.
+General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as symmetry and views produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a basic `SPECIFICATION` with a complete variable tuple.
+
+Execution covers Booleans, strings and bounded integer arithmetic. The supported operators include addition, positive modulus, comparisons, conjunction, disjunction, negation, scalar assignments, literal choices and `UNCHANGED`. A state predicate under `PROPERTY` checks seeds. A boxed state predicate or `INVARIANT` checks all reachable states.
+
+Use a limit for unbounded models. Unsupported configuration assignments, constraints, general collections, action properties, `PrintT`, temporal properties and fairness defer the request. The checker preserves pending names after binding.
+
+## Compare Counter during development
+
+The [Counter probe](milestone-3-results.md) measures the same completed checks on one Mac. Prepare the pinned tools with the [public reference setup](#run-public-references) first.
+
+```sh
+go build -o bin/gotla ./cmd/gotla
+go run ./cmd/reference probe -case Counter-Bounded -candidate "$PWD/bin/gotla"
+```
+
+The driver checks the TLC verdict, then alternates Manyan and gotla for five rounds. The external directory holds individual captures, `probe.json` and `medians.json`. The probe cannot issue a release verdict. Keep `measure` for the four agreed workloads.
 
 ## Run public references
 

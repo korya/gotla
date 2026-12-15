@@ -57,6 +57,8 @@ Run the migration suite with the Go CLI and the pinned TLC reference. The CLI id
 
 Cancel a check before it reaches a verdict, or stop it at a resource limit it can detect. The CLI reports an incomplete check and its cause. A valid model that requires an unsupported feature also yields an incomplete check that names the feature.
 
+With `--max-states N`, count distinct states including initial states. Repeated visits at capacity are legal. Stop before admitting the next fresh state and report `state-limit`.
+
 ### TLA-004 Native use
 
 Run the same passing and failing checks locally and in CI on macOS without Java or Docker available. Both environments produce the same verdicts and identify the same failing properties.
@@ -101,6 +103,8 @@ Run a model with a malformed expression, then a valid model with an invalid conf
 
 Start a valid check with a required output destination that rejects writes. If the write fails, the CLI reports an execution error and identifies the failed operation.
 
+The `--output FILE` option creates a new result file in the selected format. Never overwrite an existing destination or input alias. Report a failed file write on standard output in JSON mode or standard error in text mode. Use exit 4.
+
 ### TLA-010 Model output and distinct states
 
 Use a counter that starts at zero and advances by one modulo three. Check the invariant `Report == PrintT(n)`, where `n` is the counter. The check passes and reports three distinct states.
@@ -134,6 +138,8 @@ Check whether a pending request eventually receives service. A clock toggles bet
 
 Replay a reported safety trace from a valid initial state under the configured model. Every step follows the model. The trace ends at the offending state, the transition that violates the action property, or the deadlock.
 
+Version 1 JSON aligns `trace.steps` with `trace.states` by position. Each entry identifies the initial predicate or incoming action and its source location. State maps contain only variable names and their TLA+ values.
+
 ### TLA-015 Liveness traces
 
 Replay a reported liveness trace from a valid initial state. The trace identifies the repeating part, including a final state that repeats forever when applicable. Repeating that part yields a legal behavior that satisfies the configured fairness assumptions and violates the named property.
@@ -141,6 +147,8 @@ Replay a reported liveness trace from a valid initial state. The trace identifie
 ### TLA-016 CI outcomes
 
 Run a passing check, a failing check, and the scenarios in TLA-003, TLA-008, and TLA-009. A CI script can classify each result without parsing human-readable diagnostics. The five outcomes are pass, violation, incomplete check, input error, and execution error.
+
+Preserve the configured property names. When a named check uses `deadlock` and deadlock detection is enabled, label the built-in check `@deadlock` to distinguish the two.
 
 ### TLA-017 Existing PlusCal translation and stuttering
 
