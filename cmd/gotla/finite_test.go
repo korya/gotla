@@ -106,6 +106,27 @@ func TestFiniteCLI(t *testing.T) {
 		count          int
 		values         string
 	}{
+		{"record filter", cycle + `R == {[a |-> 1,b |-> 0],[b |-> 1,a |-> 1],[a |-> 0,b |-> 0]}
+OK == \A k \in {0,1} : Cardinality({r \in R : r.a=1 /\ r.b=k})=1 /\ x>=0`, "INVARIANT OK", 3, ""},
+		{"short-circuit missing field", cycle + `OK == Cardinality({r \in {[a |-> x]} : r.a=3 /\ r.b=1})=0`, "INVARIANT OK", 3, ""},
+		{"changing record input", cycle + `F(i) == [a |-> i+x, b |-> {x,i}, c |-> [j \in {0,1} |-> i+j+x]]
+OK == \A i \in {0,1,2} : F(i).c[0]=i+x /\ F(i).b={x,i}`, "INVARIANT OK", 3, ""},
+		{"cached successor", cycle + `F(i) == [a |-> i+x, b |-> {x,i}, c |-> [j \in {0,1} |-> i+j+x]]
+P == [][F(x').c[1] = x'+1+x]_x`, "PROPERTY P", 3, ""},
+		{"guarded alternatives", cycle + `OK == \E i \in {0,1,2}, j \in {0,1} : (x=i /\ j=1) \/ (x=3 /\ 1 \div j=1)`, "INVARIANT OK", 3, ""},
+		{"record effect order", cycle + `OK == [z |-> PrintT(x), a |-> PrintT(x+1)].a`, "INVARIANT OK", 3, "0;1;1;2;2;3"},
+		{"ordered witnesses", cycle + `OK == \E a \in {2,1}, b \in {2,1} : PrintT(<<x,a,b>>) /\ (a+b=3 \/ 1 \div (2-a)=0)`, "INVARIANT OK", 3, "<<0, 1, 1>>;<<0, 1, 2>>;<<1, 1, 1>>;<<1, 1, 2>>;<<2, 1, 1>>;<<2, 1, 2>>"},
+		{"vacuous bounds", cycle + `OK == /\ (\A a \in {1}, b \in {} : 1 \div x=0)
+      /\ ~(\E a \in {}, b \in {1 \div x} : TRUE)`, "INVARIANT OK", 3, ""},
+		{"set scans", cycle + `S == {0,1,2,3,4,5,6,7,8,9,10,11,12,13}
+OK == /\ {i \in S : i>=x} = x..13
+      /\ {i % 2 : i \in S} = {0,1}
+      /\ (CHOOSE i \in S : i>=x) = x`, "INVARIANT OK", 3, ""},
+		{"mixed bounds", cycle + `OK == /\ (\E i \in {x}, j \in 1..1000000000 : i=x /\ j=1)
+      /\ (\A i,j \in {x} : i=j)
+      /\ (\A <<a,b>> \in {<<x,x>>} : a=b)`, "INVARIANT OK", 3, ""},
+		{"nested binding", cycle + `OK == \A i \in {x,x+1} : \E j \in {i} : i=j`, "INVARIANT OK", 3, ""},
+		{"quantified edge", cycle + `P == [][\E i \in {x,x'} : i=x' /\ i#x]_x`, "PROPERTY P", 3, ""},
 		{"unused cache argument", cycle + `F(a,b) == \A j \in {1} : IF a THEN TRUE ELSE b = j
 OK == F(TRUE, 1 \div x)`, "INVARIANT OK", 3, ""},
 		{"membership preserves effects", cycle + `Log == TRUE \in {TRUE,PrintT(x),PrintT(x)}`, "INVARIANT Log", 3, "0;0;1;1;2;2"},
@@ -173,6 +194,20 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			}
 		})
 	}
+	t.Run("record filter fault", func(t *testing.T) {
+		got := check(t, project(t, cycle+`OK == Cardinality({r \in {[a |-> x]} :
+    r.a=1 /\ r.b=0})=0`, "INVARIANT OK"), 3)
+		if got.Kind != "evaluation" || got.Line != 7 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("quantifier fault", func(t *testing.T) {
+		got := check(t, project(t, cycle+`OK == \A i \in {0,1} :
+    PrintT(i) /\ 1 \div (1-i) = 1`, "INVARIANT OK"), 3)
+		if got.Kind != "evaluation" || got.Line != 7 || !slices.Equal(got.Values, []string{"0", "1"}) {
+			t.Fatal(got)
+		}
+	})
 	t.Run("error after match", func(t *testing.T) {
 		got := check(t, project(t, cycle+`OK == TRUE \in {TRUE,PrintT(x),1 \div x=1}`, "INVARIANT OK"), 3)
 		if got.Kind != "evaluation" || got.Line != 6 || !slices.Equal(got.Values, []string{"0"}) {

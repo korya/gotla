@@ -1,0 +1,50 @@
+package program
+
+// Path describes the operand shapes selected by the optimizer. The zero
+// value keeps ordinary evaluation, including for unplanned programs.
+type Path uint8
+
+const (
+	Generic Path = iota
+	FixedLocal
+	CurrentLocal
+	LiteralKey
+	FixedKey
+	LocalKey
+	CompareLocals
+	CompareFieldLiteral
+	CompareFieldLocal
+	CompareLookupLiteral
+	CompareLiteral
+	FilterFields
+)
+
+// TestPath lets a Boolean context bypass construction of an intermediate
+// Boolean Word. Value contexts for the same instruction remain unchanged.
+type TestPath uint8
+
+const (
+	GeneralTest TestPath = iota
+	CompareTest
+	LookupMemberTest
+	CallMemberTest
+	CallTest
+	LogicalTest
+	ImplicationTest
+)
+
+// Input identifies a worker slot, including which state it belongs to.
+type Input struct {
+	Op   Op // Current, After or Local
+	Slot int
+}
+
+type ObjectInputs struct {
+	Keys  [3]Input
+	Count int
+}
+
+// A prefix cannot read the innermost bound variable. Tail stays in order.
+type GuardArm struct {
+	Prefix, Tail []int
+}

@@ -70,6 +70,22 @@ func (w *Worker) each(g int, from state.View, visit func(value.Word) bool) bool 
 func (w *Worker) quantify(id int, i p.Instr, from state.View) value.Word {
 	groups := w.code.Args[i.A : i.B-1]
 	body := w.code.Args[i.B-1]
+	if i.Op == p.Function && w.exec != nil && len(groups) == 1 && w.simpleBounds(groups) {
+		b := w.code.Bounds[groups[0]]
+		items := w.items(b.Domain, w.get(b.Domain, from), value.Set)
+		// The domain is already sorted and unique. Fill the final mapping
+		// directly. Evaluate up to the size limit so earlier errors still win.
+		x, a := w.Pool.Alloc(value.Mapping, 2*min(len(items), maxElements/2))
+		for j, k := range items {
+			w.poll()
+			if j == maxElements/2 {
+				w.unsupported(id, "collection size")
+			}
+			w.locals[b.Slots[0]] = k
+			a[2*j], a[2*j+1] = k, w.get(body, from)
+		}
+		return x
+	}
 	var keys []value.Word
 	var small [12]value.Word
 	out := small[:0]

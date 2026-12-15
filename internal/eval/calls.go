@@ -1,0 +1,189 @@
+package eval
+
+import (
+	p "github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+type unarySite struct{ def, arg int }
+
+type memoEntry struct {
+	def      int
+	arg, out value.Word
+}
+
+// A site fixes the body and arity. The map compares all tagged arguments.
+type callKey struct {
+	site int
+	args [4]value.Word
+}
+
+const maxCalls = 2048
+
+// Do not promote an unbounded graph of temporary values into the pool.
+// Cap each entry at twelve scalar words, excluding the fixed-size key.
+func (w *Worker) cacheable(x value.Word) bool {
+	if value.KindOf(x) < value.Set {
+		return true
+	}
+	items := w.Pool.Items(x)
+	if len(items) > 12 {
+		return false
+	}
+	for _, v := range items {
+		if value.KindOf(v) >= value.Set {
+			return false
+		}
+	}
+	return true
+}
+
+// available never evaluates an argument. In particular, a cache miss cannot
+// force an unused expression that would fail or produce an event.
+func (w *Worker) available(id int) (value.Word, bool) {
+	for range 16 {
+		i := w.code.Code[id]
+		if i.Effect {
+			break
+		}
+		switch i.Op {
+		case p.Literal:
+			return i.Value, true
+		case p.Local:
+			return w.locals[i.A], true
+		case p.Fixed:
+			return w.fixed[i.B], w.ready[i.B]
+		case p.Save:
+			if i.Value != 0 {
+				return 0, false
+			}
+			if w.saved[i.A] {
+				return w.locals[i.A], true
+			}
+			id = i.B
+		default:
+			return 0, false
+		}
+	}
+	return 0, false
+}
+
+func (w *Worker) call(id int, i p.Instr, from state.View) value.Word {
+	if w.post || w.depth != 0 {
+		return w.scope(i, from)
+	}
+	e := w.exec
+	if site, ok := e.unary[id]; ok {
+		x, ready := w.peek(site.arg, from, 16)
+		if !ready || value.KindOf(x) >= value.Set {
+			return w.scope(i, from)
+		}
+		j := ((uint64(x)*0x9e3779b97f4a7c15)>>55 + uint64(site.def)*37) & 511
+		slot := &e.fast[j]
+		if slot.def == site.def && slot.arg == x {
+			w.poll()
+			return slot.out
+		}
+		if slot.def == 0 {
+			y := w.scope(i, from)
+			if w.cacheable(y) {
+				if value.KindOf(y) >= value.Set {
+					y = w.Pool.Keep(y)
+				}
+				*slot = memoEntry{site.def, x, y}
+			}
+			return y
+		}
+		return w.remember(callKey{site: -site.def, args: [4]value.Word{x}}, i, from)
+	}
+	key := callKey{site: id}
+	for j, arg := range e.plan.Calls[id] {
+		v, ok := w.available(arg)
+		if !ok || value.KindOf(v) >= value.Set {
+			return w.scope(i, from)
+		}
+		key.args[j] = v
+	}
+	return w.remember(key, i, from)
+}
+
+func (w *Worker) remember(key callKey, i p.Instr, from state.View) value.Word {
+	e := w.exec
+	if x, ok := e.calls[key]; ok {
+		w.poll()
+		return x
+	}
+	x := w.scope(i, from)
+	if len(e.calls) < maxCalls && w.cacheable(x) {
+		if e.calls == nil {
+			e.calls = make(map[callKey]value.Word)
+		}
+		if value.KindOf(x) >= value.Set {
+			x = w.Pool.Keep(x)
+		}
+		e.calls[key] = x
+	}
+	return x
+}
+
+func (w *Worker) resetArguments(i p.Instr) {
+	clear(w.saved[i.A:i.B])
+	if w.code.PostArgs {
+		clear(w.postSaved[i.A:i.B])
+	}
+}
+
+func (w *Worker) scope(i p.Instr, from state.View) value.Word {
+	w.resetArguments(i)
+	return w.get(int(i.Value), from)
+}
+
+// Only read materialized values. An unavailable argument or missing key
+// falls through to ordinary demand-driven evaluation.
+func (w *Worker) peek(id int, from state.View, left int) (value.Word, bool) {
+	for ; left > 0; left-- {
+		i := w.code.Code[id]
+		if i.Effect {
+			return 0, false
+		}
+		switch i.Op {
+		case p.Literal:
+			return i.Value, true
+		case p.Current:
+			if from == nil {
+				return 0, false
+			}
+			return from[i.A], true
+		case p.Local:
+			return w.locals[i.A], true
+		case p.Fixed:
+			return w.fixed[i.B], w.ready[i.B]
+		case p.Forward:
+			id = i.A
+		case p.Save:
+			if i.Value != 0 {
+				return 0, false
+			}
+			if w.saved[i.A] {
+				return w.locals[i.A], true
+			}
+			id = i.B
+		case p.Field:
+			return w.Pool.Lookup(w.locals[i.A], i.Value)
+		case p.Apply:
+			v, ok := w.peek(i.A, from, left-1)
+			if !ok {
+				return 0, false
+			}
+			k, ok := w.peek(i.B, from, left-1)
+			if !ok {
+				return 0, false
+			}
+			return w.Pool.Lookup(v, k)
+		default:
+			return 0, false
+		}
+	}
+	return 0, false
+}

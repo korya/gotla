@@ -1,0 +1,98 @@
+package eval
+
+import (
+	p "github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+// Keys include the complete tagged inputs, never borrowed scratch handles.
+// The hash only selects a bucket. A hit requires full key equality.
+const (
+	objectBits     = 14
+	maxObjects     = 1 << objectBits
+	maxPromotions  = 2 * maxObjects
+	maxObjectWords = 96
+)
+
+type objectKey struct {
+	site int
+	args [3]value.Word
+}
+
+type objectEntry struct {
+	key    objectKey
+	result value.Word
+}
+
+func (w *Worker) eligible(id int, from state.View) (objectKey, uint64, bool) {
+	e := w.exec
+	r := e.plan.Objects[w.code.Code[id].ObjectSlot-1]
+	key := objectKey{site: id}
+	h := uint64(id) * 0x9e3779b97f4a7c15
+	for j, d := range r.Keys[:r.Count] {
+		var a value.Word
+		switch d.Op {
+		case p.Local:
+			a = w.locals[d.Slot]
+		case p.Current:
+			if from == nil {
+				return objectKey{}, 0, false
+			}
+			a = from[d.Slot]
+		case p.After:
+			if w.after == nil {
+				return objectKey{}, 0, false
+			}
+			a = w.after[d.Slot]
+		}
+		if a.Temporary() {
+			return objectKey{}, 0, false
+		}
+		key.args[j] = a
+		h = (h ^ uint64(a)) * 0x517cc1b727220a95
+		h ^= h >> 31
+	}
+	return key, h, true
+}
+
+func (w *Worker) smallTree(x value.Word, left *int) bool {
+	if !x.Temporary() {
+		return true
+	}
+	a := w.Pool.Items(x)
+	*left -= len(a) + 1
+	if *left < 0 {
+		return false
+	}
+	for _, y := range a {
+		if !w.smallTree(y, left) {
+			return false
+		}
+	}
+	return true
+}
+
+func (w *Worker) object(id int, i p.Instr, from state.View) value.Word {
+	e := w.exec
+	key, h, ok := w.eligible(id, from)
+	if !ok {
+		return w.complex(id, i, from)
+	}
+	if e.objects == nil {
+		e.objects = make([]objectEntry, maxObjects)
+	}
+	slot := &e.objects[h>>(64-objectBits)]
+	if slot.result != 0 && slot.key == key {
+		w.poll()
+		return slot.result
+	}
+	x := w.complex(id, i, from)
+	left := maxObjectWords
+	if e.savedObjects < maxPromotions && w.smallTree(x, &left) {
+		x = w.Pool.Keep(x)
+		*slot = objectEntry{key, x}
+		e.savedObjects++
+	}
+	return x
+}

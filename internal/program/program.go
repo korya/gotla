@@ -86,10 +86,13 @@ const (
 )
 
 type Instr struct {
-	Op     Op
-	Effect bool // expression may produce model output
-	A, B   int
-	Value  value.Word
+	Op                   Op
+	Effect               bool // expression may produce model output
+	Path                 Path
+	Test                 TestPath
+	TestSlot, ObjectSlot uint16 // one-based indices into the plan
+	A, B                 int
+	Value                value.Word
 }
 
 type Step struct {
@@ -138,6 +141,7 @@ type Program struct {
 // Call describes a constant-level operator before inlining obscures the
 // boundary between its arguments and body. Body starts at Start in Code.
 type Call struct {
+	Definition  int // nonzero only for definitions independent of an enclosing environment
 	Site, Start int
 	Args        []int
 }
@@ -151,4 +155,7 @@ type Plan struct {
 	Calls      map[int][]int
 	Fields     bool
 	DirectSets bool
+	Tests      [][2]int // up to two free local slots, -1 for absent
+	Objects    []ObjectInputs
+	Guards     map[int][]GuardArm // indexed by existential expression
 }

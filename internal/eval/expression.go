@@ -11,8 +11,6 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	switch i.Op {
 	case p.Recur:
 		return w.recursive(id, w.code.Args[i.A:i.B], from)
-	case p.Scope:
-		return w.scope(i, from)
 	case p.CachedCall:
 		return w.call(id, i, from)
 	case p.Field:
@@ -22,7 +20,8 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		if w.Print == nil {
 			w.unsupported(id, "PrintT output")
 		}
-		w.poll()
+		w.checkNow()
+		w.untilPoll = 0
 		if err := w.Print(x); err != nil {
 			panic(fault{err})
 		}
@@ -81,9 +80,29 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.Function:
 		return w.function(id, i, from)
 	case p.ForAll, p.Exists, p.Choose, p.Image, p.Filter:
+		if w.exec != nil {
+			groups := w.code.Args[i.A : i.B-1]
+			body := w.code.Args[i.B-1]
+			if w.simpleBounds(groups) {
+				if i.Op == p.ForAll || i.Op == p.Exists {
+					return value.Bool(w.quantifiedTest(id, groups, body, i.Op == p.Exists, from))
+				}
+				if len(groups) == 1 {
+					return w.collect(id, i.Op, w.code.Bounds[groups[0]], body, from)
+				}
+			}
+		}
 		return w.quantify(id, i, from)
 	case p.Set, p.Record, p.Tuple:
+		if w.exec != nil && w.exec.constants != nil && w.exec.constants[id] != 0 {
+			return w.exec.constants[id]
+		}
 		args := w.code.Args[i.A:i.B]
+		if i.Op == p.Record && w.exec != nil {
+			if layout := w.exec.positions[id]; layout != nil {
+				return w.recordAt(layout, args, from)
+			}
+		}
 		if i.Op == p.Tuple {
 			x, a := pool.Alloc(value.Mapping, len(args)*2)
 			for j, arg := range args {
@@ -92,13 +111,18 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 			}
 			return x
 		}
+		if i.Op == p.Set {
+			v, a := pool.Alloc(value.Set, len(args))
+			for j, arg := range args {
+				a[j] = w.get(arg, from)
+			}
+			return pool.FinishSet(v)
+		}
 		a := make([]value.Word, len(args))
 		for j, arg := range args {
 			a[j] = w.get(arg, from)
 		}
-		if i.Op == p.Set {
-			return pool.Set(a)
-		}
+
 		return w.mapping(id, a)
 	case p.Update:
 		return w.update(id, w.code.Args[i.A:i.B], from)
@@ -149,6 +173,20 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		copy(out[n:], b)
 		for j := 0; j < len(out); j += 2 {
 			out[j] = value.Int(j/2 + 1)
+		}
+		return x
+	}
+	if i.Op == p.Product && w.exec != nil && w.exec.constants != nil && w.exec.constants[id] != 0 {
+		x := w.exec.constants[id]
+		if x != value.True {
+			w.poll()
+			return x
+		}
+		x = w.setExpr(id, i, from)
+		if len(pool.Items(x)) <= 256 {
+			w.exec.constants[id] = pool.Keep(x)
+		} else {
+			w.exec.constants[id] = 0
 		}
 		return x
 	}

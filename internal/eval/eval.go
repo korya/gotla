@@ -30,7 +30,8 @@ type bindings struct {
 	saved      []bool
 }
 type Worker struct {
-	exec *execution
+	untilPoll uint8
+	exec      *execution
 	*bindings
 	post    bool
 	Context context.Context
@@ -73,12 +74,35 @@ func (w *Worker) fail(id int, msg string) error {
 }
 
 func (w *Worker) expr(id int, from state.View) (value.Word, error) {
+again:
 	i := w.code.Code[id]
 	if i.Op == p.Forward {
 		id = i.A
 		i = w.code.Code[id]
 	}
 	switch i.Op {
+	case p.Scope:
+		w.resetArguments(i)
+		id = int(i.Value)
+		goto again
+	case p.Apply:
+		if i.Path != p.Generic && w.exec != nil {
+			return w.fastApply(id, i, from)
+		}
+	case p.Equal, p.NotEqual:
+		if i.Path != p.Generic && w.exec != nil {
+			ok, err := w.fastEqual(id, i, from)
+			return value.Bool(ok), err
+		}
+	case p.Contains:
+		if i.Value != 0 && w.exec != nil && w.exec.plan.DirectSets {
+			x, err := w.expr(i.A, from)
+			return value.Bool(i.Value&(1<<x) != 0), err
+		}
+	case p.Record, p.Function:
+		if w.exec != nil && i.ObjectSlot != 0 && !w.post && (w.bindings == nil || w.depth == 0) {
+			return w.object(id, i, from), nil
+		}
 	case p.And, p.Or:
 		for _, id := range w.code.Args[i.A:i.B] {
 			v, err := w.test(id, from)
@@ -212,22 +236,16 @@ func (w *Worker) expr(id int, from state.View) (value.Word, error) {
 	}
 }
 
-func (w *Worker) test(id int, row state.View) (bool, error) {
-	v, err := w.expr(id, row)
-	if err != nil {
-		return false, err
-	}
-	if !v.Boolean() {
-		return false, w.fail(id, "expected Boolean predicate")
-	}
-	return v == value.True, nil
-}
-
 func (w *Worker) Initial(ctx context.Context, emit state.Emit) error {
 	return w.run(ctx, w.code.Init, state.Initial, nil, emit)
 }
 
 func (w *Worker) Next(ctx context.Context, from state.View, emit state.Emit) error {
+	if e := w.exec; e != nil && e.results != nil && len(from) > 0 {
+		clear(e.results[:])
+		e.source = &from[0]
+		defer func() { e.source = nil }()
+	}
 	return w.run(ctx, w.code.Next, 1, from, emit)
 }
 
@@ -240,6 +258,7 @@ func (w *Worker) rollback(n int) {
 
 func (w *Worker) run(ctx context.Context, pc int, action state.ActionID, from state.View, emit state.Emit) (err error) {
 	w.Context = ctx
+	w.untilPoll = 0
 	defer catch(&err)
 	if w.Pool != nil {
 		defer w.Pool.Reset(0)

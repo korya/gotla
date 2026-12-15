@@ -1,0 +1,126 @@
+package eval
+
+import (
+	p "github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+// Check the shape before evaluating any domain. The general iterator handles
+// tuple patterns, shared domains and lazy ranges (which may be very large).
+func (w *Worker) simpleBounds(groups []int) bool {
+	for _, g := range groups {
+		b := w.code.Bounds[g]
+		if b.Tuple || len(b.Slots) != 1 || w.code.Code[b.Domain].Op == p.Range {
+			return false
+		}
+	}
+	return true
+}
+
+// A witness ends an existential search. A counterexample ends a universal
+// one. Only enter an inner domain once the outer binding is in place.
+func (w *Worker) quantifiedTest(id int, groups []int, body int, stop bool, from state.View) bool {
+	b := w.code.Bounds[groups[0]]
+	items := w.items(b.Domain, w.get(b.Domain, from), value.Set)
+	slot := b.Slots[0]
+	if len(groups) == 1 && stop && w.exec.plan.Guards != nil {
+		if arms := w.exec.plan.Guards[id]; len(arms) > 0 {
+			return w.pruned(arms, items, slot, from)
+		}
+	}
+	for _, v := range items {
+		w.poll()
+		w.locals[slot] = v
+		if len(groups) == 1 {
+			if w.yes(body, from) == stop {
+				return stop
+			}
+		} else if w.quantifiedTest(id, groups[1:], body, stop, from) == stop {
+			return stop
+		}
+	}
+	return !stop
+}
+
+// CHOOSE, filters and images share a single ordered scan. A filter keeps
+// the bound value. An image may change the order or introduce duplicates.
+func (w *Worker) collect(id int, op p.Op, b p.Bound, body int, from state.View) value.Word {
+	domain := w.get(b.Domain, from)
+	items := w.items(b.Domain, domain, value.Set)
+	slot := b.Slots[0]
+	var small [12]value.Word
+	out := small[:0]
+	var fields []int
+	if op == p.Filter && w.code.Code[id].Path == p.FilterFields {
+		pair := w.code.Code[body]
+		fields = w.code.Args[pair.A:pair.B]
+	}
+	for _, v := range items {
+		w.poll()
+		w.locals[slot] = v
+		if len(out) >= maxElements {
+			w.unsupported(id, "collection size")
+		}
+		switch op {
+		case p.Choose:
+			if w.yes(body, from) {
+				return v
+			}
+		case p.Filter:
+			// Preserve left-to-right short circuiting and field error locations.
+			if fields != nil {
+				if w.compareField(fields[0]) && w.compareField(fields[1]) {
+					out = append(out, v)
+				}
+			} else if w.yes(body, from) {
+				out = append(out, v)
+			}
+		case p.Image:
+			out = append(out, w.get(body, from))
+		}
+	}
+	if op == p.Choose {
+		w.bad(id, "CHOOSE has no witness")
+	}
+	if op == p.Filter {
+		if len(out) == len(items) {
+			return domain
+		}
+		v, xs := w.Pool.Alloc(value.Set, len(out))
+		copy(xs, out)
+		return v
+	}
+	return w.Pool.Set(out)
+}
+
+func (w *Worker) pruned(arms []p.GuardArm, items []value.Word, slot int, from state.View) bool {
+	var live uint8
+	for n, x := range items {
+		w.poll()
+		w.locals[slot] = x
+	branch:
+		for j, a := range arms {
+			if n == 0 {
+				for _, part := range a.Prefix {
+					if !w.yes(part, from) {
+						continue branch
+					}
+				}
+				live |= 1 << j
+			} else if live&(1<<j) == 0 {
+				continue
+			}
+			for _, part := range a.Tail {
+				if !w.yes(part, from) {
+					continue branch
+				}
+			}
+			return true
+		}
+		if live == 0 {
+			return false
+		}
+	}
+	return false
+}
