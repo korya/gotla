@@ -84,13 +84,25 @@ Use `--max-states` for large searches. The evaluator uses signed 62-bit integers
 
 Materialization has separate limits. For example, constructing a powerset supports up to 18 input elements. Checking membership can avoid constructing that powerset. Other limits include 256 nested recursive calls and a compilation expansion budget. Detected limits stop the run with an incomplete result.
 
-The checker handles a subset of the standard operators. Unbounded enumeration, recursive actions, liveness and fairness remain unsupported. A temporal or fairness request defers every configured check before any model output. See the [Milestone 4 results](../experiments/milestone-4/results.md) for measured scope.
+The checker handles a subset of the standard operators. Unbounded enumeration, recursive actions, liveness and fairness remain unsupported. A temporal or fairness request defers every configured check before any model output. See the [acceptance results](acceptance.md#evidence-available-today) for the affected cases.
 
 ## Compare safety implementations
 
 The optional `TestSafetyComparison` runs complete safety checks on a Mac with Apple Silicon. Install the [pinned reference tools](#run-public-references) first. This development test uses reviewed expectations and a separate directory per tool and model. It never qualifies a release.
 
-Build the original safety checker, the candidate and a control with only direct membership disabled. The overlay leaves the checkout unchanged. Run from the repository root with an external temporary directory.
+Choose the comparison that matches the question.
+
+| Goal | Builds | Instructions |
+| --- | --- | --- |
+| Repeat the published Milestone 4.5 comparison | `43e96ce`, `318f7e9`, Manyan 0.23.0 | [Reproduce the three-build comparison](../experiments/milestone-4.5/interpreter-results.md#repeat-the-comparison) |
+| Measure a working tree against Milestone 4 | `e7dc436`, a membership control, Manyan and the current checkout | Use the commands below. |
+| Evaluate a release candidate | gotla, Manyan, TLC and everystate across all four workloads | [Run the full suite locally](#run-the-full-suite-locally) after the checker supports fairness. |
+
+The published comparison pins both Go revisions from the merged history. It includes five trials per build and workload. The [experiment index](../experiments/milestone-4.5/README.md) explains the earlier prototypes and their baselines.
+
+### Compare the working tree with Milestone 4
+
+Run from the repository root. The Go overlay disables direct set membership only in the control build. The original files stay unchanged.
 
 ```sh
 export GOTLA_COMPARE="$(mktemp -d)"
@@ -101,7 +113,7 @@ go build -o "$GOTLA_COMPARE/candidate" ./cmd/gotla
 python3 - <<'PYTHON'
 import json, os
 from pathlib import Path
-root = Path(os.environ["GOTLA_COMPARE"])
+root = Path(os.environ["GOTLA_COMPARE"]).resolve()
 src = Path("internal/optimize/plan.go").resolve()
 control = root / "control.go"
 text = src.read_text()
@@ -194,7 +206,9 @@ go run ./cmd/reference measure -suite full -private "$MANIFEST"
 
 Verification covers 38 cases twice. Measurement selects the two private configurations, EWD840 and Paxos. It runs five rounds on one Mac and rotates tool order. Close competing workloads first. The runner measures the direct child from launch through exit and records its peak resident bytes. Keep wrappers out of the measured command.
 
-A comparison requires five equivalent completed trials per tool. Review raw samples whenever a report identifies a gap. Only Manyan sets the future limits. The native checker must meet both limits on every workload. Use `measure -candidate "$GOTLA"` with the full suite flags to include a native build. The current tests exercise the release rule with synthetic observations.
+A comparison requires five equivalent completed trials per tool. Review raw samples whenever a report identifies a gap. Only Manyan sets the [release limits](product.md#tla-006-performance). Allow the smaller of 25% of its median wall time and two seconds as extra time. Check peak RSS separately against 110% of its median on each workload.
+
+Use `measure -candidate "$GOTLA"` with the full suite flags to include a native build. The current tests exercise the release rule with synthetic observations.
 
 ## Initial public measurements
 

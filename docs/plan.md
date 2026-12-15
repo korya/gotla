@@ -4,6 +4,21 @@ The first release culminates in Milestone 6 with a native macOS checker for exis
 
 The [illustrated architecture discussion](../go-tla-architecture.pdf) shows candidate designs. The [approved decisions](architecture.md#approved-decisions) govern the front end, formatting style, and executable name.
 
+## Milestone status
+
+Milestones 1 through 4.5 are complete for the supported safety fragment. [Milestone 5](#5-check-liveness-and-fairness) comes next. The first release still requires temporal analysis and the four-workload performance comparison.
+
+| Milestone | Status | Evidence or remaining work |
+| --- | --- | --- |
+| [1. Reference suite](milestones/milestone-1.md) | Complete | [Reference probes](../experiments/milestone-1/probes.md) and isolated package checks |
+| [2. Front end](milestones/milestone-2.md) | Complete | [Parser and binding checks](../experiments/milestone-2/probes.md) |
+| [3. Safety exploration](milestones/milestone-3.md) | Complete | [Counterexamples and initial benchmarks](../experiments/milestone-3/results.md) |
+| [4. Finite models and action checks](milestones/milestone-4.md) | Complete | [All 58 focused safety trials](../experiments/milestone-4/results.md#acceptance) |
+| [4.5. Interpreter optimization](milestones/milestone-4.5.md) | Complete | [Three safety workloads](../experiments/milestone-4.5/interpreter-results.md) meet the timing criterion. Peak RSS exceeds the release limit. |
+| [5. Liveness and fairness](#5-check-liveness-and-fairness) | Next | Resolve the [26 deferred public trials](acceptance.md#evidence-available-today) and replay fair counterexamples. |
+| [6. macOS release](#6-meet-the-performance-limits-and-release-on-macos) | Planned | Check all release criteria, including time and memory on EWD840. |
+| [7–10. Further workflows](#subsequent-releases) | Planned | Add Linux, formatting, PlusCal translation and the remaining Java CLI workflows. |
+
 ## Completion criteria for every milestone
 
 Each milestone must satisfy the [module boundaries](architecture.md#module-boundaries) and [component testing requirements](architecture.md#component-tests-and-benchmarks) in addition to its own acceptance criteria.
