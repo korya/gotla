@@ -1,0 +1,286 @@
+experiment,workload,build,round,wall_ms,peak_rss_mib
+four,MCPaxosTiny,base,1,296.911916,10.734375
+four,MCPaxosTiny,base,2,298.504666,10.984375
+four,MCPaxosTiny,base,3,296.714708,10.5
+four,MCPaxosTiny,base,4,297.046042,10.5
+four,MCPaxosTiny,base,5,297.393458,10.03125
+four,MCPaxosTiny,a,1,239.281375,10.3125
+four,MCPaxosTiny,a,2,238.012083,10.421875
+four,MCPaxosTiny,a,3,237.6325,10.921875
+four,MCPaxosTiny,a,4,239.922292,11.53125
+four,MCPaxosTiny,a,5,241.5795,10.796875
+four,MCPaxosTiny,b,1,297.241209,10.75
+four,MCPaxosTiny,b,2,296.156208,10.4375
+four,MCPaxosTiny,b,3,295.887583,10.375
+four,MCPaxosTiny,b,4,298.767583,10.734375
+four,MCPaxosTiny,b,5,296.106416,10.6875
+four,MCPaxosTiny,c,1,285.347,10.53125
+four,MCPaxosTiny,c,2,282.406625,10.5625
+four,MCPaxosTiny,c,3,285.678625,10.53125
+four,MCPaxosTiny,c,4,283.220334,10.625
+four,MCPaxosTiny,c,5,288.114292,10.453125
+four,MCPaxosTiny,d,1,298.008875,10.390625
+four,MCPaxosTiny,d,2,298.698042,10.46875
+four,MCPaxosTiny,d,3,301.366709,10.984375
+four,MCPaxosTiny,d,4,297.593834,10.515625
+four,MCPaxosTiny,d,5,299.2015,10.484375
+four,MCPaxosTiny,abcd,1,230.006333,10.4375
+four,MCPaxosTiny,abcd,2,227.383208,10.359375
+four,MCPaxosTiny,abcd,3,226.3315,10.8125
+four,MCPaxosTiny,abcd,4,228.587916,10.375
+four,MCPaxosTiny,abcd,5,228.604666,10.453125
+four,MCPaxosTiny,manyan,1,163.313625,7.15625
+four,MCPaxosTiny,manyan,2,166.209333,7.140625
+four,MCPaxosTiny,manyan,3,164.222459,7.21875
+four,MCPaxosTiny,manyan,4,166.891083,7.140625
+four,MCPaxosTiny,manyan,5,162.586,7.265625
+four,Private 1,base,1,18829.263708,13.46875
+four,Private 1,base,2,19093.375209,13.078125
+four,Private 1,base,3,18861.7175,13.171875
+four,Private 1,base,4,22958.020125,12.828125
+four,Private 1,base,5,21474.869666,13.09375
+four,Private 1,a,1,18794.0375,13.4375
+four,Private 1,a,2,19289.114791,13.765625
+four,Private 1,a,3,19199.192167,13.296875
+four,Private 1,a,4,24954.60225,12.8125
+four,Private 1,a,5,22937.588708,13.21875
+four,Private 1,b,1,18130.567208,13.671875
+four,Private 1,b,2,18082.835417,13.375
+four,Private 1,b,3,18300.070666,13.734375
+four,Private 1,b,4,25607.565166,12.9375
+four,Private 1,b,5,22082.714375,13.234375
+four,Private 1,c,1,18880.223833,13.484375
+four,Private 1,c,2,18710.497583,13.46875
+four,Private 1,c,3,19211.6875,13.3125
+four,Private 1,c,4,27171.056958,13.21875
+four,Private 1,c,5,21067.70675,13.640625
+four,Private 1,d,1,18662.842542,13.875
+four,Private 1,d,2,18783.65225,13.578125
+four,Private 1,d,3,19855.074083,13.484375
+four,Private 1,d,4,26697.269625,13.109375
+four,Private 1,d,5,21892.108542,13.625
+four,Private 1,abcd,1,18580.272792,13.671875
+four,Private 1,abcd,2,18666.906292,13.90625
+four,Private 1,abcd,3,27693.967333,13.859375
+four,Private 1,abcd,4,26857.427667,12.875
+four,Private 1,abcd,5,21151.162584,13.59375
+four,Private 1,manyan,1,8362.447375,6.234375
+four,Private 1,manyan,2,8537.010833,6.296875
+four,Private 1,manyan,3,10501.69025,6.265625
+four,Private 1,manyan,4,14287.118291,6.28125
+four,Private 1,manyan,5,9550.866375,6.3125
+four,Private 2,base,1,11447.430042,14.09375
+four,Private 2,base,2,11491.414667,14.078125
+four,Private 2,base,3,11364.649167,13.984375
+four,Private 2,base,4,11771.628208,13.953125
+four,Private 2,base,5,11448.57875,14.0
+four,Private 2,a,1,11298.784292,14.046875
+four,Private 2,a,2,11900.306042,13.40625
+four,Private 2,a,3,11339.373833,14.21875
+four,Private 2,a,4,11697.221167,14.03125
+four,Private 2,a,5,11962.81125,14.4375
+four,Private 2,b,1,10619.363959,14.3125
+four,Private 2,b,2,10801.601959,14.015625
+four,Private 2,b,3,10750.184125,14.171875
+four,Private 2,b,4,10866.347709,13.328125
+four,Private 2,b,5,10857.868708,14.03125
+four,Private 2,c,1,11323.709458,14.5
+four,Private 2,c,2,11481.855792,14.953125
+four,Private 2,c,3,11255.472917,14.28125
+four,Private 2,c,4,11344.616292,14.265625
+four,Private 2,c,5,12389.338584,14.40625
+four,Private 2,d,1,11290.716625,15.09375
+four,Private 2,d,2,11304.970541,14.546875
+four,Private 2,d,3,11268.3085,14.640625
+four,Private 2,d,4,11615.900709,15.03125
+four,Private 2,d,5,18436.944417,14.078125
+four,Private 2,abcd,1,10949.127833,14.703125
+four,Private 2,abcd,2,10780.730416,14.65625
+four,Private 2,abcd,3,10994.965459,14.84375
+four,Private 2,abcd,4,10960.310292,14.53125
+four,Private 2,abcd,5,14436.260834,14.578125
+four,Private 2,manyan,1,5070.2805,6.140625
+four,Private 2,manyan,2,5098.242459,6.140625
+four,Private 2,manyan,3,5229.838208,6.140625
+four,Private 2,manyan,4,5280.701625,6.125
+four,Private 2,manyan,5,6545.961125,6.15625
+go-profile,MCPaxosTiny,base,1,499.104292,10.578125
+go-profile,MCPaxosTiny,base,2,297.921834,10.390625
+go-profile,MCPaxosTiny,base,3,299.273542,10.6875
+go-profile,MCPaxosTiny,base,4,297.003625,10.296875
+go-profile,MCPaxosTiny,base,5,296.74375,11.046875
+go-profile,MCPaxosTiny,pgocli,1,284.290084,10.65625
+go-profile,MCPaxosTiny,pgocli,2,277.32775,10.40625
+go-profile,MCPaxosTiny,pgocli,3,282.213167,11.171875
+go-profile,MCPaxosTiny,pgocli,4,279.116333,11.046875
+go-profile,MCPaxosTiny,pgocli,5,278.618541,10.328125
+go-profile,Private 1,base,1,18981.92575,13.40625
+go-profile,Private 1,base,2,27923.190042,13.140625
+go-profile,Private 1,base,3,26244.456459,13.578125
+go-profile,Private 1,base,4,26650.854417,12.875
+go-profile,Private 1,base,5,26316.860916,13.0
+go-profile,Private 1,pgocli,1,18100.29025,13.421875
+go-profile,Private 1,pgocli,2,17625.55975,13.59375
+go-profile,Private 1,pgocli,3,27285.899833,12.609375
+go-profile,Private 1,pgocli,4,24167.022084,13.328125
+go-profile,Private 1,pgocli,5,24171.180583,12.65625
+go-profile,Private 2,base,1,11855.907708,13.984375
+go-profile,Private 2,base,2,11575.954333,13.921875
+go-profile,Private 2,base,3,11394.03575,14.078125
+go-profile,Private 2,base,4,15377.938917,13.984375
+go-profile,Private 2,base,5,20126.527541,13.234375
+go-profile,Private 2,pgocli,1,10567.0655,14.046875
+go-profile,Private 2,pgocli,2,10973.015084,13.828125
+go-profile,Private 2,pgocli,3,17128.90025,13.484375
+go-profile,Private 2,pgocli,4,14281.2365,14.03125
+go-profile,Private 2,pgocli,5,14158.97775,14.1875
+manyan-profile,MCPaxosTiny,plain,1,197.794,
+manyan-profile,MCPaxosTiny,pgo,1,163.914,
+manyan-profile,MCPaxosTiny,release,1,168.375,
+manyan-profile,MCPaxosTiny,release,2,161.242,
+manyan-profile,MCPaxosTiny,pgo,2,163.242,
+manyan-profile,MCPaxosTiny,plain,2,197.259,
+manyan-profile,MCPaxosTiny,plain,3,196.282,
+manyan-profile,MCPaxosTiny,pgo,3,163.514,
+manyan-profile,MCPaxosTiny,release,3,161.59,
+manyan-profile,MCPaxosTiny,release,4,168.142,
+manyan-profile,MCPaxosTiny,pgo,4,161.179,
+manyan-profile,MCPaxosTiny,plain,4,197.912,
+manyan-profile,MCPaxosTiny,plain,5,203.117,
+manyan-profile,MCPaxosTiny,pgo,5,168.639,
+manyan-profile,MCPaxosTiny,release,5,167.76,
+manyan-profile,Private 1,plain,1,10737.108,
+manyan-profile,Private 1,pgo,1,8185.837,
+manyan-profile,Private 1,release,1,8349.245,
+manyan-profile,Private 1,release,2,8260.331,
+manyan-profile,Private 1,pgo,2,8209.403,
+manyan-profile,Private 1,plain,2,10631.755,
+manyan-profile,Private 1,plain,3,10671.359,
+manyan-profile,Private 1,pgo,3,8196.616,
+manyan-profile,Private 1,release,3,8200.536,
+manyan-profile,Private 1,release,4,8365.616,
+manyan-profile,Private 1,pgo,4,8318.491,
+manyan-profile,Private 1,plain,4,10564.917,
+manyan-profile,Private 1,plain,5,10642.087,
+manyan-profile,Private 1,pgo,5,8538.687,
+manyan-profile,Private 1,release,5,8357.675,
+manyan-profile,Private 2,plain,1,6699.336,
+manyan-profile,Private 2,pgo,1,4996.967,
+manyan-profile,Private 2,release,1,5103.668,
+manyan-profile,Private 2,release,2,5057.974,
+manyan-profile,Private 2,pgo,2,5110.177,
+manyan-profile,Private 2,plain,2,6836.449,
+manyan-profile,Private 2,plain,3,6795.47,
+manyan-profile,Private 2,pgo,3,5052.955,
+manyan-profile,Private 2,release,3,5176.92,
+manyan-profile,Private 2,release,4,5169.205,
+manyan-profile,Private 2,pgo,4,5061.327,
+manyan-profile,Private 2,plain,4,6679.32,
+manyan-profile,Private 2,plain,5,6779.908,
+manyan-profile,Private 2,pgo,5,5184.316,
+manyan-profile,Private 2,release,5,5126.495,
+manyan-disable,MCPaxosTiny,plain,1,201.288,7.203125
+manyan-disable,MCPaxosTiny,nomemo,1,199.664,7.28125
+manyan-disable,MCPaxosTiny,generic,1,223.401,7.171875
+manyan-disable,MCPaxosTiny,nointern,1,196.616,6.984375
+manyan-disable,MCPaxosTiny,eager,1,176.815,7.203125
+manyan-disable,MCPaxosTiny,eager,2,178.16,7.234375
+manyan-disable,MCPaxosTiny,nointern,2,196.132,7.03125
+manyan-disable,MCPaxosTiny,generic,2,227.403,7.203125
+manyan-disable,MCPaxosTiny,nomemo,2,197.945,7.234375
+manyan-disable,MCPaxosTiny,plain,2,201.632,7.25
+manyan-disable,MCPaxosTiny,plain,3,201.532,7.21875
+manyan-disable,MCPaxosTiny,nomemo,3,198.799,7.265625
+manyan-disable,MCPaxosTiny,generic,3,222.719,7.171875
+manyan-disable,MCPaxosTiny,nointern,3,194.5,6.96875
+manyan-disable,MCPaxosTiny,eager,3,178.41,7.265625
+manyan-disable,Private 1,plain,1,10635.381,6.1875
+manyan-disable,Private 1,nomemo,1,13908.509,6.265625
+manyan-disable,Private 1,generic,1,11792.864,6.203125
+manyan-disable,Private 1,nointern,1,10745.878,7.9375
+manyan-disable,Private 1,eager,1,10687.725,6.1875
+manyan-disable,Private 1,eager,2,11334.851,6.15625
+manyan-disable,Private 1,nointern,2,10486.983,7.859375
+manyan-disable,Private 1,generic,2,11792.711,6.359375
+manyan-disable,Private 1,nomemo,2,13932.618,6.265625
+manyan-disable,Private 1,plain,2,10648.06,6.234375
+manyan-disable,Private 1,plain,3,10637.891,6.203125
+manyan-disable,Private 1,nomemo,3,14209.206,6.25
+manyan-disable,Private 1,generic,3,11968.664,6.296875
+manyan-disable,Private 1,nointern,3,10565.798,7.875
+manyan-disable,Private 1,eager,3,11025.762,6.25
+manyan-disable,Private 2,plain,1,6737.207,6.09375
+manyan-disable,Private 2,nomemo,1,7580.498,6.0625
+manyan-disable,Private 2,generic,1,7318.439,6.0625
+manyan-disable,Private 2,nointern,1,6631.489,8.171875
+manyan-disable,Private 2,eager,1,7032.213,6.015625
+manyan-disable,Private 2,eager,2,6790.624,6.015625
+manyan-disable,Private 2,nointern,2,6635.628,8.171875
+manyan-disable,Private 2,generic,2,7230.672,6.171875
+manyan-disable,Private 2,nomemo,2,7651.212,6.0625
+manyan-disable,Private 2,plain,2,7164.316,6.078125
+manyan-disable,Private 2,plain,3,6869.311,6.109375
+manyan-disable,Private 2,nomemo,3,7612.483,6.078125
+manyan-disable,Private 2,generic,3,7379.672,6.125
+manyan-disable,Private 2,nointern,3,11268.899,8.203125
+manyan-disable,Private 2,eager,3,10773.318,6.109375
+control,Reuse,base,1,93.247,5.203125
+control,Reuse,base,2,98.706,5.375
+control,Reuse,base,3,89.821,5.234375
+control,Reuse,base,4,91.014,5.28125
+control,Reuse,base,5,91.145,5.34375
+control,Reuse,a,1,16.242,5.234375
+control,Reuse,a,2,15.265,5.140625
+control,Reuse,a,3,15.514,5.203125
+control,Reuse,a,4,15.719,5.203125
+control,Reuse,a,5,15.256,5.1875
+control,Reuse,abcd,1,15.362,5.21875
+control,Reuse,abcd,2,15.485,5.3125
+control,Reuse,abcd,3,15.214,5.28125
+control,Reuse,abcd,4,15.858,5.3125
+control,Reuse,abcd,5,15.385,5.265625
+control,Prune,base,1,115.757,5.6875
+control,Prune,base,2,114.456,5.515625
+control,Prune,base,3,128.429,5.8125
+control,Prune,base,4,114.585,5.65625
+control,Prune,base,5,115.411,5.71875
+control,Prune,b,1,17.539,5.515625
+control,Prune,b,2,16.165,5.59375
+control,Prune,b,3,17.221,5.5625
+control,Prune,b,4,16.123,5.65625
+control,Prune,b,5,17.692,5.75
+control,Prune,abcd,1,17.719,5.828125
+control,Prune,abcd,2,17.698,5.75
+control,Prune,abcd,3,17.646,5.71875
+control,Prune,abcd,4,17.552,5.703125
+control,Prune,abcd,5,18.133,5.6875
+control,Delta,base,1,91.443,12.453125
+control,Delta,base,2,91.11,11.125
+control,Delta,base,3,91.138,11.359375
+control,Delta,base,4,90.038,11.78125
+control,Delta,base,5,91.926,12.109375
+control,Delta,c,1,66.533,11.609375
+control,Delta,c,2,62.35,12.0
+control,Delta,c,3,62.141,11.21875
+control,Delta,c,4,60.919,11.4375
+control,Delta,c,5,65.79,11.484375
+control,Delta,abcd,1,63.003,11.421875
+control,Delta,abcd,2,63.582,11.90625
+control,Delta,abcd,3,62.633,11.484375
+control,Delta,abcd,4,62.903,11.921875
+control,Delta,abcd,5,62.879,11.53125
+control,Rows,base,1,80.515,34.25
+control,Rows,base,2,80.205,34.0
+control,Rows,base,3,79.344,34.203125
+control,Rows,base,4,85.736,34.34375
+control,Rows,base,5,88.108,34.203125
+control,Rows,d,1,88.513,28.15625
+control,Rows,d,2,83.554,25.984375
+control,Rows,d,3,83.159,25.65625
+control,Rows,d,4,86.98,25.78125
+control,Rows,d,5,88.922,25.90625
+control,Rows,abcd,1,81.296,25.984375
+control,Rows,abcd,2,83.573,25.921875
+control,Rows,abcd,3,83.779,25.75
+control,Rows,abcd,4,88.196,25.953125
+control,Rows,abcd,5,89.523,25.984375
