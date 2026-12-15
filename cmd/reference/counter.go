@@ -70,6 +70,6 @@ func summarizeProbe(r record.Run, c record.Case, dir string) error {
 		fmt.Printf("%s: %.3f ms, %d bytes peak RSS\n", name, float64(x.Median.WallNS)/1e6, x.Median.PeakBytes)
 	}
 	a, b := series["gotla"].Median, series["manyan"].Median
-	fmt.Printf("Counter only, relative to Manyan: %.1f%% wall, %.1f%% RSS (planning target 110%% each)\n", 100*float64(a.WallNS)/float64(b.WallNS), 100*float64(a.PeakBytes)/float64(b.PeakBytes))
+	fmt.Printf("Counter only, relative to Manyan: %.1f%% wall, %.1f%% RSS\nPlanning targets. %s\n", 100*float64(a.WallNS)/float64(b.WallNS), 100*float64(a.PeakBytes)/float64(b.PeakBytes), medianLimits)
 	return write(filepath.Join(dir, "medians.json"), series)
 }

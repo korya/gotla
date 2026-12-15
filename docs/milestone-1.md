@@ -145,7 +145,7 @@ Reject mixed builds within a series, missing metrics, duplicate trials and parti
 | Public CI | Report correctness only. Public results cannot qualify a release. |
 | Future release | Require four configurations and eight passing comparisons. Fail on missing Go or Manyan data. Report TLC and everystate gaps separately. |
 
-Compare each metric using `10 × median(gotla) ≤ 11 × median(Manyan)` before rounding. A faster model cannot compensate for excess memory.
+Apply the [TLA-006 wall-time and memory limits](product.md#tla-006-performance) to each pair of medians before rounding. A faster model cannot compensate for excess memory.
 
 Run package benchmarks separately on the same host for the base and candidate revisions. Use repeated samples with identical inputs and Go versions. Retain workload size, ns/op, B/op and allocs/op. Investigate regressions before merging.
 

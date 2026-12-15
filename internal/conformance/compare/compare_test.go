@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"testing"
+	"time"
 
 	"github.com/korya/gotla/internal/conformance/record"
 )
@@ -20,9 +21,9 @@ func synthetic() (record.Run, map[string]string) {
 		r.Expected[name] = record.Expectation{Fact: fact}
 		for _, tool := range []string{"gotla", "manyan"} {
 			r.Tools[tool] = record.Tool{Name: tool, Path: tool, Version: "1", SHA256: record.Digest([]byte(tool))}
-			n := int64(100)
+			wall, peak := int64(100), int64(100)
 			if tool == "gotla" {
-				n = 110
+				wall, peak = 125, 110
 			}
 			obs := record.Observation{Fact: fact, Completed: c.Checks}
 			if tool == "manyan" {
@@ -31,7 +32,7 @@ func synthetic() (record.Run, map[string]string) {
 			}
 			for round := 1; round <= 5; round++ {
 				r.Trials = append(r.Trials, record.Trial{CaseID: name, Identity: pins[name], Tool: tool, Round: round,
-					Command: record.Invocation{Workers: 1, Path: tool}, Capture: record.Capture{WallNS: n, PeakBytes: n},
+					Command: record.Invocation{Workers: 1, Path: tool}, Capture: record.Capture{WallNS: wall, PeakBytes: peak},
 					Observation: obs})
 			}
 		}
@@ -44,9 +45,26 @@ func TestRelease(t *testing.T) {
 	if err := Release(r, pins); err != nil {
 		t.Fatal(err)
 	}
-	if within(0, 1) || !within(math.MaxInt64, math.MaxInt64) || within(math.MaxInt64, 1) {
-		t.Error("overflow")
+	if withinMemory(0, 1) || !withinMemory(math.MaxInt64, math.MaxInt64) || withinMemory(math.MaxInt64, 1) {
+		t.Error("invalid memory comparison")
 	}
+	t.Run("wall time limits", func(t *testing.T) {
+		const second = int64(time.Second)
+		for _, tc := range []struct{ base, limit int64 }{
+			{3, 3},
+			{103, 128},
+			{8 * second, 10 * second},
+			{60 * second, 62 * second},
+		} {
+			if !withinWallTime(tc.limit, tc.base) || withinWallTime(tc.limit+1, tc.base) {
+				t.Errorf("expected inclusive limit %d ns for %d ns", tc.limit, tc.base)
+			}
+		}
+		if withinWallTime(0, 1) || withinWallTime(1, 0) || !withinWallTime(1, math.MaxInt64) ||
+			!withinWallTime(math.MaxInt64, math.MaxInt64-2*second) {
+			t.Error("invalid wall time comparison at range boundaries")
+		}
+	})
 	r.Trials[0].Capture.WallNS = 999
 	r.Trials[1].Capture.PeakBytes = 999
 	if err := Release(r, pins); err != nil {

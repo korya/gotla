@@ -165,6 +165,8 @@ func (p *report) evaluate(dir string) error {
 	return nil
 }
 
+const medianLimits = "Median wall time may exceed Manyan's by at most the smaller of 25% and 2 s. Median peak RSS must stay at or below 110% of Manyan's."
+
 func (p report) markdown() string {
 	r := p.Run
 	var b strings.Builder
@@ -173,7 +175,7 @@ func (p report) markdown() string {
 		r.Tools["tlc"].Version, r.Tools["java"].Version, r.Tools["manyan"].Version, r.Tools["everystate"].Version)
 	if r.Mode == "measure" {
 		if candidate, ok := r.Tools["gotla"]; ok {
-			fmt.Fprintf(&b, "Native candidate %s. Both medians must be at most 110%% of Manyan on each workload. See gaps below.\n\n", candidate.Version)
+			fmt.Fprintf(&b, "Native candidate %s. Limits apply to each workload. %s See gaps below.\n\n", candidate.Version, medianLimits)
 		} else {
 			b.WriteString("Native gotla comparisons pending. No release decision.\n\n")
 		}

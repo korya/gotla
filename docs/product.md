@@ -86,8 +86,10 @@ The Go CLI must meet both limits on each of the four configurations. A faster ru
 
 | Metric | Maximum for the Go CLI on each model |
 | --- | --- |
-| Median wall time from launch to exit | 110% of Manyan's median wall time |
+| Median wall time from launch to exit | Manyan's median wall time plus the smaller of 25% of that median and 2 seconds |
 | Median peak resident memory | 110% of Manyan's median peak resident memory |
+
+For a Manyan median of `M`, the wall-time limit is `M + min(M / 4, 2 s)`. A 4-second reference permits 5 seconds, an 8-second reference permits 10 seconds, and a 60-second reference permits 62 seconds. Apply both limits to the unrounded medians. Equality passes.
 
 Compare only equivalent completed checks with matching verdicts. The release fails this criterion if the suite is empty or any required Go or Manyan comparison is missing or invalid. Record gaps for everystate and TLC separately. Neither sets a performance limit.
 

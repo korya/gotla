@@ -142,7 +142,7 @@ Verify build identities, active checks, exact inputs, exit codes and distinct co
 
 Add dispatch and failure tests in `cmd/reference/main_test.go`. Inject malformed trials, a changed build and missing samples. Ensure the development report cannot enter `report.evaluate` or satisfy `compare.Release`. Keep the four-slot negative tests in place.
 
-Record independent wall and peak RSS medians, each ratio to Manyan and the difference from 110%. A missed planning target requires investigation. Missing or incomparable evidence leaves this step open. Counter cannot qualify a release.
+Record independent wall and peak RSS medians, each ratio to Manyan and the distance from each [TLA-006 limit](product.md#tla-006-performance). A missed planning target requires investigation. Missing or incomparable evidence leaves this step open. Counter cannot qualify a release.
 
 Profile startup, retained source, value allocation, equality probes, queue capacity and parent storage separately. Compare full rows and checked packing under the same checks. Include growth and repeated runs with tool order reversed. Verify report equality before comparing costs. Preserve full rows unless a narrower encoding proves its domain and improves the integrated measurements.
 
