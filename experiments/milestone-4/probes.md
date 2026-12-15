@@ -1,12 +1,12 @@
 # Milestone 4 experiments
 
-A safety check sometimes needs the transition that search would discard. The pinned TLC run also distinguishes repeated effects from repeated references to one argument. Both results change what the [blueprint](milestone-4.md) must test.
+A safety check sometimes needs the transition that search would discard. The pinned TLC run also distinguishes repeated effects from repeated references to one argument. Both results change what the [blueprint](../../docs/milestones/milestone-4.md) must test.
 
 ## Baseline and method
 
-I ran these experiments on macOS arm64 on December 14, 2026 at `5740144`. The unfiltered local command in [acceptance](acceptance.md#run-a-candidate) returned exit 1 with 38/82 native trials passing. All numbers below for new verdicts come from TLC unless the experiment explicitly names Go.
+I ran these experiments on macOS arm64 on December 14, 2026 at `5740144`. The unfiltered local command in [acceptance](../../docs/acceptance.md#run-a-candidate) returned exit 1 with 38/82 native trials passing. All numbers below for new verdicts come from TLC unless the experiment explicitly names Go.
 
-Use the [reference setup](development.md#run-public-references) and the [tool pins](../testdata/tools.json). The jar from release v1.7.4 identifies itself as TLC2 Version 2.19, revision `5a47802`. Each run used a fresh directory with copies of the original modules and configuration. I used the one-worker invocation from `internal/conformance/adapter/prepare.go:21-33`. No Java installation was necessary.
+Use the [reference setup](../../docs/development.md#run-public-references) and the [tool pins](../../testdata/tools.json). The jar from release v1.7.4 identifies itself as TLC2 Version 2.19, revision `5a47802`. Each run used a fresh directory with copies of the original modules and configuration. I used the one-worker invocation from `internal/conformance/adapter/prepare.go:21-33`. No Java installation was necessary.
 
 | Original case | TLC result | Evidence to check |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Use the [reference setup](development.md#run-public-references) and the [tool pi
 | Values-Values | Pass | Four generated, three distinct |
 | MCPaxos-MCPaxosTiny | Pass | 23,563 generated, 3,921 distinct, empty queue |
 
-Use TLC exit codes only to interpret its logs. The native [CLI contract](acceptance.md#provisional-cli-contract) uses exit 1 for both violations. Generated counts help diagnose duplicate handling. The acceptance contract compares distinct counts on passes.
+Use TLC exit codes only to interpret its logs. The native [CLI contract](../../docs/acceptance.md#provisional-cli-contract) uses exit 1 for both violations. Generated counts help diagnose duplicate handling. The acceptance contract compares distinct counts on passes.
 
 ## Differential examples
 
@@ -121,7 +121,7 @@ Replacement must precede classification of the selected expression. The last pai
 
 I walked bound expressions starting from behavior, assumptions, constraints, replacements and requested checks. I followed resolved definitions, instance bindings and children, including branches that may never execute. This conservative inventory guides implementation. An unchanged end-to-end run must decide compatibility.
 
-The [Paxos inputs](../testdata/suites/public.json) require model values, a global override and an override scoped to Voting. In the pinned `Paxos.tla:274-284`, `votes` is a derived function passed through an implicit instance substitution. The action in `Voting.tla:218-234` primes it. Looking up a primed variable slot alone cannot check that refinement. The [reviewed bindings](../testdata/frontend/public.json) also split one configured property into initial and action parts.
+The [Paxos inputs](../../testdata/suites/public.json) require model values, a global override and an override scoped to Voting. In the pinned `Paxos.tla:274-284`, `votes` is a derived function passed through an implicit instance substitution. The action in `Voting.tla:218-234` primes it. Looking up a primed variable slot alone cannot check that refinement. The [reviewed bindings](../../testdata/frontend/public.json) also split one configured property into initial and action parts.
 
 Paxos and both external configurations have safety obligations only. EWD840 requires temporal checks and fairness. The external inputs, configurations, facts and captures stay outside the repository. The implementation must cover finite comprehensions, products, function spaces, bounded choice and conditional expressions beyond the small local cases.
 

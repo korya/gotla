@@ -1,6 +1,6 @@
 # Reproducing the architecture probes
 
-These small experiments test the [architecture](architecture.md) before implementation. They exercise package isolation, memory costs, and property semantics. They do not establish gotla release performance.
+These small experiments test the [architecture](../../docs/architecture.md) before implementation. They exercise package isolation, memory costs, and property semantics. They do not establish gotla release performance.
 
 ## Package isolation
 
@@ -200,7 +200,7 @@ go list -deps -f '{{.ImportPath}} {{.Imports}}' ./internal/format
 
 ## Memory measurements
 
-Use a separate temporary module with Go 1.27.5 and `github.com/glycerine/tlago` at `v0.1.10`. Build the following programs individually and run them beside the [pinned public models and dependencies](product.md#tla-006-performance). Use Manyan 0.23.0 with one worker. The original run used an Apple M4 Max with macOS 26.5.1.
+Use a separate temporary module with Go 1.27.5 and `github.com/glycerine/tlago` at `v0.1.10`. Build the following programs individually and run them beside the [pinned public models and dependencies](../../docs/product.md#tla-006-performance). Use Manyan 0.23.0 with one worker. The original run used an Apple M4 Max with macOS 26.5.1.
 
 **`loader.go`**
 

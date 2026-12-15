@@ -66,7 +66,7 @@ The driver stores `frontend.json` and separate logs in the external directory pr
 | Public | 36 × 2 | 2 × 3 | 78 |
 | Full | 38 × 2 | 4 × 3 | 88 |
 
-Inspect [Milestone 2](milestone-2.md) for module boundaries and the [probe notes](milestone-2-probes.md) for independent reference checks. The [release suite](acceptance.md) expects eventual checker verdicts and uses a separate report.
+Inspect [Milestone 2](milestones/milestone-2.md) for module boundaries and the [probe notes](../experiments/milestone-2/probes.md) for independent reference checks. The [release suite](acceptance.md) expects eventual checker verdicts and uses a separate report.
 
 ### Compatibility limits
 
@@ -84,7 +84,7 @@ Use `--max-states` for large searches. The evaluator uses signed 62-bit integers
 
 Materialization has separate limits. For example, constructing a powerset supports up to 18 input elements. Checking membership can avoid constructing that powerset. Other limits include 256 nested recursive calls and a compilation expansion budget. Detected limits stop the run with an incomplete result.
 
-The checker handles a subset of the standard operators. Unbounded enumeration, recursive actions, liveness and fairness remain unsupported. A temporal or fairness request defers every configured check before any model output. See the [Milestone 4 results](milestone-4-results.md) for measured scope.
+The checker handles a subset of the standard operators. Unbounded enumeration, recursive actions, liveness and fairness remain unsupported. A temporal or fairness request defers every configured check before any model output. See the [Milestone 4 results](../experiments/milestone-4/results.md) for measured scope.
 
 ## Compare safety implementations
 
@@ -123,7 +123,7 @@ Five rounds alternate the order of the four processes. Each measured process use
 
 ## Compare Counter during development
 
-The [Counter probe](milestone-3-results.md) measures the same completed checks on one Mac. Prepare the pinned tools with the [public reference setup](#run-public-references) first.
+The [Counter probe](../experiments/milestone-3/results.md) measures the same completed checks on one Mac. Prepare the pinned tools with the [public reference setup](#run-public-references) first.
 
 ```sh
 go build -o bin/gotla ./cmd/gotla

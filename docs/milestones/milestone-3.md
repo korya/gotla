@@ -1,6 +1,6 @@
 # Milestone 3. Check safety and explain failures
 
-Make `gotla check` explore finite models, report invariant violations and deadlocks, and show how to reproduce each failure. Start with Counter and measure a complete check against Manyan before adding language features. See the [approved decisions](#approved-decisions) and [implementation results](milestone-3-results.md).
+Make `gotla check` explore finite models, report invariant violations and deadlocks, and show how to reproduce each failure. Start with Counter and measure a complete check against Manyan before adding language features. See the [approved decisions](#approved-decisions) and [implementation results](../../experiments/milestone-3/results.md).
 
 ## Approach summary
 
@@ -18,7 +18,7 @@ The first examples fit scalar slots, and the current binder preserves the action
 
 ### 3.1 Freeze the expected behavior
 
-Use the existing [acceptance suite](acceptance.md) and [reviewed cases](../testdata/expected/public.json) unchanged. Add a focused native test in `cmd/reference`. Select cases by ID in the driver only. Build the actual executable once, stage each scenario twice and fail on missing or duplicate trials.
+Use the existing [acceptance suite](../acceptance.md) and [reviewed cases](../../testdata/expected/public.json) unchanged. Add a focused native test in `cmd/reference`. Select cases by ID in the driver only. Build the actual executable once, stage each scenario twice and fail on missing or duplicate trials.
 
 | Existing cases | Evidence required from the native process |
 | --- | --- |
@@ -113,7 +113,7 @@ Keep the breadth-first queue and parent table outside the store. Record one pare
 | Failure | Follow parent links back to a seed. Reverse the chain and include the failing state exactly once. Freeze the witness before releasing memory. |
 | Exhaustion | Require successful enumeration of all seeds and expansions, an empty frontier and every check complete. |
 
-Preserve the [ordering rules](architecture.md#4-separate-transition-checks-from-state-discovery) for future constraints and action checks. Exercise them with injected filters and callbacks on scripted graphs. Apply injected constraints before interning. Check invariants on excluded candidates and initial predicates on excluded seeds. Never run action checks on a seed. An edge to a known destination needs its actual predecessor in the witness.
+Preserve the [ordering rules](../architecture.md#4-separate-transition-checks-from-state-discovery) for future constraints and action checks. Exercise them with injected filters and callbacks on scripted graphs. Apply injected constraints before interning. Check invariants on excluded candidates and initial predicates on excluded seeds. Never run action checks on a seed. An edge to a known destination needs its actual predecessor in the witness.
 
 A successfully exhausted empty seed set can pass with an explicit count of zero. A constant `INIT TRUE` is a different case. Report its location as an input error. Test contradictory seed bindings, repeated seeds and failed enumeration separately.
 
@@ -142,7 +142,7 @@ Verify build identities, active checks, exact inputs, exit codes and distinct co
 
 Add dispatch and failure tests in `cmd/reference/main_test.go`. Inject malformed trials, a changed build and missing samples. Ensure the development report cannot enter `report.evaluate` or satisfy `compare.Release`. Keep the four-slot negative tests in place.
 
-Record independent wall and peak RSS medians, each ratio to Manyan and the distance from each [TLA-006 limit](product.md#tla-006-performance). A missed planning target requires investigation. Missing or incomparable evidence leaves this step open. Counter cannot qualify a release.
+Record independent wall and peak RSS medians, each ratio to Manyan and the distance from each [TLA-006 limit](../product.md#tla-006-performance). A missed planning target requires investigation. Missing or incomparable evidence leaves this step open. Counter cannot qualify a release.
 
 Profile startup, retained source, value allocation, equality probes, queue capacity and parent storage separately. Compare full rows and checked packing under the same checks. Include growth and repeated runs with tool order reversed. Verify report equality before comparing costs. Preserve full rows unless a narrower encoding proves its domain and improves the integrated measurements.
 
@@ -173,11 +173,11 @@ Keep true and false constant invariant cases separate. Defer every other propert
 
 Keep variable reads and assignments distinct across steps. Roll back bindings on guards, failed alternatives and callback errors. Compare repeated bindings for equality. Stop before exploring unsupported expression shapes. A model with no checks still needs well-defined successors.
 
-**Exit when** each supported model matches the table in 3.1. The [five additional action probes](milestone-3-probes.md#independent-verdicts) must match TLC. Combined, Report, Clip, Mixed and Switch-Stutter must remain incomplete with every requested check pending.
+**Exit when** each supported model matches the table in 3.1. The [five additional action probes](../../experiments/milestone-3/probes.md#independent-verdicts) must match TLC. Combined, Report, Clip, Mixed and Switch-Stutter must remain incomplete with every requested check pending.
 
 ### 3.7 Complete the CLI contract
 
-Use `internal/result` for typed findings, counts, source references and owned traces. Extend `internal/report` to render the same result in either format. Keep the existing [version 1 contract](acceptance.md#provisional-cli-contract) independent of the test adapter.
+Use `internal/result` for typed findings, counts, source references and owned traces. Extend `internal/report` to render the same result in either format. Keep the existing [version 1 contract](../acceptance.md#provisional-cli-contract) independent of the test adapter.
 
 | Exit and outcome | Contract |
 | --- | --- |
@@ -220,9 +220,9 @@ Update `docs/development.md` with the comparison protocol and measured results. 
 | Initial assessment | Evidence and verdict |
 | --- | --- |
 | Verified. Binding can stay independent. | `internal/app/project/project.go:37-54` returns a model. `internal/cli/cli.go:85-93` currently synthesizes incomplete. Keep the former and replace the latter. |
-| Risky. A scalar program can describe these examples. | Confirmed for the selected inputs. [Tree inspection](milestone-3-probes.md#what-reaches-the-compiler) preserved direct actions, boxed actions, list nesting, names and locations. TLC distinguished a self-loop from a deadlock. |
-| Risky. Exact storage and borrowed callbacks are practical. | Confirmed in [isolated probes](milestone-3-probes.md#exact-state-storage). Flat rows survived forced collisions. Retained borrowed slices failed the mutation test. A saved callback avoided 4,096 allocations per batch. |
-| Plausible. Existing drivers can accept verdicts and measure Counter unchanged. | Partly refuted. [Replay accepted the legal examples](milestone-3-probes.md#can-the-harness-tell-the-difference). The load assertion rejects them. The release selector excludes Counter. Use the separate paths in 3.1 and 3.5. |
+| Risky. A scalar program can describe these examples. | Confirmed for the selected inputs. [Tree inspection](../../experiments/milestone-3/probes.md#what-reaches-the-compiler) preserved direct actions, boxed actions, list nesting, names and locations. TLC distinguished a self-loop from a deadlock. |
+| Risky. Exact storage and borrowed callbacks are practical. | Confirmed in [isolated probes](../../experiments/milestone-3/probes.md#exact-state-storage). Flat rows survived forced collisions. Retained borrowed slices failed the mutation test. A saved callback avoided 4,096 allocations per batch. |
+| Plausible. Existing drivers can accept verdicts and measure Counter unchanged. | Partly refuted. [Replay accepted the legal examples](../../experiments/milestone-3/probes.md#can-the-harness-tell-the-difference). The load assertion rejects them. The release selector excludes Counter. Use the separate paths in 3.1 and 3.5. |
 
 **Falsifier result.** The selected cases retained their required bindings and the forced-collision test kept all rows. The revised design preserves independent binding checks and uses the existing verdict decoder. The scratch comparison accepted five Manyan samples. The permanent command now exercises both tools. End-to-end speed and memory remain empirical questions.
 
@@ -268,9 +268,9 @@ Benchmark lowering per instruction, value hashing and equality, emitted candidat
 
 ## Counterfactual
 
-**Confirmed for the proposed plan.** Each milestone criterion has an observable failure. The [results](milestone-3-results.md) record the evidence for this milestone.
+**Confirmed for the proposed plan.** Each milestone criterion has an observable failure. The [results](../../experiments/milestone-3/results.md) record the evidence for this milestone.
 
-| [Product requirement](product.md#acceptance-criteria) | Steps and failure evidence |
+| [Product requirement](../product.md#acceptance-criteria) | Steps and failure evidence |
 | --- | --- |
 | TLA-001, TLA-004, TLA-008 | 3.1, 3.7 and 3.8. Changed files, runtime dependencies or a lost diagnostic fail acceptance. |
 | TLA-002, TLA-011 safety subset, TLA-012 and TLA-014 | 3.3, 3.4 and 3.6. Wrong counts, missed failures, false deadlocks or invalid traces fail independent comparison. |

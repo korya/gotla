@@ -1,6 +1,6 @@
 # Milestone 4. Check actions, finite values and model output
 
-Run the existing safety projects unchanged and show the actual transition when a check fails. Keep the single-worker search and extend the evaluator to handle substitutions, finite collections and observable output. See the [implementation results](milestone-4-results.md) and the [approved output contract](#approved-output-contract).
+Run the existing safety projects unchanged and show the actual transition when a check fails. Keep the single-worker search and extend the evaluator to handle substitutions, finite collections and observable output. See the [implementation results](../../experiments/milestone-4/results.md) and the [approved output contract](#approved-output-contract).
 
 ## Approach summary
 
@@ -18,7 +18,7 @@ Reuse the search callbacks for constraints and action properties, including step
 
 ### 4.1 Establish the safety gates
 
-Start from `5740144` on PR #4. Recheck that base when the PR merges. The [experiments](milestone-4-probes.md) reproduce 38/82 passing local trials. Keep the reviewed inputs and expected outcomes unchanged.
+Start from `5740144` on PR #4. Recheck that base when the PR merges. The [experiments](../../experiments/milestone-4/probes.md) reproduce 38/82 passing local trials. Keep the reviewed inputs and expected outcomes unchanged.
 
 In `cmd/reference/safety_test.go`, make the expected IDs independent of the implementation list in `cmd/reference/frontend.go`. Require exactly two launches per case, with fresh inputs and a restricted path. Promote each group when its behavior ships. An unknown ID, duplicate trial, missing name or unexpected incomplete result must fail.
 
@@ -71,7 +71,7 @@ Add an ordered event collection to `internal/result.Result`. Update both encoder
 
 In text mode put a labeled section after the verdict. Keep diagnostics separate. Apply the same format to `--output`.
 
-Use a [compact buffer](milestone-4-probes.md#memory-cost-of-output) of single-line spellings with escaped control characters. Allocate blocks only on demand. Let the application inject the encoded-size calculation from the reporter. Reuse bounded scratch and roll back partial events across block boundaries. Have `report.Write` iterate the collection without expanding it into a string slice or a second full output buffer.
+Use a [compact buffer](../../experiments/milestone-4/probes.md#memory-cost-of-output) of single-line spellings with escaped control characters. Allocate blocks only on demand. Let the application inject the encoded-size calculation from the reporter. Reuse bounded scratch and roll back partial events across block boundaries. Have `report.Write` iterate the collection without expanding it into a string slice or a second full output buffer.
 
 Install the collector before `safety.Checks.Before`. A printing assumption must precede invariant output. If the assumption fails, preserve its events and location and generate no seeds.
 
@@ -89,7 +89,7 @@ A preflight rejection produces no events. An unsupported operation detected duri
 
 Extend `internal/config/config.go` and `internal/settings` to preserve typed literal structure alongside original spans and the existing assignment spelling. Reuse the configuration parser for nested sets. Resolve Boolean, integer, string and model values distinctly. Keep the existing override and cycle checks in `internal/bind`.
 
-Resolve effective assignments before classifying any configured root. In `internal/bind/bind.go:89-150` collect and validate all settings first, regardless of directive order. Then follow replacements when selecting roots and expanding temporal aliases in `split`. Preserve the original request name. Test both direct and nested [override cases](milestone-4-probes.md#overrides-and-projections).
+Resolve effective assignments before classifying any configured root. In `internal/bind/bind.go:89-150` collect and validate all settings first, regardless of directive order. Then follow replacements when selecting roots and expanding temporal aliases in `split`. Preserve the original request name. Test both direct and nested [override cases](../../experiments/milestone-4/probes.md#overrides-and-projections).
 
 Compile against declaration identity plus the composed instance environment. Honor explicit substitutions, implicit same-name bindings and module-scoped overrides. Implicit substitutions may reference a declaration node directly.
 
@@ -126,7 +126,7 @@ Use structural membership for large spaces. For example, test each key and resul
 
 ### 4.7 Run the unchanged projects
 
-The [inventory](milestone-4-probes.md#which-workloads-belong-here) makes Paxos and both external configurations part of safety acceptance. Run them as soon as assignments bind. Keep an external list of the first unsupported operation per request. Reduce each gap to a small independent public example before extending the engine. Never dispatch on a filename in product code.
+The [inventory](../../experiments/milestone-4/probes.md#which-workloads-belong-here) makes Paxos and both external configurations part of safety acceptance. Run them as soon as assignments bind. Keep an external list of the first unsupported operation per request. Reduce each gap to a small independent public example before extending the engine. Never dispatch on a filename in product code.
 
 For MCPaxosTiny, resolve both Ballot overrides and the Voting instance. Evaluate the derived `votes` function separately in the pre-state and post-state. Require Inv and both parts of the refinement property to finish. Test a reduced balance increase where the derived votes remain unchanged and a second where an illicit vote changes. Require the latter to fail on its actual edge. A pass on the unchanged input alone cannot detect a skipped action.
 
@@ -136,20 +136,20 @@ Change `cmd/reference/frontend.go:207-239` to require reference matches for thes
 
 Register new critical workloads and boundary tests in `internal/testcheck/workloads.json` and `internal/archtest/packages.json`. Add benchmarks for pair predicates, nested substitutions, collection construction and lookup, promotion, duplicate hits, output and composite traces. Record work counts, allocations, retained bytes per state and peak scratch usage.
 
-Compare five samples with the [Milestone 3 baseline](milestone-3-results.md) on the same Mac. Recheck Counter with the existing probe. Use the pinned one-worker process runner for five alternating gotla and Manyan launches per completed safety workload. Compare identical checks, input identities, verdicts, counts and outputs before either median. Report gaps separately. Keep these development captures outside release reports.
+Compare five samples with the [Milestone 3 baseline](../../experiments/milestone-3/results.md) on the same Mac. Recheck Counter with the existing probe. Use the pinned one-worker process runner for five alternating gotla and Manyan launches per completed safety workload. Compare identical checks, input identities, verdicts, counts and outputs before either median. Report gaps separately. Keep these development captures outside release reports.
 
-Update `docs/architecture.md:201` and `docs/product.md` before wiring output in 4.3. Keep model events logically separate while delivering them in one result envelope. Distinguish first use of one binding from caching effects across independent calls. Update `README.md`, `docs/development.md` and `docs/acceptance.md`. Record workload results, remaining limitations and regressions in `docs/milestone-4-results.md`. Keep private details local.
+Update `docs/architecture.md:201` and `docs/product.md` before wiring output in 4.3. Keep model events logically separate while delivering them in one result envelope. Distinguish first use of one binding from caching effects across independent calls. Update `README.md`, `docs/development.md` and `docs/acceptance.md`. Record workload results, remaining limitations and regressions in `experiments/milestone-4/results.md`. Keep private details local.
 
 ## Assumptions validated
 
-**Falsifier.** If a required safety verdict depends on history beyond one edge, the current search boundary is insufficient. The [TLC experiments](milestone-4-probes.md#differential-examples) preserved the current pair even on exclusions, repeats and projected stutters. No tested safety case required path history beyond witness reconstruction. Temporal requests stay deferred.
+**Falsifier.** If a required safety verdict depends on history beyond one edge, the current search boundary is insufficient. The [TLC experiments](../../experiments/milestone-4/probes.md#differential-examples) preserved the current pair even on exclusions, repeats and projected stutters. No tested safety case required path history beyond witness reconstruction. Temporal requests stay deferred.
 
 | Initial assumption | Result and consequence |
 | --- | --- |
 | Existing callbacks suffice for order | Confirmed by the Clip trials and `internal/search/search.go:61-114`. Supply concrete checks and explicit pair evaluation. |
-| Ordinary handle equality suffices | Refuted for fresh handles. The [two-state probe](milestone-4-probes.md#value-and-substitution-checks) recovered correct counts after exact canonicalization. |
+| Ordinary handle equality suffices | Refuted for fresh handles. The [two-state probe](../../experiments/milestone-4/probes.md#value-and-substitution-checks) recovered correct counts after exact canonicalization. |
 | Local inputs cover the safety language | Refuted. `testdata/frontend/public.json:650-684` and the workload scan require derived substitutions, grouped obligations and more finite operators. |
-| The existing output comparison detects lost effects | Refuted. `internal/conformance/adapter/native.go:57-68` normalizes pass values. The [argument experiments](milestone-4-probes.md#what-counts-as-a-model-event) distinguish sharing from repeated calls. Test the raw stream separately. |
+| The existing output comparison detects lost effects | Refuted. `internal/conformance/adapter/native.go:57-68` normalizes pass values. The [argument experiments](../../experiments/milestone-4/probes.md#what-counts-as-a-model-event) distinguish sharing from repeated calls. Test the raw stream separately. |
 
 The code sweep found the Milestone 3 checker and reference changes at `f198d45` and `5a291fa` on the same base. Reuse `resolved.Compose`, the existing search callbacks and `internal/conformance/replay/replay.go:28-62`. Keep test doubles in `cmd/reference/e2e_test.go` independent. Apply stricter metadata assertions to real native trials because the older cassettes omit step locations.
 
@@ -177,7 +177,7 @@ For composite witnesses, add a tiny independent replay test using known mathemat
 
 ### Completion gates
 
-Use `go test -count=1 -run TestSafetyCLI ./cmd/reference` for local safety. Run the [candidate suites](acceptance.md#run-a-candidate) separately. The unfiltered release runs must still fail on the exact temporal cases. Check every identity and cause before interpreting these totals.
+Use `go test -count=1 -run TestSafetyCLI ./cmd/reference` for local safety. Run the [candidate suites](../acceptance.md#run-a-candidate) separately. The unfiltered release runs must still fail on the exact temporal cases. Check every identity and cause before interpreting these totals.
 
 | Suite | Expected after Milestone 4 | Remaining incomplete |
 | --- | ---: | --- |
@@ -196,7 +196,7 @@ Use `go test -count=1 -run TestSafetyCLI ./cmd/reference` for local safety. Run 
 
 ## Counterfactual
 
-**Confirmed for the proposed scope.** The following failures prevent completion under the [product requirements](product.md#acceptance-criteria). The release performance verdict and temporal criteria remain in their assigned milestones.
+**Confirmed for the proposed scope.** The following failures prevent completion under the [product requirements](../product.md#acceptance-criteria). The release performance verdict and temporal criteria remain in their assigned milestones.
 
 | Criteria | Steps and evidence that would fail |
 | --- | --- |

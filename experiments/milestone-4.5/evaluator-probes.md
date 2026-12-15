@@ -1,6 +1,6 @@
 # Milestone 4.5 experiments
 
-A general rule for reusing function values recovered the improvement from the [earlier Paxos experiment](../../docs/milestone-4-results.md#repeated-evaluation-in-paxos). Direct membership tests on small sets helped the other workloads. The [blueprint](../../docs/milestone-4.5.md) separates the two changes so each must earn its cost.
+A general rule for reusing function values recovered the improvement from the [earlier Paxos experiment](../milestone-4/results.md#repeated-evaluation-in-paxos). Direct membership tests on small sets helped the other workloads. The [blueprint](../../docs/milestones/milestone-4.5.md) separates the two changes so each must earn its cost.
 
 ## Method
 
@@ -100,4 +100,4 @@ The combined prototype missed both [release limits](../../docs/product.md#tla-00
 
 I ran the prototype without counters against Manyan 0.23.0 on the same Mac. Each tool ran five fresh processes per workload with one worker. The first tool alternated each round. All 30 runs passed with matching state counts. I took separate medians for wall time and peak resident memory.
 
-The [Milestone 4 comparisons](../../docs/milestone-4-results.md#development-comparisons) used different runs. Repeat the comparison with the implementation candidate. EWD840 still requires fairness.
+The [Milestone 4 comparisons](../milestone-4/results.md#development-comparisons) used different runs. Repeat the comparison with the implementation candidate. EWD840 still requires fairness.

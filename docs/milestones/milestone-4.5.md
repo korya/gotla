@@ -1,6 +1,6 @@
 # Milestone 4.5. Reduce repeated evaluation before liveness
 
-Reuse equivalent function values during a single predicate check. Also test small explicit sets directly when the caller only needs membership. A [temporary prototype](../experiments/milestone-4.5/evaluator-probes.md) cut median Paxos time from 1,426 to 338 ms, with the same result.
+Reuse equivalent function values during a single predicate check. Also test small explicit sets directly when the caller only needs membership. A [temporary prototype](../../experiments/milestone-4.5/evaluator-probes.md) cut median Paxos time from 1,426 to 338 ms, with the same result.
 
 ## Approach summary
 
@@ -21,13 +21,13 @@ The first prototype still spent over a third of private expression visits on arg
 | 5 | Use local buffers for small collection results. | Spill beyond the buffer. Check order, duplicates, errors and output. |
 | 6 | Collect fresh profiles and compare the combined build with the baseline, a membership control and Manyan. | Report partial gains and regressions separately. Keep release limits unchanged. |
 
-The membership control disables only direct set membership. This keeps the other optimizations identical on both sides. The [results](../experiments/milestone-4.5/evaluator-results.md) record the implementation decisions. All source line references in the original plan refer to `e7dc436`.
+The membership control disables only direct set membership. This keeps the other optimizations identical on both sides. The [results](../../experiments/milestone-4.5/evaluator-results.md) record the implementation decisions. All source line references in the original plan refer to `e7dc436`.
 
 ## Out of scope
 
 - Keep the CLI, input files, output protocol and public behavior unchanged. Leave parsing, formatting, state identity, search order and storage alone.
 - Defer cross-state caches, arbitrary lazy functions, code generation, parallelism and general algebraic rewrites. Deferring a function element can hide an error or a print.
-- Milestone 5 adds temporal behavior. Milestone 6 still requires both [release limits](product.md#tla-006-performance) on all four workloads.
+- Milestone 5 adds temporal behavior. Milestone 6 still requires both [release limits](../product.md#tla-006-performance) on all four workloads.
 
 ## Plan
 
@@ -37,7 +37,7 @@ Build `e7dc436` as the process baseline. Retain `eval.New(code)` as the referenc
 
 Extend the prepared comparison beyond successful runs and violations. The helper in `cmd/gotla/finite_test.go:59–70` currently excludes faults and requests with flags. Run each execution path through `check.Operations.Run` with the same prepared program and limits. Inject the model and program via its binding and lowering callbacks. This exercises the real diagnostic conversion in `internal/app/check/check.go:40–51`, including pending names and prior events.
 
-Record demand counts, actual constructions, evaluation counts and allocation profiles separately from timing. Use isolated test instrumentation or a temporary diagnostic build as in [the experiments](../experiments/milestone-4.5/evaluator-probes.md#method). Run one control with counters disabled. Keep measurements out of the CLI result.
+Record demand counts, actual constructions, evaluation counts and allocation profiles separately from timing. Use isolated test instrumentation or a temporary diagnostic build as in [the experiments](../../experiments/milestone-4.5/evaluator-probes.md#method). Run one control with counters disabled. Keep measurements out of the CLI result.
 
 ### 2. Analyze the compiled program
 
@@ -98,7 +98,7 @@ Update `internal/archtest/packages.json` and `internal/archtest/imports_test.go`
 
 Register isolated tests and benchmarks in `internal/testcheck/workloads.json`. Cover analysis, eligible hits, misses, rejected expressions, slot reset and direct membership. Run the safety and front-end comparisons below before interpreting performance.
 
-Use the existing development comparison pattern from `docs/milestone-4-results.md:52–65`. Keep the shipped Counter probe and release commands unchanged. Reuse `session.one`, `analyze` and `compare.Summarize` in a local driver. Document the setup and exact commands for reproducing the development series in [the evaluator results](../experiments/milestone-4.5/evaluator-results.md) during implementation.
+Use the existing development comparison pattern from `experiments/milestone-4/results.md:52–65`. Keep the shipped Counter probe and release commands unchanged. Reuse `session.one`, `analyze` and `compare.Summarize` in a local driver. Document the setup and exact commands for reproducing the development series in [the evaluator results](../../experiments/milestone-4.5/evaluator-results.md) during implementation.
 
 Give each native build a separate session, run record, binary digest and capture directory. Each session registers one executable as `gotla`. Interleave launches across sessions and keep rounds unique within each series. This preserves the identity checks in `cmd/reference/main.go:320–333,373–382` and `internal/conformance/compare/compare.go:65–79`.
 
@@ -118,12 +118,12 @@ The full Paxos check must execute fewer expressions and construct fewer function
 
 | Assumption at the start | Evidence and verdict |
 | --- | --- |
-| Risky. General keys recover the model-specific gain | **Confirmed on Paxos.** [Grouping by structure](../experiments/milestone-4.5/evaluator-probes.md#can-compiled-expressions-identify-the-same-work) reduced constructions from 662,359 to 50,898. Per-instruction reuse alone left 181,285. |
-| Risky. One value per source definition is safe | **Refuted.** A [negative control](../experiments/milestone-4.5/evaluator-probes.md#does-reuse-change-the-answer) turned a violation into a pass. The design distinguishes state direction and excludes dynamic bindings. |
+| Risky. General keys recover the model-specific gain | **Confirmed on Paxos.** [Grouping by structure](../../experiments/milestone-4.5/evaluator-probes.md#can-compiled-expressions-identify-the-same-work) reduced constructions from 662,359 to 50,898. Per-instruction reuse alone left 181,285. |
+| Risky. One value per source definition is safe | **Refuted.** A [negative control](../../experiments/milestone-4.5/evaluator-probes.md#does-reuse-change-the-answer) turned a violation into a pass. The design distinguishes state direction and excludes dynamic bindings. |
 | Risky. Borrowed results survive one predicate | **Confirmed for the proposed scope.** `internal/eval/frame.go:49–61` resets scratch on exit. `internal/eval/eval.go:96–156,236–243` explains the post-state bypass and separate generator lifetime. |
-| Plausible. All three workloads benefit from function reuse | **Refuted in the sampled runs.** The [external profiles](../experiments/milestone-4.5/evaluator-probes.md#what-helps-the-other-workloads) had zero hits. Direct membership helped both samples. Full-run repeatability remains a gate for that change. |
+| Plausible. All three workloads benefit from function reuse | **Refuted in the sampled runs.** The [external profiles](../../experiments/milestone-4.5/evaluator-probes.md#what-helps-the-other-workloads) had zero hits. Direct membership helped both samples. Full-run repeatability remains a gate for that change. |
 
-The approach would fail if the speedup required model-specific information, skipped checks or changed observable results. The [combined probe](../experiments/milestone-4.5/evaluator-probes.md#does-the-gain-survive-a-fresh-process) passed that test on the cases examined. It still needs the implementation gates below.
+The approach would fail if the speedup required model-specific information, skipped checks or changed observable results. The [combined probe](../../experiments/milestone-4.5/evaluator-probes.md#does-the-gain-survive-a-fresh-process) passed that test on the cases examined. It still needs the implementation gates below.
 
 The sweep found the evaluator and reference work in `647b96a` and `24c849a`. The existing `Fixed` and `Save` caches have different lifetimes. Reuse them unchanged. `cmd/gotla/main.go:43` and `cmd/gotla/counter_test.go:75` construct workers directly. `internal/safety/safety.go:25–73` calls predicates through supplied functions. The current CLI fixtures check behavior but lack a comparison between optimization modes.
 
@@ -141,7 +141,7 @@ The sweep found the evaluator and reference work in `647b96a` and `24c849a`. The
 | --- | --- |
 | Unit | Build program fragments directly. Rename locals, swap nested references, change a domain, vary tuple destructuring and compare current with successor reads. Test forced collisions if hashing, rejected opcodes, oversized candidates and cancellation. |
 | Evaluator | Count constructions under both modes. Change a free binding and a primed formal, reset scratch, backtrack after a false guard and cancel during evaluation. Exercise empty sets, duplicates, nested keys, early matches followed by output or errors, and sizes around the cutoff. |
-| Integration | Add the [false-pass example](../experiments/milestone-4.5/evaluator-probes.md#does-reuse-change-the-answer) and its passing unchanged variant. Check two equivalent failing expressions at distinct locations. Compare exact event order, lazy errors and repeated prepared runs in `cmd/gotla/finite_test.go`. |
+| Integration | Add the [false-pass example](../../experiments/milestone-4.5/evaluator-probes.md#does-reuse-change-the-answer) and its passing unchanged variant. Check two equivalent failing expressions at distinct locations. Compare exact event order, lazy errors and repeated prepared runs in `cmd/gotla/finite_test.go`. |
 | End to end | Run `TestSafetyCLI`, `TestFiniteCLI` and both binaries through the candidate suites. Compare exit, stdout, stderr, file contents, unchanged inputs, traces, counts and pending names. Normalize only the random filename digits for the write failure. Keep independent replay and compare raw events before normalization. |
 | Manual | Trace the failing edge from zero to one. Inspect all three workload identities, sample counts, process arguments and memory peaks. Confirm the public report contains no external model details. |
 
@@ -162,7 +162,7 @@ The sweep found the evaluator and reference work in `647b96a` and `24c849a`. The
 
 ## Counterfactual
 
-**Confirmed for this milestone.** Each criterion has a falsifiable check. The [product requirements](product.md#acceptance-criteria) continue to govern release.
+**Confirmed for this milestone.** Each criterion has a falsifiable check. The [product requirements](../product.md#acceptance-criteria) continue to govern release.
 
 | Criterion | What would fail |
 | --- | --- |

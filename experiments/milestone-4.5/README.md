@@ -21,4 +21,4 @@ Each report identifies its own baseline. Earlier experiments used the timing lim
 
 The [data directory](data/) contains timing samples, diagnostic counters and cancellation measurements. Each report links to its own data. Private inputs, full process captures and executables stay local.
 
-The [milestone plan](../../docs/milestone-4.5.md) defines the scope. The [architecture](../../docs/architecture.md) explains the execution plan and worker boundaries.
+The [milestone plan](../../docs/milestones/milestone-4.5.md) defines the scope. The [architecture](../../docs/architecture.md) explains the execution plan and worker boundaries.

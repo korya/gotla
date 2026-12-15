@@ -1,10 +1,10 @@
 # Milestone 3 results
 
-The native checker passes all 38 [safety trials](milestone-3.md#31-freeze-the-expected-behavior). On the three-state Counter model it finishes within the wall-time target and exceeds the memory target. The four release workloads still need language features before a performance comparison is meaningful.
+The native checker passes all 38 [safety trials](../../docs/milestones/milestone-3.md#31-freeze-the-expected-behavior). On the three-state Counter model it finishes within the wall-time target and exceeds the memory target. The four release workloads still need language features before a performance comparison is meaningful.
 
 ## What the checker can establish
 
-Run the [README examples](../README.md#try-it) against unchanged files. Bounded passes after three distinct states. BelowTwo fails on `0 → 1 → 2`. Terminal deadlocks after `FALSE → TRUE` and passes with two states when deadlock checking is disabled. Switch shows the change from SetFlag to Done in the saved translation.
+Run the [README examples](../../README.md#try-it) against unchanged files. Bounded passes after three distinct states. BelowTwo fails on `0 → 1 → 2`. Terminal deadlocks after `FALSE → TRUE` and passes with two states when deadlock checking is disabled. Switch shows the change from SetFlag to Done in the saved translation.
 
 | Check | Result | What it establishes |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Run the [README examples](../README.md#try-it) against unchanged files. Bounded 
 
 The Go-only checks passed with a restricted executable path on Apple Silicon and in a separate Intel run under Rosetta. The race detector also passed. Go reported 77.3% statement coverage across packages. That figure excludes execution inside separately built CLI processes.
 
-The suites overlap. Count a deferred result as evidence of correct handling in the front-end tests only. The [release suite](acceptance.md) requires the actual verdict and any requested output.
+The suites overlap. Count a deferred result as evidence of correct handling in the front-end tests only. The [release suite](../../docs/acceptance.md) requires the actual verdict and any requested output.
 
 | Remaining cases | First feature blocking the check |
 | --- | --- |
@@ -28,7 +28,7 @@ The suites overlap. Count a deferred result as evidence of correct handling in t
 
 ## First complete comparison with Manyan
 
-I ran the [Counter probe](development.md#compare-counter-during-development) on December 14, 2026. The Mac had an Apple M4 Max, 128 GiB, macOS 26.5.1 and Go 1.27.5. All three builds used local changes over `af07de3`. The identifiers below are SHA-256 prefixes of the native executables.
+I ran the [Counter probe](../../docs/development.md#compare-counter-during-development) on December 14, 2026. The Mac had an Apple M4 Max, 128 GiB, macOS 26.5.1 and Go 1.27.5. All three builds used local changes over `af07de3`. The identifiers below are SHA-256 prefixes of the native executables.
 
 The driver checked TLC first. Each series then alternated gotla and Manyan 0.23.0 across five fresh processes each with one worker. Both completed Bounded and deadlock checking on three states. Each column uses its own median across the five valid samples. Ratios divide gotla by Manyan.
 
@@ -55,11 +55,11 @@ I measured peak RSS with `wait4` in a separate startup experiment before expandi
 
 The process already approaches its peak before search. Stripping symbols showed no improvement here. Packing three states alone cannot close this gap. Measure startup and peak memory again with larger inputs as they become executable.
 
-I padded the compiler fixture with 16 MiB of text. Only the compiled program remained live across garbage collection. Returning a pointer into the compiler retained the whole source graph through its symbol table. Returning the program separately released that allocation in three repeated runs. [TestLower](../internal/compile/lower_test.go) checks collection of the source file while the program stays live. Releasing memory after compilation cannot undo a peak already recorded by the OS.
+I padded the compiler fixture with 16 MiB of text. Only the compiled program remained live across garbage collection. Returning a pointer into the compiler retained the whole source graph through its symbol table. Returning the program separately released that allocation in three repeated runs. [TestLower](../../internal/compile/lower_test.go) checks collection of the source file while the program stays live. Releasing memory after compilation cannot undo a peak already recorded by the OS.
 
 ## Costs inside the checker
 
-These are medians of five 100 ms Go benchmark samples on the same Mac. See the [benchmark instructions](development.md#compare-package-benchmarks). Each row measures one operation on prepared inputs. The Counter rows include worker creation, store creation and exploration of an already compiled model.
+These are medians of five 100 ms Go benchmark samples on the same Mac. See the [benchmark instructions](../../docs/development.md#compare-package-benchmarks). Each row measures one operation on prepared inputs. The Counter rows include worker creation, store creation and exploration of an already compiled model.
 
 | Operation | ns/op | B/op | Allocations/op |
 | --- | ---: | ---: | ---: |

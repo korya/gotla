@@ -1,10 +1,10 @@
 # Reproducing the Milestone 1 probes
 
-These disposable experiments informed the [blueprint](milestone-1.md). They establish feasibility on an Apple M4 Max running macOS 26.5.1 with Go 1.27.5. They supply no release measurements.
+These disposable experiments informed the [blueprint](../../docs/milestones/milestone-1.md). They establish feasibility on an Apple M4 Max running macOS 26.5.1 with Go 1.27.5. They supply no release measurements.
 
 ## Reference runs
 
-Use the [21 architecture cases](architecture-probes.md#tlc-examples), the seven cases below and both [public workloads](product.md#tla-006-performance). Include the pinned public dependencies. Use a fresh working directory for each invocation. Run each case twice per tool with a 35-second timeout. Keep output, diagnostics and exit status separately.
+Use the [21 architecture cases](../architecture/probes.md#tlc-examples), the seven cases below and both [public workloads](../../docs/product.md#tla-006-performance). Include the pinned public dependencies. Use a fresh working directory for each invocation. Run each case twice per tool with a 35-second timeout. Keep output, diagnostics and exit status separately.
 
 | Artifact | SHA-256 of the file used |
 | --- | --- |
@@ -134,7 +134,7 @@ Check the following facts independently of exit status.
 
 ## Package and workflow probes
 
-Use the [disposable Go module](architecture-probes.md#package-isolation). Run these commands at its root before adding the forbidden import.
+Use the [disposable Go module](../architecture/probes.md#package-isolation). Run these commands at its root before adding the forbidden import.
 
 ```sh
 go test -count=1 -json -run '^$' -bench BenchmarkDoesNotExist ./internal/format

@@ -1,6 +1,6 @@
 # First-release acceptance suite
 
-The [safety suite](milestone-4.md#completion-gates) exercises the real binary on 22 model cases and seven CLI scenarios. Each runs twice. The [front-end suite](development.md#test-the-native-front-end) separately checks binding facts, supported verdicts and incomplete results for deferred features.
+The [safety suite](milestones/milestone-4.md#completion-gates) exercises the real binary on 22 model cases and seven CLI scenarios. Each runs twice. The [front-end suite](development.md#test-the-native-front-end) separately checks binding facts, supported verdicts and incomplete results for deferred features.
 
 Run the focused gate and reproduce both located input errors from the repository root.
 
@@ -100,4 +100,4 @@ A check accepts `--max-states N` with a positive 32-bit unsigned decimal limit. 
 
 ## Evidence available today
 
-`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate process tests check real verdicts and replay the supported failures. See the [measurements and outstanding cases](milestone-4-results.md).
+`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate process tests check real verdicts and replay the supported failures. See the [measurements and outstanding cases](../experiments/milestone-4/results.md).
