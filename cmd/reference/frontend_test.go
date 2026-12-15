@@ -32,8 +32,14 @@ func TestFrontend(t *testing.T) {
 			t.Fatal(tcase.Gap)
 		}
 	}
-	bad := record.Capture{Exit: 2, WallNS: 1, PeakBytes: 1, Stdout: `{"version":1,"outcome":"incomplete","cause":"unsupported:action"}`}
-	if _, err := checkProcess(record.Case{ID: "Counter-NoWrap", Checks: []string{"NoWrap"}}, record.FrontFacts{}, record.Expectation{}, bad); err == nil {
+	bad := record.Capture{Exit: 2, WallNS: 1, PeakBytes: 1, Stdout: `{"version":1,"outcome":"incomplete","cause":"unsupported:temporal"}`}
+	tc := record.Case{ID: "Switch-Stutter", Checks: []string{"Termination", "deadlock"}}
+	good := bad
+	good.Stdout = `{"version":1,"outcome":"incomplete","cause":"unsupported:temporal","pending":["Termination","deadlock"]}`
+	if _, err := checkProcess(tc, record.FrontFacts{}, record.Expectation{}, good); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := checkProcess(tc, record.FrontFacts{}, record.Expectation{}, bad); err == nil {
 		t.Fatal("missing pending check")
 	}
 }

@@ -23,8 +23,11 @@ func TestSafetyCLI(t *testing.T) {
 	if out, err := exec.Command("go", "build", "-o", bin, "./cmd/gotla").CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
-	ids := append(slices.Clone(safetyCases), "implicit", "implicit-violation", "explicit", "interrupt", "limit", "unsupported", "write-error")
-	if len(ids) != 19 {
+	ids := []string{"Counter-Bounded", "Counter-BelowTwo", "Seeds-Seeds", "Terminal-Terminal", "Terminal-Allow",
+		"Switch-Pass", "Switch-Switch", "Inner-Layout", "Outer-Layout", "Bad-Bad", "Syntax-Bounded", "Counter-Wrong",
+		"Counter-NoWrap", "Counter-Combined", "Clip-Clip", "Clip-Invariant", "Clip-Action", "Counter-Report",
+		"Choices-Choices", "Values-Values", "UseLimit-UseLimit", "UseLimit-Override", "implicit", "implicit-violation", "explicit", "interrupt", "limit", "unsupported", "write-error"}
+	if len(ids) != 29 {
 		t.Fatal(ids)
 	}
 	seen := map[string]bool{}
@@ -56,6 +59,36 @@ func TestSafetyCLI(t *testing.T) {
 					t.Fatal(err)
 				}
 				switch id {
+				case "Counter-Report", "Counter-Combined", "Counter-NoWrap", "Clip-Action", "Clip-Invariant":
+					var a rawSafety
+					if json.Unmarshal(raw, &a) != nil || !a.matches(id) {
+						t.Fatal(string(raw))
+					}
+					switch id {
+					case "Counter-Report":
+						for _, bad := range [][]string{{"0", "1"}, {"0", "1", "1", "2"}, {"2", "1", "0"}} {
+							a.Values = bad
+							if a.matches(id) {
+								t.Fatal(bad)
+							}
+						}
+					default:
+						original := a
+						a.Completed = append(a.Completed, "deadlock")
+						if a.matches(id) {
+							t.Fatal("fabricated completion")
+						}
+						a = original
+						a.Trace.States = a.Trace.States[:len(a.Trace.States)-1]
+						if a.matches(id) {
+							t.Fatal("omitted final edge")
+						}
+						a = original
+						a.Trace.Steps[1].Column++
+						if a.matches(id) {
+							t.Fatal("wrong source position")
+						}
+					}
 				case "implicit-violation":
 					if err := replaySwitchText(string(raw)); err != nil {
 						t.Fatal(err)
@@ -119,4 +152,58 @@ func replaySwitchText(text string) error {
 		o.Trace.States = append(o.Trace.States, state)
 	}
 	return replay.Check(c, o)
+}
+
+// rawSafety checks evidence lost during normalization, including output
+// multiplicity and each source location. The harness also replays the states.
+type rawSafety struct {
+	Outcome, Kind, Property, File string
+	Count, Line, Column           int
+	Completed, Pending, Values    []string
+	Trace                         struct {
+		States []record.State
+		Steps  []struct {
+			Action, File string
+			Line, Column int
+		}
+	}
+}
+
+func (a rawSafety) matches(id string) bool {
+	if id == "Counter-Report" {
+		return a.Outcome == "pass" && a.Count == 3 && slices.Equal(a.Values, []string{"0", "1", "2"})
+	}
+	file, key, kind, name, line, col := "Counter.tla", "n", "action", "NoWrap", 8, 13
+	path := []string{"0", "1", "2", "0"}
+	pending := []string{"deadlock"}
+	switch id {
+	case "Counter-Combined":
+		pending = []string{"Bounded", "deadlock"}
+	case "Counter-NoWrap":
+	case "Clip-Action", "Clip-Invariant":
+		file, key, name, line, col = "Clip.tla", "x", "Stay", 7, 11
+		path = path[:2]
+		if id == "Clip-Invariant" {
+			kind, name, line, col = "invariant", "Small", 6, 12
+		}
+	default:
+		return false
+	}
+	if a.Outcome != "violation" || a.Kind != kind || a.Property != name || a.File != file || a.Line != line || a.Column != col || !slices.Equal(a.Completed, []string{name}) || !slices.Equal(a.Pending, pending) {
+		return false
+	}
+	if len(a.Trace.Steps) != len(path) || len(a.Trace.States) != len(path) {
+		return false
+	}
+	for i, val := range path {
+		x := a.Trace.Steps[i]
+		action, l, c := "Next", 5, 12
+		if i == 0 {
+			action, l, c = "Init", 4, 11
+		}
+		if a.Trace.States[i][key] != val || x.Action != action || x.Line != l || x.Column != c || x.File != file {
+			return false
+		}
+	}
+	return true
 }

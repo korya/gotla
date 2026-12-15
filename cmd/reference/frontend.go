@@ -180,6 +180,8 @@ func (s *session) frontTrial(ctx context.Context, logs string, c record.Case, f 
 var safetyCases = []string{
 	"Counter-Bounded", "Counter-BelowTwo", "Seeds-Seeds", "Terminal-Terminal", "Terminal-Allow",
 	"Switch-Pass", "Switch-Switch", "Inner-Layout", "Outer-Layout", "Bad-Bad", "Syntax-Bounded", "Counter-Wrong",
+	"Counter-NoWrap", "Counter-Combined", "Clip-Clip", "Clip-Invariant", "Clip-Action", "Counter-Report",
+	"Choices-Choices", "Values-Values", "UseLimit-UseLimit", "UseLimit-Override",
 }
 
 // Deferred cases must still bind their complete request. Never accept a
@@ -187,17 +189,11 @@ var safetyCases = []string{
 // Public forms are pinned by feature. The private cases keep their
 // expectations outside the repository.
 var deferred = map[string]string{
-	"Choices-Choices": "membership", "Values-Values": "DOMAIN",
-	"Clip-Action": "constraint", "Clip-Clip": "constraint", "Clip-Invariant": "constraint",
-	"Counter-Combined": "action", "Counter-NoWrap": "action", "Counter-Report": "PrintT",
-	"Mixed-Correct": "fairness", "Mixed-NoFair": "composite property",
-	"Mixed-WrongStart": "fairness", "Mixed-WrongStep": "fairness",
-	"Quiet-Quiet": "temporal", "Switch-Stutter": "temporal",
-	"EWD840-EWD840": "configuration assignment", "MCPaxos-MCPaxosTiny": "configuration assignment",
-	"Progress-BaseFALSE": "configuration assignment", "Progress-BaseTRUE": "configuration assignment",
-	"Progress-StrongFALSE": "configuration assignment", "Progress-StrongTRUE": "configuration assignment",
-	"Progress-WeakFALSE": "configuration assignment", "Progress-WeakTRUE": "configuration assignment",
-	"UseLimit-Override": "configuration assignment", "UseLimit-UseLimit": "configuration assignment",
+	"Mixed-Correct": "fairness", "Mixed-NoFair": "fairness", "Mixed-WrongStart": "fairness", "Mixed-WrongStep": "fairness",
+	"Quiet-Quiet": "temporal", "Switch-Stutter": "temporal", "EWD840-EWD840": "fairness",
+	"Progress-BaseFALSE": "fairness", "Progress-BaseTRUE": "fairness",
+	"Progress-StrongFALSE": "fairness", "Progress-StrongTRUE": "fairness",
+	"Progress-WeakFALSE": "fairness", "Progress-WeakTRUE": "fairness",
 }
 
 func completePending(a adapter.NativeResult, want []string) bool {
@@ -217,14 +213,14 @@ func checkProcess(c record.Case, f record.FrontFacts, want record.Expectation, r
 		return a.Outcome, err
 	}
 	switch {
-	case slices.Contains(safetyCases, c.ID):
+	case slices.Contains(safetyCases, c.ID), c.ID == "MCPaxos-MCPaxosTiny", c.ID == "private-1", c.ID == "private-2":
 		if f.Error != "" && fmt.Sprintf("%s:%s:%d:%d", a.Kind, a.File, a.Line, a.Column) != f.Error {
 			return a.Outcome, errors.New("unexpected input diagnostic")
 		}
 		if err = compare.Match(c, want, "gotla", o); err == nil {
 			err = replay.Check(c, o)
 		}
-	case deferred[c.ID] != "" || c.ID == "private-1" || c.ID == "private-2":
+	case deferred[c.ID] != "":
 		if cause := deferred[c.ID]; cause != "" && a.Cause != "unsupported:"+cause {
 			return a.Outcome, fmt.Errorf("expected unsupported %s", cause)
 		}
