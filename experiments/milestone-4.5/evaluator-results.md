@@ -4,7 +4,7 @@ Paxos finished about 4.26 times faster than Milestone 4 with the same checks. Th
 
 ## What changed
 
-The [plan](../../docs/milestone-4.5.md) now covers argument forwarding, field lookup, compiler storage, bounded operator reuse and temporary collection buffers. The earlier [experiments](evaluator-probes.md) measured a smaller prototype.
+The [plan](../../docs/milestones/milestone-4.5.md) now covers argument forwarding, field lookup, compiler storage, bounded operator reuse and temporary collection buffers. The earlier [experiments](evaluator-probes.md) measured a smaller prototype.
 
 The checker keeps the original interpreter as a control. A separate optimizer groups equivalent functions and recognizes stable operands. A worker owns all cached results and hints. The CLI, configuration, search order and state identity stay unchanged.
 

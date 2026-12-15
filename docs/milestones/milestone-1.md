@@ -2,7 +2,7 @@
 
 Build a development tool that can explain every expected verdict and reproduce the cost of checking each model. The milestone ends when a second run confirms the verdicts and the report exposes every missing or incomparable measurement.
 
-Follow the [development guide](development.md) to run the suite.
+Follow the [development guide](../development.md) to run the suite.
 
 ## Approach
 
@@ -12,7 +12,7 @@ CI checks package boundaries, tests and benchmarks on every pull request. A sepa
 
 ## Out of scope
 
-- The `gotla` executable, parser, semantic analyzer, checker and formatter belong to later [milestones](plan.md).
+- The `gotla` executable, parser, semantic analyzer, checker and formatter belong to later [milestones](../plan.md).
 - Read existing PlusCal translations unchanged. Defer translation and general TLA+ trace replay.
 - Defer release certification until the native checker can complete every required comparison.
 
@@ -60,7 +60,7 @@ Keep small models in `testdata/models` and expectations in `testdata/expected`. 
 
 | Cases | Inputs | Evidence to retain |
 | --- | --- | --- |
-| 21 [architecture examples](architecture-probes.md#tlc-examples) | Inner, Outer, Clip, Counter, Bad, Mixed, Quiet and Progress | Grouping, constraints, assignment errors, property names, model output, state counts and all six fairness cases |
+| 21 [architecture examples](../../experiments/architecture/probes.md#tlc-examples) | Inner, Outer, Clip, Counter, Bad, Mixed, Quiet and Progress | Grouping, constraints, assignment errors, property names, model output, state counts and all six fairness cases |
 | 2 deadlock settings | Terminal with deadlock detection enabled and disabled | Deadlock in the second state and a pass |
 | 3 checks on a saved translation | Switch with its original algorithm and generated region | Boolean invariant passes, flag changes, termination fails by stuttering |
 | 2 invalid inputs | Malformed expression and a missing next-state operator | Input error, file and available location |
@@ -68,9 +68,9 @@ Keep small models in `testdata/models` and expectations in `testdata/expected`. 
 | 2 public workloads | MCPaxos with `MCPaxosTiny.cfg` and EWD840 with `EWD840.cfg` | Complete verdicts, enabled checks and distinct states |
 | 2 private workloads | External manifest with two fixed project configurations | Same evidence, retained locally |
 
-The public correctness suite has 36 cases. The full suite adds the two private cases. Time only the four workloads in the last two rows. The [acceptance suite](acceptance.md) adds seven CLI scenarios for native candidates.
+The public correctness suite has 36 cases. The full suite adds the two private cases. Time only the four workloads in the last two rows. The [acceptance suite](../acceptance.md) adds seven CLI scenarios for native candidates.
 
-Pin public sources in `testdata/suites/public.json` at the [TLA-006 revisions](product.md#tla-006-performance). Fetch the TLAPS modules plus Functions and Folds for Paxos. Check every digest before staging. Reject aliases for the same workload under different IDs.
+Pin public sources in `testdata/suites/public.json` at the [TLA-006 revisions](../product.md#tla-006-performance). Fetch the TLAPS modules plus Functions and Folds for Paxos. Check every digest before staging. Reject aliases for the same workload under different IDs.
 
 Keep the private manifest, files, digests, expectations and reports outside the checkout. Use anonymous slots in the public suite definition. Never upload private logs.
 
@@ -145,7 +145,7 @@ Reject mixed builds within a series, missing metrics, duplicate trials and parti
 | Public CI | Report correctness only. Public results cannot qualify a release. |
 | Future release | Require four configurations and eight passing comparisons. Fail on missing Go or Manyan data. Report TLC and everystate gaps separately. |
 
-Apply the [TLA-006 wall-time and memory limits](product.md#tla-006-performance) to each pair of medians before rounding. A faster model cannot compensate for excess memory.
+Apply the [TLA-006 wall-time and memory limits](../product.md#tla-006-performance) to each pair of medians before rounding. A faster model cannot compensate for excess memory.
 
 Run package benchmarks separately on the same host for the base and candidate revisions. Use repeated samples with identical inputs and Go versions. Retain workload size, ns/op, B/op and allocs/op. Investigate regressions before merging.
 
@@ -153,7 +153,7 @@ Run package benchmarks separately on the same host for the base and candidate re
 
 ## Assumptions validated
 
-The design fails if a skipped check can pass or an incomparable trial can qualify a release. The [probe notes](milestone-1-probes.md) give the fixtures, observations and procedures behind these results.
+The design fails if a skipped check can pass or an incomparable trial can qualify a release. The [probe notes](../../experiments/milestone-1/probes.md) give the fixtures, observations and procedures behind these results.
 
 | Assumption | Result and consequence |
 | --- | --- |
@@ -177,7 +177,7 @@ The two public rounds test feasibility. The controlled five-round baseline and f
 - **`docs/plan.md:11-14`** Steps 1.2 and 1.5 require replacement tests, independent benchmarks and regression review.
 - **`docs/architecture.md:93-95`** Steps 1.3 and 1.4 separate fixtures, reviewed results and observations.
 - **`docs/architecture.md:394-420`** Step 1.2 uses package-local Go tests and benchmarks. Step 1.5 reserves comparisons for controlled runs.
-- **`docs/architecture-probes.md:317-323`** Steps 1.3 and 1.4 reuse the TLC examples and explicit configuration selection.
+- **`experiments/architecture/probes.md:317-323`** Steps 1.3 and 1.4 reuse the TLC examples and explicit configuration selection.
 
 At `2657c98` the repository contains only documentation and Git attributes. No existing code, callers, lockfile, workflow or task runner needs migration. Go versions, developer commands, formatting and lint checks are proposals. The harness needs no service, database, listening port or background queue.
 
@@ -198,7 +198,7 @@ At `2657c98` the repository contains only documentation and Git attributes. No e
 
 ## Counterfactual
 
-**Confirmed for the plan.** Every [milestone criterion](plan.md#1-establish-reference-results-and-benchmarks) has a test or a deliverable. Product acceptance still requires the native CLI.
+**Confirmed for the plan.** Every [milestone criterion](../plan.md#1-establish-reference-results-and-benchmarks) has a test or a deliverable. Product acceptance still requires the native CLI.
 
 | Requirement | Evidence the implementation must produce |
 | --- | --- |

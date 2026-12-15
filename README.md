@@ -64,11 +64,11 @@ TLC supplies the reference verdicts. On each benchmark, gotla's median wall time
 | --- | --- |
 | [Product requirements](docs/product.md) | The problem, first release, acceptance criteria, and benchmark suite |
 | [Implementation plan](docs/plan.md) | Milestones and the evidence needed to complete each one |
-| [Milestone 1](docs/milestone-1.md) | Reference corpus, replay rules, benchmark methodology and CI |
-| [Milestone 2](docs/milestone-2.md) | Native parser, semantic analysis, configuration binding and verification plan |
-| [Milestone 3](docs/milestone-3.md) | Safety checking, replay and [Counter measurements](docs/milestone-3-results.md) |
-| [Milestone 4](docs/milestone-4.md) | Action checking, finite values, model output and [safety comparisons](docs/milestone-4-results.md) |
-| [Milestone 4.5](docs/milestone-4.5.md) | Evaluator optimizations, compatibility tests and [experiments and comparisons with Manyan](experiments/milestone-4.5/README.md) |
+| [Milestone 1](docs/milestones/milestone-1.md) | Reference corpus, replay rules, benchmark methodology and CI |
+| [Milestone 2](docs/milestones/milestone-2.md) | Native parser, semantic analysis, configuration binding and verification plan |
+| [Milestone 3](docs/milestones/milestone-3.md) | Safety checking, replay and [Counter measurements](experiments/milestone-3/results.md) |
+| [Milestone 4](docs/milestones/milestone-4.md) | Action checking, finite values, model output and [safety comparisons](experiments/milestone-4/results.md) |
+| [Milestone 4.5](docs/milestones/milestone-4.5.md) | Evaluator optimizations, compatibility tests and [experiments and comparisons with Manyan](experiments/milestone-4.5/README.md) |
 | [Acceptance suite](docs/acceptance.md) | First-release scenarios, candidate runs and remaining product evidence |
 | [Architecture](docs/architecture.md) | Module boundaries, checker and formatter design, independent tests, and benchmarks |
 | [Illustrated architecture discussion](go-tla-architecture.pdf) | Proposed modules, interfaces, and tradeoffs across nine design decisions |

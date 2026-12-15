@@ -1,10 +1,10 @@
 # Milestone 4 results
 
-The native checker passes all 58 focused safety trials on unchanged projects. It finishes the three safety workloads and misses the [performance target](product.md#tla-006-performance) on each one. The remaining 26 full acceptance trials require liveness or fairness.
+The native checker passes all 58 focused safety trials on unchanged projects. It finishes the three safety workloads and misses the [performance target](../../docs/product.md#tla-006-performance) on each one. The remaining 26 full acceptance trials require liveness or fairness.
 
 ## What changed
 
-Use the [Counter commands](../README.md#try-it) to see the distinction between state and transition checks. The counter reaches states 0, 1 and 2. Report observes each state once. NoWrap fails on the final step from 2 back to 0. A search that checks only new states would miss this failure.
+Use the [Counter commands](../../README.md#try-it) to see the distinction between state and transition checks. The counter reaches states 0, 1 and 2. Report observes each state once. NoWrap fails on the final step from 2 back to 0. A search that checks only new states would miss this failure.
 
 ```mermaid
 flowchart LR
@@ -14,11 +14,11 @@ flowchart LR
 
 The diagnostic points to NoWrap at `Counter.tla:8:13`. The trace identifies the generating Next expression at `Counter.tla:5:12`. Combined reports the same failure with Bounded and deadlock still pending. In Clip, the constraint excludes state 1 from the queue. The step to 1 still prevents deadlock and can fail either Small or Stay.
 
-The [CLI scenarios](../cmd/gotla/finite_test.go) also exercise nested substitutions, finite functions and collections, recursive operators, repeated calls and ordered model output. One test changes the underlying state while preserving a derived function. Its companion changes the function and has to fail on the offending step. Separate tests check that a failed insertion leaves the borrowed candidate intact and that a repeated state at capacity still succeeds.
+The [CLI scenarios](../../cmd/gotla/finite_test.go) also exercise nested substitutions, finite functions and collections, recursive operators, repeated calls and ordered model output. One test changes the underlying state while preserving a derived function. Its companion changes the function and has to fail on the offending step. Separate tests check that a failed insertion leaves the borrowed candidate intact and that a repeated state at capacity still succeeds.
 
 ## Acceptance
 
-I used the [candidate commands](acceptance.md#run-a-candidate) on macOS arm64 on December 14, 2026. The build used Go 1.27.5 and local changes over `3671ee1`. The candidate SHA-256 starts with `baf1a5d5053f`. The [earlier experiments](milestone-4-probes.md) used the same source tree before these changes.
+I used the [candidate commands](../../docs/acceptance.md#run-a-candidate) on macOS arm64 on December 14, 2026. The build used Go 1.27.5 and local changes over `3671ee1`. The candidate SHA-256 starts with `baf1a5d5053f`. The [earlier experiments](probes.md) used the same source tree before these changes.
 
 | Gate | Passing trials | Interpretation |
 | --- | ---: | --- |
@@ -30,7 +30,7 @@ I used the [candidate commands](acceptance.md#run-a-candidate) on macOS arm64 on
 
 All three unfiltered acceptance commands exit 1. Each deferred trial reports `unsupported:fairness` for Mixed, Progress and EWD840 or `unsupported:temporal` for Quiet and Switch-Stutter. The front-end comparison requires the complete pending list. Those incomplete outcomes still count as failures for release.
 
-The focused gate also checks the raw ordered events and source steps. The [reference tests](../cmd/reference/safety_test.go) deliberately corrupt a location, drop an edge, add a completed check and duplicate, reorder or omit events. Independent replay checks the state sequence. The [output contract](acceptance.md#provisional-cli-contract) bounds both text and JSON using the encoded size of the JSON array.
+The focused gate also checks the raw ordered events and source steps. The [reference tests](../../cmd/reference/safety_test.go) deliberately corrupt a location, drop an edge, add a completed check and duplicate, reorder or omit events. Independent replay checks the state sequence. The [output contract](../../docs/acceptance.md#provisional-cli-contract) bounds both text and JSON using the encoded size of the JSON array.
 
 ### Reproduce the local checks
 
@@ -58,11 +58,11 @@ I compared the same checks with one worker on an Apple M4 Max with 128 GiB of me
 | Private 1 | 25,358.090 | 8,147.401 | 3.11 | 16.766 | 6.250 | 2.68 |
 | Private 2 | 13,492.348 | 5,030.015 | 2.68 | 16.203 | 6.125 | 2.65 |
 
-Counter is a development control. The [standard probe](development.md#compare-counter-during-development) reran TLC first. Its previous gotla result was [3.600 ms and 4.89 MiB](milestone-3-results.md#first-complete-comparison-with-manyan).
+Counter is a development control. The [standard probe](../../docs/development.md#compare-counter-during-development) reran TLC first. Its previous gotla result was [3.600 ms and 4.89 MiB](../milestone-3/results.md#first-complete-comparison-with-manyan).
 
 For the three safety workloads I used a temporary local driver with the existing process runner, `analyze` and `compare.Summarize`. The driver used the reviewed TLC expectations. It checked the workload identity, configured checks, invocation, verdict, count and normalized output before including each measurement. All 30 samples qualified for these development medians. MCPaxosTiny finished the invariant, refinement and deadlock checks on 3,921 distinct states.
 
-Some runs overlapped local development checks. Treat the numbers as development evidence. EWD840 still needs fairness. The [release procedure](development.md) requires all four workloads. The shipped probe remains restricted to Counter and the development captures stay outside release reports.
+Some runs overlapped local development checks. Treat the numbers as development evidence. EWD840 still needs fairness. The [release procedure](../../docs/development.md) requires all four workloads. The shipped probe remains restricted to Counter and the development captures stay outside release reports.
 
 ## Repeated evaluation in Paxos
 
@@ -77,7 +77,7 @@ A separate diagnostic run isolated the cost of checking that Paxos implements Vo
 
 The refinement reads a function called `votes` derived from the message set. The checker constructed that function 662,354 times. A temporary experiment reused its value within each predicate evaluation, keeping the two states separate. Constructions fell to 50,893 and expression evaluations fell from 169,812,926 to 33,778,490.
 
-With counters removed, five alternating runs gave a median of 1,521 ms for the baseline and 369 ms with reuse. Both produced the same complete JSON result. This experiment targeted one expression outside the repository. It establishes the opportunity on this model. [Milestone 4.5](plan.md#45-reduce-repeated-evaluation-before-liveness) will test a general implementation across all three safety workloads.
+With counters removed, five alternating runs gave a median of 1,521 ms for the baseline and 369 ms with reuse. Both produced the same complete JSON result. This experiment targeted one expression outside the repository. It establishes the opportunity on this model. [Milestone 4.5](../../docs/plan.md#45-reduce-repeated-evaluation-before-liveness) will test a general implementation across all three safety workloads.
 
 ## Where time and space go
 
@@ -110,7 +110,7 @@ I repeated nine shared workloads on `3671ee1` and this build in five alternating
 
 Scalar Next slowed by about 51% and the complete in-process Counter by about 24%. The scalar path still allocates nothing per transition. The extra work includes evaluator error handling and continuation dispatch. Moving local bindings and cached constants out of the basic worker reduced the first expanded Counter run from 1,192 to 984 bytes. The additional configuration allocations include typed literal structure and the pass that applies assignments before selecting checks.
 
-For new workloads I used five 100 ms samples with `-benchmem`. The [workload registry](../internal/testcheck/workloads.json) identifies the independent benchmark for each operation.
+For new workloads I used five 100 ms samples with `-benchmem`. The [workload registry](../../internal/testcheck/workloads.json) identifies the independent benchmark for each operation.
 
 | Operation | ns/op | B/op | Allocations/op |
 | --- | ---: | ---: | ---: |
@@ -125,4 +125,4 @@ For new workloads I used five 100 ms samples with `-benchmem`. The [workload reg
 
 Promotion retained 512 distinct values and used two scratch values at a time. Each row had 56 bytes of logical word data before metadata and indexes. The duplicate benchmark reuses one borrowed row. It retained exactly two values across all iterations.
 
-[Milestone 4.5](plan.md#45-reduce-repeated-evaluation-before-liveness) addresses repeated evaluation before Milestone 5 adds liveness and fairness. Keep the safety cases and independent benchmarks running while adding graph storage. The [compatibility limits](development.md#compatibility-limits) still apply.
+[Milestone 4.5](../../docs/plan.md#45-reduce-repeated-evaluation-before-liveness) addresses repeated evaluation before Milestone 5 adds liveness and fairness. Keep the safety cases and independent benchmarks running while adding graph storage. The [compatibility limits](../../docs/development.md#compatibility-limits) still apply.

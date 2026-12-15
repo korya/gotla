@@ -1,10 +1,10 @@
 # Milestone 2 probes
 
-These experiments test the design of the [project loader](milestone-2.md). They ran on the merged Milestone 1 tree at `3b3c821` on macOS arm64. The Go memory experiment measures storage choices only.
+These experiments test the design of the [project loader](../../docs/milestones/milestone-2.md). They ran on the merged Milestone 1 tree at `3b3c821` on macOS arm64. The Go memory experiment measures storage choices only.
 
 ## Reference setup
 
-Use the [public setup](development.md#run-public-references) and the exact [tool pins](../testdata/tools.json). The observed digests matched the pinned Temurin executable and TLA+ Tools JAR. Set `JAVA` and `JAR` to their absolute paths in the cache. Use a fresh scratch directory per root and copy its declared dependencies there. Run each command from that directory.
+Use the [public setup](../../docs/development.md#run-public-references) and the exact [tool pins](../../testdata/tools.json). The observed digests matched the pinned Temurin executable and TLA+ Tools JAR. Set `JAVA` and `JAR` to their absolute paths in the cache. Use a fresh scratch directory per root and copy its declared dependencies there. Run each command from that directory.
 
 ```sh
 "$JAVA" -cp "$JAR" tla2sany.SANY Pair.tla
@@ -16,7 +16,7 @@ Capture both streams separately. [The pinned exporter](https://github.com/tlaplu
 
 ## Which results can serve as evidence?
 
-Follow `Imports` from each root in the [public manifest](../testdata/suites/public.json). Verify each source digest and let SANY supply standard modules. Run SANY once per distinct root. Export successful roots separately.
+Follow `Imports` from each root in the [public manifest](../../testdata/suites/public.json). Verify each source digest and let SANY supply standard modules. Run SANY once per distinct root. Export successful roots separately.
 
 | Observation | Result |
 | --- | --- |
@@ -26,9 +26,9 @@ Follow `Imports` from each root in the [public manifest](../testdata/suites/publ
 | Public module closures, excluding standard modules and configurations | EWD840 loaded 3 files totaling 37,644 bytes. MCPaxos loaded 10 totaling 139,717 bytes. |
 | Additional local check | The external project passed SANY. Keep its inputs, identifiers and results outside the repository. |
 
-SANY accepts Bad and Inner. The [TLC expectations](../testdata/expected/public.json) include an incomplete assignment and a constant false invariant. A successful semantic analysis therefore leaves both checker outcomes open.
+SANY accepts Bad and Inner. The [TLC expectations](../../testdata/expected/public.json) include an incomplete assignment and a constant false invariant. A successful semantic analysis therefore leaves both checker outcomes open.
 
-**Compare structure.** In each XML document, find the `UserDefinedOpKind` with `uniquename` equal to `P`. Walk the `operands` elements in its body in preorder and count direct children. The two [layout fixtures](architecture.md#7-format-source-and-translate-pluscal) produce different trees despite identical expression tokens.
+**Compare structure.** In each XML document, find the `UserDefinedOpKind` with `uniquename` equal to `P`. Walk the `operands` elements in its body in preorder and count direct children. The two [layout fixtures](../../docs/architecture.md#7-format-source-and-translate-pluscal) produce different trees despite identical expression tokens.
 
 | Module | Operand counts in preorder |
 | --- | --- |
@@ -52,7 +52,7 @@ PROOF
 
 ## Instances need different environments
 
-Copy [Envelope](../testdata/models/Envelope.tla) and [Bounds](../testdata/models/Bounds.tla) beside this new `Pair.tla`. Use `INIT Init`, `NEXT Next` and `INVARIANT Different` on separate lines in `Pair.cfg`.
+Copy [Envelope](../../testdata/models/Envelope.tla) and [Bounds](../../testdata/models/Bounds.tla) beside this new `Pair.tla`. Use `INIT Init`, `NEXT Next` and `INVARIANT Different` on separate lines in `Pair.cfg`.
 
 ```tla
 ---- MODULE Pair ----
@@ -71,7 +71,7 @@ The XML definitions `Small!Valid` and `Large!Valid` each have arity one. The def
 
 ## One module with two configurations
 
-Stage UseLimit with Envelope and Bounds. Run the pinned checker against the same source with each configuration. These runs verify the [reviewed counts](../testdata/expected/public.json) independently of the proposed binder.
+Stage UseLimit with Envelope and Bounds. Run the pinned checker against the same source with each configuration. These runs verify the [reviewed counts](../../testdata/expected/public.json) independently of the proposed binder.
 
 ```sh
 "$JAVA" -cp "$JAR" tlc2.TLC -workers 1 -config UseLimit.cfg UseLimit
@@ -113,12 +113,12 @@ A scratch program retained source bytes across a single launch. The second mode 
 | EWD840 | 4,063,232 | 4,472,832 | 4,669,440 | 4,620,288 |
 | MCPaxosTiny | 4,308,992 | 5,226,496 | 5,849,088 | 7,585,792 |
 
-These measurements show the scale of the risk. The [initial reference medians](development.md#initial-public-measurements) came from a different run. A separate first probe with only the final mode reached 4,882,432 bytes on EWD840. Changes in the executable and run conditions matter at this scale. Neither experiment qualifies a release or predicts the final peak.
+These measurements show the scale of the risk. The [initial reference medians](../../docs/development.md#initial-public-measurements) came from a different run. A separate first probe with only the final mode reached 4,882,432 bytes on EWD840. Changes in the executable and run conditions matter at this scale. Neither experiment qualifies a release or predicts the final peak.
 
 <details>
 <summary>Reproduce the three modes outside the checkout</summary>
 
-Build the following scratch program as `layout` using Go 1.27.5 on Apple Silicon. Pass the mode followed by the sorted absolute paths of the module closure and selected configuration. Use the same executable for all modes. Run five rounds, rotating the first mode each round in the order `read`, `scan`, `nodes`. Use the [reference process environment](../cmd/reference/main.go) and measure each direct child's `ru_maxrss` in bytes on macOS.
+Build the following scratch program as `layout` using Go 1.27.5 on Apple Silicon. Pass the mode followed by the sorted absolute paths of the module closure and selected configuration. Use the same executable for all modes. Run five rounds, rotating the first mode each round in the order `read`, `scan`, `nodes`. Use the [reference process environment](../../cmd/reference/main.go) and measure each direct child's `ru_maxrss` in bytes on macOS.
 
 ```go
 package main
@@ -196,7 +196,7 @@ func main() {
 
 ## First native implementation
 
-The native front end completed the [front-end comparison](development.md#test-the-native-front-end) on December 14, 2026. The measured build used Go 1.27.5 on an Apple M4 Max with 128 GiB running macOS 26.5.1. The executable digest started with `7d5777eec58a`. The working tree included Milestone 2 changes on top of `3b3c821`.
+The native front end completed the [front-end comparison](../../docs/development.md#test-the-native-front-end) on December 14, 2026. The measured build used Go 1.27.5 on an Apple M4 Max with 128 GiB running macOS 26.5.1. The executable digest started with `7d5777eec58a`. The working tree included Milestone 2 changes on top of `3b3c821`.
 
 | Suite | Trials | Gaps |
 | --- | ---: | ---: |
@@ -213,11 +213,11 @@ The planning budgets below equal 110% of the initial Manyan medians for a comple
 | EWD840 | 3.957 | 7.764 | 5,439,488 | 5,082,316 |
 | MCPaxosTiny | 4.979 | 180.727 | 6,520,832 | 8,344,371 |
 
-EWD840 exceeded the [initial memory allowance](development.md#initial-public-measurements) by about 357 KB before evaluation. A separate experiment on EWD840 measured a median peak of 5,980,160 bytes with generic JSON encoding. Direct encoding with standard JSON string escaping reduced the observed median to 5,423,104 bytes. A stripped build still exceeded the allowance. Profile startup, source storage and symbol lifetimes again before adding search memory. Repeat all four checks alongside Manyan once verdicts are available.
+EWD840 exceeded the [initial memory allowance](../../docs/development.md#initial-public-measurements) by about 357 KB before evaluation. A separate experiment on EWD840 measured a median peak of 5,980,160 bytes with generic JSON encoding. Direct encoding with standard JSON string escaping reduced the observed median to 5,423,104 bytes. A stripped build still exceeded the allowance. Profile startup, source storage and symbol lifetimes again before adding search memory. Repeat all four checks alongside Manyan once verdicts are available.
 
 ### Component baselines
 
-These are medians of five samples. Benchmark setup prepares inputs outside the timed loop. The [workload registry](../internal/testcheck/workloads.json) names each fixture. The last two columns report heap allocation per operation.
+These are medians of five samples. Benchmark setup prepares inputs outside the timed loop. The [workload registry](../../internal/testcheck/workloads.json) names each fixture. The last two columns report heap allocation per operation.
 
 ```sh
 go test -run '^$' -bench . -benchmem -benchtime=100ms -count=5 ./...

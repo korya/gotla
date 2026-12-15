@@ -1,8 +1,8 @@
 # Milestone 3 experiments
 
-These experiments tested the design before implementation. At `af07de3` the merged binary returned `incomplete` on Counter. See the [implementation results](milestone-3-results.md) for the first complete runs.
+These experiments tested the design before implementation. At `af07de3` the merged binary returned `incomplete` on Counter. See the [implementation results](results.md) for the first complete runs.
 
-I used `af07de3` on December 14, 2026, with Go 1.27.5 on a macOS arm64 M4 Max. I ran temporary probes outside the checkout against an archive of that revision. The [reference pins](../testdata/tools.json) supplied the binaries. The [blueprint](milestone-3.md) describes the permanent tests to add.
+I used `af07de3` on December 14, 2026, with Go 1.27.5 on a macOS arm64 M4 Max. I ran temporary probes outside the checkout against an archive of that revision. The [reference pins](../../testdata/tools.json) supplied the binaries. The [blueprint](../../docs/milestones/milestone-3.md) describes the permanent tests to add.
 
 ## What reaches the compiler
 
@@ -23,7 +23,7 @@ The selected safety examples need only scalar state values. The Switch tuple ide
 
 ## Independent verdicts
 
-I ran the pinned TLC separately on copies of the checked-in inputs. Each run used the single-worker arguments from `internal/conformance/adapter/prepare.go:21-34`. The results matched the [reviewed facts](../testdata/expected/public.json).
+I ran the pinned TLC separately on copies of the checked-in inputs. Each run used the single-worker arguments from `internal/conformance/adapter/prepare.go:21-34`. The results matched the [reviewed facts](../../testdata/expected/public.json).
 
 | Input | TLC observation |
 | --- | --- |
@@ -87,7 +87,7 @@ The merged CLI failed both `Counter-Bounded` acceptance trials as expected. The 
 
 I encoded reviewed examples as synthetic version 1 results and passed them through `adapter.Native`, `compare.Match` and `replay.Check`. All four passes and all four violations from the table passed validation. I then removed the middle state from the BelowTwo trace. Replay rejected the shortcut.
 
-The release command rejects a Counter filter. It also requires four workload identities in `cmd/reference/main.go:203-209`. The [Milestone 1 procedure](milestone-1.md) protects those identities. The first comparison needs a separate development path.
+The release command rejects a Counter filter. It also requires four workload identities in `cmd/reference/main.go:203-209`. The [Milestone 1 procedure](../../docs/milestones/milestone-1.md) protects those identities. The first comparison needs a separate development path.
 
 I tested that path in a temporary copy of `cmd/reference`. I selected the public manifest and found Counter-Bounded by ID. I used `session.one` and `analyze` for TLC once and Manyan five times. The existing `compare.Summarize` accepted all five Manyan trials.
 
@@ -109,7 +109,7 @@ Startup already accounts for much of the observed peak. Five fresh launches per 
 | gotla EWD840 | Incomplete after binding | 5,406,720 |
 | Manyan 0.23.0 Counter-Bounded | Pass with three distinct states | 3,407,872 |
 
-The EWD840 load exceeds the [initial allowance](milestone-2-probes.md#first-native-implementation) of 5,082,316 bytes. Releasing a tree after compilation cannot undo an earlier peak. Measure launch, binding, compilation and search separately. The Counter rows represent different amounts of work.
+The EWD840 load exceeds the [initial allowance](../milestone-2/probes.md#first-native-implementation) of 5,082,316 bytes. Releasing a tree after compilation cannot undo an earlier peak. Measure launch, binding, compilation and search separately. The Counter rows represent different amounts of work.
 
 ## Exact state storage
 

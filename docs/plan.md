@@ -17,7 +17,7 @@ Each milestone must satisfy the [module boundaries](architecture.md#module-bound
 
 ### 1. Establish reference results and benchmarks
 
-The [Milestone 1 blueprint](milestone-1.md) details the five steps, test corpus, CI checks, and measurement rules.
+The [Milestone 1 blueprint](milestones/milestone-1.md) details the five steps, test corpus, CI checks, and measurement rules.
 
 Set up the dependency checks, shared contract tests, and package benchmark conventions. Build a repeatable comparison with TLC using the pinned models and configurations. Record expected verdicts, violated properties, and examples of valid counterexamples. Keep reference results separate from the output of the checker under test.
 
@@ -31,7 +31,7 @@ Test the dependency rule with a fixture that introduces an indirect forbidden im
 
 ### 2. Load existing projects
 
-The [Milestone 2 blueprint](milestone-2.md) covers project loading, source fidelity, configuration binding and independent verification.
+The [Milestone 2 blueprint](milestones/milestone-2.md) covers project loading, source fidelity, configuration binding and independent verification.
 
 Read TLA+ modules and configurations, resolve imports and names, and check substitutions and operator bindings. Build the parser and semantic analyzer in Go. Use SANY to check nested instances, shadowing, proof syntax, comments, and source locations during development. Check that a developer can select a configuration explicitly or use the matching file beside the root module.
 
@@ -43,7 +43,7 @@ Benchmark parsing, resolution, and binding separately. Verify source round trips
 
 ### 3. Check safety and measure the first working model
 
-The [Milestone 3 blueprint](milestone-3.md) covers the safety checker and the [experiments](milestone-3-probes.md) behind the design. The [results](milestone-3-results.md) include the first complete comparison with Manyan on Counter.
+The [Milestone 3 blueprint](milestones/milestone-3.md) covers the safety checker and the [experiments](../experiments/milestone-3/probes.md) behind the design. The [results](../experiments/milestone-3/results.md) include the first complete comparison with Manyan on Counter.
 
 Start with a finite model and a single worker. Support both `INIT` with `NEXT` and the basic `SPECIFICATION` form. Evaluate initial states and transitions, identify repeated states, check invariants and deadlocks, and produce replayable traces. Report the five outcomes in TLA-016.
 
@@ -55,7 +55,7 @@ Run search against scripted successors and an alternate store. Benchmark compile
 
 ### 4. Check model output and action properties
 
-The [Milestone 4 blueprint](milestone-4.md) defines the safety gates. The [experiments](milestone-4-probes.md) cover transition order, output and state identity. The [results](milestone-4-results.md) include the three completed safety workloads and the remaining performance gaps.
+The [Milestone 4 blueprint](milestones/milestone-4.md) defines the safety gates. The [experiments](../experiments/milestone-4/probes.md) cover transition order, output and state identity. The [results](../experiments/milestone-4/results.md) include the three completed safety workloads and the remaining performance gaps.
 
 Expand support for finite sets, sequences, records, functions, standard modules, substitutions, and constraints. Check action properties as well as invariants. Preserve model output from `PrintT` and report distinct state counts.
 
@@ -63,9 +63,9 @@ Expand support for finite sets, sequences, records, functions, standard modules,
 
 ### 4.5. Reduce repeated evaluation before liveness
 
-The [Milestone 4.5 blueprint](milestone-4.5.md) defines the optimization and comparison gates. The [experiments](../experiments/milestone-4.5/evaluator-probes.md) test when reuse is safe and where it helps.
+The [Milestone 4.5 blueprint](milestones/milestone-4.5.md) defines the optimization and comparison gates. The [experiments](../experiments/milestone-4.5/evaluator-probes.md) test when reuse is safe and where it helps.
 
-Use the [Milestone 4 measurements](milestone-4-results.md#development-comparisons) as the baseline. The [Paxos experiment](milestone-4-results.md#repeated-evaluation-in-paxos) shows how much work one repeated substitution can cause. Profile the other two safety workloads independently.
+Use the [Milestone 4 measurements](../experiments/milestone-4/results.md#development-comparisons) as the baseline. The [Paxos experiment](../experiments/milestone-4/results.md#repeated-evaluation-in-paxos) shows how much work one repeated substitution can cause. Profile the other two safety workloads independently.
 
 1. Count expression evaluations, collection constructions and allocations. Keep the original evaluator available as a comparison in tests.
 2. Add an independently testable optimization pass over the compiled program. Identify which expressions depend on constants, the current state, the successor, bound arguments or observable effects.
