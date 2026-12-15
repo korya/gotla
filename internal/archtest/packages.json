@@ -56,13 +56,16 @@
   "internal/files": {"Allow":["internal/source"]},
   "internal/cli": {
     "Allow": [
+      "internal/app/check",
       "internal/app/project",
       "internal/model",
+      "internal/program",
       "internal/resolved",
       "internal/result",
       "internal/settings",
       "internal/source",
-      "internal/syntax"
+      "internal/syntax",
+      "internal/value"
     ]
   },
   "internal/conformance/frontend": {
@@ -85,24 +88,44 @@
     "TestAllow": ["internal/conformance/corpus"]
   },
   "internal/conformance/sany": {"Allow":["internal/conformance/record"],"Critical":true},
+  "internal/value": {"Critical":true},
+  "internal/state": {"Allow":["internal/value"]},
+  "internal/program": {"Allow":["internal/source","internal/value"]},
+  "internal/compile": {"Critical":true,"Allow":["internal/model","internal/program","internal/resolved","internal/settings","internal/source","internal/syntax","internal/value"]},
+  "internal/eval": {"Critical":true,"Allow":["internal/program","internal/source","internal/state","internal/value"]},
+  "internal/store": {"Critical":true,"Allow":["internal/state","internal/value"]},
+  "internal/trace": {"Critical":true,"Allow":["internal/program","internal/result","internal/source","internal/state","internal/value"]},
+  "internal/safety": {"Critical":true,"Allow":["internal/program","internal/source","internal/state","internal/value"]},
+  "internal/search": {"Critical":true,"Allow":["internal/program","internal/result","internal/source","internal/state","internal/trace","internal/value"]},
+  "internal/app/check": {"Allow":["internal/app/project","internal/model","internal/program","internal/resolved","internal/result","internal/settings","internal/source","internal/syntax","internal/value"]},
   "cmd/gotla": {
     "Allow": [
+      "internal/app/check",
       "internal/app/load",
       "internal/app/project",
       "internal/bind",
       "internal/cli",
+      "internal/compile",
       "internal/config",
+      "internal/eval",
       "internal/files",
       "internal/model",
       "internal/parser",
+      "internal/program",
       "internal/report",
       "internal/resolve",
       "internal/resolved",
       "internal/result",
+      "internal/safety",
       "internal/scan",
+      "internal/search",
       "internal/settings",
       "internal/source",
-      "internal/syntax"
+      "internal/state",
+      "internal/store",
+      "internal/syntax",
+      "internal/trace",
+      "internal/value"
     ]
   }
 }

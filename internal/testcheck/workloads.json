@@ -12,7 +12,7 @@
     "Benchmarks": {"BenchmarkSnapshot":"Hash the staged Switch module and its configuration"}
   },
   "internal/archtest": {
-    "Tests": ["TestBoundaries","TestForbiddenPaths","TestProductIsolation"],
+    "Tests": ["TestBoundaries","TestForbiddenPaths","TestProductIsolation","TestCheckerIsolation"],
     "Benchmarks": {"BenchmarkPaths":"Three packages with an indirect forbidden dependency"}
   },
   "internal/testcheck": {
@@ -65,11 +65,39 @@
     "Benchmarks": {"BenchmarkBind":"Bind two behavior operators, an invariant and a constant"}
   },
   "internal/report": {
-    "Tests": ["TestRender","TestJSONContract"],
+    "Tests": ["TestRender","TestJSONContract","TestCheckerResults"],
     "Benchmarks": {"BenchmarkRender":"Render a prepared incomplete JSON result with two pending checks"}
   },
   "internal/conformance/sany": {
     "Tests": ["TestSANY"],
     "Benchmarks": {"BenchmarkSANY":"Decode an offline SANY XML document with one declaration"}
+  },
+  "internal/value": {
+    "Tests": ["TestWords"],
+    "Benchmarks": {"BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
+  },
+  "internal/compile": {
+    "Tests": ["TestLower"],
+    "Benchmarks": {"BenchmarkLower":"Lower two assignment expressions into six instructions"}
+  },
+  "internal/eval": {
+    "Tests": ["TestEnumeration","TestOperands"],
+    "Benchmarks": {"BenchmarkNext":"Emit the wraparound transition of a prepared scalar counter"}
+  },
+  "internal/store": {
+    "Tests": ["TestStore","TestBlocks","TestStoreContract"],
+    "Benchmarks": {"BenchmarkInsert":"Insert 4096 distinct two-slot rows","BenchmarkHit":"Revisit 4096 existing rows","BenchmarkMixed":"Insert 4096 rows and repeat every lookup"}
+  },
+  "internal/trace": {
+    "Tests": ["TestTrace"],
+    "Benchmarks": {"BenchmarkTrace":"Reconstruct a 32-state parent chain and copy its values"}
+  },
+  "internal/safety": {
+    "Tests": ["TestChecks"],
+    "Benchmarks": {"BenchmarkCheck":"Check one invariant and one initial predicate on a prepared seed"}
+  },
+  "internal/search": {
+    "Tests": ["TestSearch","TestAdmission"],
+    "Benchmarks": {"BenchmarkExplore":"Traverse a scripted cycle with 128 vertices and 256 edges"}
   }
 }

@@ -5,6 +5,8 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -22,18 +24,44 @@ func Write(w io.Writer, r result.Result, machine bool) error {
 	}
 	var text string
 	switch r.Outcome {
+	case "pass":
+		text = fmt.Sprintf("Pass: %d distinct states", r.Count)
+		if len(r.Completed) > 0 {
+			text += "\nCompleted: " + strings.Join(r.Completed, ", ")
+		}
+	case "violation":
+		var b strings.Builder
+		fmt.Fprintf(&b, "Violation: %s (%s)", r.Property, r.Kind)
+		for i, row := range r.Trace.States {
+			step := r.Trace.Steps[i]
+			fmt.Fprintf(&b, "\n%s at %s:%d:%d\nState %d: ", step.Action, step.File, step.Line, step.Column, i+1)
+			for j, k := range slices.Sorted(maps.Keys(row)) {
+				if j != 0 {
+					b.WriteString(", ")
+				}
+				fmt.Fprintf(&b, "%s = %s", k, row[k])
+			}
+		}
+		text = b.String()
 	case "validated":
 		text = "Validated " + r.File
 	case "incomplete":
 		text = "Incomplete: " + r.Cause
+		if r.File != "" && r.Line > 0 {
+			text += fmt.Sprintf(" at %s:%d:%d", r.File, r.Line, r.Column)
+		}
 		if len(r.Pending) > 0 {
 			text += "\nPending: " + strings.Join(r.Pending, ", ")
 		}
 	default:
 		text = r.Outcome + ": " + r.Message
 	}
-	_, e := fmt.Fprintln(w, text)
-	return e
+	data := text + "\n"
+	n, err := io.WriteString(w, data)
+	if n != len(data) && err == nil {
+		return io.ErrShortWrite
+	}
+	return err
 }
 
 // Build the small fixed result schema directly. Generic reflective encoding
@@ -76,5 +104,42 @@ func encode(r result.Result) []byte {
 	}
 	list(`,"pending":[`, r.Pending)
 	list(`,"completed":[`, r.Completed)
+	if r.Exhaustive {
+		b = append(b, `,"exhaustive":true,"count":`...)
+		b = strconv.AppendInt(b, int64(r.Count), 10)
+	}
+	if tr := r.Trace; tr != nil {
+		b = append(b, `,"trace":{"loop":0,"states":[`...)
+		for i, row := range tr.States {
+			if i > 0 {
+				b = append(b, ',')
+			}
+			b = append(b, '{')
+			for j, k := range slices.Sorted(maps.Keys(row)) {
+				if j != 0 {
+					b = append(b, ',')
+				}
+				b, _ = jsontext.AppendQuote(b, k)
+				b = append(b, ':')
+				b, _ = jsontext.AppendQuote(b, row[k])
+			}
+			b = append(b, '}')
+		}
+		b = append(b, `],"steps":[`...)
+		for i, step := range tr.Steps {
+			if i != 0 {
+				b = append(b, ',')
+			}
+			b = append(b, `{"action":`...)
+			b, _ = jsontext.AppendQuote(b, step.Action)
+			add(`,"file":`, step.File)
+			b = append(b, `,"line":`...)
+			b = strconv.AppendInt(b, int64(step.Line), 10)
+			b = append(b, `,"column":`...)
+			b = strconv.AppendInt(b, int64(step.Column), 10)
+			b = append(b, '}')
+		}
+		b = append(b, ']', '}')
+	}
 	return append(b, '}', '\n')
 }

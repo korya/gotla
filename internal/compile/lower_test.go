@@ -1,0 +1,99 @@
+package compile
+
+import (
+	"context"
+	"runtime"
+	"testing"
+	"weak"
+
+	"github.com/korya/gotla/internal/model"
+	p "github.com/korya/gotla/internal/program"
+	r "github.com/korya/gotla/internal/resolved"
+	"github.com/korya/gotla/internal/settings"
+	"github.com/korya/gotla/internal/source"
+	s "github.com/korya/gotla/internal/syntax"
+)
+
+// Build the resolved input directly so lowering tests cannot accidentally
+// depend on changes in parsing, resolution or file discovery.
+func fixture() *model.Model {
+	file, _ := source.New("Unit.tla", "x = 0\nx' = 1")
+	tree := &s.Tree{Tokens: s.Tokens{File: file, Items: []source.Range{{Start: 0, End: 1}, {Start: 2, End: 3}, {Start: 4, End: 5}, {Start: 6, End: 7}, {Start: 7, End: 8}, {Start: 9, End: 10}, {Start: 11, End: 12}}},
+		Nodes: []s.Node{{}, {Kind: s.Variable}, {Kind: s.Binary, Head: 1, Child: 3}, {Kind: s.Ref, Next: 4}, {Kind: s.Literal, Head: 2}, {Kind: s.Binary, Head: 5, Child: 6}, {Kind: s.Unary, Head: 4, Child: 7, Next: 8}, {Kind: s.Ref, Head: 3}, {Kind: s.Literal, Head: 6}}}
+	mod := &r.Module{Unit: &s.Unit{Tree: tree}, Levels: make([]r.Level, len(tree.Nodes))}
+	mod.Levels[2] = r.State
+	mod.Levels[5] = r.Action
+	x := &r.Symbol{Kind: s.Variable, Name: "x", ID: 1, Module: mod}
+	mod.Exports = map[string]*r.Symbol{"x": x}
+	mod.Refs = map[s.ID]r.Reference{3: {Target: x}, 7: {Target: x}}
+	return &model.Model{Project: &r.Project{Root: mod}, Behavior: []model.Obligation{
+		{Kind: "initial", Request: settings.Entry{Name: "Init"}, Expr: r.Expr{Module: mod, ID: 2}},
+		{Kind: "next", Request: settings.Entry{Name: "Next"}, Expr: r.Expr{Module: mod, ID: 5}},
+	}}
+}
+
+// Build in a separate frame so only the returned program can keep the
+// resolver's symbol table and source file reachable.
+func compileOnce(t *testing.T) (*p.Program, weak.Pointer[source.File]) {
+	t.Helper()
+	m := fixture()
+	file := weak.Make(m.Project.Root.Unit.Tree.File)
+	code, err := Lower(t.Context(), m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return code, file
+}
+
+func TestLower(t *testing.T) {
+	t.Run("release source graph", func(t *testing.T) {
+		code, file := compileOnce(t)
+		runtime.GC()
+		if file.Value() != nil {
+			t.Fatal("program retained the source graph")
+		}
+		runtime.KeepAlive(code)
+	})
+	ctx := t.Context()
+	m := fixture()
+	code, err := Lower(ctx, m)
+	if err != nil || len(code.Variables) != 1 || code.Variables[0] != "x" || code.Next != 2 || code.Flow[2].Op != p.Bind || code.Steps[1].At.Line != 2 || code.Steps[1].At.Column != 4 {
+		t.Fatal(code, err)
+	}
+	m.Project.Root.Unit.Tree.File.Text = ""
+	if code.Variables[0] != "x" || code.Steps[1].At.File != "Unit.tla" {
+		t.Fatal("borrowed source")
+	}
+	for _, edit := range []func(*model.Model){
+		func(m *model.Model) { m.Behavior[0].Expr.Env = &r.Instance{} },
+		func(m *model.Model) { m.Constraints = m.Behavior },
+		func(m *model.Model) { m.Behavior = append(m.Behavior, m.Behavior[0]) },
+		func(m *model.Model) { m.Behavior = m.Behavior[:1] },
+		func(m *model.Model) { m.Assignments = []model.Assignment{{}} },
+		func(m *model.Model) { m.Behavior[1].Kind = "fairness" },
+		func(m *model.Model) { m.Project.Root.Unit.Tree.Nodes[4] = s.Node{Kind: s.Group, Child: 4} },
+	} {
+		m = fixture()
+		edit(m)
+		if out, e := Lower(ctx, m); out != nil || e == nil {
+			t.Fatal("expected compilation error")
+		}
+	}
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err = Lower(cancelled, fixture()); err != context.Canceled {
+		t.Fatal(err)
+	}
+}
+
+func BenchmarkLower(b *testing.B) {
+	m := fixture()
+	ctx := b.Context()
+	for b.Loop() {
+		p, err := Lower(ctx, m)
+		if err != nil || len(p.Code)+len(p.Flow) != 6 {
+			b.Fatal(err)
+		}
+	}
+	b.ReportMetric(6, "instructions/op")
+}

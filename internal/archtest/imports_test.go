@@ -20,6 +20,7 @@ type node struct {
 	imports []string
 	test    bool
 }
+
 type graph map[string]node
 
 func load(t *testing.T, root, module string, tests bool) graph {
@@ -168,6 +169,24 @@ func TestProductIsolation(t *testing.T) {
 		g := graph{engine: {owner: engine, imports: []string{bridge}}, bridge: {owner: bridge}}
 		if len(violations(g, rules)) == 0 {
 			t.Fatalf("allowed %s to import the comparison driver", engine)
+		}
+	}
+}
+
+func TestCheckerIsolation(t *testing.T) {
+	data, err := os.ReadFile("packages.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rules map[string]rule
+	if err := json.Unmarshal(data, &rules); err != nil {
+		t.Fatal(err)
+	}
+	for _, pair := range [][2]string{{"search", "store"}, {"search", "eval"}, {"eval", "compile"}, {"program", "resolved"}, {"app/check", "search"}, {"report", "program"}, {"trace", "store"}, {"compile", "parser"}, {"cli", "eval"}} {
+		a, b := "internal/"+pair[0], "internal/"+pair[1]
+		g := graph{a: {owner: a, imports: []string{b}}, b: {owner: b}}
+		if len(violations(g, rules)) == 0 {
+			t.Fatal(a, b)
 		}
 	}
 }

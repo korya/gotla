@@ -50,3 +50,34 @@ func TestJSONContract(t *testing.T) {
 		t.Fatal(err, got)
 	}
 }
+
+type shortWriter struct{}
+
+func (shortWriter) Write(b []byte) (int, error) { return len(b) - 1, nil }
+func TestCheckerResults(t *testing.T) {
+	inputs := []result.Result{
+		{Outcome: "pass", Exhaustive: true},
+		{Outcome: "violation", Kind: "initial", Property: "Start", Completed: []string{"Start"}, Trace: &result.Trace{
+			States: []map[string]string{{"x": `"bad\nstring"`}},
+			Steps:  []result.Step{{Action: "Enter", File: "With spaces.tla", Line: 5, Column: 4}},
+		}},
+		{Outcome: "execution-error", Cause: "write", Message: "cannot write"},
+	}
+	for _, r := range inputs {
+		r.Version = 1
+		var fields map[string]any
+		var got result.Result
+		data := encode(r)
+		if json.Unmarshal(data, &fields) != nil || json.Unmarshal(data, &got) != nil || got.Outcome != r.Outcome || !reflect.DeepEqual(got.Trace, r.Trace) {
+			t.Fatal(string(data))
+		}
+		if r.Outcome == "pass" && (fields["count"] != float64(0) || fields["exhaustive"] != true) {
+			t.Fatal(fields)
+		}
+		for _, machine := range []bool{true, false} {
+			if Write(shortWriter{}, r, machine) != io.ErrShortWrite {
+				t.Fatal("short write lost")
+			}
+		}
+	}
+}

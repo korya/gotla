@@ -1,4 +1,4 @@
-// Package files supplies the read-only filesystem adapter.
+// Package files supplies project reads and exclusive result publication.
 package files
 
 import (
@@ -19,7 +19,7 @@ func Read(ctx context.Context, path string) (*source.File, *source.Error) {
 		if errors.Is(err, os.ErrNotExist) {
 			kind = "missing"
 		}
-		return nil, &source.Error{Kind: kind, Message: err.Error()}
+		return nil, &source.Error{Kind: kind, Message: err.Error(), Location: source.Location{File: path}}
 	}
 	return source.New(path, string(b))
 }
