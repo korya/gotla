@@ -82,3 +82,33 @@ func BenchmarkCollections(b *testing.B) {
 	}
 	b.ReportMetric(2, "collections/op")
 }
+
+func TestLookupHints(t *testing.T) {
+	var pool Pool
+	pairs, a := pool.Alloc(Mapping, 4)
+	copy(a, []Word{Int(-1), True, Int(1), False})
+	pool.Hint(2, Int(1), 0)
+	if got, ok := pool.Lookup(pairs, Int(1)); !ok || got != False {
+		t.Fatal("mismatched key", got, ok)
+	}
+	pool.Hint(2, Int(1), 123)
+	if got, ok := pool.Lookup(pairs, Int(1)); !ok || got != False {
+		t.Fatal("stale offset", got, ok)
+	}
+	if _, ok := pool.Lookup(pairs, Int(2)); ok {
+		t.Fatal("absent key")
+	}
+	words := make([]Word, 300)
+	words[299] = True
+	if v, ok := pool.Lookup(pool.Tuple(words), Int(300)); !ok || v != True {
+		t.Fatal("long sequence")
+	}
+	composite, a := pool.Alloc(Mapping, 2)
+	a[0], a[1] = pool.Set([]Word{Int(2), Int(3)}), True
+	if v, ok := pool.Lookup(composite, pool.Set([]Word{Int(3), Int(2)})); !ok || v != True {
+		t.Fatal("structural key")
+	}
+	if !composite.Temporary() || pool.Keep(composite).Temporary() || Int(-1).Temporary() {
+		t.Fatal("borrowed value test")
+	}
+}

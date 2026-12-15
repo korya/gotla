@@ -21,6 +21,7 @@ const (
 const temporary Word = 1 << 63
 
 func Model(id uint32) Word { return Word(id)<<4 | 3 }
+
 func KindOf(x Word) Kind {
 	switch x & 3 {
 	case 0:
@@ -32,19 +33,34 @@ func KindOf(x Word) Kind {
 	}
 	return Atom + Kind(x>>2&3)
 }
+
 func handle(i int, k Kind) Word { return Word(i)<<4 | Word(k-Atom)<<2 | 3 }
-func Int(n int) Word            { return Word(n) << 2 }
+
+func Int(n int) Word { return Word(n) << 2 }
 
 type entry struct {
 	items []Word
 	hash  uint64
 	next  Word
 }
+
 type temporaryEntry struct {
 	items     []Word
 	canonical Word
 }
+
+// Temporary identifies a borrowed composite, whose handle becomes invalid
+// when the worker resets scratch. Negative integers also have their top bit set.
+func (v Word) Temporary() bool { return v&temporary != 0 && KindOf(v) >= Set }
+
+const LookupBuckets = 4096
+
+func RankBucket(n int, x Word) int {
+	return int((uint64(x)*0x9e3779b97f4a7c15>>52 + uint64(n)*79) & (LookupBuckets - 1))
+}
+
 type Pool struct {
+	rank       [LookupBuckets]uint8
 	Strings    []string
 	scratch    []temporaryEntry
 	kept       []entry
@@ -52,9 +68,12 @@ type Pool struct {
 	index      map[uint64]Word
 }
 
-func (p *Pool) Mark() int     { return len(p.scratch) }
-func (p *Pool) Reset(n int)   { p.scratch = p.scratch[:n] }
+func (p *Pool) Mark() int { return len(p.scratch) }
+
+func (p *Pool) Reset(n int) { p.scratch = p.scratch[:n] }
+
 func (p *Pool) Retained() int { return len(p.kept) }
+
 func (p *Pool) Items(x Word) []Word {
 	if x&temporary != 0 {
 		return p.scratch[(x^temporary)>>4].items
@@ -80,6 +99,7 @@ func (p *Pool) Alloc(k Kind, n int) (Word, []Word) {
 	p.scratch[i] = temporaryEntry{items: a}
 	return handle(i, k) | temporary, a
 }
+
 func (p *Pool) Compare(a, b Word) int {
 	if a == b {
 		return 0
@@ -107,16 +127,37 @@ func (p *Pool) Compare(a, b Word) int {
 	}
 	return 0
 }
+
 func (p *Pool) Equal(a, b Word) bool {
 	return a == b || KindOf(a) >= Set && KindOf(b) >= Set && p.Compare(a, b) == 0
 }
+
 func (p *Pool) Set(words []Word) Word {
 	v, a := p.Alloc(Set, len(words))
 	copy(a, words)
+	return p.FinishSet(v)
+}
+
+// FinishSet canonicalizes a new scratch set before it is published.
+func (p *Pool) FinishSet(v Word) Word {
+	a := p.Items(v)
+	if len(a) < 2 {
+		return v
+	}
+	if len(a) == 2 {
+		switch d := p.Compare(a[0], a[1]); {
+		case d == 0:
+			p.scratch[(v^temporary)>>4].items = a[:1]
+		case d > 0:
+			a[0], a[1] = a[1], a[0]
+		}
+		return v
+	}
 	slices.SortFunc(a, p.Compare)
 	p.scratch[(v^temporary)>>4].items = slices.CompactFunc(a, p.Equal)
 	return v
 }
+
 func (p *Pool) Tuple(items []Word) Word {
 	v, a := p.Alloc(Mapping, len(items)*2)
 	for j, x := range items {
@@ -125,14 +166,39 @@ func (p *Pool) Tuple(items []Word) Word {
 	}
 	return v
 }
+
+// Hint seeds a candidate offset. Always validate the key before use.
+func (p *Pool) Hint(size int, key Word, position int) {
+	if position >= 0 && position < 128 {
+		p.rank[RankBucket(size, key)] = uint8(2 * position)
+	}
+}
+
 func (p *Pool) Lookup(v, key Word) (Word, bool) {
 	if KindOf(v) != Mapping {
 		return 0, false
 	}
 	a := p.Items(v)
-	if i, ok := key.Int(); ok && i > 0 && i <= int64(len(a)/2) && a[2*i-2] == key {
-		return a[2*i-1], true
+	if KindOf(key) < Set {
+		h := RankBucket(len(a)/2, key)
+		if j := int(p.rank[h]); j < len(a) && a[j] == key {
+			return a[j+1], true
+		}
+		// Preserve constant-time indexing even for sequences longer than the hint range.
+		if i, ok := key.Int(); ok && i > 0 && i <= int64(len(a)/2) && a[2*i-2] == key {
+			return a[2*i-1], true
+		}
+		for i := 0; i < len(a); i += 2 {
+			if a[i] == key {
+				if i < 256 {
+					p.rank[h] = uint8(i)
+				}
+				return a[i+1], true
+			}
+		}
+		return 0, false
 	}
+
 	for i := 0; i < len(a); i += 2 {
 		if p.Equal(a[i], key) {
 			return a[i+1], true
@@ -140,6 +206,7 @@ func (p *Pool) Lookup(v, key Word) (Word, bool) {
 	}
 	return 0, false
 }
+
 func (p *Pool) Sequence(v Word) bool {
 	if KindOf(v) != Mapping {
 		return false
@@ -196,6 +263,7 @@ func (p *Pool) Keep(x Word) Word {
 	slot.canonical = id
 	return id
 }
+
 func (p *Pool) Rollback(n int) {
 	if len(p.kept) == n {
 		return
@@ -232,6 +300,7 @@ func (p *Pool) BoundedText(x Word, limit int) (string, bool) {
 	}
 	return b.String(), true
 }
+
 func (p *Pool) render(b *strings.Builder, x Word, limit int) bool {
 	if KindOf(x) < Atom {
 		b.WriteString(x.Text(p.Strings))
@@ -288,6 +357,7 @@ func (p *Pool) render(b *strings.Builder, x Word, limit int) bool {
 	b.WriteString(right)
 	return b.Len() <= limit
 }
+
 func identifier(s string) bool {
 	if s == "" {
 		return false

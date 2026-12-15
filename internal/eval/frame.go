@@ -23,7 +23,21 @@ func (w *Worker) bad(id int, msg string) { panic(fault{w.fail(id, msg)}) }
 func (w *Worker) unsupported(id int, msg string) {
 	panic(fault{&source.Error{Kind: "unsupported", Message: "unsupported:" + msg, Location: w.code.Locations[id]}})
 }
+
+// Limit the work between context reads by poll count. Keep mandatory
+// checks on action steps, recursive entry and model output independent.
+const pollInterval = 32
+
 func (w *Worker) poll() {
+	if w.untilPoll > 0 {
+		w.untilPoll--
+		return
+	}
+	w.untilPoll = pollInterval - 1
+	w.checkNow()
+}
+
+func (w *Worker) checkNow() {
 	if err := w.Context.Err(); err != nil {
 		panic(fault{err})
 	}
@@ -48,6 +62,7 @@ func compatible(a, b value.Word) bool {
 func (w *Worker) equal(a, b value.Word) bool { return a == b || w.Pool != nil && w.Pool.Equal(a, b) }
 func (w *Worker) Predicate(id int, from state.View) (ok bool, err error) {
 	defer catch(&err)
+	w.untilPoll = 0
 	if w.Pool != nil {
 		defer w.Pool.Reset(w.Pool.Mark())
 	}
@@ -93,7 +108,7 @@ func (w *Worker) seq(id int, v value.Word) []value.Word {
 // Recursive calls share instructions, but the caller owns its bound slots
 // until the callee returns. Evaluate actuals before installing a new frame.
 func (w *Worker) recursive(id int, args []int, from state.View) value.Word {
-	w.poll()
+	w.checkNow()
 	if w.depth >= 256 {
 		w.unsupported(id, "recursion depth")
 	}

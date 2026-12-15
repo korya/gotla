@@ -1,0 +1,156 @@
+package eval
+
+import (
+	p "github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+func (w *Worker) fastApply(id int, i p.Instr, from state.View) (value.Word, error) {
+	var a, k value.Word
+	var err error
+	left, right := w.code.Code[i.A], w.code.Code[i.B]
+	if (i.Path == p.FixedLocal || i.Path == p.FixedKey) && w.ready[left.B] {
+		a = w.fixed[left.B]
+	} else if i.Path == p.CurrentLocal && !w.post && from != nil {
+		a = from[left.A]
+	} else if left.Op == p.Save && !w.post && left.Value == 0 && w.saved[left.A] {
+		a = w.locals[left.A]
+	} else {
+		a, err = w.expr(i.A, from)
+		if err != nil {
+			return 0, err
+		}
+	}
+	switch i.Path {
+	case p.LiteralKey:
+		k = right.Value
+	case p.FixedKey:
+		if right.Op == p.Save && !w.post && right.Value == 0 && w.saved[right.A] {
+			k = w.locals[right.A]
+		} else {
+			k, err = w.expr(i.B, from)
+			if err != nil {
+				return 0, err
+			}
+		}
+	default:
+		k = w.locals[right.A]
+	}
+	if v, ok := w.Pool.Lookup(a, k); ok {
+		return v, nil
+	}
+	return 0, w.fail(id, "key outside function domain")
+}
+
+func (w *Worker) fastEqual(id int, i p.Instr, from state.View) (bool, error) {
+	l, r := w.code.Code[i.A], w.code.Code[i.B]
+	var x, y value.Word
+	var err error
+	switch i.Path {
+	case p.CompareLocals:
+		x, y = w.locals[l.A], w.locals[r.A]
+	case p.CompareFieldLiteral:
+		x, y = w.field(i.A, l), r.Value
+	case p.CompareFieldLocal:
+		x, y = w.field(i.A, l), w.locals[r.A]
+	case p.CompareLookupLiteral:
+		x, err = w.fastApply(i.A, l, from)
+		y = r.Value
+	default:
+		x, err = w.expr(i.A, from)
+		y = r.Value
+	}
+	if err != nil {
+		return false, err
+	}
+	if !compatible(x, y) {
+		return false, w.fail(id, "incompatible equality operands")
+	}
+	return (i.Op == p.Equal) == w.equal(x, y), nil
+}
+
+// The enclosing Next call owns the source-state cache. Keep other
+// evaluations on the ordinary dispatch path, including standalone Pair.
+func (w *Worker) test(id int, row state.View) (bool, error) {
+	if w.after != nil && w.exec != nil {
+		if slot := w.code.Code[id].TestSlot; slot != 0 {
+			return w.projected(id, row, slot)
+		}
+	}
+	return w.predicateTest(id, row)
+}
+
+func (w *Worker) predicateTest(id int, row state.View) (bool, error) {
+	orig := id
+	i := w.code.Code[id]
+	if i.Op == p.Forward {
+		id = i.A
+		i = w.code.Code[id]
+	}
+	switch i.Test {
+	case p.CompareTest:
+		return w.fastEqual(id, i, row)
+	case p.LookupMemberTest:
+		y, err := w.fastApply(i.B, w.code.Code[i.B], row)
+		if err != nil {
+			return false, err
+		}
+		return w.has(w.items(i.B, y, value.Set), w.code.Code[i.A].Value), nil
+	case p.CallMemberTest:
+		x := w.call(i.A, w.code.Code[i.A], row)
+		if i.Value != 0 && w.exec.plan.DirectSets {
+			return i.Value&(1<<x) != 0, nil
+		}
+		return w.member(x, i.B, row), nil
+	case p.CallTest:
+		v := w.call(id, i, row)
+		if !v.Boolean() {
+			return false, w.fail(orig, "expected Boolean predicate")
+		}
+		return v == value.True, nil
+	case p.LogicalTest:
+		stop := i.Op == p.Or
+		for _, arg := range w.code.Args[i.A:i.B] {
+			ok, err := w.test(arg, row)
+			if err != nil {
+				return false, err
+			}
+			if ok == stop {
+				return stop, nil
+			}
+		}
+		return !stop, nil
+	case p.ImplicationTest:
+		ok, err := w.test(i.A, row)
+		if err != nil {
+			return false, err
+		}
+		if !ok {
+			return true, nil
+		}
+		return w.test(i.B, row)
+	}
+	v, err := w.expr(orig, row)
+	if err != nil {
+		return false, err
+	}
+	if !v.Boolean() {
+		return false, w.fail(orig, "expected Boolean predicate")
+	}
+	return v == value.True, nil
+}
+
+func (w *Worker) compareField(id int) bool {
+	i := w.code.Code[id]
+	x := w.field(i.A, w.code.Code[i.A])
+	right := w.code.Code[i.B]
+	y := right.Value
+	if i.Path == p.CompareFieldLocal {
+		y = w.locals[right.A]
+	}
+	if !compatible(x, y) {
+		w.bad(id, "incompatible equality operands")
+	}
+	return (i.Op == p.Equal) == w.equal(x, y)
+}

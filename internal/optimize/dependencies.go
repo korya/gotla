@@ -1,0 +1,203 @@
+package optimize
+
+import (
+	"slices"
+
+	p "github.com/korya/gotla/internal/program"
+)
+
+// A predicate cache lasts only for one source state. An object may be
+// retained across states, so its key must include every state dependency.
+// Reject undiscovered reads, effects and recursion, even in lazy branches.
+type dependencies struct {
+	plan   *p.Plan
+	object bool
+	inputs p.ObjectInputs
+	left   int
+}
+
+func (d *dependencies) visit(id int, bound []int) bool {
+	if d.left <= 0 {
+		return false
+	}
+	d.left--
+	c := d.plan.Program
+	i := c.Code[id]
+	if i.Effect {
+		return false
+	}
+	switch i.Op {
+	case p.Literal, p.Fixed:
+		return true
+	case p.Local, p.Field, p.Current, p.After:
+		op := i.Op
+		if op == p.Field {
+			op = p.Local
+		}
+		if op == p.Local && slices.Contains(bound, i.A) {
+			return true
+		}
+		if op != p.Local && !d.object {
+			return op == p.Current
+		}
+		input := p.Input{Op: op, Slot: i.A}
+		if slices.Contains(d.inputs.Keys[:d.inputs.Count], input) {
+			return true
+		}
+		if d.inputs.Count == len(d.inputs.Keys) {
+			return false
+		}
+		d.inputs.Keys[d.inputs.Count] = input
+		d.inputs.Count++
+		return true
+	case p.Save:
+		return i.Value == 0 && d.visit(i.B, bound)
+	case p.Scope:
+		return !d.object && d.visit(int(i.Value), bound)
+	case p.CachedCall:
+		// closedLoop already proved that the body depends only on these arguments.
+		args := d.plan.Calls[id]
+		if !d.object || len(args) == 0 {
+			return false
+		}
+		for _, arg := range args {
+			if !d.visit(arg, bound) {
+				return false
+			}
+		}
+		return true
+	case p.Not, p.Size, p.Forward, p.Boolean, p.InNat, p.InInt, p.Domain, p.Length, p.Head, p.Tail, p.BigUnion, p.Power:
+		return d.visit(i.A, bound)
+	case p.And, p.Or, p.Set, p.Tuple, p.Record, p.Conditional, p.RecordSpace:
+		for _, arg := range c.Args[i.A:i.B] {
+			if !d.visit(arg, bound) {
+				return false
+			}
+		}
+		return true
+	case p.Apply, p.Contains, p.Less, p.LessEqual, p.Greater, p.GreaterEqual, p.Implies, p.Equivalent, p.Equal, p.NotEqual, p.Add, p.Sub, p.Mul, p.Div, p.Mod, p.Union, p.Intersect, p.Difference, p.Product, p.Range, p.Subset, p.FunctionSpace:
+		return d.visit(i.A, bound) && d.visit(i.B, bound)
+	case p.ForAll, p.Exists, p.Choose, p.Image, p.Filter, p.Function:
+		if i.B <= i.A {
+			return false
+		}
+		for _, g := range c.Args[i.A : i.B-1] {
+			b := c.Bounds[g]
+			if !d.visit(b.Domain, bound) || len(b.Slots) > d.left {
+				return false
+			}
+			d.left -= len(b.Slots)
+			bound = append(bound, b.Slots...)
+		}
+		return d.visit(c.Args[i.B-1], bound)
+	}
+	return false
+}
+
+const maxSites = 4096
+
+func (a *analysis) dependencies() {
+	// Every pass has a bounded cost per candidate and a program-wide limit.
+	a.budget = 64 * len(a.original.Code)
+	for id := range a.plan.Program.Code {
+		if a.budget <= 0 || id%128 == 0 && a.ctx.Err() != nil {
+			return
+		}
+		i := a.plan.Program.Code[id]
+		if i.Effect {
+			continue
+		}
+		switch i.Op {
+		case p.Record, p.Function:
+			if len(a.plan.Objects) >= maxSites {
+				continue
+			}
+			inputs, ok := a.inputs(id, true, 128, 10)
+			if !ok || inputs.Count == 0 {
+				continue
+			}
+			a.plan.Objects = append(a.plan.Objects, inputs)
+			i.ObjectSlot = uint16(len(a.plan.Objects))
+			a.replace(id, i)
+		case p.And, p.Or, p.Implies, p.Exists, p.ForAll, p.Scope, p.Equal, p.NotEqual, p.Contains:
+			if i.Op == p.Exists {
+				a.guards(id, i)
+			}
+			if len(a.plan.Tests) >= maxSites {
+				continue
+			}
+			inputs, ok := a.inputs(id, false, 384, 8)
+			if !ok || inputs.Count > 2 {
+				continue
+			}
+			slots := [2]int{-1, -1}
+			for j, k := range inputs.Keys[:inputs.Count] {
+				slots[j] = k.Slot
+			}
+			a.plan.Tests = append(a.plan.Tests, slots)
+			i.TestSlot = uint16(len(a.plan.Tests))
+			a.replace(id, i)
+		}
+	}
+}
+
+func (a *analysis) inputs(id int, object bool, limit, minimum int) (p.ObjectInputs, bool) {
+	start := min(limit, a.budget)
+	d := dependencies{plan: a.plan, left: start, object: object}
+	ok := d.visit(id, nil)
+	used := start - d.left
+	a.budget -= used
+	return d.inputs, ok && used >= minimum
+}
+
+// In a disjunction each arm must have a nonempty prefix independent of
+// the final bound variable. Leave evaluation of every prefix lazy.
+func (a *analysis) guards(id int, i p.Instr) {
+	if i.B-i.A < 3 {
+		return
+	}
+	c := a.plan.Program
+	b := c.Bounds[c.Args[i.B-2]]
+	if b.Tuple || len(b.Slots) != 1 {
+		return
+	}
+	unwrap := func(id int) p.Instr {
+		x := c.Code[id]
+		if x.Op == p.Forward {
+			return c.Code[x.A]
+		}
+		return x
+	}
+	body := c.Args[i.B-1]
+	branches := []int{body}
+	if x := unwrap(body); x.Op == p.Or {
+		branches = c.Args[x.A:x.B]
+	}
+	if len(branches) == 0 || len(branches) > 8 {
+		return
+	}
+	var arms []p.GuardArm
+	for _, branch := range branches {
+		x := unwrap(branch)
+		if x.Op != p.And {
+			return
+		}
+		parts := c.Args[x.A:x.B]
+		n := 0
+		for _, part := range parts {
+			inputs, ok := a.inputs(part, false, 96, 1)
+			if !ok || slices.Contains(inputs.Keys[:inputs.Count], p.Input{Op: p.Local, Slot: b.Slots[0]}) {
+				break
+			}
+			n++
+		}
+		if n == 0 {
+			return
+		}
+		arms = append(arms, p.GuardArm{Prefix: parts[:n], Tail: parts[n:]})
+	}
+	if a.plan.Guards == nil {
+		a.plan.Guards = make(map[int][]p.GuardArm)
+	}
+	a.plan.Guards[id] = arms
+}

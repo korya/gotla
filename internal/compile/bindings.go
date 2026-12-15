@@ -175,7 +175,18 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 		if start < end {
 			id = c.add(n, p.Instr{Op: p.Scope, A: start, B: end, Value: value.Word(id)})
 			if call != nil && call.Level == r.Constant && len(args) <= 4 {
-				c.out.Calls = append(c.out.Calls, p.Call{Site: id, Start: startCode, Args: args})
+				def := 0
+				if body.env == nil && call.Context == nil {
+					if c.definitions == nil {
+						c.definitions = make(map[*r.Symbol]int)
+					}
+					def = c.definitions[call]
+					if def == 0 {
+						def = len(c.definitions) + 1
+						c.definitions[call] = def
+					}
+				}
+				c.out.Calls = append(c.out.Calls, p.Call{Definition: def, Site: id, Start: startCode, Args: args})
 			}
 		}
 	}
