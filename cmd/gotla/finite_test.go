@@ -1,0 +1,315 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/korya/gotla/internal/report"
+	"github.com/korya/gotla/internal/result"
+)
+
+type observation struct {
+	result.Result
+	Values []string `json:"values"`
+}
+
+const cycle = `VARIABLE x
+Init == x = 0
+Next == x' = (x+1) % 3
+`
+
+func TestFiniteCLI(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "gotla")
+	if data, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+		t.Fatal(err, string(data))
+	}
+	run := func(t *testing.T, c *projectCLI, code int, args ...string) (string, string) {
+		t.Helper()
+		cmd := exec.CommandContext(t.Context(), binary, append([]string{"check", "Probe.tla"}, args...)...)
+		cmd.Dir = c.dir
+		cmd.Env = []string{"PATH=/nonexistent", "HOME=" + c.root}
+		var out, diag bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &out, &diag
+		err := cmd.Run()
+		if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != code {
+			t.Fatalf("%v expected %d %.512s %.512s", err, code, out.String(), diag.String())
+		}
+		return out.String(), diag.String()
+	}
+	project := func(t *testing.T, src, cfg string) *projectCLI {
+		t.Helper()
+		c := stage(t, binary)
+		c.write("Probe.tla", "---- MODULE Probe ----\nEXTENDS Integers, TLC, Sequences, FiniteSets\n"+src+"\n====\n")
+		c.write("Probe.cfg", "INIT Init\nNEXT Next\n"+cfg+"\n")
+		return c
+	}
+	check := func(t *testing.T, c *projectCLI, code int, args ...string) observation {
+		t.Helper()
+		out, diag := run(t, c, code, append(args, "--json")...)
+		var got observation
+		if json.Unmarshal([]byte(out), &got) != nil || diag != "" || got.Version != 1 || got.Exhaustive != (code == 0) {
+			t.Fatalf("%.512s %.512s", out, diag)
+		}
+		// Reuse the same compiled program in two fresh workers. Compare the
+		// complete wire result against the independent CLI process.
+		if len(args) == 0 && code <= 1 {
+			model := compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg"))
+			for range 2 {
+				r, e := explore(t.Context(), model, 0)
+				r.Version = 1
+				var buf bytes.Buffer
+				if e != nil || report.Write(&buf, r, true) != nil || buf.String() != out {
+					t.Fatalf("prepared run differs: %v %.512s %.512s", e, buf.String(), out)
+				}
+			}
+		}
+		return got
+	}
+	for _, tc := range []struct {
+		name, src, cfg string
+		count          int
+		values         string
+	}{
+		{"known and duplicate edges", `VARIABLE x
+Init == x=0 \/ x=0
+Next == x'=1 \/ x'=1
+Step == [][PrintT(<<x,x'>>)]_x
+Log == PrintT(x)`, "INVARIANT Log\nPROPERTY Step", 2, "0;1;<<0, 1>>;<<0, 1>>;<<1, 1>>;<<1, 1>>"},
+		{"unchanged projection", `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == x'=x /\ y'=1
+Ref == [][y'=0]_x`, "PROPERTY Ref", 2, ""},
+		{"lazy projection", cycle + `Ref == [][TRUE]_(1 \div 0)`, "PROPERTY Ref", 3, ""},
+		{"excluded seed", cycle + `Keep == x>0
+Log == PrintT(x)`, "CONSTRAINT Keep\nINVARIANT Log", 0, "0"},
+		{"action constraint", cycle + `Keep == PrintT(<<x,x'>>) /\ x'=1`, "ACTION_CONSTRAINT Keep", 2, "<<0, 1>>;<<1, 2>>"},
+		{"action predicate", cycle + `A == \E y \in 0..2 : y = x' /\ UNCHANGED (x % 1)
+P == Init /\ [][A]_x`, "PROPERTY P", 3, ""},
+		{"root substitution", cycle + `A == [][x'>=x]_x
+B == [][x'<=2]_x
+P == Init /\ A`, "CONSTANT A <- B\nPROPERTY P", 3, ""},
+		{"formals in both states", cycle + `Step(v) == v' = (v+1)%3
+P == [][Step(x)]_x`, "PROPERTY P", 3, ""},
+		{"atoms", `CONSTANTS A,B
+VARIABLE x
+Init == x \in {A,B,"Blue"}
+Next == UNCHANGED x
+Log == PrintT(x) /\ A # B /\ B # "Blue"`, "CONSTANTS A = Red B = Blue\nINVARIANT Log", 3, `"Blue";Blue;Red`},
+		{"canonical keys", `VARIABLE x
+Init == x \in {<<1,2>>, [i \in 1..2 |-> i]}
+Next == UNCHANGED x
+Log == PrintT(x) /\ [a |-> 1] = [i \in {"a"} |-> 1] /\ (<<>> = [i \in {} |-> 1])`, "INVARIANT Log", 1, "<<1, 2>>"},
+		{"finite spaces", cycle + `S == {i+1 : i \in {0,1,2}}
+Log == /\ {y \in S : y < 3} = {1,2}
+       /\ UNION (SUBSET S) = S
+       /\ Cardinality(S \X S) = 9
+       /\ Cardinality([S -> {0,1}]) = 8
+       /\ Cardinality([a : S, b : S]) = 9
+       /\ DOMAIN [i \in S |-> x] = S
+       /\ PrintT(CHOOSE y \in S : y=x+1)`, "INVARIANT Log", 3, "1;2;3"},
+		{"large structural membership", cycle + `Log == (1..100 \in SUBSET (1..100)) /\ ([i \in 1..50 |-> x] \in [1..50 -> 0..2])`, "INVARIANT Log", 3, ""},
+		{"sharing", cycle + `Use(p) == p /\ p
+Ignore(p) == TRUE
+F(i) == PrintT(i)
+Log == Use(PrintT(x)) /\ Ignore(PrintT(9)) /\ F(x+10) /\ F(x+10) /\ (LET Y == PrintT(x+20) IN Y /\ Y)`, "INVARIANT Log", 3, "0;10;10;20;1;11;11;21;2;12;12;22"},
+		{"demand order", cycle + `Use(a,b) == b /\ a
+Log == IF TRUE THEN Use(PrintT(x),PrintT(x+10)) ELSE PrintT(100)`, "INVARIANT Log", 3, "10;0;11;1;12;2"},
+		{"recursive operator", cycle + `RECURSIVE Sum(_)
+Sum(i) == IF i=0 THEN 0 ELSE i+Sum(i-1)
+Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := check(t, project(t, tc.src, tc.cfg), 0)
+			if got.Count != tc.count || strings.Join(got.Values, ";") != tc.values || len(got.Pending) != 0 {
+				t.Fatal(got)
+			}
+		})
+	}
+	t.Run("refinement", func(t *testing.T) {
+		for _, change := range []bool{false, true} {
+			c := project(t, `VARIABLE x
+Init == x=0
+Next == x'=1
+Votes == [i \in {1} |-> `+map[bool]string{false: "0", true: "x"}[change]+`]
+R == INSTANCE View WITH v <- Votes
+Ref == Init /\ R!OK`, "PROPERTY Ref")
+			c.write("View.tla", `---- MODULE View ----
+VARIABLE v
+OK == [][UNCHANGED v]_v
+====`)
+			if change {
+				got := check(t, c, 1)
+				if got.Property != "Ref" || got.Trace.States[1]["x"] != "1" {
+					t.Fatal(got)
+				}
+			} else if got := check(t, c, 0); got.Count != 2 {
+				t.Fatal(got)
+			}
+		}
+	})
+	t.Run("successive updates", func(t *testing.T) {
+		got := check(t, project(t, `VARIABLE x
+Init == x = [items |-> <<0, 2>>]
+Next == x' = [x EXCEPT !.items[1] = @ + 1, !.items[1] = @ + 1]
+Safe == [][x'.items[1] < 2]_x`, "PROPERTY Safe"), 1)
+		tr := got.Trace
+		if got.Property != "Safe" || tr == nil || len(tr.States) != 2 || tr.States[0]["x"] != "[items |-> <<0, 2>>]" || tr.States[1]["x"] != "[items |-> <<2, 2>>]" || tr.Steps[1].Line != 5 {
+			t.Fatal(got, tr)
+		}
+	})
+	for _, tc := range []struct {
+		name, body string
+		at         int
+		events     string
+	}{
+		{"first", `A /\ B`, 6, "0"},
+		{"second", `B /\ A`, 6, "10;0"},
+		{"seed", `(x=1) /\ A`, 8, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := check(t, project(t, cycle+`A == [][PrintT(x) /\ x'=0]_x
+B == [][PrintT(x+10)]_x
+P == `+tc.body, "PROPERTY P"), 1)
+			if got.Property != "P" || got.Line != tc.at || got.Column < 1 || !slices.Equal(got.Completed, []string{"P"}) || strings.Join(got.Values, ";") != tc.events {
+				t.Fatal(got)
+			}
+		})
+	}
+	t.Run("output delivery", func(t *testing.T) {
+		c := project(t, cycle+`Log == PrintT(x)`, "INVARIANT Log")
+		prefix := check(t, c, 2, "--max-states", "2")
+		if prefix.Cause != "state-limit" || !slices.Equal(prefix.Values, []string{"0", "1"}) {
+			t.Fatal(prefix)
+		}
+		out, diag := run(t, c, 0)
+		if !strings.Contains(out, "Model output:\n0\n1\n2\n") || diag != "" {
+			t.Fatal(out, diag)
+		}
+		file := filepath.Join(c.root, "events.json")
+		out, diag = run(t, c, 0, "--json", "--output", file)
+		raw, err := os.ReadFile(file)
+		if err != nil || out+diag != "" || !bytes.Contains(raw, []byte(`"values":["0","1","2"]`)) {
+			t.Fatal(out, diag, string(raw), err)
+		}
+		failure := check(t, c, 4, "--output", file)
+		if failure.Cause != "write" || failure.Values != nil {
+			t.Fatal(failure)
+		}
+		c = project(t, `ASSUME PrintT(41) /\ (1=2)
+`+cycle+`Log == PrintT(x)`, "INVARIANT Log")
+		out, diag = run(t, c, 3)
+		if out != "Model output:\n41\n" || !strings.Contains(diag, "false assumption") {
+			t.Fatal(out, diag)
+		}
+		got := check(t, c, 3)
+		if got.Kind != "assumption" || !slices.Equal(got.Values, []string{"41"}) {
+			t.Fatal(got)
+		}
+	})
+	t.Run("preflight", func(t *testing.T) {
+		r := check(t, project(t, `ASSUME PrintT(9)
+`+cycle+`Log == PrintT(x)
+Live == <>(x=1)`, "INVARIANT Log\nPROPERTY Live"), 2)
+		if r.Values != nil || len(r.Pending) != 3 || len(r.Completed) != 0 {
+			t.Fatal(r)
+		}
+	})
+	t.Run("encoded limit", func(t *testing.T) {
+		message := strings.Repeat("a", 2048)
+		got := check(t, project(t, `VARIABLE x
+Init == x=0
+Next == x'=x+1
+Log == PrintT(IF x>=0 THEN "`+message+`" ELSE "")`, "INVARIANT Log"), 2)
+		raw, err := json.Marshal(got.Values)
+		if err != nil || got.Cause != "output-limit" || len(raw) > 8<<20 || len(raw)+len(message)+7 <= 8<<20 || len(got.Pending) == 0 || got.Trace != nil {
+			t.Fatal(got.Result, len(raw), err)
+		}
+	})
+	t.Run("state and action failure", func(t *testing.T) {
+		r := check(t, project(t, cycle+`Stay == [][x'=x]_x
+Small == x<1`, "CONSTRAINT Small\nINVARIANT Small\nPROPERTY Stay"), 1)
+		if r.Kind != "invariant" || r.Property != "Small" || r.Trace.States[1]["x"] != "1" {
+			t.Fatal(r)
+		}
+	})
+	t.Run("post state expression", func(t *testing.T) {
+		r := check(t, project(t, cycle+`A(v) == v'=v
+P == [][A(x % 2)]_x`, "PROPERTY P"), 1)
+		if r.Property != "P" || r.Trace.States[1]["x"] != "1" {
+			t.Fatal(r)
+		}
+	})
+	t.Run("large domain", func(t *testing.T) {
+		r := check(t, project(t, `VARIABLE x
+Init == x \in 1..1000000000
+Next == UNCHANGED x
+Log == PrintT(x) /\ (1..30 \in SUBSET (1..30))`, "INVARIANT Log"), 2, "--max-states", "2")
+		if r.Cause != "state-limit" || !slices.Equal(r.Values, []string{"1", "2"}) {
+			t.Fatal(r)
+		}
+	})
+	t.Run("large predicate", func(t *testing.T) {
+		r := check(t, project(t, cycle+`Log == (\E y \in 1..1000000000 : y=x+1) /\ PrintT(x)`, "INVARIANT Log"), 0)
+		if r.Count != 3 || !slices.Equal(r.Values, []string{"0", "1", "2"}) {
+			t.Fatal(r)
+		}
+	})
+	t.Run("nested configuration", func(t *testing.T) {
+		r := check(t, project(t, `CONSTANT S
+VARIABLE x
+Init == x \in S
+Next == UNCHANGED x
+Log == PrintT(x)`, `CONSTANT S = {{1,2},{3},{2,1}}
+INVARIANT Log`), 0)
+		if r.Count != 2 || !slices.Equal(r.Values, []string{"{3}", "{1, 2}"}) {
+			t.Fatal(r)
+		}
+	})
+	t.Run("override after request", func(t *testing.T) {
+		r := check(t, project(t, cycle+`A == x<1
+B == x<3`, "INVARIANT A\nCONSTANT A <- B"), 0)
+		if r.Count != 3 || !slices.Contains(r.Completed, "A") {
+			t.Fatal(r)
+		}
+	})
+	t.Run("finite expressions", func(t *testing.T) {
+		r := check(t, project(t, cycle+`Log == /\ (\A <<i,j>> \in {<<1,2>>,<<2,3>>} : i+1=j)
+       /\ x \in Nat
+       /\ (CASE x=0 -> TRUE [] OTHER -> x>0)
+       /\ (x>0 => (x=1 <=> x#2))
+       /\ ({1,2} \cap {2,3}) \cup ({1,2} \ {2}) = {1,2}
+       /\ Len(Append(<<1,2>>,x))=3
+       /\ Head(Tail(<<1,2>> \o <<x>>))=2
+       /\ ((-5) \div 2 = -3)
+       /\ PrintT({x,1,x})`, "INVARIANT Log"), 0)
+		if !slices.Equal(r.Values, []string{"{0, 1}", "{1}", "{1, 2}"}) {
+			t.Fatal(r)
+		}
+	})
+	t.Run("bounded recursion", func(t *testing.T) {
+		r := check(t, project(t, cycle+`RECURSIVE Loop(_)
+Loop(i) == Loop(i+1)
+Log == Loop(x)`, "INVARIANT Log"), 2)
+		if r.Cause != "unsupported:recursion depth" || r.Line == 0 {
+			t.Fatal(r)
+		}
+	})
+	t.Run("event prefix before overflow", func(t *testing.T) {
+		r := check(t, project(t, cycle+`Log == PrintT(x) /\ (2305843009213693951+x > 0)`, "INVARIANT Log"), 2)
+		if r.Cause != "unsupported:integer range" || r.Trace != nil || len(r.Completed) > 0 || len(r.Pending) != 2 || !slices.Equal(r.Values, []string{"0", "1"}) {
+			t.Fatal(r)
+		}
+	})
+	t.Run("effect before violation", func(t *testing.T) {
+		r := check(t, project(t, cycle+`Log == PrintT(x) /\ x<2`, "INVARIANT Log"), 1)
+		if r.Property != "Log" || r.Trace.States[2]["x"] != "2" || !slices.Equal(r.Values, []string{"0", "1", "2"}) {
+			t.Fatal(r)
+		}
+	})
+}

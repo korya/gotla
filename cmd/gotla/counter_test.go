@@ -26,9 +26,13 @@ import (
 
 func counterModel(tb testing.TB, name string) *program.Program {
 	tb.Helper()
+	return compileModel(tb, "../../testdata/models/Counter.tla", "../../testdata/models/"+name+".cfg")
+}
+func compileModel(tb testing.TB, root, configPath string) *program.Program {
+	tb.Helper()
 	loader := load.Loader{Read: files.Read, Parse: parser.Parse, Standard: resolve.Standard}
 	op := project.Operations{Load: loader.Load, Read: files.Read, Resolve: resolve.Project, ParseConfig: config.Parse, Bind: bind.Model}
-	m, e := op.Check(tb.Context(), project.Request{Root: "../../testdata/models/Counter.tla", Config: "../../testdata/models/" + name + ".cfg"})
+	m, e := op.Check(tb.Context(), project.Request{Root: root, Config: configPath})
 	if e != nil {
 		tb.Fatal(e)
 	}
