@@ -198,7 +198,9 @@ The evaluator owns the current frame and temporary storage. For a disjunction or
 
 A false guard ends one branch. A satisfied initial or next-state branch that leaves variables unassigned is an input error. Stop before filtering the candidate and identify the missing variables and source. This rule applies even with deadlock checking disabled.
 
-The compiler tracks operators with observable effects, including `PrintT`. Preserve evaluation order, lazy branches, and the number of observable calls. Never cache, duplicate, or speculatively replay an effectful expression. Keep model output separate from diagnostics and the final result.
+The compiler tracks operators with observable effects, including `PrintT`. Preserve evaluation order, lazy branches, and the number of observable calls. Evaluate a demanded argument once within its binding. Never cache effects across separate calls or replay them speculatively.
+
+Keep model events distinct from diagnostics and verdicts in one result. The application collects owned, ordered spellings before scratch reuse. The reporter counts encoded bytes for the 8 MiB limit and renders the events separately in text or under `values` in JSON.
 
 #### Values and state identity
 
@@ -467,4 +469,4 @@ Keep independent expected outcomes for hand-built examples. Differential tests a
 - **Front end.** Build a native Go parser and semantic analyzer for gotla. Use SANY as a development reference.
 - **Formatting.** Use one style with four spaces per indentation level and a soft 80-column target. Preserve meaning and protected text when a line must run longer.
 - **CLI.** Name the executable `gotla`. Formatting and translation preview their results by default. Writing to the source file requires an explicit request.
-- **Milestone 2 commands.** Expose `gotla validate` for configuration-free project validation and `gotla check` for configured models. The [safety checker](milestone-3.md) runs the supported fragment and reports an incomplete result on deferred requests.
+- **Milestone 2 commands.** Expose `gotla validate` for configuration-free project validation and `gotla check` for configured models. The [safety checker](milestone-4-results.md) runs the supported fragment and reports an incomplete result on deferred requests.

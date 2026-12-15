@@ -1,6 +1,6 @@
 # Implementation plan
 
-The first six milestones deliver a native macOS checker for existing TLA+ projects. The remaining milestones extend platform support and cover the broader Java CLI workflows. The [product requirements](product.md#acceptance-criteria) define acceptance for each release.
+The first release culminates in Milestone 6 with a native macOS checker for existing TLA+ projects. The remaining milestones extend platform support and cover the broader Java CLI workflows. The [product requirements](product.md#acceptance-criteria) define acceptance for each release.
 
 The [illustrated architecture discussion](../go-tla-architecture.pdf) shows candidate designs. The [approved decisions](architecture.md#approved-decisions) govern the front end, formatting style, and executable name.
 
@@ -55,9 +55,22 @@ Run search against scripted successors and an alternate store. Benchmark compile
 
 ### 4. Check model output and action properties
 
+The [Milestone 4 blueprint](milestone-4.md) defines the safety gates. The [experiments](milestone-4-probes.md) cover transition order, output and state identity. The [results](milestone-4-results.md) include the three completed safety workloads and the remaining performance gaps.
+
 Expand support for finite sets, sequences, records, functions, standard modules, substitutions, and constraints. Check action properties as well as invariants. Preserve model output from `PrintT` and report distinct state counts.
 
 **Done when** existing projects run without changes and agree with TLC on the safety checks. Verify the counter's output and state count in [TLA-010](product.md#tla-010-model-output-and-distinct-states). Confirm that TLA-011 catches the action violation even when the transition returns to a known state.
+
+### 4.5. Reduce repeated evaluation before liveness
+
+Use the [Milestone 4 measurements](milestone-4-results.md#development-comparisons) as the baseline. The [Paxos experiment](milestone-4-results.md#repeated-evaluation-in-paxos) shows how much work one repeated substitution can cause. Profile the other two safety workloads independently.
+
+1. Count expression evaluations, collection constructions and allocations. Keep the original evaluator available as a comparison in tests.
+2. Add an independently testable optimization pass over the compiled program. Identify which expressions depend on constants, the current state, the successor, bound arguments or observable effects.
+3. Reuse pure results only while all their dependencies remain valid. Exercise changed bindings, backtracking, primed expressions, scratch reuse, lazy errors and ordered `PrintT` events. Keep the rules independent of model names and source locations.
+4. Use the profiles to prioritize lazy collection operations, specialized instructions and scratch allocation improvements. Benchmark each change in isolation and through the CLI.
+
+**Done when** the optimized and baseline evaluators agree on verdicts, counts, traces, diagnostics and raw events across the safety suite. Show fewer repeated evaluations and lower median wall time on MCPaxosTiny with the full checks enabled. Record five alternating one-worker runs against Manyan on each completed safety workload, including peak RSS, allocation counts from separate profiles and any regressions. Keep the [four-workload release limits](product.md#tla-006-performance) in Milestone 6.
 
 ### 5. Check liveness and fairness
 

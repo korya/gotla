@@ -111,6 +111,10 @@ Use a counter that starts at zero and advances by one modulo three. Check the in
 
 Collect the values emitted by the model separately from the checker's diagnostics. After sorting and removing duplicates, the output must contain exactly `0`, `1`, and `2`. Repeating the check produces the same set of values.
 
+Preserve every `PrintT` event in evaluation order, including duplicates. Version 1 JSON carries TLA+ spellings as strings in `values`. Omit the field for an empty sequence. Text labels the model output separately from the verdict.
+
+Limit the encoded JSON array to 8 MiB, including delimiters and escaping, in both modes. Stop before the first excess event with exit 2 and cause `output-limit`. Early stops keep the complete prefix. If a requested file cannot be written, report only the write error.
+
 ### TLA-011 State and action violations
 
 Run each check below separately on the counter from TLA-010. Each failure must identify the named property and the offending state or transition. The final transition returns to a known state, so checking only transitions to new states would miss the violation.
