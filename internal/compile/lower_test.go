@@ -146,3 +146,33 @@ func BenchmarkSubstitutions(b *testing.B) {
 	}
 	b.ReportMetric(2, "constraints/op")
 }
+
+func TestInstructionGrowth(t *testing.T) {
+	n := node{m: fixture().Project.Root, i: 2}
+	var c compiler
+	for j := range 33000 {
+		c.add(n, p.Instr{A: j})
+	}
+	if len(c.out.Code) != len(c.out.Locations) {
+		t.Fatal("misaligned locations")
+	}
+	for j, i := range c.out.Code {
+		if i.A != j || c.out.Locations[j] != n.at().Location() {
+			t.Fatal(j)
+		}
+	}
+}
+
+func BenchmarkInstructionGrowth(b *testing.B) {
+	n := node{m: fixture().Project.Root, i: 2}
+	b.ReportAllocs()
+	for b.Loop() {
+		var c compiler
+		for j := range 31000 {
+			c.add(n, p.Instr{A: j})
+		}
+		if len(c.out.Code) != 31000 {
+			b.Fatal("missing instruction")
+		}
+	}
+}
