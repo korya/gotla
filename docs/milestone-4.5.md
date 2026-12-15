@@ -8,6 +8,21 @@ The compiler can emit the same function at several instruction positions. An ind
 
 Each worker pays for its own slots, and the pass adds preparation time. The external profiles favor a separate shortcut for membership that still evaluates every element in order. The existing interpreter remains the control for both changes.
 
+## Expanded scope after profiling
+
+The first prototype still spent over a third of private expression visits on argument handling. Peak memory exceeded the private budgets before search began. The expanded implementation keeps the original safety gates and adds the following work.
+
+| Order | Change | Rejection test |
+| --- | --- | --- |
+| 1 | Forward stable argument references and skip unused scope resets. | Recursive calls, primed formals and changed bindings must still see their own values. |
+| 2 | Specialize literal fields on bound values. | Change the mapping shape, move a key and remove it. Require the original error location. |
+| 3 | Grow both compiler arrays together once a model expands. | Compare small and large programs. Validate instruction and location alignment across growth boundaries. |
+| 4 | Cache successful pure operator calls independently of function reuse. | Reject external reads and effects. Never evaluate an argument just to form a key. Test saturation and scratch reuse. |
+| 5 | Use local buffers for small collection results. | Spill beyond the buffer. Check order, duplicates, errors and output. |
+| 6 | Collect fresh profiles and compare the combined build with the baseline, a membership control and Manyan. | Report partial gains and regressions separately. Keep release limits unchanged. |
+
+The membership control disables only direct set membership. This keeps the other optimizations identical on both sides. The [results](milestone-4.5-results.md) record the implementation decisions. All source line references in the original plan refer to `e7dc436`.
+
 ## Out of scope
 
 - Keep the CLI, input files, output protocol and public behavior unchanged. Leave parsing, formatting, state identity, search order and storage alone.
@@ -91,7 +106,7 @@ Run three comparisons on each complete safety workload. Use five alternating pai
 
 | Pair | Decision |
 | --- | --- |
-| Function reuse alone vs. reuse plus direct membership | Isolate membership. Keep it if a full external model improves reproducibly without a repeatable slowdown on the others. Otherwise ship reuse alone. |
+| Candidate without direct membership vs. complete candidate | Isolate membership. Keep it if a full external model improves reproducibly without a repeatable slowdown on the others. Otherwise ship reuse alone. |
 | Merged baseline vs. selected candidate | Verify reduced Paxos time and inspect regressions on both external models. |
 | Selected candidate vs. pinned Manyan | Record the remaining time and memory gaps for all three models. |
 
@@ -156,6 +171,6 @@ The sweep found the evaluator and reference work in `647b96a` and `24c849a`. The
 | Native use and modularity, TLA-004 and the architecture contract | Steps 2–5 catch forbidden imports and missing benchmarks. Restricted PATH checks ordinary lookups. Verify on a clean Mac at release as required by `docs/acceptance.md:53`. |
 | Reduced work and TLA-006 preparation | Steps 1, 4 and 5 reject a speedup from omitted checks or missing samples. Milestone 6 still requires both limits on every model. |
 
-## Open questions
+## Decision
 
-I recommend including both changes in separate commits. The membership change must demonstrate an independent benefit before it stays. The decision is whether to include that experiment now or limit the implementation to function reuse. No public contract change or migration is proposed.
+Include both optimizations in the comparison. Retain direct membership only if the full measurements support it. The expanded work preserves the public contract and requires no migration.

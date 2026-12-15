@@ -86,6 +86,41 @@ Materialization has separate limits. For example, constructing a powerset suppor
 
 The checker handles a subset of the standard operators. Unbounded enumeration, recursive actions, liveness and fairness remain unsupported. A temporal or fairness request defers every configured check before any model output. See the [Milestone 4 results](milestone-4-results.md) for measured scope.
 
+## Compare safety implementations
+
+The optional `TestSafetyComparison` runs complete safety checks on a Mac with Apple Silicon. Install the [pinned reference tools](#run-public-references) first. This development test uses reviewed expectations and a separate directory per tool and model. It never qualifies a release.
+
+Build the original safety checker, the candidate and a control with only direct membership disabled. The overlay leaves the checkout unchanged. Run from the repository root with an external temporary directory.
+
+```sh
+export GOTLA_COMPARE="$(mktemp -d)"
+mkdir "$GOTLA_COMPARE/original"
+git archive e7dc436 | tar -x -C "$GOTLA_COMPARE/original"
+(cd "$GOTLA_COMPARE/original" && go build -o "$GOTLA_COMPARE/base" ./cmd/gotla)
+go build -o "$GOTLA_COMPARE/candidate" ./cmd/gotla
+python3 - <<'PYTHON'
+import json, os
+from pathlib import Path
+root = Path(os.environ["GOTLA_COMPARE"])
+src = Path("internal/optimize/plan.go").resolve()
+control = root / "control.go"
+text = src.read_text()
+assert text.count("DirectSets: true") == 1
+control.write_text(text.replace("DirectSets: true", "DirectSets: false"))
+(root / "overlay.json").write_text(json.dumps({"Replace": {str(src): str(control)}}))
+PYTHON
+go build -overlay "$GOTLA_COMPARE/overlay.json" -o "$GOTLA_COMPARE/without-membership" ./cmd/gotla
+go test -count=1 -timeout=30m -v -run '^TestSafetyComparison$' ./cmd/reference
+```
+
+The default comparison covers MCPaxosTiny. To include both external workloads, pass the [private manifest](#run-the-full-suite-locally) only to this command.
+
+```sh
+GOTLA_COMPARE_PRIVATE="$MANIFEST" go test -count=1 -timeout=30m -v -run '^TestSafetyComparison$' ./cmd/reference
+```
+
+Five rounds alternate the order of the four processes. Each measured process uses one worker. The test checks the invocation, verdict, state count and requested checks before reporting medians. Keep all captures local. Unset `GOTLA_COMPARE` after the experiment so routine tests stay offline.
+
 ## Compare Counter during development
 
 The [Counter probe](milestone-3-results.md) measures the same completed checks on one Mac. Prepare the pinned tools with the [public reference setup](#run-public-references) first.
