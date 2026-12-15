@@ -60,7 +60,7 @@ The three models produced 36, 140 and 137 patterns, with 167 unique patterns in 
 
 ### Cost of producing a native executable
 
-The [15 build samples](execution-experiments-builds.csv) use freshly generated source and a warm Go dependency cache. The timer includes running the exporter, emitting and formatting Go, compiling and linking. It excludes installation, building the exporter itself and the subsequent model check. Build timing ran separately on a shared host. Compiler peak RSS was not measured.
+The [15 build samples](data/execution-experiments-builds.csv) use freshly generated source and a warm Go dependency cache. The timer includes running the exporter, emitting and formatting Go, compiling and linking. It excludes installation, building the exporter itself and the subsequent model check. Build timing ran separately on a shared host. Compiler peak RSS was not measured.
 
 | Workload | Median build | Estimated checks to recover cost vs direct loops | Estimated checks vs register interpreter |
 | --- | ---: | ---: | ---: |
@@ -86,7 +86,7 @@ A separate Go benchmark created and retained 4,096 distinct values per batch. Me
 
 ## Measurement quality and limits
 
-The [process samples](execution-experiments-samples.csv) record elapsed time, user plus system CPU time, peak RSS, relative launch time and host activity. Runs used Go 1.27.5 on an Apple M4 Max on December 15, 2026.
+The [process samples](data/execution-experiments-samples.csv) record elapsed time, user plus system CPU time, peak RSS, relative launch time and host activity. Runs used Go 1.27.5 on an Apple M4 Max on December 15, 2026.
 
 One process ran at a time, with the order reversed on alternate rounds. The host was shared. A launch required roughly three seconds at 50% idle or higher. For checks lasting at least 1.5 seconds, the runner retried ten Private 1 attempts and two Private 2 attempts below 45% idle. Both private comparisons retained five complete rounds.
 

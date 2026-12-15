@@ -8,7 +8,7 @@ The [execution experiments](execution-experiments.md) compare this prototype wit
 
 ## Full checks
 
-Each cell reports median wall time across five fresh processes. Each percentage compares with the baseline in its column. Lower is better. The [165 measurements](optimization-followup-samples.csv) include process CPU time and host activity.
+Each cell reports median wall time across five fresh processes. Each percentage compares with the baseline in its column. Lower is better. The [165 measurements](data/optimization-followup-samples.csv) include process CPU time and host activity.
 
 | Build in CSV | Changes from baseline | MCPaxosTiny | Private 1 | Private 2 |
 | --- | --- | ---: | ---: | ---: |
@@ -36,7 +36,7 @@ The full build increased median private peak RSS by 0.31 and 0.36 MiB. All three
 
 ## 1. Cross-state operator memoization
 
-The [existing evaluator](../internal/eval/plan.go) already keeps successful calls across state expansions. The [planner](../internal/optimize/plan.go) requires a closed constant-level body with a loop or recursion. The cache key includes the call site and up to four tagged scalar arguments. This differs from the [source-state predicate cache](optimization-experiments.md), which clears on every expansion.
+The [existing evaluator](../../internal/eval/plan.go) already keeps successful calls across state expansions. The [planner](../../internal/optimize/plan.go) requires a closed constant-level body with a loop or recursion. The cache key includes the call site and up to four tagged scalar arguments. This differs from the [source-state predicate cache](optimization-experiments.md), which clears on every expansion.
 
 The prototype shares eligible single-argument calls by compiler-assigned definition ID within a worker. It excludes instance contexts from sharing. A 512-slot table verifies the definition and full tagged word. Collisions fall back to the bounded map.
 

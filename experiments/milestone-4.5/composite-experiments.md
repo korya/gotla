@@ -16,7 +16,7 @@ The layout experiment combines plan preparation with offsets learned during eval
 
 ## Whole-process measurements
 
-Each cell shows median **wall time in milliseconds / peak RSS in MiB** across five fresh CLI processes. The two medians are computed independently. The [individual measurements](composite-experiments-samples.csv) also contain process CPU time and host load.
+Each cell shows median **wall time in milliseconds / peak RSS in MiB** across five fresh CLI processes. The two medians are computed independently. The [individual measurements](data/composite-experiments-samples.csv) also contain process CPU time and host load.
 
 | CSV build | Changes | MCPaxosTiny | Private 1 | Private 2 |
 | --- | --- | ---: | ---: | ---: |
@@ -52,7 +52,7 @@ The changes interact. On Private 1, direct construction saved 5.0% and reuse sav
 
 ## Where the time went
 
-The baseline built **60.37 million** temporary sets and mappings on Private 1. Only **1,695** requests required a new or larger backing buffer. A logical construction can still cost time to interpret the body, fill the buffer, compare values, sort keys and remove duplicates. The [diagnostic runs](composite-experiments-counters.csv) recorded these events separately from the timed series.
+The baseline built **60.37 million** temporary sets and mappings on Private 1. Only **1,695** requests required a new or larger backing buffer. A logical construction can still cost time to interpret the body, fill the buffer, compare values, sort keys and remove duplicates. The [diagnostic runs](data/composite-experiments-counters.csv) recorded these events separately from the timed series.
 
 | Workload | Build | Scratch constructions | Buffer growths | Go allocations | Cumulative MiB allocated | GC pause ms | Cache hits |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

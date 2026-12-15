@@ -32,7 +32,7 @@ The first two complete rounds give a second view. They precede the spike and inc
 | Private 1 | 18,961 | 19,042 | 18,107 | 18,795 | 18,723 | 18,624 | 8,450 |
 | Private 2 | 11,469 | 11,600 | 10,710 | 11,403 | 11,298 | 10,865 | 5,084 |
 
-Repeat on an idle machine before any release decision. The [release criteria](product.md#tla-006-performance) at the time required both time and peak memory within 10% of Manyan on every workload. EWD840 needs fairness and remains outside this comparison.
+Repeat on an idle machine before any release decision. The [release criteria](../../docs/product.md#tla-006-performance) at the time required both time and peak memory within 10% of Manyan on every workload. EWD840 needs fairness and remains outside this comparison.
 
 ## What each experiment did
 
@@ -88,7 +88,7 @@ The compression control paid about 8% more time to save 24% of peak memory. The 
 
 ## What Manyan actually uses
 
-I checked [Manyan 0.23.0](https://github.com/soasme/manyan/releases/tag/v0.23.0) at commit `3521239fd0fb0b89bc285f2338fc7c86b9c8bd70`. The benchmark executable matched the [repository SHA-256 pin](../testdata/tools.json). Its explicit checker uses [interpreter dispatch by expression kind](https://github.com/soasme/manyan/blob/v0.23.0/manyan.c#L9926). The following findings apply to this version and the one-worker safety path.
+I checked [Manyan 0.23.0](https://github.com/soasme/manyan/releases/tag/v0.23.0) at commit `3521239fd0fb0b89bc285f2338fc7c86b9c8bd70`. The benchmark executable matched the [repository SHA-256 pin](../../testdata/tools.json). Its explicit checker uses [interpreter dispatch by expression kind](https://github.com/soasme/manyan/blob/v0.23.0/manyan.c#L9926). The following findings apply to this version and the one-worker safety path.
 
 | Approach | Evidence from the source and counters |
 | --- | --- |
@@ -120,7 +120,7 @@ In a separate Go experiment I trained on the four synthetic controls only. Media
 
 ## Validation and method
 
-The [individual samples](optimization-samples.csv) include all 285 measured runs. The CSV uses a, b, c and d for the four changes in the order above, and abcd for their combination. I used an Apple M4 Max, Go 1.27.5, one worker per process and alternating launch order. The primary comparison uses five fresh processes per tool per model. Controls and local Manyan rebuilds use elapsed process time measured by the Python driver. A blank memory cell means the driver did not measure it.
+The [individual samples](data/optimization-samples.csv) include all 285 measured runs. The CSV uses a, b, c and d for the four changes in the order above, and abcd for their combination. I used an Apple M4 Max, Go 1.27.5, one worker per process and alternating launch order. The primary comparison uses five fresh processes per tool per model. Controls and local Manyan rebuilds use elapsed process time measured by the Python driver. A blank memory cell means the driver did not measure it.
 
 All 105 primary runs passed the configured checks with matching state counts. The six gotla builds produced byte-identical standard output on each model. These comparisons cover the measured cases. General correctness still needs review before adoption.
 
