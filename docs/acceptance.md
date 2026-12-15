@@ -1,10 +1,11 @@
 # First-release acceptance suite
 
-The native CLI validates modules and binds configurations. Exploration and checker verdicts remain pending. Use the [front-end suite](development.md#test-the-native-front-end) to verify the implemented stages.
+The [safety suite](milestone-3.md#31-freeze-the-expected-behavior) exercises the real binary on 12 model cases and seven CLI scenarios. Each runs twice. The [front-end suite](development.md#test-the-native-front-end) separately checks binding facts, supported verdicts and incomplete results for deferred features.
 
-Use these cases to test actual input diagnostics through the checker interface.
+Run the focused gate and reproduce both located input errors from the repository root.
 
 ```sh
+go test -count=1 -run TestSafetyCLI ./cmd/reference
 go build -o bin/gotla ./cmd/gotla
 GOTLA="$PWD/bin/gotla"
 go run ./cmd/reference accept -candidate "$GOTLA" -case Syntax-Bounded
@@ -13,7 +14,7 @@ go run ./cmd/reference accept -candidate "$GOTLA" -case Counter-Wrong
 
 ## Run a candidate
 
-The full release suite will fail until exploration is available. Start with the counter when implementing safety checks. Run the whole local suite after each change to see the remaining failures. Each case runs twice in fresh directories.
+The unfiltered release suite still requires deferred features. A failed acceptance run identifies the remaining gaps. Run the whole local suite after each change to see the remaining failures. Each case runs twice in fresh directories.
 
 The first line of output gives the external run directory. Open `acceptance.json` for the candidate digest, filter, invocations, exit codes and failures. Each trial retains separate stdout and stderr.
 
@@ -74,7 +75,7 @@ The acceptance driver invokes `gotla check Root.tla --config Model.cfg --json --
 | 0 | `pass` | Exhaustive completion, named checks, distinct state count and any model output |
 | 1 | `violation` | Kind, property, completed and pending checks, replayable states and a one-based loop target for temporal violations |
 | 2 | `incomplete` | Cause such as `cancelled`, `state-limit` or `unsupported:Nat enumeration` |
-| 3 | `input-error` | Kind, affected file and one-based source location |
+| 3 | `input-error` | Kind, affected file when known and one-based position for source errors |
 | 4 | `execution-error` | Failed operation |
 
 For example, the counter pass produces one JSON object on stdout.
@@ -83,6 +84,10 @@ For example, the counter pass produces one JSON object on stdout.
 {"version":1,"outcome":"pass","exhaustive":true,"count":3,"completed":["Bounded","deadlock"]}
 ```
 
+A safety trace contains ordered `states`, aligned `steps` and `loop` set to zero. Each step has an `action`, `file`, `line` and `column`. Use index zero for the initial predicate. Strings retain their TLA+ quotes inside the JSON value. Only the built-in check changes to `@deadlock` on a name collision.
+
+A check accepts `--max-states N` with a positive 32-bit unsigned decimal limit. A new `--output FILE` receives the same result as the normal stream. Existing paths fail with cause `write` and exit 4. JSON errors then go to stdout and text errors to stderr.
+
 ## Evidence available today
 
-`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate native tests load every checked-in model and compare pending checks. Only the reference tools have completed exploration so far.
+`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate process tests check real verdicts and replay the supported failures. See the [measurements and outstanding cases](milestone-3-results.md).

@@ -1,8 +1,8 @@
 # gotla
 
-gotla is a native Go CLI for loading and validating TLA+ projects on macOS without Java or Docker. It parses modules, resolves names and instances, and binds a model configuration without editing the project.
+gotla is a native Go CLI for validating TLA+ projects and checking safety on macOS without Java or Docker. The single-worker checker explores reachable states, tests invariants and detects deadlocks. A violation includes the path to the failing state.
 
-**Model exploration is still pending.** A successful `validate` confirms front-end validation. A successful load through `check` reports `incomplete` and exits with status 2. The CLI cannot yet establish safety, liveness or fairness.
+**Language support is partial.** The checker currently handles a [finite scalar fragment](docs/development.md#compatibility-limits). Unsupported features such as action properties, model output, liveness and fairness leave the check incomplete.
 
 ## Try it
 
@@ -14,7 +14,24 @@ bin/gotla validate testdata/models/Counter.tla
 bin/gotla check testdata/models/Counter.tla --config testdata/models/Bounded.cfg --json
 ```
 
-The second invocation lists `Bounded` and `deadlock` as pending. Without `--config`, the CLI looks beside the module for a configuration with the same stem. Both commands accept `--json`. Input errors return status 3 and execution errors return status 4.
+Counter starts at zero and increments modulo three. The check passes after visiting all three distinct states. Change the configuration to see a counterexample.
+
+```sh
+bin/gotla check testdata/models/Counter.tla --config testdata/models/BelowTwo.cfg
+```
+
+The counter reaches 2 along `0 → 1 → 2`. That violates BelowTwo, so the process exits with status 1.
+
+| Option for `check` | Behavior |
+| --- | --- |
+| `--config FILE` | Select a configuration. The default is the adjacent file with the same stem. |
+| `--workers 1` | Use a single worker. This is currently the only supported count. |
+| `--no-deadlock` | Disable the built-in deadlock check for this run. |
+| `--max-states N` | Stop as incomplete before admitting more than N distinct states. |
+| `--output FILE` | Create a new result file. Existing destinations remain unchanged. |
+| `--json` | Produce a structured result. Also available on `validate`. |
+
+[Exit codes](docs/acceptance.md#provisional-cli-contract) distinguish pass (0), violation (1), incomplete (2), input error (3) and execution error (4).
 
 The front end targets the [migration suite](docs/acceptance.md). See the [development guide](docs/development.md#test-the-native-front-end) for comparisons, measurements and compatibility limits.
 
@@ -40,6 +57,7 @@ TLC supplies the reference verdicts. On each benchmark, median wall time and med
 | [Implementation plan](docs/plan.md) | Ten milestones and the evidence needed to complete each one |
 | [Milestone 1](docs/milestone-1.md) | Reference corpus, replay rules, benchmark methodology and CI |
 | [Milestone 2](docs/milestone-2.md) | Native parser, semantic analysis, configuration binding and verification plan |
+| [Milestone 3](docs/milestone-3.md) | Safety checking, replay and [Counter measurements](docs/milestone-3-results.md) |
 | [Acceptance suite](docs/acceptance.md) | First-release scenarios, candidate runs and remaining product evidence |
 | [Architecture](docs/architecture.md) | Module boundaries, checker and formatter design, independent tests, and benchmarks |
 | [Illustrated architecture discussion](go-tla-architecture.pdf) | Proposed modules, interfaces, and tradeoffs across nine design decisions |
