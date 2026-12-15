@@ -1,0 +1,176 @@
+// Package optimize prepares immutable execution plans for compiled models.
+package optimize
+
+import (
+	"context"
+	"slices"
+
+	p "github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/value"
+)
+
+// Analyze never changes code. A plan can be shared across independent workers.
+func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	plan := &p.Plan{Program: code, DirectSets: true}
+	if !code.Composite && code.Locals == 0 {
+		return plan, nil
+	}
+	a := analysis{ctx: ctx, original: code, plan: plan, budget: 16 * len(code.Code)}
+	a.functions()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	a.calls()
+	a.operands()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return plan, nil
+}
+
+type analysis struct {
+	ctx      context.Context
+	original *p.Program
+	plan     *p.Plan
+	budget   int
+}
+
+// Clone the instruction slice only when the first replacement is known.
+func (a *analysis) replace(id int, instr p.Instr) {
+	if a.plan.Program == a.original {
+		view := *a.original
+		view.Code = slices.Clone(view.Code)
+		a.plan.Program = &view
+	}
+	a.plan.Program.Code[id] = instr
+}
+
+// Recursive entry installs actuals in the original formal slots. Never
+// bypass them, even if the outer call supplied a literal.
+func (a *analysis) operands() {
+	c := a.original
+	if c.Locals == 0 {
+		return
+	}
+	protected := make([]bool, c.Locals)
+	for id, i := range c.Code {
+		if id%256 == 0 && a.ctx.Err() != nil {
+			return
+		}
+		if i.Op == p.Recur {
+			f := c.Frames[c.Args[i.A]]
+			for k := range i.B - i.A - 1 {
+				protected[f.First+k] = true
+			}
+		}
+	}
+	// Operands precede their uses. A forwarded Save still addresses its
+	// original slot, whose own scope must remain in place.
+	for id, orig := range c.Code {
+		if id%256 == 0 && a.ctx.Err() != nil {
+			return
+		}
+		if orig.Effect {
+			if orig.Op == p.Save {
+				protected[orig.A] = true
+			}
+			continue
+		}
+		code := a.plan.Program.Code
+		i := code[id]
+		switch i.Op {
+		case p.Save:
+			x := code[i.B]
+			if !protected[i.A] && i.Value == 0 && !x.Effect &&
+				(x.Op == p.Local || x.Op == p.Literal || x.Op == p.Fixed || x.Op == p.Save && x.Value == 0) {
+				a.replace(id, x)
+			} else {
+				protected[i.A] = true
+			}
+		case p.Scope:
+			if slices.Contains(protected[i.A:i.B], true) {
+				continue
+			}
+			// Keep the body ID for diagnostics and avoid exposing a constructor
+			// to special treatment by membership or enumeration.
+			body := int(i.Value)
+			if code[body].Op == p.Forward {
+				body = code[body].A
+			}
+			a.replace(id, p.Instr{Op: p.Forward, A: body})
+		case p.Apply:
+			x, k := code[i.A], code[i.B]
+			if x.Op == p.Local && k.Op == p.Literal && value.KindOf(k.Value) < value.Set {
+				a.plan.Fields = true
+				a.replace(id, p.Instr{Op: p.Field, A: x.A, Value: k.Value})
+			}
+		}
+	}
+}
+
+// The compiler emits each body contiguously. References outside it must
+// be fixed constants or formal arguments. Reject reads of enclosing frames.
+func (a *analysis) calls() {
+	for _, call := range a.original.Calls {
+		if a.ctx.Err() != nil {
+			return
+		}
+		c := a.original
+		i := c.Code[call.Site]
+		if i.Effect || len(call.Args) == 0 || len(call.Args) > 4 {
+			continue
+		}
+		if call.Site-call.Start > a.budget {
+			continue
+		}
+		a.budget -= call.Site - call.Start
+		if !closedLoop(c, call, i.A) {
+			continue
+		}
+		if a.plan.Calls == nil {
+			a.plan.Calls = make(map[int][]int)
+		}
+		a.plan.Calls[call.Site] = call.Args
+		i.Op = p.CachedCall
+		a.replace(call.Site, i)
+	}
+}
+
+func closedLoop(c *p.Program, call p.Call, first int) bool {
+	for _, id := range call.Args {
+		if c.Code[id].Effect {
+			return false
+		}
+	}
+	loop := false
+	for _, x := range c.Code[call.Start:call.Site] {
+		if x.Effect {
+			return false
+		}
+		switch x.Op {
+		case p.Recur:
+			if c.Frames[c.Args[x.A]].First < first {
+				return false
+			}
+			loop = true
+		case p.Image, p.Filter, p.BigUnion, p.Choose, p.ForAll, p.Exists, p.Function:
+			loop = true
+		case p.Current, p.After, p.Candidate, p.Print:
+			return false
+		case p.Local, p.Save:
+			if x.A < first || x.Value != 0 {
+				return false
+			}
+		case p.Literal, p.Fixed, p.Not, p.Boolean, p.And, p.Or, p.Add, p.Mod, p.Equal, p.Less, p.LessEqual, p.Greater, p.GreaterEqual,
+			p.Scope, p.Conditional, p.Implies, p.Equivalent, p.NotEqual, p.Sub, p.Mul, p.Div, p.Set, p.Tuple, p.Record, p.RecordSpace,
+			p.FunctionSpace, p.Range, p.Contains, p.InNat, p.InInt, p.Subset, p.Intersect, p.Union, p.Difference, p.Power, p.Product, p.Domain,
+			p.Apply, p.Update, p.Size, p.Length, p.Append, p.Concat, p.Head, p.Tail:
+		default:
+			return false
+		}
+	}
+	return loop
+}

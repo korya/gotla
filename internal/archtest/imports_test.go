@@ -182,7 +182,28 @@ func TestCheckerIsolation(t *testing.T) {
 	if err := json.Unmarshal(data, &rules); err != nil {
 		t.Fatal(err)
 	}
-	for _, pair := range [][2]string{{"search", "store"}, {"search", "eval"}, {"eval", "compile"}, {"program", "resolved"}, {"app/check", "search"}, {"report", "program"}, {"trace", "store"}, {"compile", "parser"}, {"cli", "eval"}, {"eval", "report"}, {"value", "store"}, {"store", "eval"}, {"result", "report"}} {
+	for _, pair := range [][2]string{
+		{"search", "store"},
+		{"search", "eval"},
+		{"eval", "compile"},
+		{"eval", "optimize"},
+		{"optimize", "eval"},
+		{"optimize", "search"},
+		{"optimize", "store"},
+		{"optimize", "parser"},
+		{"optimize", "cli"},
+		{"optimize", "conformance/compare"},
+		{"program", "resolved"},
+		{"app/check", "search"},
+		{"report", "program"},
+		{"trace", "store"},
+		{"compile", "parser"},
+		{"cli", "eval"},
+		{"eval", "report"},
+		{"value", "store"},
+		{"store", "eval"},
+		{"result", "report"},
+	} {
 		a, b := "internal/"+pair[0], "internal/"+pair[1]
 		g := graph{a: {owner: a, imports: []string{b}}, b: {owner: b}}
 		if len(violations(g, rules)) == 0 {

@@ -70,7 +70,9 @@ func (w *Worker) each(g int, from state.View, visit func(value.Word) bool) bool 
 func (w *Worker) quantify(id int, i p.Instr, from state.View) value.Word {
 	groups := w.code.Args[i.A : i.B-1]
 	body := w.code.Args[i.B-1]
-	var keys, out []value.Word
+	var keys []value.Word
+	var small [12]value.Word
+	out := small[:0]
 	if len(groups) > 1 && i.Op == p.Function {
 		keys = make([]value.Word, len(groups))
 	}
