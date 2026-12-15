@@ -84,12 +84,16 @@
     "Benchmarks": {"BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestLower","TestSubstitutions"],
-    "Benchmarks": {"BenchmarkSubstitutions":"Resolve two nested substitutions and both constraint roles","BenchmarkLower":"Lower two assignment expressions into six instructions"}
+    "Tests": ["TestLower","TestSubstitutions","TestInstructionGrowth"],
+    "Benchmarks": {"BenchmarkInstructionGrowth":"Emit 31000 aligned instructions and locations","BenchmarkSubstitutions":"Resolve two nested substitutions and both constraint roles","BenchmarkLower":"Lower two assignment expressions into six instructions"}
+  },
+  "internal/optimize": {
+    "Tests": ["TestAnalysis","TestFunctions","TestCalls","TestAnalysisLimits","TestStructuralKeys","TestCallDependencies"],
+    "Benchmarks": {"BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestEnumeration","TestOperands","TestPair","TestFiniteExpressions","TestInterruptedEvent"],
-    "Benchmarks": {"BenchmarkPair":"Compare an argument across both states","BenchmarkNext":"Emit the wraparound transition of a prepared scalar counter"}
+    "Tests": ["TestEnumeration","TestOperands","TestPair","TestFiniteExpressions","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass"],
+    "Benchmarks": {"BenchmarkForwardedArgument/control":"Read a Boolean through two nested argument slots","BenchmarkForwardedArgument/planned":"Read the same Boolean through a direct operand","BenchmarkCallCache":"Alternate two scalar keys at one operator site","BenchmarkField":"Read a literal field from a local tuple","BenchmarkFunctionReuse":"Construct a function once and reuse it before a predicate reset","BenchmarkMembership":"Test a direct set of eight elements","BenchmarkPair":"Compare an argument across both states","BenchmarkNext":"Emit the wraparound transition of a prepared scalar counter"}
   },
   "internal/store": {
     "Tests": ["TestStore","TestBlocks","TestStoreContract","TestComposite"],

@@ -30,6 +30,7 @@ type bindings struct {
 	saved      []bool
 }
 type Worker struct {
+	exec *execution
 	*bindings
 	post    bool
 	Context context.Context
@@ -73,6 +74,10 @@ func (w *Worker) fail(id int, msg string) error {
 
 func (w *Worker) expr(id int, from state.View) (value.Word, error) {
 	i := w.code.Code[id]
+	if i.Op == p.Forward {
+		id = i.A
+		i = w.code.Code[id]
+	}
 	switch i.Op {
 	case p.And, p.Or:
 		for _, id := range w.code.Args[i.A:i.B] {

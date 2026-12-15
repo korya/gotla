@@ -110,6 +110,7 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 	}
 	body := n.last()
 	var call *r.Symbol
+	var args []int
 	if n.kind() == s.Let {
 		for def := n.first(); def.i != body.i; def = def.next() {
 			if def.kind() == s.Definition && def.first().i == def.last().i && def.m.Levels[def.i] < r.Action {
@@ -127,7 +128,6 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 			x = c.assignments[x].Replacement
 			env = x.Context
 		}
-		var args []int
 		for a := op.next(); a.i != 0; a = a.next() {
 			args = append(args, c.expr(a, phase, d+1))
 		}
@@ -170,9 +170,13 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 		}
 		c.action(body, phase, d+1)
 	} else {
+		startCode := len(c.out.Code)
 		id = c.expr(body, phase, d+1)
 		if start < end {
 			id = c.add(n, p.Instr{Op: p.Scope, A: start, B: end, Value: value.Word(id)})
+			if call != nil && call.Level == r.Constant && len(args) <= 4 {
+				c.out.Calls = append(c.out.Calls, p.Call{Site: id, Start: startCode, Args: args})
+			}
 		}
 	}
 	if call != nil {

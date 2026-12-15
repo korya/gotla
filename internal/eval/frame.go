@@ -51,6 +51,10 @@ func (w *Worker) Predicate(id int, from state.View) (ok bool, err error) {
 	if w.Pool != nil {
 		defer w.Pool.Reset(w.Pool.Mark())
 	}
+	if w.exec != nil && len(w.exec.functions) > 0 {
+		w.exec.active = true
+		defer w.exec.endPredicate()
+	}
 	return w.test(id, from)
 }
 func (w *Worker) Pair(id int, from, to state.View) (bool, error) {

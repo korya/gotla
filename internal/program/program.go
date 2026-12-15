@@ -79,6 +79,10 @@ const (
 	Each
 	Branch
 	Reset
+	// Planned expressions. Field reads a literal key from local A.
+	Field
+	CachedCall
+	Forward // Evaluate A at its original source location.
 )
 
 type Instr struct {
@@ -113,6 +117,7 @@ type Frame struct {
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	Calls                                       []Call
 	Fixed                                       int
 	Frames                                      []Frame
 	Variables, Strings, Checks                  []string
@@ -128,4 +133,22 @@ type Program struct {
 	Init, Next                                  int
 	Steps                                       []Step
 	Assumptions, Constants, Initial, Invariants []Rule
+}
+
+// Call describes a constant-level operator before inlining obscures the
+// boundary between its arguments and body. Body starts at Start in Code.
+type Call struct {
+	Site, Start int
+	Args        []int
+}
+
+// Plan owns a read-only view of the program. Rewrites keep instruction
+// indices, frames, operands and source locations aligned with the original.
+type Plan struct {
+	Program    *Program
+	Functions  []int // zero means no slot
+	Slots      int
+	Calls      map[int][]int
+	Fields     bool
+	DirectSets bool
 }

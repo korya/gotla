@@ -51,6 +51,16 @@ func (w *Worker) member(x value.Word, id int, from state.View) bool {
 	if i.Effect && (i.Op == p.Power || i.Op == p.FunctionSpace || i.Op == p.RecordSpace || i.Op == p.Product) {
 		return w.has(w.items(id, w.get(id, from), value.Set), x)
 	}
+	if i.Op == p.Set && i.B-i.A <= 8 && w.exec != nil && w.exec.plan.DirectSets {
+		// The source order also governs errors and effects after a match.
+		found := false
+		for _, arg := range w.code.Args[i.A:i.B] {
+			if w.equal(x, w.get(arg, from)) {
+				found = true
+			}
+		}
+		return found
+	}
 	switch i.Op {
 	case p.Range:
 		lo := w.integer(id, w.get(i.A, from))
@@ -101,7 +111,8 @@ func (w *Worker) member(x value.Word, id int, from state.View) bool {
 func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 	pool := w.Pool
 	set := func(idx int) []value.Word { return w.items(id, w.get(idx, from), value.Set) }
-	var out []value.Word
+	var small [12]value.Word
+	out := small[:0]
 	switch i.Op {
 	case p.Range:
 		lo := w.integer(id, w.get(i.A, from))

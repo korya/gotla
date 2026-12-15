@@ -17,6 +17,7 @@ import (
 	"github.com/korya/gotla/internal/config"
 	"github.com/korya/gotla/internal/eval"
 	"github.com/korya/gotla/internal/files"
+	"github.com/korya/gotla/internal/optimize"
 	"github.com/korya/gotla/internal/parser"
 	"github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/report"
@@ -40,7 +41,13 @@ func run() int {
 func main() { os.Exit(run()) }
 
 func explore(ctx context.Context, p *program.Program, limit uint32) (result.Result, error) {
-	worker := eval.New(p)
+	plan, err := optimize.Analyze(ctx, p)
+	if err != nil {
+		return result.Result{}, err
+	}
+	return execute(ctx, p, limit, eval.NewPlanned(plan))
+}
+func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval.Worker) (result.Result, error) {
 	worker.Context = ctx
 	var events *result.Events
 	if p.Effects {

@@ -12,11 +12,11 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.Recur:
 		return w.recursive(id, w.code.Args[i.A:i.B], from)
 	case p.Scope:
-		clear(w.saved[i.A:i.B])
-		if w.code.PostArgs {
-			clear(w.postSaved[i.A:i.B])
-		}
-		return w.get(int(i.Value), from)
+		return w.scope(i, from)
+	case p.CachedCall:
+		return w.call(id, i, from)
+	case p.Field:
+		return w.field(id, i)
 	case p.Print:
 		x := w.get(i.A, from)
 		if w.Print == nil {
@@ -78,7 +78,9 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.Subset:
 		left := w.items(id, w.get(i.A, from), value.Set)
 		return value.Bool(w.subset(left, i.B, from))
-	case p.ForAll, p.Exists, p.Choose, p.Image, p.Filter, p.Function:
+	case p.Function:
+		return w.function(id, i, from)
+	case p.ForAll, p.Exists, p.Choose, p.Image, p.Filter:
 		return w.quantify(id, i, from)
 	case p.Set, p.Record, p.Tuple:
 		args := w.code.Args[i.A:i.B]
