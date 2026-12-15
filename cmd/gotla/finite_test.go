@@ -2,16 +2,24 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/korya/gotla/internal/app/check"
+	"github.com/korya/gotla/internal/app/project"
+	"github.com/korya/gotla/internal/eval"
+	"github.com/korya/gotla/internal/model"
+	"github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/report"
 	"github.com/korya/gotla/internal/result"
+	"github.com/korya/gotla/internal/source"
 )
 
 type observation struct {
@@ -23,6 +31,29 @@ const cycle = `VARIABLE x
 Init == x = 0
 Next == x' = (x+1) % 3
 `
+
+// Run both workers through the application's diagnostic and event handling.
+func compareWorkers(t *testing.T, code *program.Program, limit uint32, out string) {
+	t.Helper()
+	op := check.Operations{
+		Bind:  func(context.Context, project.Request) (*model.Model, *source.Error) { return &model.Model{}, nil },
+		Lower: func(context.Context, *model.Model) (*program.Program, error) { return code, nil },
+	}
+	for _, run := range []func(context.Context, *program.Program, uint32) (result.Result, error){
+		func(ctx context.Context, p *program.Program, n uint32) (result.Result, error) {
+			return execute(ctx, p, n, eval.New(p))
+		},
+		explore, explore,
+	} {
+		op.Explore = run
+		r := op.Run(t.Context(), check.Request{Limit: limit})
+		r.Version = 1
+		var buf bytes.Buffer
+		if err := report.Write(&buf, r, true); err != nil || buf.String() != out {
+			t.Fatalf("prepared run differs: %v %.512s %.512s", err, buf.String(), out)
+		}
+	}
+}
 
 func TestFiniteCLI(t *testing.T) {
 	binary := filepath.Join(t.TempDir(), "gotla")
@@ -56,18 +87,17 @@ func TestFiniteCLI(t *testing.T) {
 		if json.Unmarshal([]byte(out), &got) != nil || diag != "" || got.Version != 1 || got.Exhaustive != (code == 0) {
 			t.Fatalf("%.512s %.512s", out, diag)
 		}
-		// Reuse the same compiled program in two fresh workers. Compare the
-		// complete wire result against the independent CLI process.
-		if len(args) == 0 && code <= 1 {
-			model := compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg"))
-			for range 2 {
-				r, e := explore(t.Context(), model, 0)
-				r.Version = 1
-				var buf bytes.Buffer
-				if e != nil || report.Write(&buf, r, true) != nil || buf.String() != out {
-					t.Fatalf("prepared run differs: %v %.512s %.512s", e, buf.String(), out)
+		// Temporal preflight and filesystem failures happen outside the evaluator.
+		if code != 4 && !strings.Contains(got.Cause, "temporal") && !strings.Contains(got.Cause, "fairness") {
+			var limit uint32
+			if len(args) == 2 && args[0] == "--max-states" {
+				n, err := strconv.ParseUint(args[1], 10, 32)
+				if err != nil {
+					t.Fatal(err)
 				}
+				limit = uint32(n)
 			}
+			compareWorkers(t, compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg")), limit, out)
 		}
 		return got
 	}
@@ -76,6 +106,18 @@ func TestFiniteCLI(t *testing.T) {
 		count          int
 		values         string
 	}{
+		{"unused cache argument", cycle + `F(a,b) == \A j \in {1} : IF a THEN TRUE ELSE b = j
+OK == F(TRUE, 1 \div x)`, "INVARIANT OK", 3, ""},
+		{"membership preserves effects", cycle + `Log == TRUE \in {TRUE,PrintT(x),PrintT(x)}`, "INVARIANT Log", 3, "0;0;1;1;2;2"},
+		{"nested membership", cycle + `OK == {x,1} \in {{1,x},{x,1}}`, "INVARIANT OK", 3, ""},
+		{"effects in functions", cycle + `F == [i \in {1,2} |-> PrintT(x)]
+OK == F=F`, "INVARIANT OK", 3, "0;0;0;0;1;1;1;1;2;2;2;2"},
+		{"outer binding", cycle + `F(v) == [i \in {1} |-> v+x]
+OK == \A j \in 1..3 : F(j)[1]=j+x`, "INVARIANT OK", 3, ""},
+		{"constant argument changes", cycle + `F(a) == \E i \in 1..3 : i=a
+OK == \A j \in 0..3 : F(j)=(j>0)`, "INVARIANT OK", 3, ""},
+		{"repeated field", cycle + `OK == \A r \in {[a |-> x,b |-> 1],[b |-> 1]} : r.b=1`, "INVARIANT OK", 3, ""},
+		{"spill", cycle + `OK == Cardinality({i+x : i \in 1..40})=40`, "INVARIANT OK", 3, ""},
 		{"known and duplicate edges", `VARIABLE x
 Init == x=0 \/ x=0
 Next == x'=1 \/ x'=1
@@ -131,6 +173,32 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			}
 		})
 	}
+	t.Run("error after match", func(t *testing.T) {
+		got := check(t, project(t, cycle+`OK == TRUE \in {TRUE,PrintT(x),1 \div x=1}`, "INVARIANT OK"), 3)
+		if got.Kind != "evaluation" || got.Line != 6 || !slices.Equal(got.Values, []string{"0"}) {
+			t.Fatal(got)
+		}
+	})
+	t.Run("function directions", func(t *testing.T) {
+		got := check(t, project(t, cycle+`F == [i \in {1} |-> x]
+Check == [][F'=F]_x`, "PROPERTY Check"), 1)
+		if got.Property != "Check" || got.Trace == nil || got.Trace.States[1]["x"] != "1" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("failing site", func(t *testing.T) {
+		for _, c := range []struct {
+			guard string
+			line  int
+		}{{"TRUE", 7}, {"FALSE", 8}} {
+			got := check(t, project(t, cycle+`OK == IF `+c.guard+`
+      THEN [i \in {1} |-> 1 \div x][1]=1
+      ELSE [j \in {1} |-> 1 \div x][1]=1`, "INVARIANT OK"), 3)
+			if got.Kind != "evaluation" || got.Line != c.line {
+				t.Fatal(got)
+			}
+		}
+	})
 	t.Run("refinement", func(t *testing.T) {
 		for _, change := range []bool{false, true} {
 			c := project(t, `VARIABLE x
