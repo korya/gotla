@@ -1,10 +1,10 @@
 # gotla
 
-gotla validates TLA+ projects and checks safety on macOS without Java or Docker. It reads existing `.tla` and `.cfg` files. The single-worker checker explores reachable states, tests invariants and action properties, and detects deadlocks. A violation includes the path to the failing state or transition.
+gotla checks finite TLA+ models on macOS without Java or Docker. It reads existing `.tla` and `.cfg` files, checks safety and liveness, and reports counterexamples. A temporal violation shows which part of the behavior repeats.
 
-**Milestone 4.5 is complete.** The [supported language subset](docs/development.md#compatibility-limits) includes finite sets, functions, records, sequences, substitutions and constraints. A liveness or fairness request leaves the entire check incomplete (exit 2), even if the configuration also requests safety checks.
+**Milestone 5 supports eventuality, leads-to, weak fairness and strong fairness.** The single-worker checker also tests invariants, action properties and deadlocks. See the [supported fragment and limits](docs/development.md#compatibility-limits). Unsupported requests exit 2.
 
-The checker passes **58 of 58 focused safety trials** and **60 of 86 public acceptance trials**. The [26 remaining trials](docs/acceptance.md#evidence-available-today) require temporal analysis or fairness. [Milestone 5](docs/plan.md#5-check-liveness-and-fairness) addresses those checks and repeating counterexamples.
+The checker matches [all 86 public acceptance trials](docs/acceptance.md#evidence-available-today). The [first release](docs/plan.md#6-meet-the-performance-limits-and-release-on-macos) still requires lower peak memory and a full comparison across four tools.
 
 ## Try it
 
@@ -33,6 +33,19 @@ bin/gotla check testdata/models/Counter.tla --config testdata/models/Report.cfg 
 
 NoWrap fails on `2 → 0` even though the checker has seen zero before. Report passes with three distinct states and `"values":["0","1","2"]`. Each `PrintT` event appears in order. [Output limits and delivery](docs/acceptance.md#provisional-cli-contract) apply to text and JSON.
 
+### Compare weak and strong fairness
+
+Service is available on alternating turns. Run the same progress check with two different assumptions.
+
+```sh
+bin/gotla check testdata/models/Progress.tla --config testdata/models/WeakFALSE.cfg
+bin/gotla check testdata/models/Progress.tla --config testdata/models/StrongFALSE.cfg --json
+```
+
+Weak fairness allows the clock to keep ticking without service. The trace returns to state 1 and the process exits 1. Strong fairness rules out that loop because service becomes available infinitely often. The second command passes with four distinct states.
+
+### Check options
+
 | Option for `check` | Behavior |
 | --- | --- |
 | `--config FILE` | Select a configuration. The default is the adjacent file with the same stem. |
@@ -52,23 +65,24 @@ Use Go 1.27 from the repository root. The checks run without Java or Docker.
 go run ./cmd/checkci
 ```
 
-## Safety performance
+## Performance against Manyan
 
-The integrated interpreter cut median wall time by **53.5–61.2%** compared with the checker in [PR #7](https://github.com/korya/gotla/pull/7). Each cell shows **wall time in milliseconds / peak resident memory in MiB**. We measured each metric separately over five runs per build on the same Apple M4 Max with one worker.
+gotla met the wall-time limit on all four workloads. Peak resident memory exceeded the limit on all four. The [Milestone 5 comparison](experiments/milestone-5/results.md#comparison-with-manyan) used Manyan 0.23.0 and one worker on the same Apple M4 Max. Each metric shows the median of five runs.
 
-| Workload | Before (`43e96ce`) | Integrated (`318f7e9`) | Manyan 0.23.0 |
-| --- | ---: | ---: | ---: |
-| MCPaxosTiny | 365.895 / 10.438 | 141.804 / 10.563 | 165.376 / 7.188 |
-| Private 1 | 21,100.003 / 13.359 | 9,812.953 / 13.453 | 8,405.063 / 6.266 |
-| Private 2 | 12,414.714 / 13.984 | 5,242.648 / 13.359 | 5,045.727 / 6.141 |
+| Workload | gotla ms | Manyan ms | Time difference | gotla MiB | Manyan MiB | RSS difference |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| EWD840 | 7.429 | 6.623 | +12.2% | 6.234 | 4.391 | +42.0% |
+| MCPaxosTiny | 140.693 | 162.458 | -13.4% | 10.688 | 7.219 | +48.1% |
+| Private 1 | 10,246.646 | 8,392.424 | +22.1% | 13.234 | 6.297 | +110.2% |
+| Private 2 | 5,581.547 | 5,150.691 | +8.4% | 13.391 | 6.141 | +118.1% |
 
-TLC supplies reference verdicts. The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more time than Manyan, capped at two extra seconds per workload. All three workloads met that limit. Each exceeded the peak memory limit of 110% of Manyan’s median. The fourth release workload, EWD840, requires fairness. See the [individual measurements and reproduction steps](experiments/milestone-4.5/interpreter-results.md).
+The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more time than Manyan, capped at two extra seconds per workload. The memory limit is 110% of Manyan’s peak RSS. The [earlier safety comparison](experiments/milestone-4.5/interpreter-results.md) covers the interpreter optimizations.
 
 ## Roadmap
 
 | Milestone | Scope |
 | --- | --- |
-| 5 · Next | Check liveness under weak and strong fairness. Show the repeating part of a failing behavior. |
+| 5 · Complete | [Liveness, fairness and repeating counterexamples](experiments/milestone-5/results.md) |
 | 6 · First release | Meet the time and memory limits on all four workloads and publish the macOS binary. |
 | 7 · After release | Add Linux support, TLA+ formatting and PlusCal translation. |
 

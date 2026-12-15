@@ -1,6 +1,6 @@
 # gotla architecture
 
-gotla validates existing TLA+ projects and checks finite safety models with one native Go executable. The current implementation covers Milestones 1 through 4.5. The [plan](plan.md#milestone-status) schedules temporal analysis for Milestone 5 and authoring tools for Milestone 7.
+gotla validates existing TLA+ projects and checks safety and liveness with one native Go executable. The current implementation covers Milestones 1 through 5. The [plan](plan.md#milestone-status) schedules the macOS release for Milestone 6 and authoring tools for Milestone 7.
 
 The [product requirements](product.md) define the contract and the [implementation plan](plan.md) sets release order. This design revises the parser recommendation in the [illustrated discussion](../go-tla-architecture.pdf).
 
@@ -18,15 +18,16 @@ The [CLI entry point](../cmd/gotla/main.go) wires two operations. Both load the 
 | Bind and compile | `app/project` combines the resolved project and parsed configuration. `bind` selects obligations and `compile` lowers supported ones into a program. |
 | Prepare execution | `optimize` selects reusable expressions and specialized paths. `eval` creates a worker with its own scratch values and caches. |
 | Explore | `search` enumerates states breadth first. `safety` evaluates constraints and properties. `store` remembers distinct states and `trace` supports path reconstruction. |
+| Analyze behaviors | `temporal` labels admitted transitions and checks each temporal property for a fair counterexample. |
 | Report | `app/check` returns a typed result. `report` renders text or JSON and `cli` chooses the exit status. |
 
-The package names above are relative to [`internal/`](../internal/). The worker checks action properties even when a transition returns to a known state. Search retains parent links for safety traces. It does not retain a graph of every transition.
+The package names above are relative to [`internal/`](../internal/). The worker checks action properties even when a transition returns to a known state. Search retains parent links for safety traces. Only temporal checks also retain the admitted graph.
 
-The [compiler](../internal/compile/lower.go) defers requests that require temporal analysis or fairness before exploration. The whole request stays pending, including any safety obligations. The [acceptance report](acceptance.md#evidence-available-today) lists the affected scenarios.
+The [compiler](../internal/compile/temporal.go) separates fairness assumptions from checked properties. It rejects unsupported temporal shapes before exploration. See [compatibility limits](development.md#compatibility-limits) and [acceptance results](acceptance.md#evidence-available-today).
 
 ### Planned extensions
 
-Milestone 5 adds graph collection only for temporal checks. Milestone 7 reuses the parser and source snapshots for formatting and PlusCal translation. The diagrams below include these planned paths.
+Milestone 7 reuses the parser and source snapshots for formatting and PlusCal translation. The diagrams below include these planned paths.
 
 Owning the parser costs more work on language compatibility. It gives us control over source fidelity and memory use. The full Go SANY loader exceeded our measured memory budget.
 
@@ -125,7 +126,7 @@ flowchart TD
     Eval --> Search["Explore and check safety"]
     Search <-->|Lookup and insert| Store["Distinct states"]
     Search --> Parents["Parent IDs and actions"]
-    Search -.-> Graph["Behavior graph and cycle checks · planned"]
+    Search -->|Temporal checks only| Graph["Behavior graph and cycle checks"]
     Search --> Result["Check result"]
     Graph --> Result
     Result --> Render["Text or JSON"]
@@ -133,7 +134,7 @@ flowchart TD
 
 The application coordinates both paths. Only the outer adapters interpret flags, print diagnostics, and set the process status. A safety failure can end a run early. A safety pass alone cannot complete a run with pending temporal checks.
 
-The current check uses the calls below. The last three rows describe planned interfaces for temporal analysis and formatting.
+The current check uses the calls below. The final two rows describe planned formatting interfaces.
 
 | Caller | Go call | Contract |
 | --- | --- | --- |
@@ -144,8 +145,8 @@ The current check uses the calls below. The last three rows describe planned int
 | Check | `compile.Lower(ctx, model)` | Return a program that can outlive the syntax and resolution tables. |
 | Check | `optimize.Analyze(ctx, code)` | Prepare a read-only execution plan with unchanged source identities. |
 | Check | `eval.NewPlanned(plan)` | Create an independent worker. Keep `eval.New(code)` as the control. |
-| Check | `search.Explore(ctx, program, steps, visited, checks)` | Explore through supplied operations and return a safety result. |
-| Check · planned | `temporal.Check(ctx, graph, monitor)` | Analyze a completed graph and return a fair witness or a completed obligation. |
+| Check | `search.Explore(ctx, program, steps, visited, checks)` | Explore through supplied operations and invoke completion after safety exhaustion. |
+| Check | `temporal.Check(ctx, graph, monitor)` | Analyze a completed graph and return a fair witness or a completed obligation. |
 | Format · planned | `format.Render(tree)` | Return candidate bytes without reading or writing files. |
 | Format · planned | `verify.Compare(before, after)` | Compare syntax trees and their source snapshots. Report any drift. |
 
@@ -204,9 +205,11 @@ flowchart LR
     W --> S
 ```
 
-The optimizer copies the instruction slice on the first rewrite. It preserves instruction IDs and follows the original body for diagnostics. Stable references can bypass redundant argument slots. Recursive parameters keep their own slots. The planner chooses the lookup, comparison and Boolean paths once. It specializes a record filter only when both clauses compare fields of the bound record with literals or locals. The second comparison still runs only if the first succeeds. Other predicates retain their original evaluation order.
+The optimizer copies the instruction slice on the first rewrite. It preserves instruction IDs and follows the original body for diagnostics. Stable references can bypass redundant argument slots. Recursive parameters keep their own slots. The planner chooses the lookup, comparison and Boolean paths once.
 
-For a multi-bound existential search the optimizer can mark a prefix of each alternative that is independent of the final bound variable. An empty inner domain never triggers a prefix. The first element evaluates each needed prefix in source order. Subsequent elements can skip alternatives whose prefix already failed. Unknown dependencies and effects prevent this optimization.
+It specializes a record filter only when both clauses compare fields of the bound record with literals or locals. The second comparison still runs only if the first succeeds. Other predicates retain their original evaluation order.
+
+An existential search can reuse work across several bindings. The optimizer marks the prefix of each alternative that is independent of the final bound variable. An empty inner domain never triggers a prefix. The first element evaluates each needed prefix in source order. Subsequent elements can skip alternatives whose prefix already failed. Unknown dependencies and effects prevent this optimization.
 
 | Reused value | Identity | Lifetime and fallback |
 | --- | --- | --- |
@@ -240,7 +243,7 @@ type Visited interface {
 
 Define `state.Emit` as `func(state.ActionID, state.View) error`. Use an explicit initial action marker for seeds. A successful insertion owns a frozen copy. A lookup returns a read-only view valid through the current expansion, including intervening insertions.
 
-Supply separate operations for constraints, initial predicates, invariants, and action properties. Milestone 5 will add an optional graph recorder for admitted seeds, vertices and edges. The temporal engine reads the completed graph through its own read-only interface. It never reaches into the frontier or the store's index.
+Supply separate operations for constraints, initial predicates, invariants, and action properties. Search accepts an optional graph recorder for admitted seeds, vertices and edges. The temporal engine reads the completed graph through its own read-only interface. It never reaches into the frontier or the store's index.
 
 Keep replaceable boundaries around complete operations. Within an expression or hash loop, prefer concrete data and direct calls. Measure dispatch costs and allocations before specializing a boundary. Any faster implementation must pass the same contract tests.
 
@@ -281,7 +284,7 @@ For each generated successor, keep three decisions separate.
 
 1. **Does a successor exist?** Count generated steps for deadlock detection before filtering or deduplicating them. An implicit temporal stutter cannot mask a deadlock.
 2. **Which safety checks apply?** Check action properties even on edges to known states. Evaluate invariants on new states and preserve TLC's checks on candidates excluded by constraints.
-3. **What must survive?** Admit only eligible states to the frontier. Milestone 5 must also save temporal transitions between admitted states, including back edges and self-loops. Copy a rejected candidate if it ends a counterexample.
+3. **What must survive?** Admit only eligible states to the frontier. Temporal runs also save transitions between admitted states, including back edges and self-loops. Copy a rejected candidate if it ends a counterexample.
 
 Use the [TLC successor order](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org.lamport.tlatools/src/tlc2/tool/Worker.java#L335-L369) as the reference for competing failures. Evaluate constraints before the visited lookup. Check applicable invariants before action properties. Only enqueue a new state once those checks succeed.
 
@@ -289,15 +292,19 @@ For [initial states](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org
 
 ### 5. Find fair counterexamples
 
-The proposed `internal/temporal` package will check for an infinite behavior that satisfies the specification and violates a requested property. Build a compact graph only when the bound model requires temporal analysis. Register every admitted initial ID and every reachable vertex, even when it has no outgoing edges.
+The [temporal engine](../internal/temporal) checks for an infinite behavior that satisfies the specification and violates a requested property. Build a compact graph only when the bound model requires temporal analysis. Register every admitted initial ID and every reachable vertex, even when it has no outgoing edges.
 
-The graph reader supplies initial IDs, outgoing transitions, and the facts required by the monitor. Include state predicates, enabledness, and action predicates for real and permitted stuttering steps. The recorder can compute these facts during exploration. A test can supply them directly without a store or evaluator.
+The graph reader supplies initial IDs, outgoing transitions, and the facts required by the monitor. Include state predicates, enabledness, and action predicates for real and permitted stuttering steps. The evaluator computes facts after safety exhaustion. A separate assignment frame tests enabledness in the defining module, including abstract variables supplied through an instance. A test can supply them directly without a store or evaluator.
 
 Keep the graph and read-only state lookup available until analysis and witness reconstruction finish. The result owns its trace values before the run releases the store. No borrowed scratch memory can cross that boundary.
 
 For each remaining temporal obligation, combine the model’s temporal assumptions with the negation of that obligation. Use a generalized Büchi automaton as the monitor. Each acceptance set represents an obligation that a qualifying run must visit infinitely often. Explore pairs of model states and monitor states, including legal stuttering. The same model state can appear with different pending obligations.
 
 Search the reachable product graph for strongly connected components containing an accepting cycle. Require a real cycle, including a self-loop for a singleton. Construct a closed walk that visits every required acceptance set. Reconstruct its prefix in the product graph, since ordinary search parents can lose the monitor history.
+
+The [monitor](../internal/temporal/monitor.go) stores separate predecessor tables before and after a leads-to trigger. The second search avoids the response predicate from the trigger onward. This allows the repeating part to start later. Eventuality checks avoid the target from the initial state.
+
+For strong fairness, a component with no occurrence can only contain a fair loop where the action stays disabled. Exclude enabled vertices from that suffix and recompute components. They remain available to the prefix. This avoids enumerating every combination of strong fairness assumptions. [Witness replay](../internal/temporal/witness.go) checks the complete walk against the labels before rendering.
 
 Fairness concerns a step satisfying `A` that changes the specified variables. Evaluate enabledness from the action's semantics and occurrence from the state pair. An action label alone cannot establish either condition.
 
@@ -502,7 +509,7 @@ Keep independent expected outcomes for hand-built examples. Differential tests a
 
 **Modularity check.** A CLI rename must leave formatter tests and benchmarks runnable in isolation. A store replacement must pass the same discovery tests without edits to search. A new critical stage needs an explicit dependency rule, contract tests, and its own benchmark before its milestone can close.
 
-**Confirmed with gaps.** Every acceptance criterion has a planned verification step. Three safety workloads meet the timing limit. Memory, fairness and full language coverage remain open.
+**Confirmed with gaps.** Every acceptance criterion has a planned verification step. The temporal suite passes. The [comparison with Manyan](../experiments/milestone-5/results.md#comparison-with-manyan) identifies a memory gap on all four workloads. The full release run and broader language coverage remain open.
 
 | Product criteria | Design steps | Evidence required |
 | --- | --- | --- |

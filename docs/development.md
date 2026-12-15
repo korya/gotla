@@ -84,7 +84,19 @@ Use `--max-states` for large searches. The evaluator uses signed 62-bit integers
 
 Materialization has separate limits. For example, constructing a powerset supports up to 18 input elements. Checking membership can avoid constructing that powerset. Other limits include 256 nested recursive calls and a compilation expansion budget. Detected limits stop the run with an incomplete result.
 
-The checker handles a subset of the standard operators. Unbounded enumeration, recursive actions, liveness and fairness remain unsupported. A temporal or fairness request defers every configured check before any model output. See the [acceptance results](acceptance.md#evidence-available-today) for the affected cases.
+Temporal checks support `<>Q` and `P ~> Q` with state predicates. Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. The checker handles conjunctions with safety checks and finite actions with variable or tuple subscripts. A named property can have several components.
+
+The checker rejects nested temporal formulas and effects inside temporal predicates, fair actions and projections. Ordinary model output from safety checks remains available. Unbounded enumeration, recursive actions and enabledness that needs an unsupported assignment search also return incomplete. The state limit counts distinct model states. Temporal analysis also needs memory for edges, labels and paths.
+
+### Test liveness and fairness
+
+Run the local [scenario suites](acceptance.md#evidence-available-today) without downloaded tools. The last command uses cached [public inputs](#run-public-references) to check both EWD840 failures after removing a fairness assumption in disposable copies.
+
+```sh
+go test -count=1 -run '^TestTemporal' ./cmd/gotla ./cmd/reference
+go test -count=1 ./internal/temporal
+GOTLA_PUBLIC_INPUTS="$HOME/.local/share/gotla/inputs" go test -count=1 -run '^TestEWD840Controls$' ./cmd/reference
+```
 
 ## Compare safety implementations
 
@@ -96,7 +108,7 @@ Choose the comparison that matches the question.
 | --- | --- | --- |
 | Repeat the published Milestone 4.5 comparison | `43e96ce`, `318f7e9`, Manyan 0.23.0 | [Reproduce the three-build comparison](../experiments/milestone-4.5/interpreter-results.md#repeat-the-comparison) |
 | Measure a working tree against Milestone 4 | `e7dc436`, a membership control, Manyan and the current checkout | Use the commands below. |
-| Evaluate a release candidate | gotla, Manyan, TLC and everystate across all four workloads | [Run the full suite locally](#run-the-full-suite-locally) after the checker supports fairness. |
+| Evaluate a release candidate | gotla, Manyan, TLC and everystate across all four workloads | [Run the full suite locally](#run-the-full-suite-locally) after correctness checks pass. |
 
 The published comparison pins both Go revisions from the merged history. It includes five trials per build and workload. The [experiment index](../experiments/milestone-4.5/README.md) explains the earlier prototypes and their baselines.
 
