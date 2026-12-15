@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/korya/gotla/internal/conformance/adapter"
+	"github.com/korya/gotla/internal/conformance/compare"
 	"github.com/korya/gotla/internal/conformance/record"
 	"github.com/korya/gotla/internal/conformance/runner"
 )
@@ -159,8 +160,48 @@ func BenchmarkSnapshot(b *testing.B) {
 // Drive a complete four-tool measurement with synthetic captures. The exact
 // 110% boundary passes, then an excess on just one model must fail on replay.
 func TestCandidateMeasurement(t *testing.T) {
+	s, pins, fake := measurement(t)
+	cache := s.base
+	if err := s.collect(t.Context(), pins, fake); err != nil {
+		t.Fatal(err)
+	}
+	dirs, err := filepath.Glob(filepath.Join(cache, "runs", "measure-*"))
+	if err != nil || len(dirs) != 1 || len(s.run.Trials) != 80 {
+		t.Fatal(dirs, err)
+	}
+	dir := dirs[0]
+	reject := func(r record.Run, want string) {
+		t.Helper()
+		if err := write(filepath.Join(dir, "run.json"), r); err != nil {
+			t.Fatal(err)
+		}
+		if regenerate(dir) == nil {
+			t.Fatal("false pass", want)
+		}
+		b, err := os.ReadFile(filepath.Join(dir, "report.md"))
+		if err != nil || !strings.Contains(string(b), want) {
+			t.Fatal(want, err)
+		}
+	}
+	r := s.run
+	r.Trials = r.Trials[1:]
+	reject(r, "missing trial")
+	for i, t := range s.run.Trials {
+		if t.Tool == "gotla" && t.CaseID == "three" {
+			s.run.Trials[i].Capture.PeakBytes++
+		}
+	}
+	reject(s.run, "memory exceeds 110%")
+	s.run.Cases[0].Checks = append(s.run.Cases[0].Checks, "Phantom")
+	reject(s.run, "differ from manifest")
+	s.run.Cases[0].Directives = ""
+	reject(s.run, "missing or changed configuration snapshot")
+}
+
+func measurement(t *testing.T) (*session, []record.Tool, process) {
+	t.Helper()
 	cache := t.TempDir()
-	s := session{base: cache, timeout: time.Second, sources: map[string]string{}}
+	s := &session{base: cache, timeout: time.Second, sources: map[string]string{}}
 	s.run = record.Run{Mode: "measure", Suite: "full", Expected: map[string]record.Expectation{}}
 	var pins []record.Tool
 	for _, name := range []string{"java", "tlc", "everystate", "manyan", "gotla"} {
@@ -209,38 +250,55 @@ func TestCandidateMeasurement(t *testing.T) {
 		}
 		return record.Capture{WallNS: n, PeakBytes: n}
 	}
-	if err := s.collect(t.Context(), pins, fake); err != nil {
+
+	return s, pins, fake
+}
+
+func TestCounterProbe(t *testing.T) {
+	args := []string{"probe", "-case", "Counter-Bounded", "-candidate", "fake"}
+	for _, bad := range [][]string{
+		args[:3], {"probe", "-case", "unknown", "-candidate", "fake"}, append(args, "-suite", "full"),
+		append(args, "extra"), {"probe", "-candidate", "fake"}, {"measure", "-case", "Counter-Bounded"},
+	} {
+		if run(t.Context(), bad) == nil {
+			t.Fatal("accepted", bad)
+		}
+	}
+	prepare := func() (*session, []record.Tool, process) {
+		s, pins, fake := measurement(t)
+		s.run.Mode = "probe"
+		s.run.Suite = "public"
+		s.run.Cases[0].ID = "Counter-Bounded"
+		s.run.Expected["Counter-Bounded"] = s.run.Expected["one"]
+		s.sources["Counter-Bounded"] = s.base
+		return s, pins, fake
+	}
+	s, pins, fake := prepare()
+	if err := s.probe(t.Context(), pins, fake); err != nil {
 		t.Fatal(err)
 	}
-	dirs, err := filepath.Glob(filepath.Join(cache, "runs", "measure-*"))
-	if err != nil || len(dirs) != 1 || len(s.run.Trials) != 80 {
-		t.Fatal(dirs, err)
-	}
-	dir := dirs[0]
-	reject := func(r record.Run, want string) {
-		t.Helper()
-		if err := write(filepath.Join(dir, "run.json"), r); err != nil {
-			t.Fatal(err)
-		}
-		if regenerate(dir) == nil {
-			t.Fatal("false pass", want)
-		}
-		b, err := os.ReadFile(filepath.Join(dir, "report.md"))
-		if err != nil || !strings.Contains(string(b), want) {
-			t.Fatal(want, err)
-		}
-	}
 	r := s.run
-	r.Trials = r.Trials[1:]
-	reject(r, "missing trial")
-	for i, t := range s.run.Trials {
-		if t.Tool == "gotla" && t.CaseID == "three" {
-			s.run.Trials[i].Capture.PeakBytes++
-		}
+	if len(r.Trials) != 11 || r.Trials[0].Tool != "tlc" || r.Trials[1].Tool == r.Trials[3].Tool {
+		t.Fatal("wrong order")
 	}
-	reject(s.run, "memory exceeds 110%")
-	s.run.Cases[0].Checks = append(s.run.Cases[0].Checks, "Phantom")
-	reject(s.run, "differ from manifest")
-	s.run.Cases[0].Directives = ""
-	reject(s.run, "missing or changed configuration snapshot")
+	if compare.Release(r, r.Pins) == nil || (&report{Run: r}).evaluate(s.base) == nil {
+		t.Fatal("probe qualified as a release")
+	}
+	r.Trials = r.Trials[:10]
+	if summarizeProbe(r, r.Cases[0], s.base) == nil {
+		t.Fatal("accepted missing sample")
+	}
+	s, pins, fake = prepare()
+	if err := os.WriteFile(s.candidate.Path, []byte("changed"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if s.probe(t.Context(), pins, fake) == nil {
+		t.Fatal("accepted changed executable")
+	}
+	s, pins, _ = prepare()
+	if s.probe(t.Context(), pins, func(context.Context, record.Invocation, string, string, []string) record.Capture {
+		return record.Capture{Failure: "failed"}
+	}) == nil {
+		t.Fatal("lost failed reference")
+	}
 }

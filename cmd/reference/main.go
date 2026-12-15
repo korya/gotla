@@ -77,7 +77,7 @@ func external(path string) error {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: reference fetch | verify | frontend | accept | measure | report")
+		return errors.New("usage: reference fetch | verify | frontend | accept | probe | measure | report")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -91,9 +91,9 @@ func run(ctx context.Context, args []string) error {
 		defaultSuite = "local"
 	}
 	suite := flags.String("suite", defaultSuite, "local (accept or frontend), public or full")
-	candidate := flags.String("candidate", "", "native executable for accept, frontend or measure")
+	candidate := flags.String("candidate", "", "native executable for accept, frontend, probe or measure")
 	facts := flags.String("facts", "", "external front-end facts for the full suite")
-	filter := flags.String("case", "", "run one acceptance case")
+	filter := flags.String("case", "", "run one acceptance case or probe Counter-Bounded")
 	private := flags.String("private", "", "external manifest for full suite")
 	timeout := flags.Duration("timeout", 3*time.Minute, "per-process timeout")
 	if err = flags.Parse(args[1:]); err != nil {
@@ -102,14 +102,19 @@ func run(ctx context.Context, args []string) error {
 	if *facts != "" && (!front || *suite != "full") {
 		return errors.New("-facts requires frontend -suite full")
 	}
-	if *filter != "" && args[0] != "accept" || *candidate != "" && !front && args[0] != "accept" && args[0] != "measure" {
+	probe := args[0] == "probe"
+	if probe {
+		if *filter != "Counter-Bounded" || *suite != "public" || *private != "" || *candidate == "" {
+			return errors.New("probe requires -case Counter-Bounded -candidate PATH and the public suite")
+		}
+	} else if *filter != "" && args[0] != "accept" || *candidate != "" && !front && args[0] != "accept" && args[0] != "measure" {
 		return errors.New("use -case with accept and -candidate with accept or measure")
 	}
 	if args[0] == "report" && flags.NArg() == 1 {
 		return regenerate(flags.Arg(0))
 	}
-	if flags.NArg() != 0 || !slices.Contains([]string{"fetch", "verify", "measure", "accept", "frontend"}, args[0]) {
-		return errors.New("expected fetch, verify, frontend, accept, measure or report DIR")
+	if flags.NArg() != 0 || !slices.Contains([]string{"fetch", "verify", "probe", "measure", "accept", "frontend"}, args[0]) {
+		return errors.New("expected fetch, verify, frontend, accept, probe, measure or report DIR")
 	}
 	if !(front && *suite == "local") && args[0] != "accept" && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64") {
 		return errors.New("reference pins require macOS arm64")
@@ -152,6 +157,9 @@ func run(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
+	}
+	if probe {
+		return plan.probe(ctx, pins, runner.Run)
 	}
 	return plan.collect(ctx, pins, runner.Run)
 }
@@ -277,24 +285,7 @@ func (s *session) collect(ctx context.Context, pins []record.Tool, start process
 		return err
 	}
 	fmt.Println(dest)
-	r.Version = record.Schema
-	r.Started = time.Now().UTC().Format(time.RFC3339)
-	r.Host = strings.Join([]string{
-		output("sw_vers", "-productVersion"), runtime.GOARCH,
-		output("sysctl", "-n", "machdep.cpu.brand_string"), output("sysctl", "-n", "hw.memsize"),
-		record.Digest([]byte(output("hostname")))[:12],
-	}, " ")
-	r.Go = runtime.Version()
-	r.Revision = output("git", "describe", "--always", "--dirty")
-	r.Environment = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "LANG=C", "TZ=UTC", "HOME=."}
-	r.Tools = corpus.Tools(s.base, pins)
-	if s.candidate.Name != "" {
-		r.Tools["gotla"] = s.candidate
-		r.Pins = map[string]string{}
-		for _, c := range r.Cases {
-			r.Pins[c.ID] = c.Identity()
-		}
-	}
+	s.setup(pins)
 	order := toolNames(*r)
 	r.Timeout = s.timeout.String()
 	rounds := 2
@@ -367,4 +358,26 @@ func execute(ctx context.Context, timeout time.Duration, c record.Case, in recor
 	defer cancel()
 	result := start(ctx, in, work, logs, env)
 	return result, corpus.Stage(c, source, base, "")
+}
+
+func (s *session) setup(pins []record.Tool) {
+	r := &s.run
+	r.Version = record.Schema
+	r.Started = time.Now().UTC().Format(time.RFC3339)
+	r.Host = strings.Join([]string{
+		output("sw_vers", "-productVersion"), runtime.GOARCH,
+		output("sysctl", "-n", "machdep.cpu.brand_string"), output("sysctl", "-n", "hw.memsize"),
+		record.Digest([]byte(output("hostname")))[:12],
+	}, " ")
+	r.Go = runtime.Version()
+	r.Revision = output("git", "describe", "--always", "--dirty")
+	r.Environment = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "LANG=C", "TZ=UTC", "HOME=."}
+	r.Tools = corpus.Tools(s.base, pins)
+	if s.candidate.Name != "" {
+		r.Tools["gotla"] = s.candidate
+		r.Pins = map[string]string{}
+		for _, c := range r.Cases {
+			r.Pins[c.ID] = c.Identity()
+		}
+	}
 }
