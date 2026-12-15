@@ -1,0 +1,213 @@
+package eval
+
+import (
+	"slices"
+
+	p "github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+// Bound materialization separately from the number of admitted states.
+const maxElements = 1 << 20
+
+func (w *Worker) has(set []value.Word, x value.Word) bool {
+	if len(set) < 12 {
+		for _, v := range set {
+			if w.equal(x, v) {
+				return true
+			}
+		}
+		return false
+	}
+	_, ok := slices.BinarySearchFunc(set, x, w.Pool.Compare)
+	return ok
+}
+
+func (w *Worker) subset(xs []value.Word, id int, from state.View) bool {
+	// Probe spaces structurally. Constructing [D -> R] would allocate
+	// |R|^|D| mappings just to check one value.
+	switch w.code.Code[id].Op {
+	case p.FunctionSpace, p.RecordSpace, p.Power, p.Union, p.Product:
+		if !w.code.Code[id].Effect {
+			for _, x := range xs {
+				if !w.member(x, id, from) {
+					return false
+				}
+			}
+			return true
+		}
+	}
+	set := w.items(id, w.get(id, from), value.Set)
+	for _, x := range xs {
+		if !w.has(set, x) {
+			return false
+		}
+	}
+	return true
+}
+func (w *Worker) member(x value.Word, id int, from state.View) bool {
+	i := w.code.Code[id]
+	if i.Effect && (i.Op == p.Power || i.Op == p.FunctionSpace || i.Op == p.RecordSpace || i.Op == p.Product) {
+		return w.has(w.items(id, w.get(id, from), value.Set), x)
+	}
+	switch i.Op {
+	case p.Range:
+		lo := w.integer(id, w.get(i.A, from))
+		hi := w.integer(id, w.get(i.B, from))
+		n, ok := x.Int()
+		return ok && lo <= n && n <= hi
+	case p.Power:
+		return value.KindOf(x) == value.Set && w.subset(w.Pool.Items(x), i.A, from)
+	case p.FunctionSpace:
+		if value.KindOf(x) != value.Mapping {
+			return false
+		}
+		a := w.Pool.Items(x)
+		keys := w.items(id, w.get(i.A, from), value.Set)
+		if len(a) != len(keys)*2 {
+			return false
+		}
+		for j, k := range keys {
+			if !w.equal(a[2*j], k) || !w.member(a[2*j+1], i.B, from) {
+				return false
+			}
+		}
+		return true
+	case p.RecordSpace:
+		if value.KindOf(x) != value.Mapping || len(w.Pool.Items(x)) != i.B-i.A {
+			return false
+		}
+		for j := i.A; j < i.B; j += 2 {
+			v, ok := w.Pool.Lookup(x, w.get(w.code.Args[j], from))
+			if !ok || !w.member(v, w.code.Args[j+1], from) {
+				return false
+			}
+		}
+		return true
+	case p.Union:
+		if !w.code.Code[id].Effect {
+			return w.member(x, i.A, from) || w.member(x, i.B, from)
+		}
+	case p.Product:
+		if !w.Pool.Sequence(x) {
+			return false
+		}
+		a := w.Pool.Items(x)
+		return len(a) == 4 && w.member(a[1], i.A, from) && w.member(a[3], i.B, from)
+	}
+	return w.has(w.items(id, w.get(id, from), value.Set), x)
+}
+func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
+	pool := w.Pool
+	set := func(idx int) []value.Word { return w.items(id, w.get(idx, from), value.Set) }
+	var out []value.Word
+	switch i.Op {
+	case p.Range:
+		lo := w.integer(id, w.get(i.A, from))
+		hi := w.integer(id, w.get(i.B, from))
+		if hi-lo >= maxElements {
+			w.unsupported(id, "collection size")
+		}
+		x, a := pool.Alloc(value.Set, int(max(0, hi-lo+1)))
+		for j := range a {
+			if j%256 == 0 {
+				w.poll()
+			}
+			a[j] = w.number(id, lo+int64(j))
+		}
+		return x
+	case p.BigUnion:
+		for _, v := range set(i.A) {
+			w.poll()
+			a := w.items(id, v, value.Set)
+			if len(out)+len(a) > maxElements {
+				w.unsupported(id, "collection size")
+			}
+			out = append(out, a...)
+		}
+	case p.Union, p.Intersect, p.Difference:
+		a, b := set(i.A), set(i.B)
+		if i.Op == p.Union && len(a)+len(b) > maxElements {
+			w.unsupported(id, "collection size")
+		}
+		if i.Op == p.Union {
+			out = append(out, a...)
+			out = append(out, b...)
+		} else {
+			for _, x := range a {
+				if w.has(b, x) == (i.Op == p.Intersect) {
+					out = append(out, x)
+				}
+			}
+		}
+	case p.Product:
+		a, b := set(i.A), set(i.B)
+		if len(a) > 0 && len(b) > maxElements/len(a) {
+			w.unsupported(id, "collection size")
+		}
+		for _, x := range a {
+			for _, y := range b {
+				w.poll()
+				out = append(out, pool.Tuple([]value.Word{x, y}))
+			}
+		}
+	case p.Power:
+		a := set(i.A)
+		if len(a) > 18 {
+			w.unsupported(id, "powerset size")
+		}
+		for mask := 0; mask < 1<<len(a); mask++ {
+			w.poll()
+			var group []value.Word
+			for j, x := range a {
+				if mask&(1<<j) != 0 {
+					group = append(group, x)
+				}
+			}
+			out = append(out, pool.Set(group))
+		}
+	case p.FunctionSpace, p.RecordSpace:
+		var keys []value.Word
+		var domains [][]value.Word
+		if i.Op == p.FunctionSpace {
+			keys = set(i.A)
+			vals := set(i.B)
+			if len(keys) > 256 {
+				w.unsupported(id, "function space size")
+			}
+			for range keys {
+				domains = append(domains, vals)
+			}
+		} else {
+			for j := i.A; j < i.B; j += 2 {
+				keys = append(keys, w.get(w.code.Args[j], from))
+				domains = append(domains, set(w.code.Args[j+1]))
+			}
+		}
+		size := 1
+		for _, dom := range domains {
+			if len(dom) == 0 {
+				return pool.Set(nil)
+			}
+			if size > maxElements/len(dom)/max(1, len(keys)) {
+				w.unsupported(id, "function space size")
+			}
+			size *= len(dom)
+		}
+		buf := make([]value.Word, 2*len(keys))
+		for n := range size {
+			w.poll()
+			rank := n
+			for j, k := range keys {
+				a := domains[j]
+				buf[2*j], buf[2*j+1] = k, a[rank%len(a)]
+				rank /= len(a)
+			}
+			out = append(out, w.mapping(id, buf))
+		}
+	default:
+		panic("invalid expression opcode")
+	}
+	return pool.Set(out)
+}

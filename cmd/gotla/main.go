@@ -25,6 +25,7 @@ import (
 	"github.com/korya/gotla/internal/safety"
 	"github.com/korya/gotla/internal/search"
 	"github.com/korya/gotla/internal/store"
+	"github.com/korya/gotla/internal/value"
 )
 
 func run() int {
@@ -32,7 +33,7 @@ func run() int {
 	defer cancel()
 	loader := load.Loader{Read: files.Read, Parse: parser.Parse, Standard: resolve.Standard}
 	op := project.Operations{Load: loader.Load, Read: files.Read, Resolve: resolve.Project, ParseConfig: config.Parse, Bind: bind.Model}
-	c := cli.CLI{Validate: op.Validate, Check: check.Operations{Bind: op.Check, Lower: compile.Lower, Explore: explore}.Run, Create: files.Create, Write: report.Write}
+	c := cli.CLI{Validate: op.Validate, Check: check.Operations{Bind: op.Check, Lower: compile.Lower, Explore: explore}.Run, Create: files.Create, Write: report.Write, WriteEvents: report.WriteEvents}
 	return c.Run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 }
 
@@ -40,14 +41,48 @@ func main() { os.Exit(run()) }
 
 func explore(ctx context.Context, p *program.Program, limit uint32) (result.Result, error) {
 	worker := eval.New(p)
-	predicates := safety.Checks{Code: p, Predicate: worker.Predicate}
+	worker.Context = ctx
+	var events *result.Events
+	if p.Effects {
+		events = &result.Events{}
+		renderer := worker.Pool
+		if renderer == nil {
+			renderer = &value.Pool{Strings: p.Strings}
+		}
+		worker.Print = func(x value.Word) error {
+			text, ok := renderer.BoundedText(x, result.MaxOutput)
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if !ok {
+				return result.ErrOutput
+			}
+			return events.Append(text, report.QuotedSize(text))
+		}
+	}
+	predicates := safety.Checks{Code: p, Predicate: worker.Predicate, Pair: worker.Pair}
 	if err := predicates.Before(); err != nil {
-		return result.Result{}, err
+		return result.Result{Events: events}, err
 	}
 	visited := store.New(ctx, len(p.Variables), limit)
-	out, err := search.Explore(ctx, p, worker, visited, search.Checks{State: predicates.State})
+	var storage search.Visited = visited
+	if p.Composite {
+		storage = store.WithPool(visited, worker.Pool)
+	}
+	checks := search.Checks{State: predicates.State}
+	if len(p.Constraints)+len(p.ActionConstraints) > 0 {
+		checks.Admit = predicates.Admit
+	}
+	if len(p.Actions) > 0 {
+		checks.Edge = predicates.Edge
+	}
+	out, err := search.Explore(ctx, p, worker, storage, checks)
 	if errors.Is(err, store.ErrCapacity) {
-		return result.Result{Outcome: "incomplete", Cause: "state-limit", Pending: p.Checks}, nil
+		out = result.Result{Outcome: "incomplete", Cause: "state-limit", Pending: p.Checks}
+		err = nil
+	}
+	if !events.Empty() {
+		out.Events = events
 	}
 	return out, err
 }

@@ -1,4 +1,4 @@
-// Package program describes an immutable scalar program. No instruction
+// Package program describes an immutable program. No instruction
 // holds a reference to the module graph, resolver or compiler.
 package program
 
@@ -24,6 +24,51 @@ const (
 	LessEqual
 	Greater
 	GreaterEqual
+	After // read a variable in a supplied successor
+	Local
+	Save
+	Fixed
+	Recur
+	Scope
+	Conditional
+	Implies
+	Equivalent
+	NotEqual
+	Sub
+	Mul
+	Div
+	Print
+	Set
+	Tuple
+	Record
+	RecordSpace
+	FunctionSpace
+	Range
+	Contains
+	InNat
+	InInt
+	Subset
+	Intersect
+	Union
+	Difference
+	BigUnion
+	Power
+	Product
+	Domain
+	Apply
+	Update
+	Size
+	Length
+	Append
+	Concat
+	Head
+	Tail
+	ForAll
+	Exists
+	Choose
+	Image
+	Filter
+	Function
 	// Control instructions use A for a slot or jump target, B for an expression.
 	Bind
 	Guard
@@ -31,12 +76,16 @@ const (
 	Jump
 	Emit
 	Mark
+	Each
+	Branch
+	Reset
 )
 
 type Instr struct {
-	Op    Op
-	A, B  int
-	Value value.Word
+	Op     Op
+	Effect bool // expression may produce model output
+	A, B   int
+	Value  value.Word
 }
 
 type Step struct {
@@ -44,18 +93,34 @@ type Step struct {
 	At   source.Location
 }
 
+// A bound group assigns one value to each slot or destructures a tuple.
+type Bound struct {
+	Domain int
+	Slots  []int
+	Tuple  bool
+}
 type Rule struct {
 	Name string
 	Expr int
 }
 
+type Frame struct {
+	First, End, Body int
+}
+
 // Program uses separate tapes for expressions (Code) and action control
 // (Flow). Init and Next are entry points into Flow. Expression operands
-// index Code, except And and Or which reference a range in Args. Locations
+// index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	Fixed                                       int
+	Frames                                      []Frame
 	Variables, Strings, Checks                  []string
 	Deadlock                                    string
+	Locals                                      int
+	Bounds                                      []Bound
+	Composite, Effects, PostArgs                bool
+	Actions, Constraints, ActionConstraints     []Rule
 	Args                                        []int
 	Flow                                        []Instr
 	Code                                        []Instr

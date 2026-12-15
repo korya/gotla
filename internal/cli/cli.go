@@ -17,10 +17,11 @@ import (
 )
 
 type CLI struct {
-	Validate func(context.Context, string) (*resolved.Project, *source.Error)
-	Check    func(context.Context, check.Request) result.Result
-	Create   func(string, func(io.Writer) error) error
-	Write    func(io.Writer, result.Result, bool) error
+	WriteEvents func(io.Writer, *result.Events) error
+	Validate    func(context.Context, string) (*resolved.Project, *source.Error)
+	Check       func(context.Context, check.Request) result.Result
+	Create      func(string, func(io.Writer) error) error
+	Write       func(io.Writer, result.Result, bool) error
 }
 
 const usage = "usage: gotla validate MODULE.tla [--json]\n       gotla check MODULE.tla [--config MODEL.cfg] [--json] [--workers 1] [--no-deadlock] [--max-states N] [--output NEW-FILE]"
@@ -113,6 +114,13 @@ func (c CLI) Run(ctx context.Context, args []string, out, stderr io.Writer) int 
 		status = 4
 	}
 	if !machine && status >= 3 {
+		if !r.Events.Empty() {
+			if err := c.WriteEvents(out, r.Events); err != nil {
+				fmt.Fprintln(stderr, "write model output:", err)
+				return 4
+			}
+			r.Events = nil
+		}
 		out = stderr
 	}
 	if err := c.Write(out, r, machine); err != nil {

@@ -97,3 +97,52 @@ func BenchmarkLower(b *testing.B) {
 	}
 	b.ReportMetric(6, "instructions/op")
 }
+
+// Resolve two instance substitutions into the same external constant.
+// A single assignment supplies the value used by the inner constraint.
+func nestedModel() *model.Model {
+	m := fixture()
+	mod := m.Project.Root
+	tree := mod.Unit.Tree
+	add := func(name string) *r.Symbol {
+		id := s.ID(len(tree.Nodes))
+		tree.Nodes = append(tree.Nodes, s.Node{Kind: s.Ref, Head: 2})
+		mod.Levels = append(mod.Levels, r.Constant)
+		v := &r.Symbol{Kind: s.Constant, Name: name, ID: id, Module: mod}
+		mod.Refs[id] = r.Reference{Target: v}
+		return v
+	}
+	a, b, k := add("A"), add("B"), add("K")
+	asExpr := func(x *r.Symbol) r.Expr { return r.Expr{Module: mod, ID: x.ID} }
+	env := &r.Instance{Module: mod, Bindings: map[*r.Symbol]r.Expr{a: asExpr(b)}, Parent: &r.Instance{Module: mod, Bindings: map[*r.Symbol]r.Expr{b: asExpr(k)}}}
+	tree.Nodes[4] = tree.Nodes[a.ID]
+	mod.Refs[4] = r.Reference{Target: a, Env: env}
+	m.Assignments = []model.Assignment{{Target: k, Setting: settings.Entry{Literal: &settings.Literal{Text: "3"}}}}
+	m.Constraints = []model.Obligation{{Kind: "CONSTRAINT", Expr: m.Behavior[0].Expr}, {Kind: "ACTION_CONSTRAINT", Expr: m.Behavior[1].Expr}}
+	return m
+}
+
+func TestSubstitutions(t *testing.T) {
+	code, err := Lower(t.Context(), nestedModel())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(code.Constraints) != 1 || len(code.ActionConstraints) != 1 {
+		t.Fatal(code)
+	}
+	state := code.Code[code.Constraints[0].Expr]
+	step := code.Code[code.ActionConstraints[0].Expr]
+	if code.Code[state.B].Value != 12 || code.Code[step.A].Op != p.After {
+		t.Fatal(code.Code)
+	}
+}
+func BenchmarkSubstitutions(b *testing.B) {
+	m := nestedModel()
+	ctx := b.Context()
+	for b.Loop() {
+		if _, err := Lower(ctx, m); err != nil {
+			b.Fatal(err)
+		}
+	}
+	b.ReportMetric(2, "constraints/op")
+}

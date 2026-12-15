@@ -1,0 +1,154 @@
+package eval
+
+import (
+	p "github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
+	pool := w.Pool
+	switch i.Op {
+	case p.Recur:
+		return w.recursive(id, w.code.Args[i.A:i.B], from)
+	case p.Scope:
+		clear(w.saved[i.A:i.B])
+		if w.code.PostArgs {
+			clear(w.postSaved[i.A:i.B])
+		}
+		return w.get(int(i.Value), from)
+	case p.Print:
+		x := w.get(i.A, from)
+		if w.Print == nil {
+			w.unsupported(id, "PrintT output")
+		}
+		w.poll()
+		if err := w.Print(x); err != nil {
+			panic(fault{err})
+		}
+		return value.True
+	case p.Conditional:
+		args := w.code.Args[i.A:i.B]
+		for len(args) > 1 {
+			if w.yes(args[0], from) {
+				return w.get(args[1], from)
+			}
+			args = args[2:]
+		}
+		if len(args) == 0 {
+			w.bad(id, "no matching CASE arm")
+		}
+		return w.get(args[0], from)
+	case p.Implies:
+		return value.Bool(!w.yes(i.A, from) || w.yes(i.B, from))
+	case p.Equivalent:
+		return value.Bool(w.yes(i.A, from) == w.yes(i.B, from))
+	case p.NotEqual:
+		a, b := w.get(i.A, from), w.get(i.B, from)
+		if !compatible(a, b) {
+			w.bad(id, "incompatible equality operands")
+		}
+		return value.Bool(!w.equal(a, b))
+	case p.Sub, p.Mul, p.Div:
+		a, b := w.integer(id, w.get(i.A, from)), w.integer(id, w.get(i.B, from))
+		switch i.Op {
+		case p.Sub:
+			return w.number(id, a-b)
+		case p.Div:
+			if b <= 0 {
+				w.bad(id, "expected positive divisor")
+			}
+			q := a / b
+			if a%b < 0 {
+				q--
+			}
+			return w.number(id, q)
+		default:
+			prod := a * b
+			if a != 0 && prod/a != b {
+				w.unsupported(id, "integer range")
+			}
+			return w.number(id, prod)
+		}
+	case p.InInt, p.InNat:
+		x, ok := w.get(i.A, from).Int()
+		return value.Bool(ok && (i.Op == p.InInt || x >= 0))
+	case p.Contains:
+		return value.Bool(w.member(w.get(i.A, from), i.B, from))
+	case p.Subset:
+		left := w.items(id, w.get(i.A, from), value.Set)
+		return value.Bool(w.subset(left, i.B, from))
+	case p.ForAll, p.Exists, p.Choose, p.Image, p.Filter, p.Function:
+		return w.quantify(id, i, from)
+	case p.Set, p.Record, p.Tuple:
+		args := w.code.Args[i.A:i.B]
+		if i.Op == p.Tuple {
+			x, a := pool.Alloc(value.Mapping, len(args)*2)
+			for j, arg := range args {
+				a[j*2] = value.Int(j + 1)
+				a[j*2+1] = w.get(arg, from)
+			}
+			return x
+		}
+		a := make([]value.Word, len(args))
+		for j, arg := range args {
+			a[j] = w.get(arg, from)
+		}
+		if i.Op == p.Set {
+			return pool.Set(a)
+		}
+		return w.mapping(id, a)
+	case p.Update:
+		return w.update(id, w.code.Args[i.A:i.B], from)
+	case p.Apply:
+		x := w.get(i.A, from)
+		key := w.get(i.B, from)
+		y, ok := pool.Lookup(x, key)
+		if !ok {
+			w.bad(id, "key outside function domain")
+		}
+		return y
+	case p.Domain:
+		pairs := w.items(id, w.get(i.A, from), value.Mapping)
+		keys := make([]value.Word, len(pairs)/2)
+		for j := range keys {
+			keys[j] = pairs[2*j]
+		}
+		return pool.Set(keys)
+	case p.Size:
+		return value.Int(len(w.items(id, w.get(i.A, from), value.Set)))
+	case p.Head, p.Tail, p.Length, p.Append, p.Concat:
+		a := w.seq(id, w.get(i.A, from))
+		if i.Op == p.Length {
+			return value.Int(len(a) / 2)
+		}
+		if i.Op == p.Head || i.Op == p.Tail {
+			if len(a) == 0 {
+				w.bad(id, "empty sequence")
+			}
+			if i.Op == p.Head {
+				return a[1]
+			}
+			a = a[2:]
+		}
+		n := len(a)
+		var b []value.Word
+		if i.Op == p.Append {
+			b = []value.Word{0, w.get(i.B, from)}
+		}
+		if i.Op == p.Concat {
+			b = w.seq(id, w.get(i.B, from))
+		}
+		if n+len(b) > 2*maxElements {
+			w.unsupported(id, "sequence size")
+		}
+		x, out := pool.Alloc(value.Mapping, n+len(b))
+		copy(out, a)
+		copy(out[n:], b)
+		for j := 0; j < len(out); j += 2 {
+			out[j] = value.Int(j/2 + 1)
+		}
+		return x
+	}
+	return w.setExpr(id, i, from)
+}

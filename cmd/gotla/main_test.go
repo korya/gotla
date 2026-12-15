@@ -120,7 +120,7 @@ func testLimits(t *testing.T, c *projectCLI) {
 			t.Fatal(r)
 		}
 	}
-	if r := c.check(2, "Combined.cfg"); r.Cause != "unsupported:action" || !slices.Equal(r.Pending, []string{"Bounded", "NoWrap", "deadlock"}) {
+	if r := c.check(1, "Combined.cfg"); r.Kind != "action" || r.Property != "NoWrap" || !slices.Equal(r.Pending, []string{"Bounded", "deadlock"}) {
 		t.Fatal(r)
 	}
 	for _, file := range []string{"Counter.tla", "Bounded.cfg"} {

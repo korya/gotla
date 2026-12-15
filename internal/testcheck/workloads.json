@@ -64,39 +64,43 @@
     "Benchmarks": {"BenchmarkResolve":"Resolve two uses of a state variable in a prepared action"}
   },
   "internal/bind": {
-    "Tests": ["TestBindings"],
+    "Tests": ["TestBindings","TestReplacementOrder"],
     "Benchmarks": {"BenchmarkBind":"Bind two behavior operators, an invariant and a constant"}
   },
+  "internal/result": {
+    "Tests": ["TestBudget"],
+    "Benchmarks": {"BenchmarkCapture":"Capture 4096 single-digit events"}
+  },
   "internal/report": {
-    "Tests": ["TestRender","TestJSONContract","TestCheckerResults"],
-    "Benchmarks": {"BenchmarkRender":"Render a prepared incomplete JSON result with two pending checks"}
+    "Tests": ["TestRender","TestJSONContract","TestCheckerResults","TestEvents"],
+    "Benchmarks": {"BenchmarkModelEvents":"Encode 1024 model events","BenchmarkRender":"Render a prepared incomplete JSON result with two pending checks"}
   },
   "internal/conformance/sany": {
     "Tests": ["TestSANY"],
     "Benchmarks": {"BenchmarkSANY":"Decode an offline SANY XML document with one declaration"}
   },
   "internal/value": {
-    "Tests": ["TestWords"],
-    "Benchmarks": {"BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
+    "Tests": ["TestWords","TestPool"],
+    "Benchmarks": {"BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestLower"],
-    "Benchmarks": {"BenchmarkLower":"Lower two assignment expressions into six instructions"}
+    "Tests": ["TestLower","TestSubstitutions"],
+    "Benchmarks": {"BenchmarkSubstitutions":"Resolve two nested substitutions and both constraint roles","BenchmarkLower":"Lower two assignment expressions into six instructions"}
   },
   "internal/eval": {
-    "Tests": ["TestEnumeration","TestOperands"],
-    "Benchmarks": {"BenchmarkNext":"Emit the wraparound transition of a prepared scalar counter"}
+    "Tests": ["TestEnumeration","TestOperands","TestPair","TestFiniteExpressions","TestInterruptedEvent"],
+    "Benchmarks": {"BenchmarkPair":"Compare an argument across both states","BenchmarkNext":"Emit the wraparound transition of a prepared scalar counter"}
   },
   "internal/store": {
-    "Tests": ["TestStore","TestBlocks","TestStoreContract"],
-    "Benchmarks": {"BenchmarkInsert":"Insert 4096 distinct two-slot rows","BenchmarkHit":"Revisit 4096 existing rows","BenchmarkMixed":"Insert 4096 rows and repeat every lookup"}
+    "Tests": ["TestStore","TestBlocks","TestStoreContract","TestComposite"],
+    "Benchmarks": {"BenchmarkInsert":"Insert 4096 distinct two-slot rows","BenchmarkHit":"Revisit 4096 existing rows","BenchmarkPromotion":"Promote 256 nested rows","BenchmarkCompositeHit":"Revisit a nested row at capacity","BenchmarkMixed":"Insert 4096 rows and repeat every lookup"}
   },
   "internal/trace": {
     "Tests": ["TestTrace"],
-    "Benchmarks": {"BenchmarkTrace":"Reconstruct a 32-state parent chain and copy its values"}
+    "Benchmarks": {"BenchmarkCompositeTrace":"Render 32 tuple states","BenchmarkTrace":"Reconstruct a 32-state parent chain and copy its values"}
   },
   "internal/safety": {
-    "Tests": ["TestChecks"],
+    "Tests": ["TestChecks","TestSplit"],
     "Benchmarks": {"BenchmarkCheck":"Check one invariant and one initial predicate on a prepared seed"}
   },
   "internal/search": {

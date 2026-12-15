@@ -58,16 +58,17 @@ func (p *reader) name() string {
 	return n
 }
 
-func (p *reader) value(depth int) {
+func (p *reader) value(depth int) settings.Literal {
+	var v settings.Literal
 	if depth > 128 {
 		p.fail("set nesting too deep")
 	}
 	if p.eat("{") {
 		if p.eat("}") {
-			return
+			return v
 		}
 		for {
-			p.value(depth + 1)
+			v.Items = append(v.Items, p.value(depth+1))
 			if !p.eat(",") {
 				break
 			}
@@ -75,13 +76,14 @@ func (p *reader) value(depth int) {
 		if !p.eat("}") {
 			p.fail("expected closing brace")
 		}
-		return
+		return v
 	}
 	n := p.cur()
 	if n == "" || directive(n) != "" || !(scan.Name(n) || strings.HasPrefix(n, "\"") || strings.Trim(n, "0123456789") == "") {
 		p.fail("expected constant value")
 	}
 	p.i++
+	return settings.Literal{Text: n}
 }
 
 func Parse(ctx context.Context, file *source.File) (cfg *settings.Config, err *source.Error) {
@@ -135,7 +137,8 @@ func Parse(ctx context.Context, file *source.File) (cfg *settings.Config, err *s
 				if e.Override {
 					e.Value = p.name()
 				} else {
-					p.value(0)
+					v := p.value(0)
+					e.Literal = &v
 					e.ValueAt.End = p.Span(p.i - 1).End
 					e.Value = e.ValueAt.Text()
 				}

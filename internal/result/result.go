@@ -2,6 +2,7 @@
 package result
 
 type Result struct {
+	Events     *Events  `json:"-"`
 	Exhaustive bool     `json:"exhaustive"`
 	Count      int      `json:"count"`
 	Trace      *Trace   `json:"trace,omitempty"`

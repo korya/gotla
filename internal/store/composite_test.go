@@ -1,0 +1,87 @@
+package store
+
+import (
+	"testing"
+
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+func nested(p *value.Pool, i int) value.Word {
+	x := p.Set([]value.Word{value.Int(i + 1), value.Int(i), value.Int(i)})
+	return p.Tuple([]value.Word{x, x})
+}
+func TestComposite(t *testing.T) {
+	var pool value.Pool
+	s := WithPool(New(t.Context(), 1, 128), &pool)
+	s.hash = func([]value.Word) uint64 { return 0 }
+	ids := map[int]state.ID{}
+	for i := range 2048 {
+		n := i % 128
+		v := state.View{nested(&pool, n)}
+		id, newRow, err := s.Intern(v)
+		old, found := ids[n]
+		if err != nil || newRow == found || found && old != id {
+			t.Fatal(i, id, err)
+		}
+		ids[n] = id
+		clear(pool.Items(v[0]))
+		pool.Reset(0)
+	}
+	mark := pool.Retained()
+	for i := range 100 {
+		v := state.View{nested(&pool, i+200)}
+		if _, fresh, err := s.Intern(v); err != ErrCapacity || fresh || pool.Retained() != mark {
+			t.Fatal(err)
+		}
+		if !pool.Equal(v[0], nested(&pool, i+200)) {
+			t.Fatal("borrowed candidate corrupted by rollback")
+		}
+		pool.Reset(0)
+	}
+	row, err := s.Lookup(ids[0])
+	if err != nil || mark != 256 || s.Text(row, 0) != "<<{0, 1}, {0, 1}>>" {
+		t.Fatal(mark, row, err)
+	}
+}
+func BenchmarkPromotion(b *testing.B) {
+	ctx := b.Context()
+	var retained, peak int
+	row := make(state.View, 1)
+	for b.Loop() {
+		var pool value.Pool
+		s := WithPool(New(ctx, 1, 256), &pool)
+		for i := range 256 {
+			row[0] = nested(&pool, i)
+			if _, fresh, err := s.Intern(row); !fresh || err != nil {
+				b.Fatal(err)
+			}
+			peak = max(peak, pool.Mark())
+			pool.Reset(0)
+		}
+		retained = pool.Retained()
+	}
+	b.ReportMetric(float64(retained), "values/op")
+	b.ReportMetric(float64(peak), "peak-scratch-values")
+	// One state slot, two set elements, two key/value pairs. Excludes indexes.
+	b.ReportMetric(7*8, "payload-B/state")
+}
+func BenchmarkCompositeHit(b *testing.B) {
+	var pool value.Pool
+	s := WithPool(New(b.Context(), 1, 1), &pool)
+	row := state.View{nested(&pool, 1)}
+	if _, _, e := s.Intern(row); e != nil {
+		b.Fatal(e)
+	}
+	pool.Reset(0)
+	for b.Loop() {
+		row[0] = nested(&pool, 1)
+		if _, fresh, e := s.Intern(row); fresh || e != nil {
+			b.Fatal(e)
+		}
+		pool.Reset(0)
+	}
+	if pool.Retained() != 2 {
+		b.Fatal(pool.Retained())
+	}
+}

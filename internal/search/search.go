@@ -24,9 +24,9 @@ type Visited interface {
 }
 
 type Checks struct {
-	State func(row state.View, seed bool) (kind, name string, err error)
+	State func(row state.View, seed bool) (kind string, rule program.Rule, err error)
 	Admit func(from, to state.View) (bool, error)
-	Edge  func(from, to state.View) (string, error)
+	Edge  func(from, to state.View) (program.Rule, error)
 }
 
 type traversal struct {
@@ -44,12 +44,17 @@ type traversal struct {
 
 var found = errors.New("violation")
 
-func (t *traversal) fail(kind, name string, id state.ID, last state.View, via state.ActionID) error {
+func (t *traversal) fail(kind string, rule program.Rule, id state.ID, last state.View, via state.ActionID) error {
 	tr, err := t.parents.Build(t.ctx, t.code, t.store, id, last, via)
 	if err != nil {
 		return err
 	}
+	name := rule.Name
 	t.out = result.Result{Outcome: "violation", Kind: kind, Property: name, Completed: []string{name}, Trace: tr}
+	if kind != "deadlock" && rule.Expr < len(t.code.Locations) {
+		at := t.code.Locations[rule.Expr]
+		t.out.File, t.out.Line, t.out.Column = at.File, at.Line, at.Column
+	}
 	for _, k := range t.code.Checks {
 		if k != name {
 			t.out.Pending = append(t.out.Pending, k)
@@ -91,7 +96,7 @@ func (t *traversal) visit(action state.ActionID, v state.View) error {
 		if err != nil {
 			return err
 		}
-		if name != "" {
+		if name.Name != "" {
 			if fresh {
 				return t.fail(kind, name, id, nil, 0)
 			}
@@ -103,7 +108,7 @@ func (t *traversal) visit(action state.ActionID, v state.View) error {
 		if err != nil {
 			return err
 		}
-		if name != "" {
+		if name.Name != "" {
 			return t.fail("action", name, t.id, v, action)
 		}
 	}
@@ -131,7 +136,7 @@ func Explore(ctx context.Context, p *program.Program, steps Steps, visited Visit
 		t.enabled = false
 		err = steps.Next(ctx, t.from, emit)
 		if err == nil && !t.enabled && p.Deadlock != "" {
-			err = t.fail("deadlock", p.Deadlock, t.id, nil, 0)
+			err = t.fail("deadlock", program.Rule{Name: p.Deadlock}, t.id, nil, 0)
 		}
 	}
 	if err == found {

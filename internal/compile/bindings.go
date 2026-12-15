@@ -1,0 +1,287 @@
+package compile
+
+import (
+	"strings"
+
+	p "github.com/korya/gotla/internal/program"
+	r "github.com/korya/gotla/internal/resolved"
+	s "github.com/korya/gotla/internal/syntax"
+	"github.com/korya/gotla/internal/value"
+)
+
+// A declaration's node identifies it even for implicit INSTANCE bindings,
+// which point directly at declarations instead of reference nodes.
+type key struct {
+	m *r.Module
+	i s.ID
+}
+type binding struct {
+	slot, expr int
+	phase      mode
+	target     int
+}
+
+func (n node) key() key         { return key{n.m, n.i} }
+func (n node) ref() r.Reference { return n.m.Refs[n.i] }
+func (n node) last() node       { return node{n.m, n.tree().Last(n.i), n.env} }
+func (c *compiler) local() int  { c.out.Locals++; return c.out.Locals - 1 }
+func (c *compiler) symbol(n node) *r.Symbol {
+	if x := n.ref().Target; x != nil {
+		return x
+	}
+	if n.kind() == s.Variable || n.kind() == s.Constant || n.kind() == s.Definition || n.kind() == s.Function {
+		return n.m.Exports[n.name()]
+	}
+	return nil
+}
+func (c *compiler) variable(n node) (int, bool) {
+	x := c.symbol(n)
+	if x != nil {
+		if b, ok := c.bindings[key{x.Module, x.ID}]; ok && b.target >= 0 {
+			return b.target, true
+		}
+	}
+	slot, ok := c.slots[x]
+	return slot, ok
+}
+func (c *compiler) resolve(n node, depth int) node {
+	for hops := 0; ; hops++ {
+		c.budget--
+		if c.budget < 0 || hops > 256 || depth > 256 {
+			n.unsupported("expression expansion limit")
+		}
+		if err := c.ctx.Err(); err != nil {
+			panic(err)
+		}
+		if n.kind() == s.Group || n.kind() == s.Label {
+			n = n.first()
+			continue
+		}
+		x := c.symbol(n)
+		if x == nil || x.Module == nil {
+			return n
+		}
+		if _, ok := c.bindings[key{x.Module, x.ID}]; ok {
+			return n
+		}
+		env := r.Compose(n.ref().Env, n.env)
+		if a, ok := c.assignments[x]; ok {
+			if a.Replacement == nil {
+				return n
+			}
+			x = a.Replacement
+			n = node{x.Module, x.ID, x.Context}
+			continue
+		}
+		if env != nil {
+			if sub, ok := env.Bindings[x]; ok {
+				n = root(sub)
+				n.env = r.Compose(n.env, env.Parent)
+				continue
+			}
+		}
+		if x.Kind == s.Function {
+			return node{x.Module, x.ID, env}
+		}
+		if x.Kind != s.Definition {
+			return n
+		}
+		n = node{x.Module, x.Module.Unit.Tree.Last(x.ID), env}
+	}
+}
+
+// Allocate distinct slots for each inlined call. Reset the lazy values on
+// entry, including on repeated evaluation within a quantifier.
+func (c *compiler) scope(n node, phase mode, d int, action bool) int {
+	if c.bindings == nil {
+		c.bindings = map[key]binding{}
+	}
+	start := c.out.Locals
+	var keys []key
+	var old []binding
+	bind := func(k key, id int) {
+		keys = append(keys, k)
+		b, ok := c.bindings[k]
+		if !ok {
+			b.slot = -1
+		}
+		old = append(old, b)
+		c.bindings[k] = binding{slot: c.local(), expr: id, phase: phase, target: -1}
+	}
+	body := n.last()
+	var call *r.Symbol
+	if n.kind() == s.Let {
+		for def := n.first(); def.i != body.i; def = def.next() {
+			if def.kind() == s.Definition && def.first().i == def.last().i && def.m.Levels[def.i] < r.Action {
+				bind(def.key(), c.expr(def.last(), phase, d+1))
+			}
+		}
+	} else {
+		op := n.first()
+		x := op.ref().Target
+		if x == nil || x.Module == nil {
+			n.unsupported("operator call")
+		}
+		env := r.Compose(op.ref().Env, n.env)
+		for c.assignments[x].Replacement != nil {
+			x = c.assignments[x].Replacement
+			env = x.Context
+		}
+		var args []int
+		for a := op.next(); a.i != 0; a = a.next() {
+			args = append(args, c.expr(a, phase, d+1))
+		}
+		if len(args) != len(x.Formals) {
+			n.unsupported("operator arity")
+		}
+		if frame, ok := c.active[x]; ok {
+			if action || c.out.Frames[frame].First < 0 {
+				n.unsupported("recursive action")
+			}
+			return c.list(n, p.Recur, append([]int{frame}, args...))
+		}
+		if c.active == nil {
+			c.active = make(map[*r.Symbol]int)
+		}
+		call = x
+		c.active[call] = len(c.out.Frames)
+		first := c.out.Locals
+		if action {
+			first = -1
+		}
+		c.out.Frames = append(c.out.Frames, p.Frame{First: first})
+		for i, f := range x.Formals {
+			k := key{f.Module, f.ID}
+			bind(k, args[i])
+			arg := c.out.Code[args[i]]
+			if arg.Op == p.Current || arg.Op == p.Candidate {
+				b := c.bindings[k]
+				b.target = arg.A
+				c.bindings[k] = b
+			}
+		}
+		body = node{x.Module, x.Module.Unit.Tree.Last(x.ID), env}
+	}
+	end := c.out.Locals
+	id := 0
+	if action {
+		if end > start {
+			c.emit(p.Instr{Op: p.Reset, A: start, B: end})
+		}
+		c.action(body, phase, d+1)
+	} else {
+		id = c.expr(body, phase, d+1)
+		if start < end {
+			id = c.add(n, p.Instr{Op: p.Scope, A: start, B: end, Value: value.Word(id)})
+		}
+	}
+	if call != nil {
+		f := &c.out.Frames[c.active[call]]
+		f.End, f.Body = c.out.Locals, id
+		if !action && start < end {
+			f.Body = int(c.out.Code[id].Value)
+		}
+		delete(c.active, call)
+	}
+	for i, k := range keys {
+		if old[i].slot < 0 {
+			delete(c.bindings, k)
+		} else {
+			c.bindings[k] = old[i]
+		}
+	}
+	return id
+}
+
+func (c *compiler) group(domain int, slots []int, tuple bool) int {
+	id := len(c.out.Bounds)
+	c.out.Bounds = append(c.out.Bounds, p.Bound{Domain: domain, Slots: slots, Tuple: tuple})
+	return id
+}
+func (c *compiler) bound(n node, phase mode, d int, action bool) int {
+	if c.bindings == nil {
+		c.bindings = map[key]binding{}
+	}
+	c.out.Composite = true
+	op := map[string]p.Op{`\A`: p.ForAll, `\E`: p.Exists, "CHOOSE": p.Choose}[n.name()]
+	first, body := n.first(), n.last()
+	switch n.kind() {
+	case s.Function:
+		op = p.Function
+	case s.Image:
+		op = p.Image
+		body = first
+		first = first.next()
+	case s.Filter:
+		op = p.Filter
+	}
+	if op == 0 {
+		n.unsupported("quantifier")
+	}
+	var groups []int
+	var keys []key
+	var old []binding
+	for b := first; b.i != 0 && b.i != body.i; b = b.next() {
+		last := b.last()
+		if last.kind() == s.Parameter {
+			n.unsupported("unbounded quantifier")
+		}
+		if last.name() == "Nat" {
+			last.unsupported("Nat enumeration")
+		}
+		dom := c.expr(last, phase, d+1)
+		vars := children(b)
+		vars = vars[:len(vars)-1]
+		tuple := b.name() == "<<"
+		if n.kind() == s.Filter && b.first().kind() == s.Tuple {
+			tuple = true
+			vars = children(b.first())
+		}
+		var slots []int
+		for _, v := range vars {
+			slot := c.local()
+			k := v.key()
+			prev, ok := c.bindings[k]
+			if !ok {
+				prev.slot = -1
+			}
+			keys = append(keys, k)
+			old = append(old, prev)
+			c.bindings[k] = binding{slot: slot, expr: -1, target: -1}
+			slots = append(slots, slot)
+		}
+		groups = append(groups, c.group(dom, slots, tuple))
+	}
+	var id int
+	if action {
+		for _, g := range groups {
+			c.emit(p.Instr{Op: p.Each, A: g})
+		}
+		c.action(body, phase, d+1)
+	} else {
+		expr := c.expr(body, phase, d+1)
+		id = c.list(n, op, append(groups, expr))
+	}
+	for i, k := range keys {
+		if old[i].slot < 0 {
+			delete(c.bindings, k)
+		} else {
+			c.bindings[k] = old[i]
+		}
+	}
+	return id
+}
+
+func (c *compiler) intern(text string) uint32 {
+	if c.literals == nil {
+		c.literals = map[string]uint32{}
+	}
+	id, ok := c.literals[text]
+	if !ok {
+		id = uint32(len(c.out.Strings))
+		text = strings.Clone(text)
+		c.literals[text] = id
+		c.out.Strings = append(c.out.Strings, text)
+	}
+	return id
+}
