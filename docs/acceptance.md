@@ -1,11 +1,12 @@
 # First-release acceptance suite
 
-The [safety suite](milestones/milestone-4.md#completion-gates) exercises the real binary on 22 model cases and seven CLI scenarios. Each runs twice. The [front-end suite](development.md#test-the-native-front-end) separately checks binding facts, supported verdicts and incomplete results for deferred features.
+The local suite covers 34 model cases and seven CLI scenarios. The [safety suite](milestones/milestone-4.md#completion-gates) and [temporal suite](milestones/milestone-5.md) run each twice. The [front-end suite](development.md#test-the-native-front-end) separately checks binding facts, verdicts and incomplete results.
 
-Run the focused gate and reproduce both located input errors from the repository root.
+Run both focused suites and reproduce the two located input errors from the repository root.
 
 ```sh
 go test -count=1 -run TestSafetyCLI ./cmd/reference
+go test -count=1 -run TestTemporalCLI ./cmd/reference
 go build -o bin/gotla ./cmd/gotla
 GOTLA="$PWD/bin/gotla"
 go run ./cmd/reference accept -candidate "$GOTLA" -case Syntax-Bounded
@@ -14,7 +15,7 @@ go run ./cmd/reference accept -candidate "$GOTLA" -case Counter-Wrong
 
 ## Run a candidate
 
-The unfiltered release suite still requires deferred features. A failed acceptance run identifies the remaining gaps. Run the whole local suite after each change to see the remaining failures. Each case runs twice in fresh directories.
+Run the whole local suite after each change. Each case runs twice in fresh directories. The driver requires a final verdict for every supported temporal case.
 
 The first line of output gives the external run directory. Open `acceptance.json` for the candidate digest, filter, invocations, exit codes and failures. Each trial retains separate stdout and stderr.
 
@@ -96,31 +97,28 @@ Both modes limit the encoded JSON array to 8 MiB, including quotes, escapes, com
 
 A safety trace contains ordered `states`, aligned `steps` and `loop` set to zero. Each step has an `action`, `file`, `line` and `column`. Use index zero for the initial predicate. Strings retain their TLA+ quotes inside the JSON value. Only the built-in check changes to `@deadlock` on a name collision.
 
+For a temporal violation, `loop` gives the one-based destination of the transition from the last state. The trace omits a duplicate closing state. A target equal to the last index means the final state repeats forever. The `steps` array still has one entry per state.
+
+The checker resolves each requested name when all its components pass or one fails. A violation leaves later unresolved names in `pending`. A partial exploration cannot establish a temporal pass.
+
 A check accepts `--max-states N` with a positive 32-bit unsigned decimal limit. A new `--output FILE` receives the same result as the normal stream. Existing paths fail with cause `write` and exit 4. JSON errors then go to stdout and text errors to stderr.
 
 ## Evidence available today
 
-The Milestone 4.5 checker passes every focused safety trial. The following runs used `456bc69` on macOS arm64 with Go 1.27.5. Each scenario runs twice.
+Milestone 5 resolves all 26 previously missing public verdicts. The [implementation results](../experiments/milestone-5/results.md) include the controls, component benchmarks and safety comparisons.
 
-| Suite | Matched expectations | Missing verdicts | What the result covers |
-| --- | ---: | ---: | --- |
-| Focused safety | 58/58 | 0 | 22 model cases and seven CLI scenarios |
-| Local acceptance | 58/82 | 24 | Adds the local scenarios that require temporal analysis |
-| Public acceptance | 60/86 | 26 | Adds two passing MCPaxosTiny trials and two incomplete EWD840 trials |
-| Full acceptance | 64/90 | 26 | Adds four passing trials on the two private workloads |
+| Suite | Matched expectations | Scope |
+| --- | ---: | --- |
+| Focused safety | 58/58 | 22 model cases and seven CLI scenarios |
+| Focused temporal | 24/24 | Mixed, Progress, Quiet and Switch |
+| Local acceptance | 82/82 | Both focused suites |
+| Public acceptance | 86/86 | Adds MCPaxosTiny and EWD840 |
+| Full acceptance | 90/90 | Adds two private workloads |
 
-Six public trials expect exit 2 for interruption, a state limit or an unsupported input. They count as matches.
+Six trials expect exit 2 for interruption, a state limit or unsupported enumeration. These count as matches. The suites overlap, so their totals do not add up to separate runs of distinct scenarios.
 
-The 26 missing public verdicts cover 13 configurations. Each reports exit 2 instead of the expected pass or violation. The acceptance driver exits 1 because it requires the final verdict for each scenario.
+[Additional CLI tests](../cmd/gotla/temporal_test.go) exercise 40 scenarios with small models. They cover delayed responses, projected actions, constraints, branching, fair subcycles, mixed obligations and unsupported expressions. Delivery tests check both loop markers, output files and the exact state limit.
 
-| Model | Configurations | Trials | Reported cause |
-| --- | ---: | ---: | --- |
-| Mixed | 4 | 8 | `unsupported:fairness` |
-| Progress | 6 | 12 | `unsupported:fairness` |
-| EWD840 | 1 | 2 | `unsupported:fairness` |
-| Quiet | 1 | 2 | `unsupported:temporal` |
-| Switch | 1 | 2 | `unsupported:temporal` |
+[Two EWD840 controls](../cmd/reference/ewd_test.go) remove System fairness in temporary copies. Each must violate a different property. The tests replay the prefix and closing edge independently. See [how to run these checks](development.md#test-liveness-and-fairness).
 
-The compiler defers the entire request before exploration if it finds either cause. This includes safety obligations in Mixed. [Milestone 5](plan.md#5-check-liveness-and-fairness) covers these gaps. The [safety benchmarks](../experiments/milestone-4.5/interpreter-results.md) exclude EWD840 and cannot establish release performance.
-
-`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate process tests check real verdicts and replay the supported failures. The [Milestone 4 report](../experiments/milestone-4/results.md#acceptance) records the earlier baseline.
+`go run ./cmd/checkci` also exercises the reference driver with a test double. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold.

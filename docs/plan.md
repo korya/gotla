@@ -6,7 +6,7 @@ The [illustrated architecture discussion](../go-tla-architecture.pdf) shows cand
 
 ## Milestone status
 
-Milestones 1 through 4.5 are complete for the supported safety fragment. [Milestone 5](#5-check-liveness-and-fairness) comes next. The first release still requires temporal analysis and the four-workload performance comparison.
+Milestones 1 through 5 are complete for the [supported fragment](development.md#compatibility-limits). [Milestone 6](#6-meet-the-performance-limits-and-release-on-macos) covers the four-tool comparison and macOS release.
 
 | Milestone | Status | Evidence or remaining work |
 | --- | --- | --- |
@@ -15,8 +15,8 @@ Milestones 1 through 4.5 are complete for the supported safety fragment. [Milest
 | [3. Safety exploration](milestones/milestone-3.md) | Complete | [Counterexamples and initial benchmarks](../experiments/milestone-3/results.md) |
 | [4. Finite models and action checks](milestones/milestone-4.md) | Complete | [All 58 focused safety trials](../experiments/milestone-4/results.md#acceptance) |
 | [4.5. Interpreter optimization](milestones/milestone-4.5.md) | Complete | [Three safety workloads](../experiments/milestone-4.5/interpreter-results.md) meet the timing criterion. Peak RSS exceeds the release limit. |
-| [5. Liveness and fairness](#5-check-liveness-and-fairness) | Next | Resolve the [26 deferred public trials](acceptance.md#evidence-available-today) and replay fair counterexamples. |
-| [6. macOS release](#6-meet-the-performance-limits-and-release-on-macos) | Planned | Check all release criteria, including time and memory on EWD840. |
+| [5. Liveness and fairness](milestones/milestone-5.md) | Complete | [All public trials](../experiments/milestone-5/results.md) match expectations, including EWD840. |
+| [6. macOS release](#6-meet-the-performance-limits-and-release-on-macos) | Next | Check all release criteria, including time and memory on EWD840. |
 | [7–10. Further workflows](#subsequent-releases) | Planned | Add Linux, formatting, PlusCal translation and the remaining Java CLI workflows. |
 
 ## Completion criteria for every milestone
@@ -93,6 +93,8 @@ Use the [Milestone 4 measurements](../experiments/milestone-4/results.md#develop
 **Done when** the optimized and baseline evaluators agree on verdicts, counts, traces, diagnostics and raw events across the safety suite. Show fewer repeated evaluations and lower median wall time on MCPaxosTiny with the full checks enabled. Record five alternating one-worker runs against Manyan on each completed safety workload, including peak RSS, allocation counts from separate profiles and any regressions. Keep the [four-workload release limits](product.md#tla-006-performance) in Milestone 6.
 
 ### 5. Check liveness and fairness
+
+The [Milestone 5 blueprint](milestones/milestone-5.md) covers temporal properties, fair cycles and replay. The [experiments](../experiments/milestone-5/probes.md) explain how the checker must handle fairness in an imported specification.
 
 Check temporal properties over reachable behaviors, including transitions back to known states and indefinite stuttering. Distinguish weak and strong fairness. Show how a failing behavior reaches a loop and which part repeats.
 
