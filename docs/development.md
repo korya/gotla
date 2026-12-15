@@ -74,9 +74,17 @@ The current grammar, level checks and configuration handling target the pinned c
 
 General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as symmetry and views produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a basic `SPECIFICATION` with a complete variable tuple.
 
-Execution covers Booleans, strings and bounded integer arithmetic. The supported operators include addition, positive modulus, comparisons, conjunction, disjunction, negation, scalar assignments, literal choices and `UNCHANGED`. A state predicate under `PROPERTY` checks seeds. A boxed state predicate or `INVARIANT` checks all reachable states.
+The safety engine handles configured constants, model values, overrides and nested instances. It evaluates bounded quantifiers, finite sets, sequences, records, functions and successive `EXCEPT` updates.
 
-Use a limit for unbounded models. Unsupported configuration assignments, constraints, general collections, action properties, `PrintT`, temporal properties and fairness defer the request. The checker preserves pending names after binding.
+A state predicate under `PROPERTY` checks seeds. A boxed state predicate or `INVARIANT` checks every new state. An action property checks every generated transition, including a transition to a known or excluded state. A constraint affects admission to the search queue. An excluded successor can still violate an invariant or action.
+
+`PrintT` preserves evaluation order, including repeated events. A single formal argument or local definition shares its value on repeated demand in the same context. See the [output protocol](acceptance.md#provisional-cli-contract).
+
+Use `--max-states` for large searches. The evaluator uses signed 62-bit integers. It can test membership in `Nat` and iterate a finite range directly.
+
+Materialization has separate limits. For example, constructing a powerset supports up to 18 input elements. Checking membership can avoid constructing that powerset. Other limits include 256 nested recursive calls and a compilation expansion budget. Detected limits stop the run with an incomplete result.
+
+The checker handles a subset of the standard operators. Unbounded enumeration, recursive actions, liveness and fairness remain unsupported. A temporal or fairness request defers every configured check before any model output. See the [Milestone 4 results](milestone-4-results.md) for measured scope.
 
 ## Compare Counter during development
 

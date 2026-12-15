@@ -1,6 +1,6 @@
 # First-release acceptance suite
 
-The [safety suite](milestone-3.md#31-freeze-the-expected-behavior) exercises the real binary on 12 model cases and seven CLI scenarios. Each runs twice. The [front-end suite](development.md#test-the-native-front-end) separately checks binding facts, supported verdicts and incomplete results for deferred features.
+The [safety suite](milestone-4.md#completion-gates) exercises the real binary on 22 model cases and seven CLI scenarios. Each runs twice. The [front-end suite](development.md#test-the-native-front-end) separately checks binding facts, supported verdicts and incomplete results for deferred features.
 
 Run the focused gate and reproduce both located input errors from the repository root.
 
@@ -74,7 +74,7 @@ The acceptance driver invokes `gotla check Root.tla --config Model.cfg --json --
 | ---: | --- | --- |
 | 0 | `pass` | Exhaustive completion, named checks, distinct state count and any model output |
 | 1 | `violation` | Kind, property, completed and pending checks, replayable states and a one-based loop target for temporal violations |
-| 2 | `incomplete` | Cause such as `cancelled`, `state-limit` or `unsupported:Nat enumeration` |
+| 2 | `incomplete` | Cause such as `cancelled`, `state-limit`, `output-limit` or `unsupported:Nat enumeration` |
 | 3 | `input-error` | Kind, affected file when known and one-based position for source errors |
 | 4 | `execution-error` | Failed operation |
 
@@ -84,10 +84,20 @@ For example, the counter pass produces one JSON object on stdout.
 {"version":1,"outcome":"pass","exhaustive":true,"count":3,"completed":["Bounded","deadlock"]}
 ```
 
+With `Report.cfg` the version 1 result includes the model output.
+
+```json
+{"version":1,"outcome":"pass","pending":[],"completed":["Report","deadlock"],"exhaustive":true,"count":3,"values":["0","1","2"]}
+```
+
+Each `values` entry is a TLA+ spelling. Preserve order and duplicates. Omit the array if no event occurred. In text mode the `Model output:` section goes to stdout, even when the diagnostic goes to stderr. A requested output file receives both sections. If that write fails the CLI reports only the write error.
+
+Both modes limit the encoded JSON array to 8 MiB, including quotes, escapes, commas and brackets. The first event that would exceed this limit stops the check with `output-limit`. Early stops preserve all prior complete events. `TestSafetyCLI` checks the raw event sequence before the normalized TLA-010 comparison can obscure duplicates.
+
 A safety trace contains ordered `states`, aligned `steps` and `loop` set to zero. Each step has an `action`, `file`, `line` and `column`. Use index zero for the initial predicate. Strings retain their TLA+ quotes inside the JSON value. Only the built-in check changes to `@deadlock` on a name collision.
 
 A check accepts `--max-states N` with a positive 32-bit unsigned decimal limit. A new `--output FILE` receives the same result as the normal stream. Existing paths fail with cause `write` and exit 4. JSON errors then go to stdout and text errors to stderr.
 
 ## Evidence available today
 
-`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate process tests check real verdicts and replay the supported failures. See the [measurements and outstanding cases](milestone-3-results.md).
+`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate process tests check real verdicts and replay the supported failures. See the [measurements and outstanding cases](milestone-4-results.md).
