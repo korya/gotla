@@ -1,0 +1,16 @@
+# gotla experiments
+
+The [Milestone 4.5 comparison](milestone-4.5/interpreter-results.md) measures two gotla builds and Manyan on the same safety workloads. It includes individual trials and commands for reproducing the public comparison.
+
+Use the reports below to trace a design decision to the experiments that informed it. Earlier reports retain their original baselines and acceptance limits. The [product requirements](../docs/product.md#tla-006-performance) define the current release criteria.
+
+| Stage | Experiments |
+| --- | --- |
+| Architecture | [Source fidelity, package boundaries and reference behavior](architecture/probes.md) |
+| 1. Reference suite | [Replaying evidence and testing comparison rules](milestone-1/probes.md) |
+| 2. Front end | [Loading and resolving project files](milestone-2/probes.md) |
+| 3. Safety exploration | [Search and state storage](milestone-3/probes.md) and [Counter results](milestone-3/results.md) |
+| 4. Finite models | [Model output and action checks](milestone-4/probes.md) and [safety comparisons](milestone-4/results.md) |
+| 4.5. Interpreter | [Optimization studies and measurements](milestone-4.5/README.md) |
+
+The [implementation plan](../docs/plan.md#milestone-status) links each milestone to its blueprint. The [development guide](../docs/development.md#compare-safety-implementations) explains how to benchmark a working tree.

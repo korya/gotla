@@ -26,7 +26,7 @@ The direct loops finished faster in all 15 paired runs. The native builds produc
 
 Peak memory rose slightly on all three models. The largest median increase was 0.25 MiB. These runs alone cannot distinguish a lasting increase from process variation.
 
-I used the [development comparison](../../docs/development.md#compare-safety-implementations) on an Apple M4 Max with Go 1.27.5. Build `952b716` as `base` and the direct loops as `candidate`. I omitted the unrelated `without-membership` entry from the test's series with a temporary Go overlay. Each model ran five times per tool in fresh processes with one worker, alternating the order each round. Local development continued during the experiment. Wall time and peak resident memory are separate medians.
+I used the [development comparison](../../docs/development.md#compare-safety-implementations) on an Apple M4 Max with Go 1.27.5. Build `43e96ce` as `base` and the direct loops as `candidate`. I omitted the unrelated `without-membership` entry from the test's series with a temporary Go overlay. Each model ran five times per tool in fresh processes with one worker, alternating the order each round. Local development continued during the experiment. Wall time and peak resident memory are separate medians.
 
 The [release limits](../../docs/product.md#tla-006-performance) at the time required at most 1.10 times Manyan on each metric for every model. These three safety comparisons omit EWD840, which requires fairness.
 

@@ -4,7 +4,14 @@ The integrated checker cut wall time by more than half on all three measured wor
 
 ## Comparison with the PR base
 
-Old gotla is [`952b716`](https://github.com/korya/gotla/commit/952b7167fa9ab8f14082bfd33ffb8cbdb853ddb1), the tip of [PR #7](https://github.com/korya/gotla/pull/7) during measurement. New gotla uses the checker source in `93e46fa`, built with the default Go flags. Both ran alongside Manyan 0.23.0 in a separate three-build session. Negative percentages indicate less time or memory for new gotla.
+The baseline is [PR #7](https://github.com/korya/gotla/pull/7) before the direct-loop experiments. The integrated checker is the default Go build from [PR #9](https://github.com/korya/gotla/pull/9). Both ran alongside Manyan 0.23.0 in a separate three-build session. Negative percentages indicate less time or memory for new gotla.
+
+Each measured source tree matches its corresponding commit on `master`. Use the merged revisions to reproduce the comparison.
+
+| Build | At measurement | Equivalent source on master |
+| --- | --- | --- |
+| Old gotla | `952b716` | [`43e96ce`](https://github.com/korya/gotla/commit/43e96ced35d1d058da239371d1594d93f896b14a) |
+| New gotla | `93e46fa` | [`318f7e9`](https://github.com/korya/gotla/commit/318f7e9c7c7e21adf389249b1a0ba132cc2d0e95) |
 
 ### Median wall time in milliseconds
 
@@ -60,10 +67,11 @@ Use the [pinned tools](../../docs/development.md#run-public-references) on an Ap
 
 ```sh
 export GOTLA_COMPARE="$(mktemp -d)"
-mkdir "$GOTLA_COMPARE/old"
-git archive 952b716 | tar -x -C "$GOTLA_COMPARE/old"
+mkdir "$GOTLA_COMPARE/old" "$GOTLA_COMPARE/new"
+git archive 43e96ce | tar -x -C "$GOTLA_COMPARE/old"
 (cd "$GOTLA_COMPARE/old" && go build -o "$GOTLA_COMPARE/base" ./cmd/gotla)
-go build -o "$GOTLA_COMPARE/candidate" ./cmd/gotla
+git archive 318f7e9 | tar -x -C "$GOTLA_COMPARE/new"
+(cd "$GOTLA_COMPARE/new" && go build -o "$GOTLA_COMPARE/candidate" ./cmd/gotla)
 python3 - <<'PYTHON'
 import json, os
 from pathlib import Path

@@ -100,4 +100,27 @@ A check accepts `--max-states N` with a positive 32-bit unsigned decimal limit. 
 
 ## Evidence available today
 
-`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate process tests check real verdicts and replay the supported failures. See the [measurements and outstanding cases](../experiments/milestone-4/results.md).
+The Milestone 4.5 checker passes every focused safety trial. The following runs used `456bc69` on macOS arm64 with Go 1.27.5. Each scenario runs twice.
+
+| Suite | Matched expectations | Missing verdicts | What the result covers |
+| --- | ---: | ---: | --- |
+| Focused safety | 58/58 | 0 | 22 model cases and seven CLI scenarios |
+| Local acceptance | 58/82 | 24 | Adds the local scenarios that require temporal analysis |
+| Public acceptance | 60/86 | 26 | Adds two passing MCPaxosTiny trials and two incomplete EWD840 trials |
+| Full acceptance | 64/90 | 26 | Adds four passing trials on the two private workloads |
+
+Six public trials expect exit 2 for interruption, a state limit or an unsupported input. They count as matches.
+
+The 26 missing public verdicts cover 13 configurations. Each reports exit 2 instead of the expected pass or violation. The acceptance driver exits 1 because it requires the final verdict for each scenario.
+
+| Model | Configurations | Trials | Reported cause |
+| --- | ---: | ---: | --- |
+| Mixed | 4 | 8 | `unsupported:fairness` |
+| Progress | 6 | 12 | `unsupported:fairness` |
+| EWD840 | 1 | 2 | `unsupported:fairness` |
+| Quiet | 1 | 2 | `unsupported:temporal` |
+| Switch | 1 | 2 | `unsupported:temporal` |
+
+The compiler defers the entire request before exploration if it finds either cause. This includes safety obligations in Mixed. [Milestone 5](plan.md#5-check-liveness-and-fairness) covers these gaps. The [safety benchmarks](../experiments/milestone-4.5/interpreter-results.md) exclude EWD840 and cannot establish release performance.
+
+`go run ./cmd/checkci` builds the reference driver and exercises its process boundary with a test double. The double replays canned outcomes. Negative tests inject missing checks, malformed output, invalid traces, input mutations and timeouts. Synthetic measurements exercise both sides of the performance threshold. Separate process tests check real verdicts and replay the supported failures. The [Milestone 4 report](../experiments/milestone-4/results.md#acceptance) records the earlier baseline.

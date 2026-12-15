@@ -1,6 +1,6 @@
 # gotla architecture
 
-gotla will check existing TLA+ projects and format their source through one native Go CLI. The checker and formatter share a parser, so both interpret indentation, operator precedence, and source locations consistently. The main engineering risk is fitting the entire process inside the memory budget of the smallest benchmark.
+gotla validates existing TLA+ projects and checks finite safety models with one native Go executable. The current implementation covers Milestones 1 through 4.5. The [plan](plan.md#milestone-status) schedules temporal analysis for Milestone 5 and authoring tools for Milestone 7.
 
 The [product requirements](product.md) define the contract and the [implementation plan](plan.md) sets release order. This design revises the parser recommendation in the [illustrated discussion](../go-tla-architecture.pdf).
 
@@ -8,9 +8,25 @@ The [product requirements](product.md) define the contract and the [implementati
 
 ## Approach
 
-Parse each module into a compact syntax tree that refers back to its original bytes. The formatter works on a single module and checks its own output before writing. The checker resolves the whole project, applies the configuration, and compiles the resulting model into instructions with numbered operands.
+The [CLI entry point](../cmd/gotla/main.go) wires two operations. Both load the original module files and resolve their names. A check also binds the configuration and compiles the model before exploration.
 
-One worker enumerates initial states and successors in reusable memory. Search retains each distinct state once, checks transitions even when the destination already exists, and records additional edges only for temporal analysis. Both human and machine output come from one result.
+### Implemented execution pipeline
+
+| Stage | Responsibility |
+| --- | --- |
+| Load and validate | `app/load` reads immutable file snapshots through an adapter. `parser` retains source ranges and `resolve` checks names and module dependencies. |
+| Bind and compile | `app/project` combines the resolved project and parsed configuration. `bind` selects obligations and `compile` lowers supported ones into a program. |
+| Prepare execution | `optimize` selects reusable expressions and specialized paths. `eval` creates a worker with its own scratch values and caches. |
+| Explore | `search` enumerates states breadth first. `safety` evaluates constraints and properties. `store` remembers distinct states and `trace` supports path reconstruction. |
+| Report | `app/check` returns a typed result. `report` renders text or JSON and `cli` chooses the exit status. |
+
+The package names above are relative to [`internal/`](../internal/). The worker checks action properties even when a transition returns to a known state. Search retains parent links for safety traces. It does not retain a graph of every transition.
+
+The [compiler](../internal/compile/lower.go) defers requests that require temporal analysis or fairness before exploration. The whole request stays pending, including any safety obligations. The [acceptance report](acceptance.md#evidence-available-today) lists the affected scenarios.
+
+### Planned extensions
+
+Milestone 5 adds graph collection only for temporal checks. Milestone 7 reuses the parser and source snapshots for formatting and PlusCal translation. The diagrams below include these planned paths.
 
 Owning the parser costs more work on language compatibility. It gives us control over source fidelity and memory use. The full Go SANY loader exceeded our measured memory budget.
 
@@ -50,7 +66,7 @@ Within the data group, allow one-way imports such as `syntax → source`, `model
 - **Engines.** Depend only on the data and operations a stage consumes. No engine imports the CLI, application, reporters, filesystem adapters, reference tools, or test harness. Keep mutable state local to a run or worker.
 - **Effects.** Inject module reads, output sinks, and file replacement at the application boundary. An engine returns values and diagnostics or emits model events through a supplied callback. It never writes a file, prints a message, or exits the process on its own.
 
-For example, the CLI consumes a formatting function with the signature below. A CLI test substitutes a recording function and verifies the request. The application receives parser, renderer, verifier, reader, and writer functions when the executable starts.
+The planned formatting command illustrates this boundary. A CLI test substitutes a recording function and verifies the request. The application receives parser, renderer, verifier, reader, and writer functions when the executable starts.
 
 ```go
 // Package cli. The request carries an operation and path, never raw flags.
@@ -73,18 +89,18 @@ A stable contract includes meaning, ownership, error behavior, and side effects.
 
 ### Enforcing the boundaries
 
-Add a dependency test under `internal/archtest` in milestone 1. Read `go list -deps -json ./...` and traverse direct import edges to check both direct and transitive dependencies. Keep the allowed imports beside the test. Fail CI on an unclassified package or a forbidden path and print the full import chain.
+The [dependency test](../internal/archtest/imports_test.go) builds separate import graphs for production and test code with `go list`. It checks direct and transitive imports against [packages.json](../internal/archtest/packages.json). CI rejects unclassified packages and forbidden paths. The [test registry](../internal/testcheck/workloads.json) lists required tests and benchmarks for each critical package.
 
 For example, reject `format → helper → cli` and `search → store`. Check test imports separately using `go list -deps -test -json ./...`. Fixture builders must not reintroduce unrelated stages. Keep reference executables outside the isolated test environment and run comparisons in a separate job.
 
 ## Out of scope
 
-The first release targets macOS and requires safety, liveness, weak fairness, and strong fairness. Milestone 2 establishes the formatter's source representation and round-trip tests. Milestone 7 delivers formatting and PlusCal translation alongside Linux support.
+The first release targets macOS and requires safety, liveness, weak fairness, and strong fairness. Milestone 2 established the source representation and round-trip tests. Milestone 7 delivers formatting and PlusCal translation alongside Linux support.
 
 - The checker reads existing PlusCal translations. It never translates or reformats files implicitly.
 - Java and other reference tools run in the comparison suite only. Custom Java operators and Java checkpoint imports have no first-release requirement.
 - The initial Go packages stay internal. Public embedding APIs, distributed search, and durable checkpoint formats need separate design work.
-- The product package paths, signatures and flag spellings remain proposals. The [development harness](development.md) implements the reference suite.
+- The [CLI contract](acceptance.md#provisional-cli-contract) covers the current commands. Interfaces for planned components remain proposals.
 
 ## Design and implementation order
 
@@ -97,18 +113,19 @@ Use TLC for verdicts and validate witnesses independently. Compare named propert
 ```mermaid
 flowchart TD
     Files["Original module bytes"] --> Syntax["Syntax tree and byte ranges"]
-    Syntax --> Fmt["Formatter"]
+    Syntax -.-> Fmt["Formatter · planned"]
     Fmt --> Verify["Reparse and compare"]
     Verify --> Output["Preview, check or write"]
     Syntax --> Sem["Resolve names and imports"]
     Sem --> Bind["Bind model"]
     Cfg["Configuration"] --> Bind
     Bind --> Program["Executable program"]
-    Program --> Eval["Enumerate and evaluate predicates"]
+    Program --> Plan["Analyze dependencies and select execution paths"]
+    Plan --> Eval["Enumerate and evaluate predicates"]
     Eval --> Search["Explore and check safety"]
     Search <-->|Lookup and insert| Store["Distinct states"]
     Search --> Parents["Parent IDs and actions"]
-    Search -->|Temporal obligations| Graph["Behavior graph and cycle checks"]
+    Search -.-> Graph["Behavior graph and cycle checks · planned"]
     Search --> Result["Check result"]
     Graph --> Result
     Result --> Render["Text or JSON"]
@@ -116,22 +133,21 @@ flowchart TD
 
 The application coordinates both paths. Only the outer adapters interpret flags, print diagnostics, and set the process status. A safety failure can end a run early. A safety pass alone cannot complete a run with pending temporal checks.
 
-Application packages orchestrate the following calls through injected functions. Each example names a concrete implementation that the composition root can supply.
+The current check uses the calls below. The last three rows describe planned interfaces for temporal analysis and formatting.
 
-| Caller | Proposed Go call | Contract |
+| Caller | Go call | Contract |
 | --- | --- | --- |
-| Validate, check, or format | `parser.Parse(file)` | Return syntax tied to one immutable file snapshot, plus diagnostics. |
-| Format | `format.Render(tree)` | Return candidate bytes. No parsing, file access, or write policy. |
-| Format | `verify.Compare(before, after)` | Compare two trees and their source snapshots. Return diagnostics on drift. |
-| Validate or check | `resolve.Project(modules)` | Resolve an in-memory collection of parsed modules. |
-| Check | `bind.Model(project, cfg)` | Return selected operators and obligations in a bound model. |
-| Check | `compile.Lower(bound)` | Return a program that can outlive the syntax and resolution tables. |
+| Validate or check | `parser.Parse(ctx, file)` | Return syntax tied to one immutable snapshot. |
+| Validate or check | `resolve.Project(ctx, graph)` | Resolve the parsed modules. |
+| Check | `config.Parse(ctx, file)` | Read the selected model settings. |
+| Check | `bind.Model(ctx, project, cfg, disableDeadlock)` | Select operators and obligations. |
+| Check | `compile.Lower(ctx, model)` | Return a program that can outlive the syntax and resolution tables. |
 | Check | `optimize.Analyze(ctx, code)` | Prepare a read-only execution plan with unchanged source identities. |
 | Check | `eval.NewPlanned(plan)` | Create an independent worker. Keep `eval.New(code)` as the control. |
-| Check | `search.Explore(ctx, steps, visited, checks, recorder)` | Explore through supplied operations. Return safety findings, completion status, and statistics. |
-| Check | `temporal.Check(ctx, graph, monitor)` | Analyze a completed graph and return a fair witness or a completed obligation. |
-
-The check operation requests exploration of the compiled program. Its injected implementation supplies successor generation and predicate evaluation separately. Safety-only checks omit graph collection. Once exploration completes, the application runs any pending temporal checks and combines all findings into one result.
+| Check | `search.Explore(ctx, program, steps, visited, checks)` | Explore through supplied operations and return a safety result. |
+| Check · planned | `temporal.Check(ctx, graph, monitor)` | Analyze a completed graph and return a fair witness or a completed obligation. |
+| Format · planned | `format.Render(tree)` | Return candidate bytes without reading or writing files. |
+| Format · planned | `verify.Compare(before, after)` | Compare syntax trees and their source snapshots. Report any drift. |
 
 ### 2. Preserve the source and resolve the model
 
@@ -224,7 +240,7 @@ type Visited interface {
 
 Define `state.Emit` as `func(state.ActionID, state.View) error`. Use an explicit initial action marker for seeds. A successful insertion owns a frozen copy. A lookup returns a read-only view valid through the current expansion, including intervening insertions.
 
-Supply separate operations for constraints, initial predicates, invariants, and action properties. Attach an optional graph recorder for admitted seeds, vertices, and edges. The temporal engine reads the completed graph through its own read-only interface. It never reaches into the frontier or the store's index.
+Supply separate operations for constraints, initial predicates, invariants, and action properties. Milestone 5 will add an optional graph recorder for admitted seeds, vertices and edges. The temporal engine reads the completed graph through its own read-only interface. It never reaches into the frontier or the store's index.
 
 Keep replaceable boundaries around complete operations. Within an expression or hash loop, prefer concrete data and direct calls. Measure dispatch costs and allocations before specializing a boundary. Any faster implementation must pass the same contract tests.
 
@@ -265,7 +281,7 @@ For each generated successor, keep three decisions separate.
 
 1. **Does a successor exist?** Count generated steps for deadlock detection before filtering or deduplicating them. An implicit temporal stutter cannot mask a deadlock.
 2. **Which safety checks apply?** Check action properties even on edges to known states. Evaluate invariants on new states and preserve TLC's checks on candidates excluded by constraints.
-3. **What must survive?** Admit only eligible states to the frontier. Save all required temporal transitions between admitted states, including back edges and self-loops. Copy a rejected candidate if it ends a counterexample.
+3. **What must survive?** Admit only eligible states to the frontier. Milestone 5 must also save temporal transitions between admitted states, including back edges and self-loops. Copy a rejected candidate if it ends a counterexample.
 
 Use the [TLC successor order](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org.lamport.tlatools/src/tlc2/tool/Worker.java#L335-L369) as the reference for competing failures. Evaluate constraints before the visited lookup. Check applicable invariants before action properties. Only enqueue a new state once those checks succeed.
 
@@ -273,7 +289,7 @@ For [initial states](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org
 
 ### 5. Find fair counterexamples
 
-`internal/temporal` checks for an infinite behavior that satisfies the specification and violates a requested property. Build a compact graph only when the bound model requires temporal analysis. Register every admitted initial ID and every reachable vertex, even when it has no outgoing edges.
+The proposed `internal/temporal` package will check for an infinite behavior that satisfies the specification and violates a requested property. Build a compact graph only when the bound model requires temporal analysis. Register every admitted initial ID and every reachable vertex, even when it has no outgoing edges.
 
 The graph reader supplies initial IDs, outgoing transitions, and the facts required by the monitor. Include state predicates, enabledness, and action predicates for real and permitted stuttering steps. The recorder can compute these facts during exploration. A test can supply them directly without a store or evaluator.
 
@@ -316,7 +332,7 @@ Profile parsing, binding, compilation, successor generation, state storage, and 
 
 ### 7. Format source and translate PlusCal
 
-`internal/app/formatfile` parses a snapshot, calls `internal/format`, reparses the candidate, and asks `internal/verify` to compare the trees. Only a verified candidate can reach a caller or a file writer. The layout engine can run from a prepared tree without loading the parser, resolver, or evaluator.
+In the Milestone 7 design, `internal/app/formatfile` parses a snapshot, calls `internal/format`, reparses the candidate, and asks `internal/verify` to compare the trees. Only a verified candidate can reach a caller or a file writer. The layout engine can run from a prepared tree without loading the parser, resolver, or evaluator.
 
 The CLI maps preview, check, and write modes onto the same operation. A check compares verified bytes with the original. A write delegates replacement to the file adapter. `internal/pluscal` owns algorithm parsing, translation, source mappings, and checksum handling. Only the translation operation may regenerate a translation.
 
@@ -381,7 +397,7 @@ The [reproduction notes](../experiments/architecture/probes.md) include the temp
 
 **Confirmed for a temporary Go prototype.** A formatter stub consumed a prepared tree. A discovery function used the same test with a linear store and a map-backed store. Both packages passed their tests and ran their benchmarks with a deliberately broken CLI package. A dependency check detected both direct and indirect imports of the CLI.
 
-The two stores also passed a check for borrowed input and stable views across insertions. These probes test the proposed boundaries. Production packages and performance measurements remain future work.
+The two stores also passed a check for borrowed input and stable views across insertions. The [production search tests](../internal/search/search_test.go) now exercise the boundary. The [integrated benchmarks](../experiments/milestone-4.5/interpreter-results.md) include the production store.
 
 ### Memory can rule out a front end before exploration
 
@@ -422,7 +438,7 @@ A separate model started with a false Boolean, disabled deadlock checks, and had
 - [docs/product.md:36–40](product.md#rules-for-every-check) requires exhaustive passes and unchanged inputs. Steps 2–7 separate reading, checking, and explicit writing.
 - [Implementation plan, milestone 3](plan.md#3-check-safety-and-measure-the-first-working-model) calls for early single-worker measurements. Steps 1, 3, and 6 keep the same process boundary.
 - [Implementation plan, milestone 7](plan.md#7-support-linux-formatting-and-pluscal-translation) places formatting in milestone 7. Steps 2 and 7 share syntax tests.
-- The [illustrated discussion](../go-tla-architecture.pdf), pages 3–4 and 10–12, sketches the package boundaries and CLI. Steps 2–7 refine those contracts. No existing build, lint, or command interface constrains implementation.
+- The [illustrated discussion](../go-tla-architecture.pdf), pages 3–4 and 10–12, sketches the package boundaries and CLI. Steps 2–7 refine those contracts. The [development guide](development.md#check-a-change) lists the required local checks.
 - The initial CLI has no server, database migrations, remote execution service, or background jobs. It needs no ports or deployment conventions.
 
 ## Test plan
@@ -486,7 +502,7 @@ Keep independent expected outcomes for hand-built examples. Differential tests a
 
 **Modularity check.** A CLI rename must leave formatter tests and benchmarks runnable in isolation. A store replacement must pass the same discovery tests without edits to search. A new critical stage needs an explicit dependency rule, contract tests, and its own benchmark before its milestone can close.
 
-**Confirmed with gaps.** Every acceptance criterion has a planned verification step. Performance feasibility and full language coverage remain unproven until the implementation runs the suite.
+**Confirmed with gaps.** Every acceptance criterion has a planned verification step. Three safety workloads meet the timing limit. Memory, fairness and full language coverage remain open.
 
 | Product criteria | Design steps | Evidence required |
 | --- | --- | --- |
