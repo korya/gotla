@@ -68,6 +68,7 @@ TLC supplies the reference verdicts. On each benchmark, median wall time and med
 | [Milestone 2](docs/milestone-2.md) | Native parser, semantic analysis, configuration binding and verification plan |
 | [Milestone 3](docs/milestone-3.md) | Safety checking, replay and [Counter measurements](docs/milestone-3-results.md) |
 | [Milestone 4](docs/milestone-4.md) | Action checking, finite values, model output and [safety comparisons](docs/milestone-4-results.md) |
+| [Milestone 4.5](docs/milestone-4.5.md) | Evaluator optimizations, compatibility tests and [comparisons with Manyan](docs/milestone-4.5-results.md) |
 | [Acceptance suite](docs/acceptance.md) | First-release scenarios, candidate runs and remaining product evidence |
 | [Architecture](docs/architecture.md) | Module boundaries, checker and formatter design, independent tests, and benchmarks |
 | [Illustrated architecture discussion](go-tla-architecture.pdf) | Proposed modules, interfaces, and tradeoffs across nine design decisions |

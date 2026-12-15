@@ -126,6 +126,8 @@ Application packages orchestrate the following calls through injected functions.
 | Validate or check | `resolve.Project(modules)` | Resolve an in-memory collection of parsed modules. |
 | Check | `bind.Model(project, cfg)` | Return selected operators and obligations in a bound model. |
 | Check | `compile.Lower(bound)` | Return a program that can outlive the syntax and resolution tables. |
+| Check | `optimize.Analyze(ctx, code)` | Prepare a read-only execution plan with unchanged source identities. |
+| Check | `eval.NewPlanned(plan)` | Create an independent worker. Keep `eval.New(code)` as the control. |
 | Check | `search.Explore(ctx, steps, visited, checks, recorder)` | Explore through supplied operations. Return safety findings, completion status, and statistics. |
 | Check | `temporal.Check(ctx, graph, monitor)` | Analyze a completed graph and return a fair witness or a completed obligation. |
 
@@ -145,6 +147,7 @@ Build our own parser and semantic analyzer in Go. Use the Java syntax and semant
 | `internal/config` | Configuration grammar and locations | Named settings with their original ranges |
 | `internal/bind` | Configuration binding and feature checks | A description and obligations defined in `internal/model` |
 | `internal/compile` | Slot assignment and instruction selection | An immutable `program.Program` and a source map |
+| `internal/optimize` | Pure expression analysis, argument forwarding and operand specialization | A `program.Plan` with checked reuse sites |
 
 Compare nested instances, shadowing, substitutions, proof syntax, comment attachment, and source ranges against the reference corpus. Keep SANY outside the shipped executable.
 
@@ -170,7 +173,32 @@ A legal but unsupported construct makes the check incomplete. Reject unsupported
 
 Lower the model to a compact instruction stream before exploring states. Assign slots to constants, variables, bound names, and temporary results. Keep distinct operations for reading a current value, testing a candidate next value, and binding an unassigned next value.
 
-Start with a direct interpreter for these instructions. This avoids repeated name lookup and keeps source locations available for failures. Benchmark specialized Go operations for frequent expressions before considering code generation or a more complex execution engine.
+The compiler records operator boundaries and delays argument evaluation. Instructions and locations grow together at larger sizes. The control interpreter runs the original instructions directly.
+
+The composition root selects the optimized path for ordinary checks. The optimizer and evaluator depend on the program package. Neither imports the other. A plan can serve several independent workers.
+
+```mermaid
+flowchart LR
+    C["compile.Lower"] --> P["program.Program"]
+    P --> R["eval.New · control"]
+    P --> O["optimize.Analyze"]
+    O --> V["program.Plan · immutable"]
+    V --> W["eval.NewPlanned"]
+    R --> S["Safety predicates and search"]
+    W --> S
+```
+
+The optimizer copies the instruction slice on the first rewrite. It preserves instruction IDs and follows the original body for diagnostics. Stable references can bypass redundant argument slots. Recursive parameters keep their own slots. A field hint always checks the key against the current mapping.
+
+| Reused value | Identity | Lifetime and fallback |
+| --- | --- | --- |
+| Derived function | Ordered expression tree, state direction, fixed slots and local binding order | One predicate on one worker. Skip generation, post-state interpretation, free locals, effects and unknown forms. Clear borrowed handles before scratch reset. |
+| Constant operator result | Instruction site and up to four available scalar arguments | One worker, at most 2,048 entries. Skip recursive entry and post-state interpretation. Keep only scalars or flat collections of at most twelve words. |
+| Field position | A hint indexed by instruction | One worker. A missing or mismatched key requires the ordinary checked search. |
+
+An optimization may decline work at any point. A cache key must never force an unused argument. Only a successful evaluation can populate a slot. Direct membership still visits every explicit element in source order. Small collection buffers spill to ordinary slices without changing the model limits.
+
+The [Milestone 4.5 results](milestone-4.5-results.md) compare these choices with the unmodified checker.
 
 Search defines the capabilities it needs. A test can supply an explicit graph and a small store. The evaluator and production store satisfy these interfaces without importing search.
 

@@ -70,7 +70,10 @@ Use the [Milestone 4 measurements](milestone-4-results.md#development-comparison
 1. Count expression evaluations, collection constructions and allocations. Keep the original evaluator available as a comparison in tests.
 2. Add an independently testable optimization pass over the compiled program. Identify which expressions depend on constants, the current state, the successor, bound arguments or observable effects.
 3. Reuse pure results only while all their dependencies remain valid. Exercise changed bindings, backtracking, primed expressions, scratch reuse, lazy errors and ordered `PrintT` events. Keep the rules independent of model names and source locations.
-4. Use the profiles to prioritize lazy collection operations, specialized instructions and scratch allocation improvements. Benchmark each change in isolation and through the CLI.
+4. Forward stable arguments, specialize literal field reads and test direct membership on small sets. Preserve source locations, error order and recursive bindings.
+5. Measure compiler memory before search. Reduce repeated growth of instructions and locations without reserving large buffers for small programs.
+6. Reuse bounded, pure operator results only with already available scalar keys. Test unused arguments that would fail or print if evaluated.
+7. Reduce temporary allocations in quantified expressions and set construction. Profile again and compare each completed safety workload with Manyan. See the [implementation measurements](milestone-4.5-results.md).
 
 **Done when** the optimized and baseline evaluators agree on verdicts, counts, traces, diagnostics and raw events across the safety suite. Show fewer repeated evaluations and lower median wall time on MCPaxosTiny with the full checks enabled. Record five alternating one-worker runs against Manyan on each completed safety workload, including peak RSS, allocation counts from separate profiles and any regressions. Keep the [four-workload release limits](product.md#tla-006-performance) in Milestone 6.
 
