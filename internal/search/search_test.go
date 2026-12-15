@@ -1,0 +1,148 @@
+package search
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+
+	"github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+type graph struct {
+	seeds []int
+	edges [][]int
+	after error
+}
+
+func (g graph) Initial(ctx context.Context, emit state.Emit) error {
+	return send(ctx, 0, g.seeds, emit)
+}
+
+func (g graph) Next(ctx context.Context, row state.View, emit state.Emit) error {
+	if err := send(ctx, 1, g.edges[row[0]>>2], emit); err != nil {
+		return err
+	}
+	return g.after
+}
+
+func send(ctx context.Context, a state.ActionID, ids []int, emit state.Emit) error {
+	v := state.View{0}
+	for _, id := range ids {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		v[0] = value.Word(id * 4)
+		err := emit(a, v)
+		v[0] = 9999
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type dictionary struct {
+	ids  map[value.Word]state.ID
+	rows []state.View
+}
+
+func newDictionary() *dictionary { return &dictionary{ids: map[value.Word]state.ID{}} }
+func (d *dictionary) Intern(v state.View) (state.ID, bool, error) {
+	if id, ok := d.ids[v[0]]; ok {
+		return id, false, nil
+	}
+	d.rows = append(d.rows, slices.Clone(v))
+	id := state.ID(len(d.rows))
+	d.ids[v[0]] = id
+	return id, true, nil
+}
+
+func (d *dictionary) Lookup(id state.ID) (state.View, error) { return d.rows[id-1], nil }
+func valid(state.View, bool) (string, string, error)         { return "", "", nil }
+func machine() *program.Program {
+	return &program.Program{Variables: []string{"x"}, Checks: []string{"OK", "deadlock"}, Deadlock: "deadlock", Steps: []program.Step{{Name: "Init"}, {Name: "Move"}}}
+}
+
+func TestSearch(t *testing.T) {
+	g := graph{seeds: []int{0, 0}, edges: [][]int{{1, 2}, {3}, {3}, {3}}}
+	states, edges := 0, 0
+	checks := Checks{State: func(row state.View, seed bool) (string, string, error) { states++; return valid(row, seed) }, Edge: func(a, b state.View) (string, error) { edges++; return "", nil }}
+	p := machine()
+	run := func() {
+		t.Helper()
+		r, e := Explore(t.Context(), p, g, newDictionary(), checks)
+		if e != nil || !r.Exhaustive || r.Count != 4 || states != 4 || edges != 5 {
+			t.Fatal(r, e, states, edges)
+		}
+	}
+	run()
+	checks.Edge = func(a, b state.View) (string, error) {
+		if a[0] == 8 && b[0] == 12 {
+			return "Edge", nil
+		}
+		return "", nil
+	}
+	r, e := Explore(t.Context(), p, g, newDictionary(), checks)
+	if e != nil || r.Kind != "action" || len(r.Trace.States) != 3 || r.Trace.States[1]["x"] != "2" || r.Trace.States[2]["x"] != "3" {
+		t.Fatal(r, e)
+	}
+	g.edges[3] = nil
+	r, e = Explore(t.Context(), p, g, newDictionary(), Checks{State: valid})
+	if e != nil || r.Kind != "deadlock" || len(r.Trace.States) != 3 || r.Trace.States[1]["x"] != "1" {
+		t.Fatal(r, e)
+	}
+	stop := errors.New("enumeration stopped")
+	g.after = stop
+	if r, e := Explore(t.Context(), p, g, newDictionary(), Checks{State: valid}); e != stop || r.Outcome != "" {
+		t.Fatal(r, e)
+	}
+}
+
+func TestAdmission(t *testing.T) {
+	p := machine()
+	for _, seed := range []bool{false, true} {
+		g := graph{seeds: []int{0}, edges: [][]int{{1}}}
+		test := Checks{Admit: func(from, to state.View) (bool, error) { return from == nil && !seed, nil }, State: valid}
+		r, e := Explore(t.Context(), p, g, newDictionary(), test)
+		if e != nil || !r.Exhaustive || seed && r.Count != 0 || !seed && r.Count != 1 {
+			t.Fatal(r, e)
+		}
+		test.State = func(v state.View, initial bool) (string, string, error) {
+			if initial == seed {
+				return "invariant", "OK", nil
+			}
+			return valid(v, initial)
+		}
+		test.Edge = func(state.View, state.View) (string, error) { t.Fatal("checked edge before invariant"); return "", nil }
+		r, e = Explore(t.Context(), p, g, newDictionary(), test)
+		if e != nil || r.Property != "OK" || len(r.Trace.States) != 2-boolInt(seed) {
+			t.Fatal(r, e)
+		}
+	}
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func BenchmarkExplore(b *testing.B) {
+	ctx := b.Context()
+	p := machine()
+	g := graph{seeds: []int{0}, edges: make([][]int, 128)}
+	for i := range g.edges {
+		g.edges[i] = []int{(i + 1) % 128, i}
+	}
+	for b.Loop() {
+		r, e := Explore(ctx, p, g, newDictionary(), Checks{State: valid})
+		if e != nil || r.Count != 128 {
+			b.Fatal(r, e)
+		}
+	}
+	b.ReportMetric(float64(b.N)*256/b.Elapsed().Seconds(), "edges/s")
+}

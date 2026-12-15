@@ -1,0 +1,147 @@
+// Package search explores scripted or compiled transitions breadth first.
+package search
+
+import (
+	"context"
+	"errors"
+
+	"github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/result"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/trace"
+)
+
+type Steps interface {
+	Initial(context.Context, state.Emit) error
+	Next(context.Context, state.View, state.Emit) error
+}
+
+// Visited assigns consecutive IDs starting at one. A successful lookup
+// remains readable across all insertions in the current expansion.
+type Visited interface {
+	Intern(state.View) (state.ID, bool, error)
+	Lookup(state.ID) (state.View, error)
+}
+
+type Checks struct {
+	State func(row state.View, seed bool) (kind, name string, err error)
+	Admit func(from, to state.View) (bool, error)
+	Edge  func(from, to state.View) (string, error)
+}
+
+type traversal struct {
+	ctx      context.Context
+	code     *program.Program
+	store    Visited
+	checks   Checks
+	frontier int
+	parents  trace.Table
+	id       state.ID
+	from     state.View
+	enabled  bool
+	out      result.Result
+}
+
+var found = errors.New("violation")
+
+func (t *traversal) fail(kind, name string, id state.ID, last state.View, via state.ActionID) error {
+	tr, err := t.parents.Build(t.ctx, t.code, t.store, id, last, via)
+	if err != nil {
+		return err
+	}
+	t.out = result.Result{Outcome: "violation", Kind: kind, Property: name, Completed: []string{name}, Trace: tr}
+	for _, k := range t.code.Checks {
+		if k != name {
+			t.out.Pending = append(t.out.Pending, k)
+		}
+	}
+	return found
+}
+
+func (t *traversal) visit(action state.ActionID, v state.View) error {
+	if err := t.ctx.Err(); err != nil {
+		return err
+	}
+	seed := t.id == 0
+	t.enabled = true
+	admitted := true
+	var err error
+	if t.checks.Admit != nil {
+		admitted, err = t.checks.Admit(t.from, v)
+		if err != nil {
+			return err
+		}
+	}
+	var id state.ID
+	fresh := false
+	if admitted {
+		id, fresh, err = t.store.Intern(v)
+		if err != nil {
+			return err
+		}
+		if fresh {
+			if int(id) != len(t.parents)+1 {
+				return errors.New("nonconsecutive state ID")
+			}
+			t.parents = append(t.parents, trace.Parent{From: t.id, Action: action})
+		}
+	}
+	if fresh || !admitted {
+		kind, name, err := t.checks.State(v, seed)
+		if err != nil {
+			return err
+		}
+		if name != "" {
+			if fresh {
+				return t.fail(kind, name, id, nil, 0)
+			}
+			return t.fail(kind, name, t.id, v, action)
+		}
+	}
+	if !seed && t.checks.Edge != nil {
+		name, err := t.checks.Edge(t.from, v)
+		if err != nil {
+			return err
+		}
+		if name != "" {
+			return t.fail("action", name, t.id, v, action)
+		}
+	}
+	if fresh {
+		t.frontier++
+	}
+	return nil
+}
+
+func Explore(ctx context.Context, p *program.Program, steps Steps, visited Visited, checks Checks) (result.Result, error) {
+	t := traversal{ctx: ctx, code: p, store: visited, checks: checks}
+	emit := t.visit
+	err := steps.Initial(ctx, emit)
+	for head := 0; err == nil && head < t.frontier; head++ {
+		if err = ctx.Err(); err != nil {
+			break
+		}
+		// IDs are dense and issued in discovery order. The unexpanded
+		// interval is the BFS queue, so it needs no second array of IDs.
+		t.id = state.ID(head + 1)
+		t.from, err = visited.Lookup(t.id)
+		if err != nil {
+			break
+		}
+		t.enabled = false
+		err = steps.Next(ctx, t.from, emit)
+		if err == nil && !t.enabled && p.Deadlock != "" {
+			err = t.fail("deadlock", p.Deadlock, t.id, nil, 0)
+		}
+	}
+	if err == found {
+		return t.out, nil
+	}
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err != nil {
+		return result.Result{}, err
+	}
+	return result.Result{Outcome: "pass", Count: len(t.parents), Exhaustive: true, Completed: p.Checks}, nil
+}

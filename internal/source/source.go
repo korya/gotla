@@ -3,6 +3,7 @@ package source
 
 import (
 	"fmt"
+	"path/filepath"
 	"sort"
 	"unicode/utf8"
 )
@@ -24,6 +25,7 @@ type Error struct {
 	Kind, Message, Property string
 	At                      Span
 	Related                 *Span
+	Location                Location
 }
 
 func (e *Error) Error() string {
@@ -84,4 +86,19 @@ func (f *File) Position(off uint32) (int, int) {
 		}
 	}
 	return line, col + 1
+}
+
+// Location survives compilation without keeping the source snapshot alive.
+type Location struct {
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Column int    `json:"column"`
+}
+
+func (s Span) Location() Location {
+	if s.File == nil {
+		return Location{}
+	}
+	l, c := s.Position()
+	return Location{File: filepath.Base(s.File.Path), Line: l, Column: c}
 }

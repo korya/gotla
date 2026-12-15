@@ -1,25 +1,24 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"testing"
 
-	"github.com/korya/gotla/internal/app/project"
-	"github.com/korya/gotla/internal/model"
+	"github.com/korya/gotla/internal/app/check"
 	"github.com/korya/gotla/internal/result"
-	"github.com/korya/gotla/internal/source"
 )
 
 func TestCLI(t *testing.T) {
 	calls := 0
 	var last result.Result
-	c := CLI{Check: func(_ context.Context, req project.Request) (*model.Model, *source.Error) {
+	c := CLI{Check: func(_ context.Context, req check.Request) result.Result {
 		calls++
 		if req.Root != "Root.tla" || req.Config != "Model.cfg" || !req.DisableDeadlock {
 			t.Fatal(req)
 		}
-		return &model.Model{Checks: []string{"X"}}, nil
+		return result.Result{Outcome: "incomplete", Pending: []string{"X"}}
 	}, Write: func(_ io.Writer, r result.Result, _ bool) error { last = r; return nil }}
 	for _, args := range [][]string{nil, {"help", "foo"}, {"validate", "X.tla", "--config", "X.cfg"}, {"check", "a", "b"}, {"check", "--config"}, {"check", "x", "--workers", "0"}, {"check", "x", "--json", "--json"}} {
 		if c.Run(t.Context(), args, io.Discard, io.Discard) != 3 || calls != 0 {
@@ -33,5 +32,43 @@ func TestCLI(t *testing.T) {
 	c.Write = func(io.Writer, result.Result, bool) error { return io.ErrShortWrite }
 	if c.Run(t.Context(), args, io.Discard, io.Discard) != 4 {
 		t.Fatal("write failure lost")
+	}
+}
+
+func TestOutput(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	c := CLI{
+		Check: func(ctx context.Context, req check.Request) result.Result {
+			if req.Limit != 17 {
+				t.Fatal(req.Limit)
+			}
+			return result.Result{Outcome: "pass", Exhaustive: true}
+		},
+		Create: func(path string, write func(io.Writer) error) error {
+			if path != "result" {
+				t.Fatal(path)
+			}
+			return io.ErrClosedPipe
+		},
+		Write: func(w io.Writer, r result.Result, machine bool) error {
+			if r.Cause != "write" || r.Outcome != "execution-error" {
+				t.Fatal(r)
+			}
+			_, err := io.WriteString(w, "write failed")
+			return err
+		},
+	}
+	args := []string{"check", "x", "--output", "result", "--max-states", "17"}
+	if c.Run(t.Context(), args, &stdout, &stderr) != 4 || stdout.Len() != 0 || stderr.String() != "write failed" {
+		t.Fatal(stdout.String(), stderr.String())
+	}
+	stderr.Reset()
+	if c.Run(t.Context(), append(args, "--json"), &stdout, &stderr) != 4 || stderr.Len() != 0 || stdout.String() != "write failed" {
+		t.Fatal(stdout.String(), stderr.String())
+	}
+	for _, bad := range [][]string{{"validate", "x", "--output", "x"}, {"check", "x", "--max-states", "1", "--max-states", "2"}, {"check", "x", "--output"}} {
+		if _, err := parse(bad); err == "" {
+			t.Fatal(bad)
+		}
 	}
 }

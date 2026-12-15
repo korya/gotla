@@ -7,10 +7,10 @@ import (
 	"io"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
-	"github.com/korya/gotla/internal/app/project"
-	"github.com/korya/gotla/internal/model"
+	"github.com/korya/gotla/internal/app/check"
 	"github.com/korya/gotla/internal/resolved"
 	"github.com/korya/gotla/internal/result"
 	"github.com/korya/gotla/internal/source"
@@ -18,13 +18,19 @@ import (
 
 type CLI struct {
 	Validate func(context.Context, string) (*resolved.Project, *source.Error)
-	Check    func(context.Context, project.Request) (*model.Model, *source.Error)
+	Check    func(context.Context, check.Request) result.Result
+	Create   func(string, func(io.Writer) error) error
 	Write    func(io.Writer, result.Result, bool) error
 }
 
-const usage = "usage: gotla validate MODULE.tla [--json]\n       gotla check MODULE.tla [--config MODEL.cfg] [--json] [--workers 1] [--no-deadlock]"
+const usage = "usage: gotla validate MODULE.tla [--json]\n       gotla check MODULE.tla [--config MODEL.cfg] [--json] [--workers 1] [--no-deadlock] [--max-states N] [--output NEW-FILE]"
 
-func parse(args []string) (req project.Request, err string) {
+type options struct {
+	check.Request
+	output string
+}
+
+func parse(args []string) (req options, err string) {
 	if len(args) < 2 || args[0] != "validate" && args[0] != "check" {
 		return req, usage
 	}
@@ -40,15 +46,26 @@ func parse(args []string) (req project.Request, err string) {
 			case "--json":
 			case "--no-deadlock":
 				req.DisableDeadlock = true
-			case "--config", "--workers":
+			case "--config", "--workers", "--max-states", "--output":
 				i++
 				if i >= len(args) || args[i] == "" || strings.HasPrefix(args[i], "-") {
 					return req, usage
 				}
-				if arg == "--config" {
+				switch arg {
+				case "--output":
+					req.output = args[i]
+				case "--max-states":
+					v, e := strconv.ParseUint(args[i], 10, 32)
+					if e != nil || v == 0 {
+						return req, "--max-states requires a positive 32-bit integer"
+					}
+					req.Limit = uint32(v)
+				case "--config":
 					req.Config = args[i]
-				} else if args[i] != "1" {
-					return req, "only --workers 1 is supported"
+				case "--workers":
+					if args[i] != "1" {
+						return req, "only --workers 1 is supported"
+					}
 				}
 			default:
 				return req, usage
@@ -72,58 +89,53 @@ func (c CLI) Run(ctx context.Context, args []string, out, stderr io.Writer) int 
 	}
 	machine := slices.Contains(args, "--json")
 	req, msg := parse(args)
-	r := result.Result{Version: 1, Completed: []string{}, Pending: []string{}}
-	var e *source.Error
-	status := 0
+	var r result.Result
 	switch {
 	case msg != "":
-		e = &source.Error{Kind: "arguments", Message: msg}
+		r = check.Diagnostic(&source.Error{Kind: "arguments", Message: msg}, nil)
 	case args[0] == "validate":
-		_, e = c.Validate(ctx, req.Root)
-		r.Outcome = "validated"
-		r.File = filepath.Base(req.Root)
+		if _, e := c.Validate(ctx, req.Root); e != nil {
+			r = check.Diagnostic(e, nil)
+		} else {
+			r = result.Result{Outcome: "validated", File: filepath.Base(req.Root)}
+		}
 	default:
-		var m *model.Model
-		m, e = c.Check(ctx, req)
-		if e == nil {
-			status = 2
-			r.Outcome = "incomplete"
-			r.Cause = "exploration unavailable"
-			r.Pending = append(r.Pending, m.Checks...)
-		}
+		r = c.Check(ctx, req.Request)
 	}
-	if ctx.Err() != nil {
-		e = &source.Error{Kind: "cancelled", Message: "cancelled"}
-	}
-	if e != nil {
-		r.Message = e.Error()
-		r.Kind = e.Kind
-		r.Property = e.Property
-		r.File = ""
-		if e.At.File != nil {
-			r.File = filepath.Base(e.At.File.Path)
-			r.Line, r.Column = e.At.Position()
+	r.Version = 1
+	status := exitCode(r.Outcome)
+	if req.output != "" && msg == "" {
+		err := c.Create(req.output, func(w io.Writer) error { return c.Write(w, r, machine) })
+		if err == nil {
+			return status
 		}
-		switch e.Kind {
-		case "unsupported", "cancelled":
-			r.Outcome = "incomplete"
-			status = 2
-			r.Cause = e.Message
-		case "execution-error":
-			r.Outcome = "execution-error"
-			status = 4
-			r.Cause = "read"
-		default:
-			r.Outcome = "input-error"
-			status = 3
-		}
+		r = result.Result{Version: 1, Outcome: "execution-error", Cause: "write", Message: fmt.Sprintf("write %s: %v", req.output, err)}
+		status = 4
 	}
 	if !machine && status >= 3 {
 		out = stderr
 	}
 	if err := c.Write(out, r, machine); err != nil {
+		if r.Cause == "write" {
+			fmt.Fprintln(stderr, r.Message)
+		}
 		fmt.Fprintln(stderr, "write result:", err)
 		return 4
 	}
 	return status
+}
+
+func exitCode(outcome string) int {
+	switch outcome {
+	case "validated", "pass":
+		return 0
+	case "violation":
+		return 1
+	case "incomplete":
+		return 2
+	case "input-error":
+		return 3
+	default:
+		return 4
+	}
 }

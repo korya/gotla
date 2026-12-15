@@ -2,15 +2,31 @@
 package result
 
 type Result struct {
-	Version   int      `json:"version"`
-	Outcome   string   `json:"outcome"`
-	Kind      string   `json:"kind,omitempty"`
-	Cause     string   `json:"cause,omitempty"`
-	Message   string   `json:"message,omitempty"`
-	Property  string   `json:"property,omitempty"`
-	File      string   `json:"file,omitempty"`
-	Line      int      `json:"line,omitempty"`
-	Column    int      `json:"column,omitempty"`
-	Pending   []string `json:"pending"`
-	Completed []string `json:"completed"`
+	Exhaustive bool     `json:"exhaustive"`
+	Count      int      `json:"count"`
+	Trace      *Trace   `json:"trace,omitempty"`
+	Version    int      `json:"version"`
+	Outcome    string   `json:"outcome"`
+	Kind       string   `json:"kind,omitempty"`
+	Cause      string   `json:"cause,omitempty"`
+	Message    string   `json:"message,omitempty"`
+	Property   string   `json:"property,omitempty"`
+	File       string   `json:"file,omitempty"`
+	Line       int      `json:"line,omitempty"`
+	Column     int      `json:"column,omitempty"`
+	Pending    []string `json:"pending"`
+	Completed  []string `json:"completed"`
+}
+
+type Step struct {
+	Action string `json:"action"`
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Column int    `json:"column"`
+}
+
+type Trace struct {
+	States []map[string]string `json:"states"`
+	Steps  []Step              `json:"steps"`
+	Loop   int                 `json:"loop"`
 }

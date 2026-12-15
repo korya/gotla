@@ -190,7 +190,11 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		m.Deadlock = false
 	}
 	if m.Deadlock {
-		m.Checks = append(m.Checks, "deadlock")
+		name := "deadlock"
+		if seen["check:deadlock"] {
+			name = "@deadlock"
+		}
+		m.Checks = append(m.Checks, name)
 	}
 	return m, nil
 }
