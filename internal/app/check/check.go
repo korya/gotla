@@ -44,7 +44,9 @@ func (o Operations) Run(ctx context.Context, req Request) result.Result {
 	}
 	out, err := o.Explore(ctx, p, req.Limit)
 	if err != nil {
-		return Diagnostic(err, p.Checks)
+		diag := Diagnostic(err, p.Checks)
+		diag.Events = out.Events
+		return diag
 	}
 	return out
 }
@@ -53,6 +55,9 @@ func Diagnostic(err error, pending []string) result.Result {
 	r := result.Result{Message: err.Error(), Outcome: "input-error", Pending: pending}
 	var e *source.Error
 	switch {
+	case errors.Is(err, result.ErrOutput):
+		r.Outcome = "incomplete"
+		r.Cause = "output-limit"
 	case errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded):
 		r.Outcome = "incomplete"
 		r.Cause = "cancelled"

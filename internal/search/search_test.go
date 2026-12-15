@@ -61,7 +61,7 @@ func (d *dictionary) Intern(v state.View) (state.ID, bool, error) {
 }
 
 func (d *dictionary) Lookup(id state.ID) (state.View, error) { return d.rows[id-1], nil }
-func valid(state.View, bool) (string, string, error)         { return "", "", nil }
+func valid(state.View, bool) (string, program.Rule, error)   { return "", program.Rule{}, nil }
 func machine() *program.Program {
 	return &program.Program{Variables: []string{"x"}, Checks: []string{"OK", "deadlock"}, Deadlock: "deadlock", Steps: []program.Step{{Name: "Init"}, {Name: "Move"}}}
 }
@@ -69,7 +69,7 @@ func machine() *program.Program {
 func TestSearch(t *testing.T) {
 	g := graph{seeds: []int{0, 0}, edges: [][]int{{1, 2}, {3}, {3}, {3}}}
 	states, edges := 0, 0
-	checks := Checks{State: func(row state.View, seed bool) (string, string, error) { states++; return valid(row, seed) }, Edge: func(a, b state.View) (string, error) { edges++; return "", nil }}
+	checks := Checks{State: func(row state.View, seed bool) (string, program.Rule, error) { states++; return valid(row, seed) }, Edge: func(a, b state.View) (program.Rule, error) { edges++; return program.Rule{}, nil }}
 	p := machine()
 	run := func() {
 		t.Helper()
@@ -79,11 +79,11 @@ func TestSearch(t *testing.T) {
 		}
 	}
 	run()
-	checks.Edge = func(a, b state.View) (string, error) {
+	checks.Edge = func(a, b state.View) (program.Rule, error) {
 		if a[0] == 8 && b[0] == 12 {
-			return "Edge", nil
+			return program.Rule{Name: "Edge"}, nil
 		}
-		return "", nil
+		return program.Rule{}, nil
 	}
 	r, e := Explore(t.Context(), p, g, newDictionary(), checks)
 	if e != nil || r.Kind != "action" || len(r.Trace.States) != 3 || r.Trace.States[1]["x"] != "2" || r.Trace.States[2]["x"] != "3" {
@@ -110,13 +110,16 @@ func TestAdmission(t *testing.T) {
 		if e != nil || !r.Exhaustive || seed && r.Count != 0 || !seed && r.Count != 1 {
 			t.Fatal(r, e)
 		}
-		test.State = func(v state.View, initial bool) (string, string, error) {
+		test.State = func(v state.View, initial bool) (string, program.Rule, error) {
 			if initial == seed {
-				return "invariant", "OK", nil
+				return "invariant", program.Rule{Name: "OK"}, nil
 			}
 			return valid(v, initial)
 		}
-		test.Edge = func(state.View, state.View) (string, error) { t.Fatal("checked edge before invariant"); return "", nil }
+		test.Edge = func(state.View, state.View) (program.Rule, error) {
+			t.Fatal("checked edge before invariant")
+			return program.Rule{}, nil
+		}
 		r, e = Explore(t.Context(), p, g, newDictionary(), test)
 		if e != nil || r.Property != "OK" || len(r.Trace.States) != 2-boolInt(seed) {
 			t.Fatal(r, e)

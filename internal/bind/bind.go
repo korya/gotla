@@ -46,7 +46,20 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 	m := &model.Model{Project: p, Settings: c, Deadlock: true, Assumptions: p.Root.Assumptions}
 	seen := map[string]bool{}
 	assigned := map[*r.Symbol]bool{}
+	// Install all replacements before selecting or splitting a behavior.
+	replace := map[*r.Symbol]*r.Symbol{}
+	entries := make([]settings.Entry, 0, len(c.Entries))
 	for _, e := range c.Entries {
+		if e.Directive == "CONSTANT" {
+			entries = append(entries, e)
+		}
+	}
+	for _, e := range c.Entries {
+		if e.Directive != "CONSTANT" {
+			entries = append(entries, e)
+		}
+	}
+	for _, e := range entries {
 		if ctx.Err() != nil {
 			return nil, e.At.Error("cancelled", "binding cancelled")
 		}
@@ -97,12 +110,21 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 					return nil, e.ValueAt.Error("config-error", "incompatible replacement %s", e.Value)
 				}
 				a.Replacement = y
+				for z := y; z != nil; z = replace[z] {
+					if z == x {
+						return nil, problem(e, "cyclic override")
+					}
+				}
+				replace[x] = y
 			} else if x.Arity != 0 || x.Level != r.Constant {
 				return nil, problem(e, "expected constant target")
 			}
 			assigned[x] = true
 			m.Assignments = append(m.Assignments, a)
 			continue
+		}
+		for replace[x] != nil {
+			x = replace[x]
 		}
 		if x.Arity != 0 || x.Module == nil || x.Instance != nil || x.Kind != s.Definition {
 			return nil, problem(e, "expected a parameterless definition")
@@ -128,7 +150,7 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 			if seen["INIT"] || seen["NEXT"] {
 				return nil, problem(e, "cannot combine SPECIFICATION with INIT or NEXT")
 			}
-			if err := split(&m.Behavior, expr, e, true, 0); err != nil {
+			if err := split(replace, &m.Behavior, expr, e, true, 0); err != nil {
 				return nil, err
 			}
 		case "CONSTRAINT", "ACTION_CONSTRAINT":
@@ -144,28 +166,10 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 			m.Obligations = append(m.Obligations, ob)
 			m.Checks = append(m.Checks, e.Name)
 		case "PROPERTY":
-			if err := split(&m.Obligations, expr, e, false, 0); err != nil {
+			if err := split(replace, &m.Obligations, expr, e, false, 0); err != nil {
 				return nil, err
 			}
 			m.Checks = append(m.Checks, e.Name)
-		}
-	}
-	// Walk replacement chains once. An override cycle has no effective value.
-	replacements := map[*r.Symbol]model.Assignment{}
-	for _, a := range m.Assignments {
-		if a.Replacement != nil {
-			replacements[a.Target] = a
-		}
-	}
-	for x := range replacements {
-		path := map[*r.Symbol]bool{}
-		for a, ok := replacements[x]; ok; a, ok = replacements[x] {
-			path[x] = true
-			if path[a.Replacement] {
-				return nil, problem(a.Setting, "cyclic override")
-			}
-			delete(replacements, x)
-			x = a.Replacement
 		}
 	}
 	if !seen["SPECIFICATION"] && (!seen["INIT"] || !seen["NEXT"]) {
@@ -199,7 +203,7 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 	return m, nil
 }
 
-func split(out *[]model.Obligation, x r.Expr, e settings.Entry, behavior bool, depth int) *source.Error {
+func split(replace map[*r.Symbol]*r.Symbol, out *[]model.Obligation, x r.Expr, e settings.Entry, behavior bool, depth int) *source.Error {
 	if depth >= 256 || len(*out) > 65535 {
 		return e.At.Error("unsupported", "specification expansion limit")
 	}
@@ -210,21 +214,24 @@ func split(out *[]model.Obligation, x r.Expr, e settings.Entry, behavior bool, d
 	name := t.Name(i)
 	if n.Kind == s.Group {
 		x.ID = a
-		return split(out, x, e, behavior, depth+1)
+		return split(replace, out, x, e, behavior, depth+1)
 	}
 	if (n.Kind == s.Ref || n.Kind == s.Qualified) && x.Module.Levels[i] == r.Temporal {
 		ref := x.Module.Refs[i]
 		v := ref.Target
+		for replace[v] != nil {
+			v = replace[v]
+		}
 		if v != nil && v.Kind == s.Definition && v.Module != nil {
 			y := r.Expr{Module: v.Module, ID: v.Module.Unit.Tree.Last(v.ID), Env: r.Compose(ref.Env, x.Env)}
-			return split(out, y, e, behavior, depth+1)
+			return split(replace, out, y, e, behavior, depth+1)
 		}
 	}
 	if (n.Kind == s.Binary || n.Kind == s.List) && name == "/\\" && x.Module.Levels[i] == r.Temporal {
 		for j := a; j != 0; j = t.Next(j) {
 			y := x
 			y.ID = j
-			if err := split(out, y, e, behavior, depth+1); err != nil {
+			if err := split(replace, out, y, e, behavior, depth+1); err != nil {
 				return err
 			}
 		}

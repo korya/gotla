@@ -44,3 +44,29 @@ func BenchmarkTrace(b *testing.B) {
 		}
 	}
 }
+
+type collectionRows struct {
+	rows
+	pool value.Pool
+}
+
+func (r *collectionRows) Text(row state.View, i int) string { return r.pool.Text(row[i]) }
+func BenchmarkCompositeTrace(b *testing.B) {
+	r := &collectionRows{}
+	p := &program.Program{Steps: []program.Step{{}}, Variables: []string{"x"}}
+	parents := make(Table, 32)
+	for i := range parents {
+		v := r.pool.Tuple([]value.Word{value.Int(i), value.True})
+		r.rows = append(r.rows, state.View{r.pool.Keep(v)})
+		r.pool.Reset(0)
+		parents[i].From = state.ID(i)
+	}
+	ctx := b.Context()
+	for b.Loop() {
+		tr, err := parents.Build(ctx, p, r, 32, nil, 0)
+		if err != nil || tr.States[31]["x"] != "<<31, TRUE>>" {
+			b.Fatal(err)
+		}
+	}
+	b.ReportMetric(32, "states/op")
+}

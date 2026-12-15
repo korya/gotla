@@ -1,0 +1,301 @@
+package value
+
+import (
+	"cmp"
+	"slices"
+	"strings"
+)
+
+// Composite words use tag 11. Only the owning Pool can interpret them.
+// Functions use a flat list of key/value pairs in increasing key order.
+type Kind uint8
+
+const (
+	Number Kind = iota
+	Boolean
+	Text
+	Atom
+	Set
+	Mapping
+)
+const temporary Word = 1 << 63
+
+func Model(id uint32) Word { return Word(id)<<4 | 3 }
+func KindOf(x Word) Kind {
+	switch x & 3 {
+	case 0:
+		return Number
+	case 1:
+		return Boolean
+	case 2:
+		return Text
+	}
+	return Atom + Kind(x>>2&3)
+}
+func handle(i int, k Kind) Word { return Word(i)<<4 | Word(k-Atom)<<2 | 3 }
+func Int(n int) Word            { return Word(n) << 2 }
+
+type entry struct {
+	items []Word
+	hash  uint64
+	next  Word
+}
+type temporaryEntry struct {
+	items     []Word
+	canonical Word
+}
+type Pool struct {
+	Strings    []string
+	scratch    []temporaryEntry
+	kept       []entry
+	normalized []Word
+	index      map[uint64]Word
+}
+
+func (p *Pool) Mark() int     { return len(p.scratch) }
+func (p *Pool) Reset(n int)   { p.scratch = p.scratch[:n] }
+func (p *Pool) Retained() int { return len(p.kept) }
+func (p *Pool) Items(x Word) []Word {
+	if x&temporary != 0 {
+		return p.scratch[(x^temporary)>>4].items
+	}
+	return p.kept[x>>4].items
+}
+
+// Alloc returns fresh scratch for the caller to fill before publication.
+// Reuse backing arrays only after the enclosing evaluation has unwound.
+func (p *Pool) Alloc(k Kind, n int) (Word, []Word) {
+	i := len(p.scratch)
+	if i < cap(p.scratch) {
+		p.scratch = p.scratch[:i+1]
+	} else {
+		p.scratch = append(p.scratch, temporaryEntry{})
+	}
+	a := p.scratch[i].items
+	if cap(a) < n {
+		a = make([]Word, n)
+	} else {
+		a = a[:n]
+	}
+	p.scratch[i] = temporaryEntry{items: a}
+	return handle(i, k) | temporary, a
+}
+func (p *Pool) Compare(a, b Word) int {
+	if a == b {
+		return 0
+	}
+	k := KindOf(a)
+	if d := cmp.Compare(k, KindOf(b)); d != 0 {
+		return d
+	}
+	switch k {
+	case Number, Boolean:
+		return cmp.Compare(int64(a), int64(b))
+	case Text:
+		return strings.Compare(p.Strings[a>>2], p.Strings[b>>2])
+	case Atom:
+		return strings.Compare(p.Strings[a>>4], p.Strings[b>>4])
+	}
+	x, y := p.Items(a), p.Items(b)
+	if len(x) != len(y) {
+		return cmp.Compare(len(x), len(y))
+	}
+	for i := range x {
+		if d := p.Compare(x[i], y[i]); d != 0 {
+			return d
+		}
+	}
+	return 0
+}
+func (p *Pool) Equal(a, b Word) bool {
+	return a == b || KindOf(a) >= Set && KindOf(b) >= Set && p.Compare(a, b) == 0
+}
+func (p *Pool) Set(words []Word) Word {
+	v, a := p.Alloc(Set, len(words))
+	copy(a, words)
+	slices.SortFunc(a, p.Compare)
+	p.scratch[(v^temporary)>>4].items = slices.CompactFunc(a, p.Equal)
+	return v
+}
+func (p *Pool) Tuple(items []Word) Word {
+	v, a := p.Alloc(Mapping, len(items)*2)
+	for j, x := range items {
+		a[2*j] = Int(j + 1)
+		a[2*j+1] = x
+	}
+	return v
+}
+func (p *Pool) Lookup(v, key Word) (Word, bool) {
+	if KindOf(v) != Mapping {
+		return 0, false
+	}
+	a := p.Items(v)
+	if i, ok := key.Int(); ok && i > 0 && i <= int64(len(a)/2) && a[2*i-2] == key {
+		return a[2*i-1], true
+	}
+	for i := 0; i < len(a); i += 2 {
+		if p.Equal(a[i], key) {
+			return a[i+1], true
+		}
+	}
+	return 0, false
+}
+func (p *Pool) Sequence(v Word) bool {
+	if KindOf(v) != Mapping {
+		return false
+	}
+	a := p.Items(v)
+	for j := 0; j < len(a); j += 2 {
+		if a[j] != Int(j/2+1) {
+			return false
+		}
+	}
+	return true
+}
+
+// Keep promotes a DAG bottom up. Canonical child words let the collision
+// check compare whole slices, including keys, without another traversal.
+func (p *Pool) Keep(x Word) Word {
+	k := KindOf(x)
+	if k < Set || x&temporary == 0 {
+		return x
+	}
+	slot := &p.scratch[(x^temporary)>>4]
+	if slot.canonical != 0 {
+		return slot.canonical
+	}
+	a := slot.items
+	// Promotion must leave borrowed values usable even if the store
+	// rejects this row. Normalize only the parents of temporary children.
+	start := len(p.normalized)
+	for i, y := range a {
+		if KindOf(y) < Set || y&temporary == 0 {
+			continue
+		}
+		if len(p.normalized) == start {
+			p.normalized = append(p.normalized, a...)
+			a = p.normalized[start:]
+		}
+		a[i] = p.Keep(y)
+	}
+	p.normalized = p.normalized[:start]
+	h := Hash(a) ^ uint64(k)
+	head := p.index[h]
+	for id := head; id != 0; id = p.kept[id>>4].next {
+		if k == KindOf(id) && slices.Equal(a, p.Items(id)) {
+			slot.canonical = id
+			return id
+		}
+	}
+	if p.index == nil {
+		p.index = make(map[uint64]Word)
+	}
+	id := handle(len(p.kept), k)
+	p.kept = append(p.kept, entry{slices.Clone(a), h, head})
+	p.index[h] = id
+	slot.canonical = id
+	return id
+}
+func (p *Pool) Rollback(n int) {
+	if len(p.kept) == n {
+		return
+	}
+	for j := range p.scratch {
+		if int(p.scratch[j].canonical>>4) >= n {
+			p.scratch[j].canonical = 0
+		}
+	}
+	for len(p.kept) > n {
+		j := len(p.kept) - 1
+		e := p.kept[j]
+		if e.next == 0 {
+			delete(p.index, e.hash)
+		} else {
+			p.index[e.hash] = e.next
+		}
+		p.kept[j] = entry{}
+		p.kept = p.kept[:j]
+	}
+}
+
+func (p *Pool) Text(x Word) string {
+	text, _ := p.BoundedText(x, int(^uint(0)>>1))
+	return text
+}
+
+// BoundedText stops expanding a shared value as soon as its spelling
+// exceeds the caller's budget. JSON quoting can only increase the size.
+func (p *Pool) BoundedText(x Word, limit int) (string, bool) {
+	var b strings.Builder
+	if !p.render(&b, x, limit) {
+		return "", false
+	}
+	return b.String(), true
+}
+func (p *Pool) render(b *strings.Builder, x Word, limit int) bool {
+	if KindOf(x) < Atom {
+		b.WriteString(x.Text(p.Strings))
+		return b.Len() <= limit
+	}
+	if KindOf(x) == Atom {
+		b.WriteString(p.Strings[x>>4])
+		return b.Len() <= limit
+	}
+	a := p.Items(x)
+
+	left, right, sep := "{", "}", ", "
+	step := 1
+	record := false
+	if KindOf(x) == Mapping {
+		step = 2
+		if p.Sequence(x) {
+			left, right = "<<", ">>"
+		} else {
+			record = true
+			for i := 0; i < len(a); i += 2 {
+				if KindOf(a[i]) != Text || !identifier(p.Strings[a[i]>>2]) {
+					record = false
+					break
+				}
+			}
+			if record {
+				left, right = "[", "]"
+			} else {
+				left, right, sep = "(", ")", " @@ "
+			}
+		}
+	}
+	b.WriteString(left)
+	for i := 0; i < len(a); i += step {
+		if i > 0 {
+			b.WriteString(sep)
+		}
+		if step == 2 {
+			if record {
+				b.WriteString(p.Strings[a[i]>>2])
+				b.WriteString(" |-> ")
+			} else if left == "(" {
+				if !p.render(b, a[i], limit) {
+					return false
+				}
+				b.WriteString(" :> ")
+			}
+		}
+		if !p.render(b, a[i+step-1], limit) {
+			return false
+		}
+	}
+	b.WriteString(right)
+	return b.Len() <= limit
+}
+func identifier(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i, r := range s {
+		if !(r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || i > 0 && r >= '0' && r <= '9') {
+			return false
+		}
+	}
+	return true
+}

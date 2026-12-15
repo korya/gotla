@@ -15,12 +15,7 @@ import (
 
 func Write(w io.Writer, r result.Result, machine bool) error {
 	if machine {
-		data := encode(r)
-		n, err := w.Write(data)
-		if n != len(data) && err == nil {
-			return io.ErrShortWrite
-		}
-		return err
+		return writeJSON(w, encode(r), r.Events)
 	}
 	var text string
 	switch r.Outcome {
@@ -32,6 +27,9 @@ func Write(w io.Writer, r result.Result, machine bool) error {
 	case "violation":
 		var b strings.Builder
 		fmt.Fprintf(&b, "Violation: %s (%s)", r.Property, r.Kind)
+		if r.Line > 0 {
+			fmt.Fprintf(&b, " at %s:%d:%d", r.File, r.Line, r.Column)
+		}
 		for i, row := range r.Trace.States {
 			step := r.Trace.Steps[i]
 			fmt.Fprintf(&b, "\n%s at %s:%d:%d\nState %d: ", step.Action, step.File, step.Line, step.Column, i+1)
@@ -61,7 +59,10 @@ func Write(w io.Writer, r result.Result, machine bool) error {
 	if n != len(data) && err == nil {
 		return io.ErrShortWrite
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return WriteEvents(w, r.Events)
 }
 
 // Build the small fixed result schema directly. Generic reflective encoding

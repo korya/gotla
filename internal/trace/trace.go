@@ -20,6 +20,9 @@ type Reader interface {
 	Lookup(state.ID) (state.View, error)
 }
 
+// A value-aware store can also render borrowed and retained words.
+type renderer interface{ Text(state.View, int) string }
+
 // Build accepts an optional last step for a rejected or repeated destination.
 func (t Table) Build(ctx context.Context, p *program.Program, store Reader, id state.ID, last state.View, via state.ActionID) (*result.Trace, error) {
 	depth := 0
@@ -37,10 +40,15 @@ func (t Table) Build(ctx context.Context, p *program.Program, store Reader, id s
 		n++
 	}
 	out := &result.Trace{States: make([]map[string]string, n), Steps: make([]result.Step, n)}
+	render, _ := store.(renderer)
 	add := func(j int, row state.View, action state.ActionID) {
 		vars := make(map[string]string, len(row))
 		for i, v := range row {
-			vars[p.Variables[i]] = v.Text(p.Strings)
+			if render != nil {
+				vars[p.Variables[i]] = render.Text(row, i)
+			} else {
+				vars[p.Variables[i]] = v.Text(p.Strings)
+			}
 		}
 		out.States[j] = vars
 		a := p.Steps[action]

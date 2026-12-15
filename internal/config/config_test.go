@@ -22,6 +22,19 @@ func TestConfig(t *testing.T) {
 	if len(c.Entries) != 8 || c.Entries[0].Value != `{1, "a b", V}` || c.Entries[2].Module != "Base" || c.Entries[2].Value != "G" || c.Entries[5].At.Text() != "Q" {
 		t.Fatal(c.Entries)
 	}
+	set := c.Entries[0].Literal
+	if set == nil || len(set.Items) != 3 || set.Items[0].Text != "1" || set.Items[1].Text != `"a b"` || set.Items[2].Text != "V" || c.Entries[1].Literal != nil {
+		t.Fatal(set)
+	}
+	f, _ = source.New("nested.cfg", `CONSTANT X = {{1,2},{},TRUE,"TRUE"}`)
+	nested, err := Parse(t.Context(), f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := nested.Entries[0].Literal.Items
+	if len(items) != 4 || items[0].Items[1].Text != "2" || items[1].Text != "" || items[2].Text != "TRUE" || items[3].Text != `"TRUE"` {
+		t.Fatal(items)
+	}
 	for _, text := range []string{"INIT", "CONSTANT N", "CONSTANT V = {a,}", "CONSTANT V <- [A", "CONSTANT N =", "PROPERTY NEXT N", "CHECK_DEADLOCK yes", "UNKNOWN P", "(*", "VIEW F"} {
 		f, _ = source.New("M.cfg", text)
 		if _, e := Parse(t.Context(), f); e == nil || text == "VIEW F" && e.Kind != "unsupported" {

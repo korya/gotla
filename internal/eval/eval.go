@@ -17,7 +17,25 @@ type choice struct {
 	action   state.ActionID
 }
 
+// bindings is allocated only for operators with locals or cached constants.
+type bindings struct {
+	postSaved  []bool
+	postValues []value.Word
+	fixed      []value.Word
+	ready      []bool
+	depth      int
+	frames     []value.Word
+	flags      []bool
+	locals     []value.Word
+	saved      []bool
+}
 type Worker struct {
+	*bindings
+	post    bool
+	Context context.Context
+	Pool    *value.Pool
+	Print   func(value.Word) error
+	after   state.View
 	choices []choice
 	code    *p.Program
 	row     state.View
@@ -27,7 +45,26 @@ type Worker struct {
 
 func New(code *p.Program) *Worker {
 	n := len(code.Variables)
-	return &Worker{code: code, row: make(state.View, n), set: make([]bool, n), undo: make([]int, 0, n)}
+	w := &Worker{code: code, Context: context.Background(), row: make(state.View, n), set: make([]bool, n), undo: make([]int, 0, n)}
+	if code.Fixed > 0 || code.Locals > 0 || len(code.Frames) > 0 {
+		w.bindings = &bindings{}
+	}
+	if code.Fixed > 0 {
+		w.fixed = make([]value.Word, code.Fixed)
+		w.ready = make([]bool, code.Fixed)
+	}
+	if code.Locals > 0 {
+		w.locals = make([]value.Word, code.Locals)
+		w.saved = make([]bool, code.Locals)
+	}
+	if code.PostArgs {
+		w.postSaved = make([]bool, code.Locals)
+		w.postValues = make([]value.Word, code.Locals)
+	}
+	if code.Composite {
+		w.Pool = &value.Pool{Strings: code.Strings}
+	}
+	return w
 }
 
 func (w *Worker) fail(id int, msg string) error {
@@ -39,7 +76,7 @@ func (w *Worker) expr(id int, from state.View) (value.Word, error) {
 	switch i.Op {
 	case p.And, p.Or:
 		for _, id := range w.code.Args[i.A:i.B] {
-			v, err := w.Predicate(id, from)
+			v, err := w.test(id, from)
 			if err != nil {
 				return 0, err
 			}
@@ -49,20 +86,77 @@ func (w *Worker) expr(id int, from state.View) (value.Word, error) {
 		}
 		return value.Bool(i.Op == p.And), nil
 	case p.Not:
-		v, err := w.Predicate(i.A, from)
+		v, err := w.test(i.A, from)
 		return value.Bool(!v), err
 	case p.Boolean:
 		v, err := w.expr(i.A, from)
 		return value.Bool(v.Boolean()), err
+	case p.Local:
+		return w.locals[i.A], nil
+	case p.Save:
+		if w.post || i.Value == 1 {
+			if !w.postSaved[i.A] {
+				prev := w.post
+				w.post = true
+				v, err := w.expr(i.B, from)
+				w.post = prev
+				if err != nil {
+					return 0, err
+				}
+				w.postSaved[i.A], w.postValues[i.A] = true, v
+			}
+			return w.postValues[i.A], nil
+		}
+		if !w.saved[i.A] {
+			v, err := w.expr(i.B, from)
+			if err != nil {
+				return 0, err
+			}
+			w.locals[i.A], w.saved[i.A] = v, true
+		}
+		return w.locals[i.A], nil
+	case p.Fixed:
+		if !w.ready[i.B] {
+			v, err := w.expr(i.A, from)
+			if err != nil {
+				return 0, err
+			}
+			if w.Pool != nil {
+				v = w.Pool.Keep(v)
+			}
+			w.fixed[i.B] = v
+			w.ready[i.B] = true
+		}
+		return w.fixed[i.B], nil
 	case p.Literal:
 		return i.Value, nil
+	case p.After:
+		if w.after == nil {
+			return 0, w.fail(id, "no successor")
+		}
+		return w.after[i.A], nil
 	case p.Current:
+		if w.post {
+			if w.after != nil {
+				return w.after[i.A], nil
+			}
+			if !w.set[i.A] {
+				return 0, w.fail(id, "unassigned variable "+w.code.Variables[i.A])
+			}
+			return w.row[i.A], nil
+		}
+		if from == nil {
+			return 0, w.fail(id, "no current state")
+		}
 		return from[i.A], nil
 	case p.Candidate:
 		if !w.set[i.A] {
 			return 0, w.fail(id, "unassigned variable "+w.code.Variables[i.A])
 		}
 		return w.row[i.A], nil
+	}
+	if i.Op >= p.Local {
+		return w.complex(id, i, from), nil
 	}
 	x, err := w.expr(i.A, from)
 	if err != nil {
@@ -73,10 +167,10 @@ func (w *Worker) expr(id int, from state.View) (value.Word, error) {
 		return 0, err
 	}
 	if i.Op == p.Equal {
-		if !x.SameType(y) {
+		if !compatible(x, y) {
 			return 0, w.fail(id, "incompatible equality operands")
 		}
-		return value.Bool(x == y), nil
+		return value.Bool(w.equal(x, y)), nil
 	}
 	a, ok := x.Int()
 	b, ok2 := y.Int()
@@ -113,7 +207,7 @@ func (w *Worker) expr(id int, from state.View) (value.Word, error) {
 	}
 }
 
-func (w *Worker) Predicate(id int, row state.View) (bool, error) {
+func (w *Worker) test(id int, row state.View) (bool, error) {
 	v, err := w.expr(id, row)
 	if err != nil {
 		return false, err
@@ -139,9 +233,23 @@ func (w *Worker) rollback(n int) {
 	w.undo = w.undo[:n]
 }
 
-func (w *Worker) run(ctx context.Context, pc int, action state.ActionID, from state.View, emit state.Emit) error {
+func (w *Worker) run(ctx context.Context, pc int, action state.ActionID, from state.View, emit state.Emit) (err error) {
+	w.Context = ctx
+	defer catch(&err)
+	if w.Pool != nil {
+		defer w.Pool.Reset(0)
+	}
+
 	defer w.rollback(0)
 	w.choices = w.choices[:0]
+	return w.walk(pc, action, from, emit)
+}
+
+// Each bounded existential resumes the continuation with its own choice
+// stack boundary. A failed guard cannot consume the caller's alternatives.
+func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state.Emit) error {
+	base := len(w.choices)
+	ctx := w.Context
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -149,6 +257,29 @@ func (w *Worker) run(ctx context.Context, pc int, action state.ActionID, from st
 		i := w.code.Flow[pc]
 		pc++
 		switch i.Op {
+		case p.Reset:
+			clear(w.saved[i.A:i.B])
+			if w.code.PostArgs {
+				clear(w.postSaved[i.A:i.B])
+			}
+		case p.Branch:
+			ok, e := w.test(i.B, from)
+			if e != nil {
+				return e
+			}
+			if !ok {
+				pc = i.A
+			}
+		case p.Each:
+			undo := len(w.undo)
+			w.each(i.A, from, func(key value.Word) bool {
+				if err := w.walk(pc, action, from, emit); err != nil {
+					panic(fault{err})
+				}
+				w.rollback(undo)
+				return true
+			})
+			goto resume
 		case p.Split:
 			w.choices = append(w.choices, choice{i.A, len(w.undo), action})
 		case p.Jump:
@@ -161,10 +292,10 @@ func (w *Worker) run(ctx context.Context, pc int, action state.ActionID, from st
 				return err
 			}
 			if w.set[i.A] {
-				if !w.row[i.A].SameType(v) {
+				if !compatible(w.row[i.A], v) {
 					return w.fail(i.B, "incompatible assignment")
 				}
-				if w.row[i.A] != v {
+				if !w.equal(w.row[i.A], v) {
 					goto resume
 				}
 			} else {
@@ -173,7 +304,7 @@ func (w *Worker) run(ctx context.Context, pc int, action state.ActionID, from st
 				w.row[i.A] = v
 			}
 		case p.Guard:
-			ok, err := w.Predicate(i.B, from)
+			ok, err := w.test(i.B, from)
 			if err != nil {
 				return err
 			}
@@ -199,7 +330,7 @@ func (w *Worker) run(ctx context.Context, pc int, action state.ActionID, from st
 		continue
 	resume:
 		// A failed guard or completed branch resumes the nearest pending alternative.
-		if len(w.choices) == 0 {
+		if len(w.choices) == base {
 			return nil
 		}
 		j := len(w.choices) - 1

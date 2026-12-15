@@ -106,3 +106,72 @@ func BenchmarkNext(b *testing.B) {
 		b.Fatal(count)
 	}
 }
+
+func pairWorker() *Worker {
+	// An argument shared by two references must still distinguish state phases.
+	return New(&p.Program{Variables: []string{"x"}, PostArgs: true, Locals: 1, Locations: make([]source.Location, 5),
+		Code: []p.Instr{{Op: p.Current}, {Op: p.Save, B: 0}, {Op: p.Save, B: 0, Value: 1}, {Op: p.Less, A: 1, B: 2}, {Op: p.Scope, B: 1, Value: 3}}})
+}
+func TestPair(t *testing.T) {
+	w := pairWorker()
+	from, to := state.View{0}, state.View{4}
+	for _, want := range []bool{true, false, true} {
+		ok, err := w.Pair(4, from, to)
+		if err != nil || ok != want || w.after != nil || w.post {
+			t.Fatal(ok, err)
+		}
+		from, to = to, from
+	}
+	if from[0] != 4 || to[0] != 0 || w.set[0] {
+		t.Fatal(from, to)
+	}
+}
+func TestFiniteExpressions(t *testing.T) {
+	w := New(&p.Program{Composite: true, Locations: make([]source.Location, 10), Args: []int{1, 0, 1},
+		Code: []p.Instr{{Value: 0}, {Value: 4}, {Op: p.Set, B: 3}, {Op: p.Power, A: 2}, {Op: p.Product, A: 2, B: 2}, {Op: p.FunctionSpace, A: 2, B: 2}, {Op: p.Tuple, B: 3}, {Op: p.Domain, A: 6}, {Op: p.Print, A: 6}, {Op: p.Range, A: 0, B: 1}}})
+	for id, want := range map[int]int{2: 2, 3: 4, 4: 4, 5: 4, 7: 3} {
+		v, err := w.expr(id, nil)
+		if err != nil || len(w.Pool.Items(v)) != want {
+			t.Fatal(id, err)
+		}
+		w.Pool.Reset(0)
+	}
+	testErr := errors.New("sink failed")
+	w.Print = func(v value.Word) error {
+		if w.Pool.Text(v) != "<<1, 0, 1>>" {
+			t.Fatal(v)
+		}
+		return testErr
+	}
+	if _, err := w.Predicate(8, nil); err != testErr || w.Pool.Mark() != 0 {
+		t.Fatal(err)
+	}
+	w.Context = t.Context()
+	ctx, cancel := context.WithCancel(w.Context)
+	cancel()
+	w.Context = ctx
+	if _, err := w.Predicate(9, nil); !errors.Is(err, context.Canceled) || w.Pool.Mark() != 0 {
+		t.Fatal(err)
+	}
+}
+func BenchmarkPair(b *testing.B) {
+	w := pairWorker()
+	from, to := state.View{0}, state.View{4}
+	for b.Loop() {
+		if ok, e := w.Pair(4, from, to); !ok || e != nil {
+			b.Fatal(e)
+		}
+	}
+}
+
+func TestInterruptedEvent(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	w := New(&p.Program{Effects: true, Args: []int{1, 1}, Code: []p.Instr{{Value: value.True}, {Op: p.Print}, {Op: p.And, B: 2}}})
+	w.Context = ctx
+	calls := 0
+	w.Print = func(x value.Word) error { calls++; cancel(); return nil }
+	if _, err := w.Predicate(2, nil); err != context.Canceled || calls != 1 {
+		t.Fatal(err, calls)
+	}
+}

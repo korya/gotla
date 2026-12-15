@@ -72,3 +72,21 @@ func TestOutput(t *testing.T) {
 		}
 	}
 }
+
+func TestWriteErrorAfterEvent(t *testing.T) {
+	var events result.Events
+	if err := events.Append("42", 4); err != nil {
+		t.Fatal(err)
+	}
+	var stderr bytes.Buffer
+	c := CLI{
+		Check: func(context.Context, check.Request) result.Result {
+			return result.Result{Outcome: "input-error", Events: &events}
+		},
+		WriteEvents: func(io.Writer, *result.Events) error { return io.ErrClosedPipe },
+		Write:       func(io.Writer, result.Result, bool) error { t.Fatal("second delivery after failure"); return nil },
+	}
+	if c.Run(t.Context(), []string{"check", "A.tla"}, io.Discard, &stderr) != 4 || stderr.Len() == 0 {
+		t.Fatal(stderr.String())
+	}
+}

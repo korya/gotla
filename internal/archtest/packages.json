@@ -47,7 +47,7 @@
     "Allow": ["internal/model","internal/resolved","internal/settings","internal/source","internal/syntax"],
     "Critical": true
   },
-  "internal/result": {},
+  "internal/result": {"Critical":true},
   "internal/report": {"Allow":["internal/result"],"Critical":true},
   "internal/app/load": {"Allow":["internal/source","internal/syntax"],"Critical":true},
   "internal/app/project": {

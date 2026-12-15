@@ -1,0 +1,115 @@
+package eval
+
+import (
+	"github.com/korya/gotla/internal/source"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+// Only checked evaluator failures unwind through nested comprehensions.
+// A programming error must remain visible to the caller.
+type fault struct{ err error }
+
+func catch(err *error) {
+	if v := recover(); v != nil {
+		if e, ok := v.(fault); ok {
+			*err = e.err
+		} else {
+			panic(v)
+		}
+	}
+}
+func (w *Worker) bad(id int, msg string) { panic(fault{w.fail(id, msg)}) }
+func (w *Worker) unsupported(id int, msg string) {
+	panic(fault{&source.Error{Kind: "unsupported", Message: "unsupported:" + msg, Location: w.code.Locations[id]}})
+}
+func (w *Worker) poll() {
+	if err := w.Context.Err(); err != nil {
+		panic(fault{err})
+	}
+}
+func (w *Worker) get(id int, from state.View) value.Word {
+	x, e := w.expr(id, from)
+	if e != nil {
+		panic(fault{e})
+	}
+	return x
+}
+func (w *Worker) yes(id int, from state.View) bool {
+	ok, e := w.test(id, from)
+	if e != nil {
+		panic(fault{e})
+	}
+	return ok
+}
+func compatible(a, b value.Word) bool {
+	return a.SameType(b) || value.KindOf(a) == value.Atom || value.KindOf(b) == value.Atom
+}
+func (w *Worker) equal(a, b value.Word) bool { return a == b || w.Pool != nil && w.Pool.Equal(a, b) }
+func (w *Worker) Predicate(id int, from state.View) (ok bool, err error) {
+	defer catch(&err)
+	if w.Pool != nil {
+		defer w.Pool.Reset(w.Pool.Mark())
+	}
+	return w.test(id, from)
+}
+func (w *Worker) Pair(id int, from, to state.View) (bool, error) {
+	w.after = to
+	ok, err := w.Predicate(id, from)
+	w.after = nil
+	return ok, err
+}
+func (w *Worker) integer(id int, x value.Word) int64 {
+	n, ok := x.Int()
+	if !ok {
+		w.bad(id, "expected integer")
+	}
+	return n
+}
+func (w *Worker) number(id int, n int64) value.Word {
+	x, ok := value.Integer(n)
+	if !ok {
+		w.unsupported(id, "integer range")
+	}
+	return x
+}
+func (w *Worker) items(id int, v value.Word, k value.Kind) []value.Word {
+	if value.KindOf(v) != k {
+		w.bad(id, "invalid collection operand")
+	}
+	return w.Pool.Items(v)
+}
+func (w *Worker) seq(id int, v value.Word) []value.Word {
+	if !w.Pool.Sequence(v) {
+		w.bad(id, "expected sequence")
+	}
+	return w.Pool.Items(v)
+}
+
+// Recursive calls share instructions, but the caller owns its bound slots
+// until the callee returns. Evaluate actuals before installing a new frame.
+func (w *Worker) recursive(id int, args []int, from state.View) value.Word {
+	w.poll()
+	if w.depth >= 256 {
+		w.unsupported(id, "recursion depth")
+	}
+	f := w.code.Frames[args[0]]
+	base := len(w.frames)
+	w.depth++
+	w.frames = append(w.frames, w.locals[f.First:f.End]...)
+	w.flags = append(w.flags, w.saved[f.First:f.End]...)
+	values := make([]value.Word, len(args)-1)
+	for j, a := range args[1:] {
+		values[j] = w.get(a, from)
+	}
+	copy(w.locals[f.First:], values)
+	for j := range values {
+		w.saved[f.First+j] = true
+	}
+	out := w.get(f.Body, from)
+	copy(w.locals[f.First:f.End], w.frames[base:])
+	copy(w.saved[f.First:f.End], w.flags[base:])
+	w.frames, w.flags = w.frames[:base], w.flags[:base]
+	w.depth--
+	return out
+}

@@ -59,3 +59,21 @@ func BenchmarkBind(b *testing.B) {
 		}
 	}
 }
+
+func TestReplacementOrder(t *testing.T) {
+	p, c := fixture()
+	mod := p.Root
+	tree := mod.Unit.Tree
+	tree.Nodes = append(tree.Nodes, s.Node{Kind: s.Definition, Child: 4}, s.Node{Kind: s.Literal})
+	mod.Exports["Replacement"].ID = 3
+	c.Entries = append(c.Entries, settings.Entry{Directive: "CONSTANT", Name: "P", Value: "Replacement", Override: true})
+	m, err := Model(t.Context(), p, c, false)
+	if err != nil || m.Checks[0] != "P" || m.Obligations[0].Expr.ID != 4 {
+		t.Fatal(err, m)
+	}
+	mod.Exports["Replacement"].Level = r.State
+	c.Entries = append(c.Entries, settings.Entry{Directive: "CONSTANT", Name: "Replacement", Value: "P", Override: true})
+	if m, err = Model(t.Context(), p, c, false); err == nil || m != nil {
+		t.Fatal("accepted override cycle")
+	}
+}

@@ -15,13 +15,13 @@ func fixture() Checks {
 
 func TestChecks(t *testing.T) {
 	c := fixture()
-	if k, n, err := c.State(state.View{4}, true); err != nil || k != "initial" || n != "Seed" {
+	if k, n, err := c.State(state.View{4}, true); err != nil || k != "initial" || n.Name != "Seed" {
 		t.Fatal(k, n, err)
 	}
-	if _, n, err := c.State(state.View{4}, false); err != nil || n != "" {
+	if _, n, err := c.State(state.View{4}, false); err != nil || n.Name != "" {
 		t.Fatal(n, err)
 	}
-	if k, n, err := c.State(state.View{8}, true); err != nil || k != "invariant" || n != "Safe" {
+	if k, n, err := c.State(state.View{8}, true); err != nil || k != "invariant" || n.Name != "Safe" {
 		t.Fatal(k, n, err)
 	}
 	c.Code.Assumptions = []program.Rule{{Expr: 0}}
@@ -46,8 +46,38 @@ func BenchmarkCheck(b *testing.B) {
 	c := fixture()
 	v := state.View{0}
 	for b.Loop() {
-		if _, name, e := c.State(v, true); e != nil || name != "" {
+		if _, name, e := c.State(v, true); e != nil || name.Name != "" {
 			b.Fatal(name, e)
 		}
+	}
+}
+
+func TestSplit(t *testing.T) {
+	c := fixture()
+	c.Code.Initial[0].Name = "Ref"
+	c.Code.Actions = []program.Rule{{Name: "Ref", Expr: 2}, {Name: "Ref", Expr: 3}}
+	c.Code.Constraints = []program.Rule{{Expr: 4}}
+	c.Code.ActionConstraints = []program.Rule{{Expr: 5}}
+	var calls [6]int
+	c.Predicate = func(id int, v state.View) (bool, error) { calls[id]++; return id != 1 || v[0] == 0, nil }
+	c.Pair = func(id int, from, to state.View) (bool, error) {
+		calls[id]++
+		if from[0] != 0 || to[0] != 4 {
+			t.Fatal(from, to)
+		}
+		return id != 3, nil
+	}
+	a, b := state.View{0}, state.View{4}
+	for _, pair := range [][2]state.View{{nil, a}, {a, b}} {
+		if ok, err := c.Admit(pair[0], pair[1]); err != nil || !ok {
+			t.Fatal(err)
+		}
+		if kind, _, err := c.State(pair[1], pair[0] == nil); err != nil || kind != "" {
+			t.Fatal(err, kind)
+		}
+	}
+	rule, err := c.Edge(a, b)
+	if err != nil || rule.Name != "Ref" || rule.Expr != 3 || calls != [6]int{2, 1, 1, 1, 2, 1} {
+		t.Fatal(err, rule, calls)
 	}
 }
