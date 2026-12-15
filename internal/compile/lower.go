@@ -1,4 +1,4 @@
-// Package compile lowers the reachable safety fragment to instructions.
+// Package compile lowers the reachable model to instructions.
 package compile
 
 import (
@@ -15,6 +15,7 @@ import (
 )
 
 type compiler struct {
+	enabling    bool
 	definitions map[*r.Symbol]int
 	effects     int
 	fixed       map[*r.Symbol]int
@@ -171,7 +172,7 @@ func (c *compiler) action(n node, phase mode, depth int) {
 			return
 		case `\/`:
 			c.alternatives(children(n), func(branch node) {
-				if phase == transition && branch.kind() == s.Ref {
+				if !c.enabling && phase == transition && branch.kind() == s.Ref {
 					target := c.resolve(branch, depth+1)
 					id := len(c.out.Steps)
 					c.out.Steps = append(c.out.Steps, p.Step{Name: strings.Clone(branch.name()), At: target.at().Location()})
@@ -260,16 +261,6 @@ func (c *compiler) build(m *model.Model) {
 	if m.Deadlock {
 		c.out.Deadlock = c.out.Checks[len(c.out.Checks)-1]
 	}
-	// Reject a mixed temporal request before evaluating any effects.
-	for _, role := range []string{"fairness", "temporal"} {
-		for _, list := range [][]model.Obligation{m.Behavior, m.Obligations} {
-			for _, o := range list {
-				if o.Kind == role {
-					root(o.Expr).unsupported(role)
-				}
-			}
-		}
-	}
 	for _, a := range m.Assignments {
 		if a.Target == nil {
 			panic(&source.Error{Kind: "config-error", Message: "missing assignment target"})
@@ -297,6 +288,8 @@ func (c *compiler) build(m *model.Model) {
 	for j := range m.Behavior {
 		ob := &m.Behavior[j]
 		switch ob.Kind {
+		case "fairness":
+			continue
 		case "initial":
 			if init != nil {
 				root(ob.Expr).unsupported("multiple initial predicates")
@@ -319,6 +312,9 @@ func (c *compiler) build(m *model.Model) {
 	}
 	for _, ob := range m.Obligations {
 		n := root(ob.Expr)
+		if ob.Kind == "fairness" || ob.Kind == "temporal" {
+			continue
+		}
 		if ob.Kind == "action" {
 			if n.name() != "[]" || n.first().kind() != s.Action {
 				n.unsupported("action shape")
@@ -347,6 +343,7 @@ func (c *compiler) build(m *model.Model) {
 	}
 	c.out.Init = c.behavior(*init, seed)
 	c.out.Next = c.behavior(*next, transition)
+	c.temporal(m)
 }
 
 // Lower reports only expected compilation failures. Programmer errors propagate.

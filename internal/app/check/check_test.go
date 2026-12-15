@@ -49,3 +49,25 @@ func TestOperations(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestCompletion(t *testing.T) {
+	p := &program.Program{Checks: []string{"OK", "A", "B", "@deadlock"}, Temporal: &program.Temporal{Goals: []program.Goal{{Name: "A"}, {Name: "B"}, {Name: "A"}}}}
+	r, err := Complete(t.Context(), p, 5, func(g program.Goal) (*result.Trace, error) {
+		if g.Name == "B" {
+			return &result.Trace{Loop: 1}, nil
+		}
+		return nil, nil
+	})
+	if err != nil || r.Property != "B" || r.Exhaustive || len(r.Completed) != 3 || len(r.Pending) != 1 || r.Pending[0] != "A" {
+		t.Fatal(r, err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	_, err = Complete(ctx, p, 5, func(program.Goal) (*result.Trace, error) { cancel(); return nil, nil })
+	if err != context.Canceled {
+		t.Fatal(err)
+	}
+	_, err = Complete(t.Context(), p, 5, func(program.Goal) (*result.Trace, error) { return nil, result.ErrOutput })
+	if err != result.ErrOutput {
+		t.Fatal(err)
+	}
+}

@@ -51,6 +51,8 @@ jobs:
         run: |
           go build -o "$RUNNER_TEMP/gotla-bin" ./cmd/gotla
           go run ./cmd/reference frontend -suite public -cache "$RUNNER_TEMP/gotla" -candidate "$RUNNER_TEMP/gotla-bin"
+      - name: Replay EWD840 without the fairness assumption
+        run: GOTLA_PUBLIC_INPUTS="$RUNNER_TEMP/gotla/inputs" go test -count=1 -run '^TestEWD840Controls$' ./cmd/reference
       - name: Save public evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

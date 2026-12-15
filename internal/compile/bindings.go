@@ -73,6 +73,12 @@ func (c *compiler) resolve(n node, depth int) node {
 			n = node{x.Module, x.ID, x.Context}
 			continue
 		}
+		// Enabledness binds primed variables in the defining module.
+		if c.enabling && x.Kind == s.Variable {
+			if _, ok := c.slots[x]; ok {
+				return n
+			}
+		}
 		if env != nil {
 			if sub, ok := env.Bindings[x]; ok {
 				n = root(sub)

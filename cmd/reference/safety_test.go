@@ -17,17 +17,21 @@ import (
 
 // Run the real binary independently of the canned release contract tests.
 func TestSafetyCLI(t *testing.T) {
+	runCases(t, append(slices.Clone(safetyCases), "implicit", "implicit-violation", "explicit", "interrupt", "limit", "unsupported", "write-error"), 29)
+}
+
+func TestTemporalCLI(t *testing.T) {
+	runCases(t, temporalCases, 12)
+}
+
+func runCases(t *testing.T, ids []string, want int) {
 	t.Chdir("../..")
 	cache := t.TempDir()
 	bin := filepath.Join(cache, "gotla")
 	if out, err := exec.Command("go", "build", "-o", bin, "./cmd/gotla").CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
-	ids := []string{"Counter-Bounded", "Counter-BelowTwo", "Seeds-Seeds", "Terminal-Terminal", "Terminal-Allow",
-		"Switch-Pass", "Switch-Switch", "Inner-Layout", "Outer-Layout", "Bad-Bad", "Syntax-Bounded", "Counter-Wrong",
-		"Counter-NoWrap", "Counter-Combined", "Clip-Clip", "Clip-Invariant", "Clip-Action", "Counter-Report",
-		"Choices-Choices", "Values-Values", "UseLimit-UseLimit", "UseLimit-Override", "implicit", "implicit-violation", "explicit", "interrupt", "limit", "unsupported", "write-error"}
-	if len(ids) != 29 {
+	if len(ids) != want {
 		t.Fatal(ids)
 	}
 	seen := map[string]bool{}
@@ -57,6 +61,9 @@ func TestSafetyCLI(t *testing.T) {
 				raw, err := os.ReadFile(filepath.Join(filepath.Dir(paths[0]), trialName(i+1, id, "gotla"), "stdout"))
 				if err != nil {
 					t.Fatal(err)
+				}
+				if slices.Contains(temporalCases, id) {
+					verifyTemporal(t, id, raw)
 				}
 				switch id {
 				case "Counter-Report", "Counter-Combined", "Counter-NoWrap", "Clip-Action", "Clip-Invariant":
@@ -161,6 +168,7 @@ type rawSafety struct {
 	Count, Line, Column           int
 	Completed, Pending, Values    []string
 	Trace                         struct {
+		Loop   int
 		States []record.State
 		Steps  []struct {
 			Action, File string
@@ -206,4 +214,53 @@ func (a rawSafety) matches(id string) bool {
 		}
 	}
 	return true
+}
+
+// The normalized observation loses incoming source locations and cannot
+// tell which checks really finished. Check the wire result before replay.
+func verifyTemporal(t *testing.T, id string, data []byte) {
+	t.Helper()
+	var a rawSafety
+	if err := json.Unmarshal(data, &a); err != nil {
+		t.Fatal(err)
+	}
+	if a.Outcome == "pass" {
+		return
+	} // The adapter checks all names and the exact count.
+	root, _, _ := strings.Cut(id, "-")
+	names := []string{a.Property}
+	var pending []string
+	if root != "Quiet" {
+		if a.Kind == "temporal" {
+			names = append(names, "deadlock")
+		} else {
+			pending = []string{"deadlock"}
+		}
+	}
+	tr := a.Trace
+	if !slices.Equal(a.Completed, names) || !slices.Equal(a.Pending, pending) || a.File != root+".tla" || a.Line < 1 || a.Column < 1 || len(tr.States) != len(tr.Steps) || len(tr.Steps) == 0 {
+		t.Fatal(string(data))
+	}
+	if a.Kind == "temporal" && root != "Progress" && (len(tr.States) != 1 || tr.Loop != 1) {
+		t.Fatal("expected immediate stutter", string(data))
+	}
+	for j, s := range tr.Steps {
+		action, line, col := "Init", 3, 11
+		switch root {
+		case "Progress":
+			line, col = 5, 9
+			if j > 0 {
+				action, line = "Tick", 7
+			}
+		case "Mixed":
+			if j > 0 {
+				action, line, col = "Next", 4, 12
+			}
+		case "Switch":
+			line, col = 13, 9
+		}
+		if s.Action != action || s.Line != line || s.Column != col || s.File != root+".tla" {
+			t.Fatal(s)
+		}
+	}
 }

@@ -1,0 +1,260 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/korya/gotla/internal/eval"
+	"github.com/korya/gotla/internal/temporal"
+	"github.com/korya/gotla/internal/value"
+)
+
+// Exercise real projects through the binary. Run all compilable requests
+// through both workers as well, including the same limits and model events.
+func TestTemporalScenarios(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "gotla")
+	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	const base = `VARIABLE x
+Init == x = FALSE
+Next == x' = TRUE
+Spec == Init /\ [][Next]_x
+A == ~x /\ x' = TRUE
+Fair == Spec /\ WF_x(A)
+Limit == ~x
+Future == <>x
+`
+	const bare = "SPECIFICATION Spec\nPROPERTY "
+	const fair = "SPECIFICATION Fair\nPROPERTY "
+	const frozen = `VARIABLE x
+Init == x=0
+Next == UNCHANGED x
+Spec == Init /\ [][Next]_x
+`
+	type scenario struct {
+		name, src, cfg string
+		code, count    int
+		property       string
+		path           string // x values, followed by the one-based loop index
+	}
+	cases := []scenario{
+		{"alias occurrence", base, fair + "Future", 0, 2, "", ""},
+		{"weak assumption implies property", base + "P == WF_x(A)", fair + "P", 0, 2, "", ""},
+		{"strong property", base + "P == SF_x(A)", bare + "P", 1, 0, "P", "FALSE:1"},
+		{"action outside Next", frozen + "P == WF_x(x'=1)", bare + "P", 1, 0, "P", "0:1"},
+		{"unchanged projection", frozen + "P == SF_x(Next)", bare + "P", 0, 1, "", ""},
+		{"hidden by state constraint", base + "P == WF_x(A)", bare + "P\nCONSTRAINT Limit", 1, 0, "P", "FALSE:1"},
+		{"hidden by action constraint", base + "P == WF_x(A)\nReject == ~x'", bare + "P\nACTION_CONSTRAINT Reject", 1, 0, "P", "FALSE:1"},
+		{"no fair suffix", base, fair + "Future\nCONSTRAINT Limit", 0, 1, "", ""},
+		{"all seeds excluded", base + "Reject == x", bare + "Future\nCONSTRAINT Reject", 0, 0, "", ""},
+		{"safety before fairness", base + "Bad == x", "SPECIFICATION Fair\nINVARIANT Bad", 1, 0, "Bad", "FALSE:0"},
+		{"stutter cannot hide deadlock", base + "Stop == FALSE /\\ UNCHANGED x", "INIT Init\nNEXT Stop\nPROPERTY Future", 1, 0, "deadlock", "FALSE:0"},
+		{"direct behavior stutters", base, "INIT Init\nNEXT Next\nPROPERTY Future", 1, 0, "Future", "FALSE:1"},
+		{"delayed suffix", base + "S == Spec /\\ SF_x(A)\nP == ~x ~> FALSE", "SPECIFICATION S\nPROPERTY P", 1, 0, "P", "FALSE TRUE:2"},
+		{"response at trigger", base + "P == x ~> x", bare + "P", 0, 2, "", ""},
+		{"no trigger", frozen + "P == (x=1) ~> FALSE", bare + "P", 0, 1, "", ""},
+		{"initial target", base + "P == <>~x", bare + "P", 0, 2, "", ""},
+		{"later trigger after earlier target", base + "P == x ~> ~x", bare + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"multiple seeds", base + "Seeds == x \\in BOOLEAN", "INIT Seeds\nNEXT Next\nPROPERTY Future", 1, 0, "Future", "FALSE:1"},
+		{"one name multiple obligations", base + `P == Init /\ [][Next]_x /\ <>~x /\ <>x
+Later == WF_x(A)`, bare + "P Later", 1, 0, "P", "FALSE:1"},
+		{"deadlock name collision", base + "deadlock == <>x", bare + "deadlock", 1, 0, "deadlock", "FALSE:1"},
+		{"no duplicate model events", "ASSUME PrintT(9)\n" + cycle + "Log == PrintT(x)\nLive == <>(x=1)", "INIT Init\nNEXT Next\nINVARIANT Log\nPROPERTY Live", 1, 0, "Live", "0:1"},
+		{"nested temporal preflight", "ASSUME PrintT(9)\n" + base + "P == []<>x", bare + "Future P", 2, 0, "temporal", ""},
+		{"temporal output preflight", "ASSUME PrintT(9)\n" + base + "P == <>PrintT(x)", bare + "P", 2, 0, "temporal effect", ""},
+		{"fair action output preflight", base + "P == WF_x(PrintT(x) /\\ x'=TRUE)", bare + "P", 2, 0, "fairness effect", ""},
+		{"unsupported enabling guard", frozen + "P == WF_x(x'>0)", bare + "P", 2, 0, "fairness assignment", ""},
+		{"finite Nat exclusion", frozen + `P == <>(x \notin Nat \ {0})`, bare + "P", 0, 1, "", ""},
+		{"positive Nat", frozen + `P == <>(1 \in Nat \ {0})`, bare + "P", 0, 1, "", ""},
+		{"negative Nat", frozen + `P == <>((-1) \in Nat \ {0})`, bare + "P", 1, 0, "P", "0:1"},
+		{"derived abstract variable", base + `q == x /\ ~x
+Abs == INSTANCE Abstract
+P == Abs!Fair`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"disabled abstract action", base + `q == ~x
+Abs == INSTANCE Abstract
+P == Abs!Fair`, bare + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"subscript excludes changed variable", `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == x'=x /\ y'=1-y
+Spec == Init /\ [][Next]_<<x,y>>
+P == SF_x(Next)`, bare + "P", 0, 2, "", ""},
+		{"two strong assumptions", base + `S == Fair /\ SF_x(A) /\ SF_x(Next)`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
+		{"fair subcycle", `VARIABLE x
+Init == x=0
+Next == (x=0 /\ x' \in {1,2}) \/ (x#0 /\ x'=0)
+A == x=1 /\ x'=3
+Spec == Init /\ [][Next]_x /\ SF_x(A) /\ WF_x(Next)
+P == <>(x=3)`, bare + "P", 1, 0, "P", "subcycle"},
+		{"two required cycles", `VARIABLE x
+Init == x=0
+L == x=0 /\ x'=1
+R == x=0 /\ x'=2
+Back == x#0 /\ x'=0
+Next == L \/ R \/ Back
+Spec == Init /\ [][Next]_x /\ SF_x(L) /\ SF_x(R) /\ WF_x(Back)
+P == <>(x=3)`, bare + "P", 1, 0, "P", "both"},
+	}
+	for _, strength := range []string{"WF", "SF"} {
+		for i, branch := range []string{`x'=0 \/ x'=1`, `x'=1 \/ x'=0`, `x' \in {0,1}`} {
+			src := frozen + fmt.Sprintf("A(v) == (%s) /\\ v'=1\nP == %s_x(A(x+0))", branch, strength)
+			cases = append(cases, scenario{fmt.Sprintf("rollback %s %d", strength, i), src, bare + "P", 1, 0, "P", "0:1"})
+		}
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := stage(t, binary)
+			c.write("Abstract.tla", "---- MODULE Abstract ----\nVARIABLE q\nFair == WF_q(q'=TRUE)\n====\n")
+			c.write("Probe.tla", "---- MODULE Probe ----\nEXTENDS Integers, TLC\n"+tc.src+"\n====\n")
+			c.write("Probe.cfg", tc.cfg+"\n")
+			cmd := exec.CommandContext(t.Context(), binary, "check", "Probe.tla", "--json")
+			cmd.Dir = c.dir
+			cmd.Env = []string{"PATH=/nonexistent"}
+			var stdout, stderr bytes.Buffer
+			cmd.Stdout = &stdout
+			cmd.Stderr = &stderr
+			err := cmd.Run()
+			var r observation
+			if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != tc.code || stderr.Len() > 0 || json.Unmarshal(stdout.Bytes(), &r) != nil || r.Exhaustive != (tc.code == 0) || r.Count != tc.count {
+				t.Fatalf("%v want exit %d count %d: %s%s", err, tc.code, tc.count, stdout.String(), stderr.String())
+			}
+			if tc.code == 2 {
+				if r.Outcome != "incomplete" || !strings.Contains(r.Cause, tc.property) || r.Trace != nil || len(r.Completed) > 0 || len(r.Pending) == 0 || r.Values != nil || r.Line == 0 {
+					t.Fatal(stdout.String())
+				}
+				if tc.property != "fairness assignment" {
+					return
+				}
+			}
+			compareWorkers(t, compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg")), 0, stdout.String())
+			if tc.code != 1 {
+				return
+			}
+			tr := r.Trace
+			initial := "Init"
+			if tc.name == "multiple seeds" {
+				initial = "Seeds"
+			}
+			if r.Outcome != "violation" || r.Property != tc.property || tr == nil || len(tr.Steps) != len(tr.States) || len(tr.States) == 0 || tr.Steps[0].Action != initial || (r.Kind == "temporal") != (tr.Loop > 0) {
+				t.Fatal(stdout.String())
+			}
+			var values []string
+			for j, s := range tr.States {
+				if tr.Steps[j].Line == 0 || tr.Steps[j].Column == 0 || tr.Steps[j].File != "Probe.tla" {
+					t.Fatal(tr.Steps)
+				}
+				values = append(values, s["x"])
+			}
+			if tc.name == "derived abstract variable" {
+				// Both reachable states map to false. Either may stutter forever.
+				if r.File != "Abstract.tla" || tr.Loop != len(values) || !(slices.Equal(values, []string{"FALSE"}) || slices.Equal(values, []string{"FALSE", "TRUE"})) {
+					t.Fatal(stdout.String())
+				}
+			} else if tc.path == "subcycle" {
+				if tr.Loop < 1 || tr.Loop > len(values) || values[0] != "0" {
+					t.Fatal(tr)
+				}
+				for j, v := range values {
+					next := values[tr.Loop-1]
+					if j+1 < len(values) {
+						next = values[j+1]
+					}
+					if (v == "0") == (next == "0") || (v != "0" && v != "1" && v != "2") || (v == "1" && j >= tr.Loop-1) {
+						t.Fatal("unfair or illegal loop", tr)
+					}
+				}
+			} else if tc.path == "both" {
+				if tr.Loop < 1 || tr.Loop > len(values) {
+					t.Fatal(tr)
+				}
+				loop := values[tr.Loop-1:]
+				if !slices.Contains(loop, "1") || !slices.Contains(loop, "2") {
+					t.Fatal(tr)
+				}
+				for j, v := range values {
+					next := loop[0]
+					if j+1 < len(values) {
+						next = values[j+1]
+					}
+					if (v == "0") == (next == "0") {
+						t.Fatal("illegal step", v, next)
+					}
+				}
+			} else if fmt.Sprintf("%s:%d", strings.Join(values, " "), tr.Loop) != tc.path {
+				t.Fatal(stdout.String())
+			}
+			switch tc.name {
+			case "one name multiple obligations":
+				if !slices.Equal(r.Completed, []string{"P", "deadlock"}) || !slices.Equal(r.Pending, []string{"Later"}) {
+					t.Fatal(r)
+				}
+			case "deadlock name collision":
+				if !slices.Equal(r.Completed, []string{"deadlock", "@deadlock"}) {
+					t.Fatal(r)
+				}
+			case "no duplicate model events":
+				if !slices.Equal(r.Values, []string{"9", "0", "1", "2"}) {
+					t.Fatal(r)
+				}
+			}
+		})
+	}
+}
+
+func TestTemporalDelivery(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "gotla")
+	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	c := stage(t, binary)
+	for _, tc := range []struct{ module, config, marker string }{{"Switch", "Stutter", "Stutter forever at state 1"}, {"Progress", "WeakFALSE", "Back to state 1"}} {
+		dst := filepath.Join(c.root, tc.module+".txt")
+		cmd := exec.CommandContext(t.Context(), binary, "check", c.path(tc.module+".tla"), "--config", c.path(tc.config+".cfg"), "--output", dst)
+		out, err := cmd.CombinedOutput()
+		text, e := os.ReadFile(dst)
+		if e != nil || err == nil || cmd.ProcessState.ExitCode() != 1 || len(out) != 0 || !strings.Contains(string(text), tc.marker) {
+			t.Fatal(string(out), string(text), err, e)
+		}
+		if r := c.run(4, cmd.Args[1:]...); r.Cause != "write" {
+			t.Fatal(r)
+		}
+	}
+	for _, n := range []string{"3", "4"} {
+		if n == "3" {
+			r := c.run(2, "check", c.path("Progress.tla"), "--config", c.path("StrongTRUE.cfg"), "--max-states", n)
+			if r.Cause != "state-limit" || r.Trace != nil || len(r.Completed) > 0 {
+				t.Fatal(r)
+			}
+		} else {
+			r := c.run(0, "check", c.path("Progress.tla"), "--config", c.path("StrongTRUE.cfg"), "--max-states", n)
+			if r.Count != 4 {
+				t.Fatal(r)
+			}
+		}
+	}
+}
+
+// The packed double reuses one buffer on every lookup.
+func TestTemporalBorrowedRows(t *testing.T) {
+	code := compileModel(t, "../../testdata/models/Mixed.tla", "../../testdata/models/Correct.cfg")
+	w := eval.New(code)
+	store := new(packed)
+	a, _, _ := store.Intern([]value.Word{value.False})
+	b, _, _ := store.Intern([]value.Word{value.True})
+	g := new(temporal.Graph)
+	for _, e := range []error{g.Record(0, a, 0, true), g.Record(a, b, 1, true), g.Label(t.Context(), code.Temporal, temporal.Evaluator{Lookup: store.Lookup, Predicate: w.Predicate, Pair: w.Pair, Enabled: w.Enabled})} {
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	if !g.Out(a)[1].Taken[0] {
+		t.Fatal("destination lookup changed the source")
+	}
+}

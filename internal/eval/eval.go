@@ -19,7 +19,7 @@ type choice struct {
 
 // bindings is allocated only for operators with locals or cached constants.
 type bindings struct {
-	postSaved  []bool
+	postSaved  []int // assignment depth plus one, zero when uncached
 	postValues []value.Word
 	fixed      []value.Word
 	ready      []bool
@@ -30,6 +30,7 @@ type bindings struct {
 	saved      []bool
 }
 type Worker struct {
+	enabling  bool
 	untilPoll uint8
 	exec      *execution
 	*bindings
@@ -60,7 +61,7 @@ func New(code *p.Program) *Worker {
 		w.saved = make([]bool, code.Locals)
 	}
 	if code.PostArgs {
-		w.postSaved = make([]bool, code.Locals)
+		w.postSaved = make([]int, code.Locals)
 		w.postValues = make([]value.Word, code.Locals)
 	}
 	if code.Composite {
@@ -124,7 +125,7 @@ again:
 		return w.locals[i.A], nil
 	case p.Save:
 		if w.post || i.Value == 1 {
-			if !w.postSaved[i.A] {
+			if w.postSaved[i.A] == 0 {
 				prev := w.post
 				w.post = true
 				v, err := w.expr(i.B, from)
@@ -132,7 +133,7 @@ again:
 				if err != nil {
 					return 0, err
 				}
-				w.postSaved[i.A], w.postValues[i.A] = true, v
+				w.postSaved[i.A], w.postValues[i.A] = len(w.undo)+1, v
 			}
 			return w.postValues[i.A], nil
 		}
@@ -170,6 +171,9 @@ again:
 				return w.after[i.A], nil
 			}
 			if !w.set[i.A] {
+				if w.enabling {
+					return 0, w.unknown(id)
+				}
 				return 0, w.fail(id, "unassigned variable "+w.code.Variables[i.A])
 			}
 			return w.row[i.A], nil
@@ -180,6 +184,9 @@ again:
 		return from[i.A], nil
 	case p.Candidate:
 		if !w.set[i.A] {
+			if w.enabling {
+				return 0, w.unknown(id)
+			}
 			return 0, w.fail(id, "unassigned variable "+w.code.Variables[i.A])
 		}
 		return w.row[i.A], nil
@@ -250,6 +257,15 @@ func (w *Worker) Next(ctx context.Context, from state.View, emit state.Emit) err
 }
 
 func (w *Worker) rollback(n int) {
+	// Primed arguments evaluated beneath the choice point belong to the
+	// discarded candidate. Keep values saved before entering the choice.
+	if w.code.PostArgs && n < len(w.undo) {
+		for slot, depth := range w.postSaved {
+			if depth > n+1 {
+				w.postSaved[slot] = 0
+			}
+		}
+	}
 	for _, slot := range w.undo[n:] {
 		w.set[slot] = false
 	}
@@ -335,8 +351,8 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			if !ok {
 				goto resume
 			}
-		case p.Emit:
-			if len(w.undo) != len(w.set) {
+		case p.Emit, p.TestEnabled:
+			if i.Op == p.Emit && len(w.undo) != len(w.set) {
 				for j, assigned := range w.set {
 					if !assigned {
 						name := w.code.Variables[j]

@@ -176,3 +176,44 @@ func BenchmarkInstructionGrowth(b *testing.B) {
 		}
 	}
 }
+
+func temporalFixture() *model.Model {
+	m := fixture()
+	mod := m.Project.Root
+	tr := mod.Unit.Tree
+	f, _ := source.New("Unit.tla", tr.File.Text+" WF_ <>")
+	tr.File = f
+	tr.Items = append(tr.Items, source.Range{Start: 13, End: 16}, source.Range{Start: 17, End: 19})
+	tr.Nodes = append(tr.Nodes, s.Node{Kind: s.Fair, Head: 7, Child: 10}, s.Node{Kind: s.Ref, Next: 5}, s.Node{Kind: s.Unary, Head: 8, Child: 2})
+	mod.Refs[10] = r.Reference{Target: mod.Exports["x"]}
+	mod.Levels = append(mod.Levels, r.Temporal, r.State, r.Temporal)
+	fair := model.Obligation{Kind: "fairness", Expr: r.Expr{Module: mod, ID: 9}}
+	m.Behavior = append(m.Behavior, fair)
+	fair.Request.Name = "Correct"
+	m.Obligations = []model.Obligation{fair, {Kind: "temporal", Request: fair.Request, Expr: r.Expr{Module: mod, ID: 11}}}
+	m.Checks = []string{"Correct"}
+	return m
+}
+func TestTemporalLower(t *testing.T) {
+	m := temporalFixture()
+	c, err := Lower(t.Context(), m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := c.Temporal
+	if len(c.Steps) != 2 || c.Steps[0].Name != "Init" || c.Steps[1].Name != "Next" || len(plan.Assumptions) != 1 || len(plan.Goals) != 2 || plan.Goals[0].Kind != p.Fair || plan.Goals[1].Kind != p.Eventually || plan.Goals[0].Name != "Correct" || plan.Goals[1].At.Column != 12 {
+		t.Fatal(c, plan)
+	}
+	m.Obligations = nil
+	if c, err = Lower(t.Context(), m); err != nil || c.Temporal != nil {
+		t.Fatal(err)
+	}
+}
+func BenchmarkTemporalLower(b *testing.B) {
+	m := temporalFixture()
+	for b.Loop() {
+		if c, err := Lower(b.Context(), m); err != nil || len(c.Temporal.Goals) != 2 {
+			b.Fatal(err)
+		}
+	}
+}

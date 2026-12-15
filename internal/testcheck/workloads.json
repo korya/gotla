@@ -9,6 +9,7 @@
       "TestReportRejectsIncomplete",
       "TestFrontend",
       "TestSafetyCLI",
+      "TestTemporalCLI",
       "TestSafetyEvidence",
       "TestCounterProbe"
     ],
@@ -72,8 +73,8 @@
     "Benchmarks": {"BenchmarkCapture":"Capture 4096 single-digit events"}
   },
   "internal/report": {
-    "Tests": ["TestRender","TestJSONContract","TestCheckerResults","TestEvents"],
-    "Benchmarks": {"BenchmarkModelEvents":"Encode 1024 model events","BenchmarkRender":"Render a prepared incomplete JSON result with two pending checks"}
+    "Tests": ["TestRender","TestLoopRendering","TestJSONContract","TestCheckerResults","TestEvents"],
+    "Benchmarks": {"BenchmarkModelEvents":"Encode 1024 model events","BenchmarkLoopJSON":"Encode a three-state loop with a noninitial target","BenchmarkRender":"Render a prepared incomplete JSON result with two pending checks"}
   },
   "internal/conformance/sany": {
     "Tests": ["TestSANY"],
@@ -84,31 +85,42 @@
     "Benchmarks": {"BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestLower","TestSubstitutions","TestInstructionGrowth"],
-    "Benchmarks": {"BenchmarkInstructionGrowth":"Emit 31000 aligned instructions and locations","BenchmarkSubstitutions":"Resolve two nested substitutions and both constraint roles","BenchmarkLower":"Lower two assignment expressions into six instructions"}
+    "Tests": ["TestLower","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
+    "Benchmarks": {"BenchmarkInstructionGrowth":"Emit 31000 aligned instructions and locations","BenchmarkSubstitutions":"Resolve two nested substitutions and both constraint roles","BenchmarkTemporalLower":"Lower two temporal goals under weak fairness","BenchmarkLower":"Lower two assignment expressions into six instructions"}
   },
   "internal/optimize": {
     "Tests": ["TestAnalysis","TestFunctions","TestCalls","TestAnalysisLimits","TestStructuralKeys","TestCallDependencies","TestFilterPaths","TestDispatchPaths","TestObjectDependencies","TestGuardDependencies"],
     "Benchmarks": {"BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestEnumeration","TestOperands","TestPair","TestFiniteExpressions","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
-    "Benchmarks": {"BenchmarkRecordFilter":"Filter 64 records using two ordered comparisons","BenchmarkPoll":"Run 1024 inner-loop polls against a live cancellation context","BenchmarkQuantifiers/control":"Exhaust an eight by eight existential search with the interpreter","BenchmarkQuantifiers/planned":"Exhaust the same search with direct loops","BenchmarkForwardedArgument/control":"Read a Boolean through two nested argument slots","BenchmarkForwardedArgument/planned":"Read the same Boolean through a direct operand","BenchmarkCallCache":"Alternate two scalar keys at one operator site","BenchmarkField":"Read a literal field from a local tuple","BenchmarkFunctionReuse":"Construct a function once and reuse it before a predicate reset","BenchmarkMembership":"Test a direct set of eight elements","BenchmarkPair":"Compare an argument across both states","BenchmarkNext":"Emit the wraparound transition of a prepared scalar counter"}
+    "Tests": ["TestEnumeration","TestEnabled","TestOperands","TestPair","TestFiniteExpressions","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Benchmarks": {"BenchmarkRecordFilter":"Filter 64 records using two ordered comparisons","BenchmarkPoll":"Run 1024 inner-loop polls against a live cancellation context","BenchmarkQuantifiers/control":"Exhaust an eight by eight existential search with the interpreter","BenchmarkQuantifiers/planned":"Exhaust the same search with direct loops","BenchmarkForwardedArgument/control":"Read a Boolean through two nested argument slots","BenchmarkForwardedArgument/planned":"Read the same Boolean through a direct operand","BenchmarkCallCache":"Alternate two scalar keys at one operator site","BenchmarkField":"Read a literal field from a local tuple","BenchmarkFunctionReuse":"Construct a function once and reuse it before a predicate reset","BenchmarkMembership":"Test a direct set of eight elements","BenchmarkPair":"Compare an argument across both states","BenchmarkEnabled":"Find a changing successor after an unchanged alternative","BenchmarkNext":"Emit the wraparound transition of a prepared scalar counter"}
   },
   "internal/store": {
     "Tests": ["TestStore","TestBlocks","TestStoreContract","TestComposite"],
     "Benchmarks": {"BenchmarkInsert":"Insert 4096 distinct two-slot rows","BenchmarkHit":"Revisit 4096 existing rows","BenchmarkPromotion":"Promote 256 nested rows","BenchmarkCompositeHit":"Revisit a nested row at capacity","BenchmarkMixed":"Insert 4096 rows and repeat every lookup"}
   },
   "internal/trace": {
-    "Tests": ["TestTrace"],
-    "Benchmarks": {"BenchmarkCompositeTrace":"Render 32 tuple states","BenchmarkTrace":"Reconstruct a 32-state parent chain and copy its values"}
+    "Tests": ["TestTrace","TestLoop"],
+    "Benchmarks": {"BenchmarkCompositeTrace":"Render 32 tuple states","BenchmarkLoop":"Render an ordered 32-state loop","BenchmarkTrace":"Reconstruct a 32-state parent chain and copy its values"}
   },
   "internal/safety": {
     "Tests": ["TestChecks","TestSplit"],
     "Benchmarks": {"BenchmarkCheck":"Check one invariant and one initial predicate on a prepared seed"}
   },
+  "internal/temporal": {
+    "Tests": ["TestBoundedLoops","TestGraph","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
+    "Benchmarks": {
+      "BenchmarkMonitor":"Prepare a monitor and reachability over a 512-state graph",
+      "BenchmarkRecord":"Record a ring of 512 states and implicit stutters",
+      "BenchmarkLabel":"Label a 512-state ring with one fair action",
+      "BenchmarkComponents/sparse":"Search 512 vertices and 512 edges for a missing mark",
+      "BenchmarkComponents/dense":"Search 512 vertices and 32768 edges for a missing mark",
+      "BenchmarkWalk":"Reconstruct a closed walk of 512 transitions"
+    }
+  },
   "internal/search": {
-    "Tests": ["TestSearch","TestAdmission"],
+    "Tests": ["TestSearch","TestTemporalRecording","TestAdmission"],
     "Benchmarks": {"BenchmarkExplore":"Traverse a scripted cycle with 128 vertices and 256 edges"}
   }
 }

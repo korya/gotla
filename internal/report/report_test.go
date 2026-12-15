@@ -81,3 +81,30 @@ func TestCheckerResults(t *testing.T) {
 		}
 	}
 }
+
+func looping() result.Result {
+	return result.Result{Outcome: "violation", Version: 1, Kind: "temporal", Property: "Response", Trace: &result.Trace{States: []map[string]string{{"x": "0"}, {"x": "1"}, {"x": "2"}}, Steps: []result.Step{{Action: "Init"}, {Action: "Move"}, {Action: "Move"}}, Loop: 2}}
+}
+func TestLoopRendering(t *testing.T) {
+	r := looping()
+	for _, want := range []string{"Back to state 2", "Stutter forever at state 3"} {
+		var buf bytes.Buffer
+		if err := Write(&buf, r, false); err != nil || !strings.Contains(buf.String(), want) {
+			t.Fatal(buf.String(), err)
+		}
+		buf.Reset()
+		var got result.Result
+		if err := Write(&buf, r, true); err != nil || json.Unmarshal(buf.Bytes(), &got) != nil || !reflect.DeepEqual(got.Trace, r.Trace) {
+			t.Fatal(buf.String(), err)
+		}
+		r.Trace.Loop++
+	}
+}
+func BenchmarkLoopJSON(b *testing.B) {
+	r := looping()
+	for b.Loop() {
+		if err := Write(io.Discard, r, true); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

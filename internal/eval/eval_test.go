@@ -175,3 +175,44 @@ func TestInterruptedEvent(t *testing.T) {
 		t.Fatal(err, calls)
 	}
 }
+
+func enabledWorker() *Worker {
+	w := counter()
+	w.code.Flow = []p.Instr{{Op: p.Split, A: 3}, {Op: p.Bind}, {Op: p.TestEnabled}, {Op: p.Bind, B: 2}, {Op: p.TestEnabled}}
+	return w
+}
+func TestEnabled(t *testing.T) {
+	w := enabledWorker()
+	a := p.FairAction{Changed: []int{0}}
+	for _, row := range []state.View{{0}, {4}, {0}} {
+		ok, err := w.Enabled(a, row)
+		if err != nil || !ok || len(w.undo) != 0 || w.enabling || w.set[0] {
+			t.Fatal(ok, err)
+		}
+	}
+	a.Entry = 3
+	if ok, err := w.Enabled(a, state.View{4}); err != nil || ok {
+		t.Fatal(ok, err)
+	}
+	a.Projection = []int{0, 1}
+	a.Changed = []int{1}
+	if _, err := w.Enabled(a, state.View{4}); err == nil || len(w.row) != 1 || w.enabling {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	w.Context = ctx
+	if _, err := w.Enabled(a, state.View{4}); err != context.Canceled {
+		t.Fatal(err)
+	}
+}
+func BenchmarkEnabled(b *testing.B) {
+	w := enabledWorker()
+	a := p.FairAction{Changed: []int{0}}
+	row := state.View{0}
+	for b.Loop() {
+		if ok, err := w.Enabled(a, row); err != nil || !ok {
+			b.Fatal(ok, err)
+		}
+	}
+}

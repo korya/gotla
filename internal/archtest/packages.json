@@ -97,6 +97,7 @@
   "internal/store": {"Critical":true,"Allow":["internal/state","internal/value"]},
   "internal/trace": {"Critical":true,"Allow":["internal/program","internal/result","internal/source","internal/state","internal/value"]},
   "internal/safety": {"Critical":true,"Allow":["internal/program","internal/source","internal/state","internal/value"]},
+  "internal/temporal": {"Critical":true,"Allow":["internal/program","internal/source","internal/state","internal/value"]},
   "internal/search": {"Critical":true,"Allow":["internal/program","internal/result","internal/source","internal/state","internal/trace","internal/value"]},
   "internal/app/check": {"Allow":["internal/app/project","internal/model","internal/program","internal/resolved","internal/result","internal/settings","internal/source","internal/syntax","internal/value"]},
   "cmd/gotla": {
@@ -126,6 +127,7 @@
       "internal/state",
       "internal/store",
       "internal/syntax",
+      "internal/temporal",
       "internal/trace",
       "internal/value"
     ]

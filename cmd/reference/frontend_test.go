@@ -32,14 +32,14 @@ func TestFrontend(t *testing.T) {
 			t.Fatal(tcase.Gap)
 		}
 	}
-	bad := record.Capture{Exit: 2, WallNS: 1, PeakBytes: 1, Stdout: `{"version":1,"outcome":"incomplete","cause":"unsupported:temporal"}`}
+	bad := record.Capture{Exit: 2, WallNS: 1, PeakBytes: 1}
 	tc := record.Case{ID: "Switch-Stutter", Checks: []string{"Termination", "deadlock"}}
-	good := bad
-	good.Stdout = `{"version":1,"outcome":"incomplete","cause":"unsupported:temporal","pending":["Termination","deadlock"]}`
-	if _, err := checkProcess(tc, record.FrontFacts{}, record.Expectation{}, good); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := checkProcess(tc, record.FrontFacts{}, record.Expectation{}, bad); err == nil {
-		t.Fatal("missing pending check")
+	tc.Root = "Switch"
+	want := record.Expectation{Fact: record.Fact{Kind: "temporal", Property: "Termination"}}
+	for _, pending := range []string{"[]", `["Termination","deadlock"]`} {
+		bad.Stdout = `{"version":1,"outcome":"incomplete","cause":"unsupported:temporal","pending":` + pending + "}"
+		if _, err := checkProcess(tc, record.FrontFacts{}, want, bad); err == nil {
+			t.Fatal("accepted deferred temporal check")
+		}
 	}
 }

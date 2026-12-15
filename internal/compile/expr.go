@@ -242,7 +242,17 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			case "Int":
 				ins.Op = p.InInt
 			default:
-				ins.B = sub(rhs)
+				if rhs.kind() == s.Binary && rhs.name() == "\\" && c.resolve(rhs.first(), depth+1).name() == "Nat" && rhs.last().kind() == s.Set {
+					for _, item := range children(rhs.last()) {
+						if item.kind() != s.Literal {
+							rhs.unsupported("Nat exclusion")
+						}
+					}
+					ins.Op = p.NatExcept
+					ins.B = sub(rhs.last())
+				} else {
+					ins.B = sub(rhs)
+				}
 			}
 			id := c.add(n, ins)
 			if n.name() == `\notin` {
