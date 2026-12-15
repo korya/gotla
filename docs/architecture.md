@@ -302,7 +302,7 @@ Keep requested, completed, and pending checks distinct. A validated violation ca
 
 **Budget.** Measure launch through exit and peak resident memory using [TLA-006](product.md#tla-006-performance). Pin the two representative configurations alongside Paxos and EWD840 before running the suite. Run every tool five times on the same Mac with one worker, identical inputs, and identical checks.
 
-Require completed checks and matching verdicts before comparing medians. A missing configuration, failed run, or invalid comparison for gotla or Manyan fails the gate. Record gaps for TLC and everystate separately. Each configuration must meet both 110% limits relative to Manyan.
+Require completed checks and matching verdicts before comparing medians. A missing configuration, failed run, or invalid comparison for gotla or Manyan fails the gate. Record gaps for TLC and everystate separately. Apply the [TLA-006 limits](product.md#tla-006-performance) independently to each configuration. Compare the difference between wall-time medians in nanoseconds against the smaller of one quarter of Manyan's median and two seconds. Compare peak RSS medians separately in bytes.
 
 Profile parsing, binding, compilation, successor generation, state storage, and temporal analysis separately to explain misses. Phase timings never replace the end-to-end comparison. Check peak memory as soon as the front end can load each benchmark.
 

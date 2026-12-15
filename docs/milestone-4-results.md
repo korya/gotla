@@ -49,7 +49,7 @@ The package checks passed on arm64 and under amd64 emulation on the same Mac. Ra
 
 ## Development comparisons
 
-I compared the same checks with one worker on an Apple M4 Max with 128 GiB of memory. Each series used five fresh processes per tool, alternating which tool ran first. The table gives separate medians for wall time and peak resident memory. Each ratio divides gotla by Manyan 0.23.0. Both ratios must be at most 1.10 on every release workload.
+I compared the same checks with one worker on an Apple M4 Max with 128 GiB of memory. Each series used five fresh processes per tool, alternating which tool ran first. The table gives separate medians for wall time and peak resident memory. Each ratio divides gotla by Manyan 0.23.0. At the time of this experiment, the release target was at most 1.10 for both ratios on every workload.
 
 | Workload | gotla ms | Manyan ms | Time ratio | gotla MiB | Manyan MiB | RSS ratio |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

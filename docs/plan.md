@@ -89,7 +89,7 @@ Use prepared graphs to test and benchmark temporal analysis without running the 
 
 Use the profiles from earlier milestones to reduce execution time and peak memory. Repeat the conformance suite after each optimization. Run all four [benchmarks](product.md#tla-006-performance) five times per tool with one worker on the same Mac.
 
-**Done when** every model meets both 110% limits relative to Manyan and every first-release criterion passes. Check the native binary locally and in CI without Java or Docker. Publish the macOS binary with the measured results and supported workflows.
+**Done when** every model meets both [TLA-006 limits](product.md#tla-006-performance) relative to Manyan and every first-release criterion passes. Check the native binary locally and in CI without Java or Docker. Publish the macOS binary with the measured results and supported workflows.
 
 ## Subsequent releases
 

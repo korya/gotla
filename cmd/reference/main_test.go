@@ -157,8 +157,8 @@ func BenchmarkSnapshot(b *testing.B) {
 	}
 }
 
-// Drive a complete four-tool measurement with synthetic captures. The exact
-// 110% boundary passes, then an excess on just one model must fail on replay.
+// Drive a complete four-tool measurement at the two-second and 110% RSS
+// boundaries. Exceeding either on just one model must fail on replay.
 func TestCandidateMeasurement(t *testing.T) {
 	s, pins, fake := measurement(t)
 	cache := s.base
@@ -186,8 +186,15 @@ func TestCandidateMeasurement(t *testing.T) {
 	r := s.run
 	r.Trials = r.Trials[1:]
 	reject(r, "missing trial")
+	for i, trial := range s.run.Trials {
+		if trial.Tool == "gotla" && trial.CaseID == "three" {
+			s.run.Trials[i].Capture.WallNS++
+		}
+	}
+	reject(s.run, "wall time exceeds")
 	for i, t := range s.run.Trials {
 		if t.Tool == "gotla" && t.CaseID == "three" {
+			s.run.Trials[i].Capture.WallNS--
 			s.run.Trials[i].Capture.PeakBytes++
 		}
 	}
@@ -236,10 +243,10 @@ func measurement(t *testing.T) (*session, []record.Tool, process) {
 		s.run.Expected[id] = record.Expectation{Fact: record.Fact{Kind: "pass", Count: 3}}
 	}
 	fake := func(_ context.Context, in record.Invocation, _, logs string, _ []string) record.Capture {
-		n := int64(100)
+		wall, peak := 12*time.Second, int64(100)
 		log := "Model checking completed. No error has been found.\n4 states generated, 3 distinct states found, 0 states left on queue.\n"
 		if in.Path == s.candidate.Path {
-			n = 110
+			wall, peak = 14*time.Second, 110
 			log = `{"version":1,"outcome":"pass","exhaustive":true,"count":3,"completed":["Bounded","deadlock"]}`
 		}
 		if err := os.WriteFile(filepath.Join(logs, "stdout"), []byte(log), 0600); err != nil {
@@ -248,7 +255,7 @@ func measurement(t *testing.T) (*session, []record.Tool, process) {
 		if err := os.WriteFile(filepath.Join(logs, "stderr"), nil, 0600); err != nil {
 			t.Fatal(err)
 		}
-		return record.Capture{WallNS: n, PeakBytes: n}
+		return record.Capture{WallNS: int64(wall), PeakBytes: peak}
 	}
 
 	return s, pins, fake

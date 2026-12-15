@@ -56,7 +56,7 @@ go run ./cmd/checkci
 
 The macOS release will check safety and liveness under weak and strong fairness. A violation will include a counterexample that an engineer can replay. CI will distinguish a completed check from a violation, an incomplete run, an input error, or an execution error.
 
-TLC supplies the reference verdicts. On each benchmark, median wall time and median peak resident memory must each stay within 110% of Manyan's result.
+TLC supplies the reference verdicts. On each benchmark, gotla's median wall time may exceed Manyan's by at most 25% or 2 seconds, whichever is smaller. Median peak resident memory must stay at or below 110% of Manyan's. See the [performance criteria](docs/product.md#tla-006-performance).
 
 ## Documents
 

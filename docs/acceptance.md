@@ -51,7 +51,7 @@ The [manifest](../testdata/suites/public.json) identifies each input and the [re
 | TLA-002 | Compare checks and verdicts. Exercise values and transitions with records, sequences, functions, `EXCEPT`, sets and nondeterministic choices. Check operator grouping with Inner and Outer. |
 | TLA-003 | `interrupt` sends SIGINT during unbounded exploration. `limit` allows one state. `unsupported` requests enumeration of Nat. Require a cause for each. A harness timeout fails the trial. |
 | TLA-004 | Run the same passing and failing cases locally and in macOS CI with no Java or Docker available. The restricted search path is a preliminary check. Confirm the actual standalone build in both environments before release. |
-| TLA-006 | Compare wall time and peak resident memory separately. Each median must be at most 110% of Manyan on every workload. Missing evidence blocks the comparison. |
+| TLA-006 | On each workload, require median wall time at most `M + min(M / 4, 2 s)`, where `M` is Manyan's median wall time. Require median peak RSS at most 110% of Manyan's. Missing evidence blocks the comparison. |
 | TLA-008 | Locate malformed syntax in Syntax.tla and an undefined next action in Wrong.cfg. Also check a constant false invariant and an incomplete next-state assignment. |
 | TLA-009 | `write-error` requests a file at a directory path. Require an execution error identifying the failed write. |
 | TLA-010 | Counter-Report must visit three distinct states and print exactly the set 0, 1, 2 after normalization. |

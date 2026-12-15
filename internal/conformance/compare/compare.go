@@ -4,8 +4,8 @@ package compare
 
 import (
 	"fmt"
-	"math/bits"
 	"slices"
+	"time"
 
 	"github.com/korya/gotla/internal/conformance/record"
 )
@@ -111,14 +111,14 @@ func Summarize(r record.Run, c record.Case, tool string) Series {
 	return s
 }
 
-// within compares exact products without floating point rounding or overflow.
-func within(actual, base int64) bool {
-	if actual <= 0 || base <= 0 {
-		return false
-	}
-	ah, al := bits.Mul64(uint64(actual), 10)
-	bh, bl := bits.Mul64(uint64(base), 11)
-	return ah < bh || ah == bh && al <= bl
+// Subtract positive medians to avoid overflow. Integer division gives the
+// largest whole nanosecond or byte allowance within the percentage limit.
+func withinWallTime(actualNS, baseNS int64) bool {
+	return actualNS > 0 && baseNS > 0 && actualNS-baseNS <= min(baseNS/4, int64(2*time.Second))
+}
+
+func withinMemory(actual, base int64) bool {
+	return actual > 0 && base > 0 && actual-base <= base/10
 }
 
 // Release checks both medians against Manyan for every workload identity
@@ -138,10 +138,10 @@ func Release(r record.Run, pins map[string]string) error {
 		if got.Gap != "" || ref.Gap != "" {
 			return fmt.Errorf("%s: missing comparison (%s, %s)", c.ID, got.Gap, ref.Gap)
 		}
-		if !within(got.Median.WallNS, ref.Median.WallNS) {
-			return fmt.Errorf("%s: wall time exceeds 110%%", c.ID)
+		if !withinWallTime(got.Median.WallNS, ref.Median.WallNS) {
+			return fmt.Errorf("%s: wall time exceeds Manyan by more than 25%% or 2 s", c.ID)
 		}
-		if !within(got.Median.PeakBytes, ref.Median.PeakBytes) {
+		if !withinMemory(got.Median.PeakBytes, ref.Median.PeakBytes) {
 			return fmt.Errorf("%s: memory exceeds 110%%", c.ID)
 		}
 	}

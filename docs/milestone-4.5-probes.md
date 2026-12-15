@@ -90,7 +90,7 @@ I measured elapsed time around each direct child launch and collected its peak R
 
 ## How close is the prototype to Manyan?
 
-The combined prototype missed both [release limits](product.md#tla-006-performance) on every safety workload. Each ratio divides the prototype median by the Manyan median. The limit for each ratio is 1.10.
+The combined prototype missed both [release limits](product.md#tla-006-performance) on every safety workload. Each ratio divides the prototype median by the Manyan median. The limit for each ratio was 1.10 at the time of this experiment.
 
 | Workload | Prototype ms | Manyan ms | Time ratio | Prototype MiB | Manyan MiB | Peak RSS ratio |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
