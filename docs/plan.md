@@ -63,6 +63,8 @@ Expand support for finite sets, sequences, records, functions, standard modules,
 
 ### 4.5. Reduce repeated evaluation before liveness
 
+The [Milestone 4.5 blueprint](milestone-4.5.md) defines the optimization and comparison gates. The [experiments](milestone-4.5-probes.md) test when reuse is safe and where it helps.
+
 Use the [Milestone 4 measurements](milestone-4-results.md#development-comparisons) as the baseline. The [Paxos experiment](milestone-4-results.md#repeated-evaluation-in-paxos) shows how much work one repeated substitution can cause. Profile the other two safety workloads independently.
 
 1. Count expression evaluations, collection constructions and allocations. Keep the original evaluator available as a comparison in tests.
