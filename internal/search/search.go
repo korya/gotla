@@ -24,9 +24,11 @@ type Visited interface {
 }
 
 type Checks struct {
-	State func(row state.View, seed bool) (kind string, rule program.Rule, err error)
-	Admit func(from, to state.View) (bool, error)
-	Edge  func(from, to state.View) (program.Rule, error)
+	Record   func(from, to state.ID, via state.ActionID, fresh bool) error
+	Complete func(context.Context, int) (result.Result, error)
+	State    func(row state.View, seed bool) (kind string, rule program.Rule, err error)
+	Admit    func(from, to state.View) (bool, error)
+	Edge     func(from, to state.View) (program.Rule, error)
 }
 
 type traversal struct {
@@ -112,6 +114,11 @@ func (t *traversal) visit(action state.ActionID, v state.View) error {
 			return t.fail("action", name, t.id, v, action)
 		}
 	}
+	if admitted && t.checks.Record != nil {
+		if err := t.checks.Record(t.id, id, action, fresh); err != nil {
+			return err
+		}
+	}
 	if fresh {
 		t.frontier++
 	}
@@ -119,6 +126,9 @@ func (t *traversal) visit(action state.ActionID, v state.View) error {
 }
 
 func Explore(ctx context.Context, p *program.Program, steps Steps, visited Visited, checks Checks) (result.Result, error) {
+	if p.Temporal != nil && (checks.Record == nil || checks.Complete == nil) {
+		return result.Result{}, errors.New("missing temporal analysis")
+	}
 	t := traversal{ctx: ctx, code: p, store: visited, checks: checks}
 	emit := t.visit
 	err := steps.Initial(ctx, emit)
@@ -147,6 +157,9 @@ func Explore(ctx context.Context, p *program.Program, steps Steps, visited Visit
 	}
 	if err != nil {
 		return result.Result{}, err
+	}
+	if p.Temporal != nil {
+		return checks.Complete(ctx, len(t.parents))
 	}
 	return result.Result{Outcome: "pass", Count: len(t.parents), Exhaustive: true, Completed: p.Checks}, nil
 }

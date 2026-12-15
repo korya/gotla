@@ -1,0 +1,165 @@
+package temporal
+
+import (
+	"context"
+	"slices"
+
+	p "github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/state"
+)
+
+// Actions are outgoing, including the final edge to the one-based Loop.
+type Witness struct {
+	States  []state.ID
+	Actions []state.ActionID
+	Loop    int
+}
+
+func (x *product) walk(ctx context.Context, required []link, member []bool) (*Witness, error) {
+	first := required[0].from
+	w := &Witness{States: []state.ID{first}}
+	// Recover both phases before projecting to model IDs. Do not duplicate
+	// the trigger at the boundary between the two predecessor tables.
+	for _, parents := range [][]route{x.pending, x.prefix} {
+		if parents == nil {
+			continue
+		}
+		v := w.States[len(w.States)-1]
+		for parents[v].from != v {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			w.Actions = append(w.Actions, parents[v].via)
+			v = parents[v].from
+			w.States = append(w.States, v)
+		}
+	}
+	slices.Reverse(w.States)
+	slices.Reverse(w.Actions)
+	w.Loop = len(w.States)
+	for j, l := range required {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		w.Actions = append(w.Actions, l.edge.Via)
+		w.States = append(w.States, l.edge.To)
+		target := required[(j+1)%len(required)].from
+		if l.edge.To != target {
+			if err := x.connect(ctx, w, l.edge.To, target, member); err != nil {
+				return nil, err
+			}
+		}
+	}
+	w.States = w.States[:len(w.States)-1]
+	return w, nil
+}
+
+func (x *product) connect(ctx context.Context, w *Witness, start, target state.ID, member []bool) error {
+	parents := make([]route, len(member))
+	parents[start] = route{from: start}
+	queue := make([]state.ID, 1, len(member))
+	queue[0] = start
+	for head := 0; head < len(queue) && parents[target].from == 0; head++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		v := queue[head]
+		for _, e := range x.g.Out(v) {
+			if member[e.To] && parents[e.To].from == 0 && x.permitted(e) {
+				parents[e.To] = route{v, e.Via}
+				queue = append(queue, e.To)
+			}
+		}
+	}
+	if parents[target].from == 0 {
+		return invalid
+	}
+	i, j := len(w.States), len(w.Actions)
+	for v := target; v != start; v = parents[v].from {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		w.States = append(w.States, v)
+		w.Actions = append(w.Actions, parents[v].via)
+	}
+	slices.Reverse(w.States[i:])
+	slices.Reverse(w.Actions[j:])
+	return nil
+}
+
+// Replay uses the semantics of infinite repetition directly, independent
+// of component membership, monitor branches and acceptance marks.
+func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
+	if w.Loop < 1 || w.Loop > len(w.States) || len(w.States) != len(w.Actions) || !slices.Contains(g.Initial(), w.States[0]) {
+		return invalid
+	}
+	type status struct{ taken, enabled, disabled bool }
+	fair := make([]status, len(m.Assumptions)+1)
+	pending, loopTarget := false, false
+	goal := m.Goal
+	for i, v := range w.States {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		j := i + 1
+		if j == len(w.States) {
+			j = w.Loop - 1
+		}
+		var edge Edge
+		for _, e := range g.Out(v) {
+			if e.To == w.States[j] && e.Via == w.Actions[i] {
+				edge = e
+				break
+			}
+		}
+		if edge.To == 0 {
+			return invalid
+		}
+		f := g.Facts(v)
+		if goal.Kind != p.Fair {
+			q := f.True[goal.Target]
+			if goal.Kind == p.Eventually && q {
+				return invalid
+			}
+			if goal.Kind == p.LeadsTo {
+				pending = (pending || f.True[goal.Trigger]) && !q
+			}
+			if i >= w.Loop-1 && q {
+				loopTarget = true
+			}
+		}
+		if i < w.Loop-1 {
+			continue
+		}
+		observe := func(k int, a p.Fairness) {
+			s := &fair[k]
+			s.taken = s.taken || edge.Taken[a.Action]
+			s.enabled = s.enabled || f.Enabled[a.Action]
+			s.disabled = s.disabled || !f.Enabled[a.Action]
+		}
+		for k, a := range m.Assumptions {
+			observe(k, a)
+		}
+		if goal.Kind == p.Fair {
+			observe(len(m.Assumptions), goal.Fairness)
+		}
+	}
+	holds := func(s status, a p.Fairness) bool {
+		if a.Strong {
+			return s.taken || !s.enabled
+		}
+		return s.taken || s.disabled
+	}
+	for j, a := range m.Assumptions {
+		if !holds(fair[j], a) {
+			return invalid
+		}
+	}
+	if goal.Kind == p.Fair && holds(fair[len(m.Assumptions)], goal.Fairness) {
+		return invalid
+	}
+	if goal.Kind == p.LeadsTo && (!pending || loopTarget) {
+		return invalid
+	}
+	return ctx.Err()
+}

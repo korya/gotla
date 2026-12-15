@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/result"
 	"github.com/korya/gotla/internal/state"
 	"github.com/korya/gotla/internal/value"
 )
@@ -148,4 +149,42 @@ func BenchmarkExplore(b *testing.B) {
 		}
 	}
 	b.ReportMetric(float64(b.N)*256/b.Elapsed().Seconds(), "edges/s")
+}
+
+func TestTemporalRecording(t *testing.T) {
+	p := machine()
+	p.Temporal = &program.Temporal{}
+	g := graph{seeds: []int{0, 0, 1}, edges: [][]int{{1, 1, 2}, {0, 1}}}
+	var edges [][3]int
+	checks := Checks{State: valid, Admit: func(_, v state.View) (bool, error) { return v[0] != 8, nil }}
+	run := func() (result.Result, error) { return Explore(t.Context(), p, g, newDictionary(), checks) }
+	if _, err := run(); err == nil {
+		t.Fatal("unchecked temporal pass")
+	}
+	checks.Record = func(from, to state.ID, via state.ActionID, fresh bool) error {
+		flag := 0
+		if fresh {
+			flag = 1
+		}
+		edges = append(edges, [3]int{int(from), int(to), flag})
+		return nil
+	}
+	if _, err := run(); err == nil {
+		t.Fatal("missing completion")
+	}
+	checks.Complete = func(_ context.Context, n int) (result.Result, error) {
+		if n != 2 {
+			t.Fatal(n)
+		}
+		return result.Result{Outcome: "violation", Kind: "temporal"}, nil
+	}
+	r, err := run()
+	want := [][3]int{{0, 1, 1}, {0, 1, 0}, {0, 2, 1}, {1, 2, 0}, {1, 2, 0}, {2, 1, 0}, {2, 2, 0}}
+	if err != nil || r.Kind != "temporal" || !slices.Equal(edges, want) {
+		t.Fatal(r, err, edges)
+	}
+	checks.Record = func(state.ID, state.ID, state.ActionID, bool) error { return context.Canceled }
+	if _, err = run(); err != context.Canceled {
+		t.Fatal(err)
+	}
 }

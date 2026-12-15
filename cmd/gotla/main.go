@@ -26,6 +26,8 @@ import (
 	"github.com/korya/gotla/internal/safety"
 	"github.com/korya/gotla/internal/search"
 	"github.com/korya/gotla/internal/store"
+	"github.com/korya/gotla/internal/temporal"
+	"github.com/korya/gotla/internal/trace"
 	"github.com/korya/gotla/internal/value"
 )
 
@@ -82,6 +84,23 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 	}
 	if len(p.Actions) > 0 {
 		checks.Edge = predicates.Edge
+	}
+	if t := p.Temporal; t != nil {
+		graph := new(temporal.Graph)
+		checks.Record = graph.Record
+		checks.Complete = func(ctx context.Context, count int) (result.Result, error) {
+			facts := temporal.Evaluator{Lookup: storage.Lookup, Predicate: worker.Predicate, Pair: worker.Pair, Enabled: worker.Enabled}
+			if err := graph.Label(ctx, t, facts); err != nil {
+				return result.Result{}, err
+			}
+			return check.Complete(ctx, p, count, func(goal program.Goal) (*result.Trace, error) {
+				w, err := temporal.Check(ctx, graph, temporal.Monitor{Goal: goal, Assumptions: t.Assumptions})
+				if err != nil || w == nil {
+					return nil, err
+				}
+				return trace.Loop(ctx, p, storage, w.States, w.Actions, w.Loop)
+			})
+		}
 	}
 	out, err := search.Explore(ctx, p, worker, storage, checks)
 	if errors.Is(err, store.ErrCapacity) {

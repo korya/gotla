@@ -69,6 +69,10 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 			}
 			return w.number(id, prod)
 		}
+	case p.NatExcept:
+		v := w.get(i.A, from)
+		n, ok := v.Int()
+		return value.Bool(ok && n >= 0 && !w.member(v, i.B, from))
 	case p.InInt, p.InNat:
 		x, ok := w.get(i.A, from).Int()
 		return value.Bool(ok && (i.Op == p.InInt || x >= 0))

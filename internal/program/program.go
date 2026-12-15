@@ -47,6 +47,7 @@ const (
 	Contains
 	InNat
 	InInt
+	NatExcept
 	Subset
 	Intersect
 	Union
@@ -75,6 +76,7 @@ const (
 	Split
 	Jump
 	Emit
+	TestEnabled
 	Mark
 	Each
 	Branch
@@ -120,6 +122,7 @@ type Frame struct {
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	Temporal                                    *Temporal
 	Calls                                       []Call
 	Fixed                                       int
 	Frames                                      []Frame

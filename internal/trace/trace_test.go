@@ -70,3 +70,35 @@ func BenchmarkCompositeTrace(b *testing.B) {
 	}
 	b.ReportMetric(32, "states/op")
 }
+
+func TestLoop(t *testing.T) {
+	p := &program.Program{Variables: []string{"x"}, Steps: []program.Step{{Name: "Init"}, {Name: "Forward"}, {Name: "Return"}}}
+	r := rows{{0}, {4}, {8}}
+	ids := []state.ID{1, 2, 3, 2}
+	actions := []state.ActionID{1, 1, 2, 1}
+	tr, err := Loop(t.Context(), p, r, ids, actions, 3)
+	r[1][0] = 0
+	if err != nil || tr.Loop != 3 || tr.Steps[3].Action != "Return" || tr.States[3]["x"] != "1" {
+		t.Fatal(tr, err)
+	}
+	for _, bad := range []int{0, 5} {
+		if _, err = Loop(t.Context(), p, r, ids, actions, bad); err == nil {
+			t.Fatal(bad)
+		}
+	}
+}
+func BenchmarkLoop(b *testing.B) {
+	p := &program.Program{Variables: []string{"x"}, Steps: []program.Step{{Name: "Init"}, {Name: "Step"}}}
+	r := rows{{0}, {4}}
+	ids := make([]state.ID, 32)
+	actions := make([]state.ActionID, 32)
+	for j := range ids {
+		ids[j] = state.ID(j%2 + 1)
+		actions[j] = 1
+	}
+	for b.Loop() {
+		if tr, err := Loop(b.Context(), p, r, ids, actions, 3); err != nil || tr.Loop != 3 || len(tr.States) != 32 {
+			b.Fatal(err)
+		}
+	}
+}

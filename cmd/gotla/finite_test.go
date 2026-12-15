@@ -106,6 +106,14 @@ func TestFiniteCLI(t *testing.T) {
 		count          int
 		values         string
 	}{
+		{"primed split", "VARIABLE x\nInit == x=0\n" + `A(v) == (x'=0 \/ x'=1) /\ v'=1
+Next == A(x+0)`, "", 2, ""},
+		{"primed split reversed", "VARIABLE x\nInit == x=0\n" + `A(v) == (x'=1 \/ x'=0) /\ v'=1
+Next == A(x+0)`, "", 2, ""},
+		{"primed slot", "VARIABLE x\nInit == x=0\n" + `A(v) == (x'=0 \/ x'=1) /\ v'=1
+Next == A(x)`, "", 2, ""},
+		{"primed choice", "VARIABLE x\nInit == x=0\n" + `A(v) == x' \in {0,1} /\ v'=1
+Next == A(x+0)`, "", 2, ""},
 		{"record filter", cycle + `R == {[a |-> 1,b |-> 0],[b |-> 1,a |-> 1],[a |-> 0,b |-> 0]}
 OK == \A k \in {0,1} : Cardinality({r \in R : r.a=1 /\ r.b=k})=1 /\ x>=0`, "INVARIANT OK", 3, ""},
 		{"short-circuit missing field", cycle + `OK == Cardinality({r \in {[a |-> x]} : r.a=3 /\ r.b=1})=0`, "INVARIANT OK", 3, ""},
@@ -318,7 +326,7 @@ P == `+tc.body, "PROPERTY P"), 1)
 	t.Run("preflight", func(t *testing.T) {
 		r := check(t, project(t, `ASSUME PrintT(9)
 `+cycle+`Log == PrintT(x)
-Live == <>(x=1)`, "INVARIANT Log\nPROPERTY Live"), 2)
+Live == []<>(x=1)`, "INVARIANT Log\nPROPERTY Live"), 2)
 		if r.Values != nil || len(r.Pending) != 3 || len(r.Completed) != 0 {
 			t.Fatal(r)
 		}

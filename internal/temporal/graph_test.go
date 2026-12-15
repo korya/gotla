@@ -1,0 +1,139 @@
+package temporal
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+
+	p "github.com/korya/gotla/internal/program"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+func TestGraph(t *testing.T) {
+	var g Graph
+	for _, err := range []error{g.Record(0, 1, 0, true), g.Record(0, 1, 0, false), g.Record(0, 2, 0, true), g.Record(1, 3, 1, true), g.Record(1, 3, 2, false), g.Record(1, 1, 3, false), g.Record(3, 1, 4, false)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !slices.Equal(g.Initial(), []state.ID{1, 2}) || g.Size() != 3 {
+		t.Fatal(g)
+	}
+	if g.Record(1, 2, 1, false) == nil || g.Record(0, 5, 0, true) == nil {
+		t.Fatal("invalid recorder ordering")
+	}
+	spec := &p.Temporal{Predicates: []int{3}, Actions: []p.FairAction{{Occurs: 2}}}
+	row := state.View{0}
+	calls := 0
+	e := Evaluator{
+		Lookup:    func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil },
+		Predicate: func(id int, v state.View) (bool, error) { return id == 3 && v[0] == 2, nil },
+		Enabled:   func(a p.FairAction, v state.View) (bool, error) { return v[0] == 1, nil },
+		Pair:      func(id int, a, b state.View) (bool, error) { calls++; return id == 2 && a[0] == 1 && b[0] == 3, nil },
+	}
+	if err := g.Label(t.Context(), spec, e); err != nil {
+		t.Fatal(err)
+	}
+	if !g.Facts(1).Enabled[0] || !g.Facts(2).True[0] || calls != 3 || len(g.Out(1)) != 4 || len(g.Out(2)) != 1 || g.Out(2)[0].To != 2 || !g.Out(1)[1].Taken[0] || g.Out(3)[1].Taken[0] {
+		t.Fatal(g, calls)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	e.Lookup = func(state.ID) (state.View, error) { cancel(); return row, nil }
+	if err := g.Label(ctx, spec, e); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+}
+
+func ring(n, degree int) fixture {
+	g := fixture{roots: []state.ID{1}, edges: make([][]Edge, n), facts: make([]Facts, n)}
+	for j := range n {
+		g.facts[j] = Facts{True: []bool{false}, Enabled: []bool{true}}
+		for d := 1; d <= degree; d++ {
+			g.edges[j] = append(g.edges[j], Edge{To: state.ID(1 + (j+d)%n), Via: 1, Taken: []bool{j == 0}})
+		}
+	}
+	return g
+}
+func BenchmarkMonitor(b *testing.B) {
+	g := ring(512, 2)
+	for b.Loop() {
+		x, err := prepare(b.Context(), g, Monitor{})
+		if err != nil || x.pending[512].from == 0 {
+			b.Fatal(err)
+		}
+	}
+}
+func BenchmarkComponents(b *testing.B) {
+	for name, d := range map[string]int{"sparse": 1, "dense": 64} {
+		b.Run(name, func(b *testing.B) {
+			g := ring(512, d)
+			for j := range g.edges[0] {
+				g.edges[0][j].Taken[0] = false
+			}
+			x, err := prepare(b.Context(), g, Monitor{Assumptions: []p.Fairness{{Action: 0}}})
+			if err != nil || x.pending[512].from == 0 {
+				b.Fatal(err)
+			}
+			for b.Loop() {
+				if w, err := x.components(b.Context()); w != nil || err != nil {
+					b.Fatal(w, err)
+				}
+			}
+			b.ReportMetric(float64(512*d), "edges/op")
+		})
+	}
+}
+func BenchmarkWalk(b *testing.B) {
+	g := ring(512, 1)
+	x, err := prepare(b.Context(), g, Monitor{})
+	if err != nil {
+		b.Fatal(err)
+	}
+	mark := []link{{1, g.Out(1)[0]}}
+	member := make([]bool, 513)
+	for i := range member {
+		member[i] = true
+	}
+	for b.Loop() {
+		if w, err := x.walk(b.Context(), mark, member); err != nil || len(w.States) != 512 {
+			b.Fatal(err)
+		}
+	}
+}
+func BenchmarkRecord(b *testing.B) {
+	for b.Loop() {
+		var g Graph
+		if err := g.Record(0, 1, 0, true); err != nil {
+			b.Fatal(err)
+		}
+		for j := state.ID(1); j <= 512; j++ {
+			if err := g.Record(j, j%512+1, 1, j != 512); err != nil {
+				b.Fatal(err)
+			}
+		}
+		if g.Size() != 512 || len(g.edges) != 1024 {
+			b.Fatal(g.Size())
+		}
+	}
+}
+func BenchmarkLabel(b *testing.B) {
+	var g Graph
+	if err := g.Record(0, 1, 0, true); err != nil {
+		b.Fatal(err)
+	}
+	for j := state.ID(1); j <= 512; j++ {
+		if err := g.Record(j, j%512+1, 1, j != 512); err != nil {
+			b.Fatal(err)
+		}
+	}
+	row := state.View{0}
+	spec := &p.Temporal{Actions: []p.FairAction{{}}}
+	e := Evaluator{Lookup: func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil }, Enabled: func(p.FairAction, state.View) (bool, error) { return true, nil }, Pair: func(_ int, a, b state.View) (bool, error) { return a[0] != b[0], nil }}
+	for b.Loop() {
+		if err := g.Label(b.Context(), spec, e); err != nil || !g.Out(512)[1].Taken[0] {
+			b.Fatal(err)
+		}
+	}
+}

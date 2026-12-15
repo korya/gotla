@@ -183,6 +183,8 @@ func TestCheckerIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, pair := range [][2]string{
+		{"search", "temporal"}, {"temporal", "search"}, {"temporal", "eval"}, {"temporal", "store"},
+		{"temporal", "cli"}, {"temporal", "conformance/replay"}, {"app/check", "temporal"},
 		{"search", "store"},
 		{"search", "eval"},
 		{"eval", "compile"},

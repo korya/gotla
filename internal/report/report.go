@@ -40,6 +40,13 @@ func Write(w io.Writer, r result.Result, machine bool) error {
 				fmt.Fprintf(&b, "%s = %s", k, row[k])
 			}
 		}
+		if loop := r.Trace.Loop; loop > 0 {
+			if loop == len(r.Trace.States) {
+				fmt.Fprintf(&b, "\nStutter forever at state %d", loop)
+			} else {
+				fmt.Fprintf(&b, "\nBack to state %d", loop)
+			}
+		}
 		text = b.String()
 	case "validated":
 		text = "Validated " + r.File
@@ -110,7 +117,9 @@ func encode(r result.Result) []byte {
 		b = strconv.AppendInt(b, int64(r.Count), 10)
 	}
 	if tr := r.Trace; tr != nil {
-		b = append(b, `,"trace":{"loop":0,"states":[`...)
+		b = append(b, `,"trace":{"loop":`...)
+		b = strconv.AppendInt(b, int64(tr.Loop), 10)
+		b = append(b, `,"states":[`...)
 		for i, row := range tr.States {
 			if i > 0 {
 				b = append(b, ',')

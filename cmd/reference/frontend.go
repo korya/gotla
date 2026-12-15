@@ -184,16 +184,10 @@ var safetyCases = []string{
 	"Choices-Choices", "Values-Values", "UseLimit-UseLimit", "UseLimit-Override",
 }
 
-// Deferred cases must still bind their complete request. Never accept a
-// generic fallback, a dropped check or a release verdict for this group.
-// Public forms are pinned by feature. The private cases keep their
-// expectations outside the repository.
-var deferred = map[string]string{
-	"Mixed-Correct": "fairness", "Mixed-NoFair": "fairness", "Mixed-WrongStart": "fairness", "Mixed-WrongStep": "fairness",
-	"Quiet-Quiet": "temporal", "Switch-Stutter": "temporal", "EWD840-EWD840": "fairness",
-	"Progress-BaseFALSE": "fairness", "Progress-BaseTRUE": "fairness",
-	"Progress-StrongFALSE": "fairness", "Progress-StrongTRUE": "fairness",
-	"Progress-WeakFALSE": "fairness", "Progress-WeakTRUE": "fairness",
+var temporalCases = []string{
+	"Mixed-Correct", "Mixed-NoFair", "Mixed-WrongStart", "Mixed-WrongStep",
+	"Quiet-Quiet", "Switch-Stutter", "Progress-BaseFALSE", "Progress-BaseTRUE",
+	"Progress-StrongFALSE", "Progress-StrongTRUE", "Progress-WeakFALSE", "Progress-WeakTRUE",
 }
 
 func completePending(a adapter.NativeResult, want []string) bool {
@@ -213,19 +207,12 @@ func checkProcess(c record.Case, f record.FrontFacts, want record.Expectation, r
 		return a.Outcome, err
 	}
 	switch {
-	case slices.Contains(safetyCases, c.ID), c.ID == "MCPaxos-MCPaxosTiny", c.ID == "private-1", c.ID == "private-2":
+	case slices.Contains(safetyCases, c.ID), slices.Contains(temporalCases, c.ID), c.ID == "EWD840-EWD840", c.ID == "MCPaxos-MCPaxosTiny", c.ID == "private-1", c.ID == "private-2":
 		if f.Error != "" && fmt.Sprintf("%s:%s:%d:%d", a.Kind, a.File, a.Line, a.Column) != f.Error {
 			return a.Outcome, errors.New("unexpected input diagnostic")
 		}
 		if err = compare.Match(c, want, "gotla", o); err == nil {
 			err = replay.Check(c, o)
-		}
-	case deferred[c.ID] != "":
-		if cause := deferred[c.ID]; cause != "" && a.Cause != "unsupported:"+cause {
-			return a.Outcome, fmt.Errorf("expected unsupported %s", cause)
-		}
-		if a.Outcome != "incomplete" || !strings.HasPrefix(a.Cause, "unsupported:") || len(a.Cause) <= len("unsupported:") || !completePending(a, c.Checks) {
-			err = errors.New("expected unsupported feature and all checks pending")
 		}
 	default:
 		err = fmt.Errorf("unclassified process case %q", c.ID)
