@@ -13,26 +13,28 @@ import (
 	"time"
 
 	"github.com/korya/gotla/internal/conformance/adapter"
+	"github.com/korya/gotla/internal/conformance/compare"
 	"github.com/korya/gotla/internal/conformance/corpus"
 	"github.com/korya/gotla/internal/conformance/frontend"
 	"github.com/korya/gotla/internal/conformance/record"
+	"github.com/korya/gotla/internal/conformance/replay"
 	"github.com/korya/gotla/internal/conformance/runner"
 	"github.com/korya/gotla/internal/conformance/sany"
 )
 
 type frontTrial struct {
-	ID      string
-	Round   int
-	Command record.Invocation
-	Capture record.Capture
-	Gap     string `json:",omitempty"`
+	ID, Outcome string
+	Round       int
+	Command     record.Invocation
+	Capture     record.Capture
+	Gap         string `json:",omitempty"`
 }
 
-type loadMedian struct{ WallNS, PeakBytes int64 }
+type processMedian struct{ WallNS, PeakBytes int64 }
 
 type frontReport struct {
 	Host, Started             string
-	LoadOnly                  map[string]loadMedian
+	ProcessCost               map[string]processMedian
 	Suite, Go, Arch, Revision string
 	Candidate                 record.Tool
 	Tools                     map[string]record.Tool
@@ -70,7 +72,7 @@ func (s *session) frontend(ctx context.Context, path, externalFacts string, pins
 			facts[k] = f
 		}
 	}
-	report := frontReport{Host: strings.Join([]string{runtime.GOOS, output("sw_vers", "-productVersion"), output("sysctl", "-n", "machdep.cpu.brand_string"), output("sysctl", "-n", "hw.memsize")}, " "), Started: time.Now().UTC().Format(time.RFC3339), LoadOnly: map[string]loadMedian{}, Candidate: tool, Suite: s.run.Suite, Arch: runtime.GOARCH, Go: runtime.Version(), Revision: output("git", "describe", "--always", "--dirty"), Inputs: map[string]string{}}
+	report := frontReport{Host: strings.Join([]string{runtime.GOOS, output("sw_vers", "-productVersion"), output("sysctl", "-n", "machdep.cpu.brand_string"), output("sysctl", "-n", "hw.memsize")}, " "), Started: time.Now().UTC().Format(time.RFC3339), ProcessCost: map[string]processMedian{}, Candidate: tool, Suite: s.run.Suite, Arch: runtime.GOARCH, Go: runtime.Version(), Revision: output("git", "describe", "--always", "--dirty"), Inputs: map[string]string{}}
 	if s.run.Suite != "local" {
 		report.Tools = corpus.Tools(s.base, pins)
 		if report.Tools["tlc"].Path == "" || report.Tools["java"].Path == "" {
@@ -125,14 +127,14 @@ func (s *session) frontend(ctx context.Context, path, externalFacts string, pins
 		if len(wall) == 5 {
 			slices.Sort(wall)
 			slices.Sort(rss)
-			report.LoadOnly[c.ID] = loadMedian{wall[2], rss[2]}
-			fmt.Printf("%s load only: %.3f ms, %d bytes peak RSS\n", c.ID, float64(wall[2])/1e6, rss[2])
+			report.ProcessCost[c.ID] = processMedian{wall[2], rss[2]}
+			fmt.Printf("%s check invocation: %.3f ms, %d bytes peak RSS\n", c.ID, float64(wall[2])/1e6, rss[2])
 		}
 	}
 	if err = write(filepath.Join(dest, "frontend.json"), report); err != nil {
 		return err
 	}
-	fmt.Printf("%d front-end trials, %d gaps. Exploration pending.\n", len(report.Trials), gaps)
+	fmt.Printf("%d front-end trials, %d gaps.\n", len(report.Trials), gaps)
 	if gaps != 0 {
 		return errors.New("front-end comparison failed")
 	}
@@ -155,13 +157,12 @@ func (s *session) frontTrial(ctx context.Context, logs string, c record.Case, f 
 	if err != nil {
 		return err
 	}
+	bindingErr := frontend.Check(ctx, work, c, f)
 	child, cancel := context.WithTimeout(ctx, s.timeout)
 	t.Capture = preserveProject(runner.Run)(child, t.Command, work, logs, []string{"PATH=/nonexistent", "LC_ALL=C", "LANG=C", "TZ=UTC", "HOME=."})
 	cancel()
-	if err = checkLoad(c, f, t.Capture); err != nil {
-		return err
-	}
-	if err = frontend.Check(ctx, work, c, f); err != nil {
+	t.Outcome, err = checkProcess(c, f, s.run.Expected[c.ID], t.Capture)
+	if err = errors.Join(bindingErr, err); err != nil {
 		return err
 	}
 	if t.Round <= 2 && report.Tools != nil {
@@ -176,31 +177,64 @@ func (s *session) frontTrial(ctx context.Context, logs string, c record.Case, f 
 	return corpus.Stage(c, s.sources[c.ID], s.base, "")
 }
 
-func checkLoad(c record.Case, f record.FrontFacts, raw record.Capture) error {
-	if raw.Failure != "" {
-		return errors.New(raw.Failure)
+var safetyCases = []string{
+	"Counter-Bounded", "Counter-BelowTwo", "Seeds-Seeds", "Terminal-Terminal", "Terminal-Allow",
+	"Switch-Pass", "Switch-Switch", "Inner-Layout", "Outer-Layout", "Bad-Bad", "Syntax-Bounded", "Counter-Wrong",
+}
+
+// Deferred cases must still bind their complete request. Never accept a
+// generic fallback, a dropped check or a release verdict for this group.
+// Public forms are pinned by feature. The private cases keep their
+// expectations outside the repository.
+var deferred = map[string]string{
+	"Choices-Choices": "membership", "Values-Values": "DOMAIN",
+	"Clip-Action": "constraint", "Clip-Clip": "constraint", "Clip-Invariant": "constraint",
+	"Counter-Combined": "action", "Counter-NoWrap": "action", "Counter-Report": "PrintT",
+	"Mixed-Correct": "fairness", "Mixed-NoFair": "composite property",
+	"Mixed-WrongStart": "fairness", "Mixed-WrongStep": "fairness",
+	"Quiet-Quiet": "temporal", "Switch-Stutter": "temporal",
+	"EWD840-EWD840": "configuration assignment", "MCPaxos-MCPaxosTiny": "configuration assignment",
+	"Progress-BaseFALSE": "configuration assignment", "Progress-BaseTRUE": "configuration assignment",
+	"Progress-StrongFALSE": "configuration assignment", "Progress-StrongTRUE": "configuration assignment",
+	"Progress-WeakFALSE": "configuration assignment", "Progress-WeakTRUE": "configuration assignment",
+	"UseLimit-Override": "configuration assignment", "UseLimit-UseLimit": "configuration assignment",
+}
+
+func completePending(a adapter.NativeResult, want []string) bool {
+	return !a.Exhaustive && len(a.Completed) == 0 && len(a.Trace.States) == 0 && a.Trace.Loop == 0 && slices.Equal(a.Pending, want)
+}
+
+func checkProcess(c record.Case, f record.FrontFacts, want record.Expectation, raw record.Capture) (string, error) {
+	if raw.PeakBytes <= 0 || raw.WallNS <= 0 {
+		return "", errors.New("missing process metrics")
 	}
 	var a adapter.NativeResult
 	if err := json.Unmarshal([]byte(raw.Stdout), &a); err != nil {
-		return err
+		return "", err
 	}
-	if a.Version != 1 || a.Exhaustive || len(a.Completed) != 0 || len(a.Trace.States) != 0 || a.Trace.Loop != 0 {
-		return errors.New("unexpected checker evidence during loading")
+	o, err := adapter.Native(c, raw)
+	if err != nil {
+		return a.Outcome, err
 	}
-	if f.Error != "" {
-		if raw.Exit != 3 || a.Outcome != "input-error" || fmt.Sprintf("%s:%s:%d:%d", a.Kind, a.File, a.Line, a.Column) != f.Error {
-			return fmt.Errorf("unexpected input diagnostic")
+	switch {
+	case slices.Contains(safetyCases, c.ID):
+		if f.Error != "" && fmt.Sprintf("%s:%s:%d:%d", a.Kind, a.File, a.Line, a.Column) != f.Error {
+			return a.Outcome, errors.New("unexpected input diagnostic")
 		}
-		if a.Kind == "config-error" && a.Property == "" {
-			return errors.New("wrong undefined operator")
+		if err = compare.Match(c, want, "gotla", o); err == nil {
+			err = replay.Check(c, o)
 		}
-	} else if raw.Exit != 2 || a.Outcome != "incomplete" || a.Cause != "exploration unavailable" || !slices.Equal(a.Pending, c.Checks) {
-		return errors.New("unexpected load outcome or pending checks")
+	case deferred[c.ID] != "" || c.ID == "private-1" || c.ID == "private-2":
+		if cause := deferred[c.ID]; cause != "" && a.Cause != "unsupported:"+cause {
+			return a.Outcome, fmt.Errorf("expected unsupported %s", cause)
+		}
+		if a.Outcome != "incomplete" || !strings.HasPrefix(a.Cause, "unsupported:") || len(a.Cause) <= len("unsupported:") || !completePending(a, c.Checks) {
+			err = errors.New("expected unsupported feature and all checks pending")
+		}
+	default:
+		err = fmt.Errorf("unclassified process case %q", c.ID)
 	}
-	if raw.PeakBytes <= 0 || raw.WallNS <= 0 {
-		return errors.New("missing load metrics")
-	}
-	return nil
+	return a.Outcome, err
 }
 
 func verifySANY(ctx context.Context, timeout time.Duration, work, logs, root string, tools map[string]record.Tool, f record.FrontFacts) error {

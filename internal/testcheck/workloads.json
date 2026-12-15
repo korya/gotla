@@ -7,7 +7,10 @@
       "TestCandidateMeasurement",
       "TestProcessContract",
       "TestReportRejectsIncomplete",
-      "TestFrontend"
+      "TestFrontend",
+      "TestSafetyCLI",
+      "TestSafetyEvidence",
+      "TestCounterProbe"
     ],
     "Benchmarks": {"BenchmarkSnapshot":"Hash the staged Switch module and its configuration"}
   },
