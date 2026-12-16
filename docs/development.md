@@ -188,7 +188,7 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
   go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [fairness report](../experiments/milestone-6.5/fairness/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+For offline reporting use the two saved `directory:sha256` values. The [set union report](../experiments/milestone-6.5/union/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'
