@@ -58,7 +58,7 @@ func (c *compiler) resolve(n node, depth int) node {
 			continue
 		}
 		x := c.symbol(n)
-		if x == nil || x.Module == nil {
+		if x == nil || x.Module == nil && c.assignments[x].Replacement == nil {
 			return n
 		}
 		if _, ok := c.bindings[key{x.Module, x.ID}]; ok {
@@ -70,6 +70,9 @@ func (c *compiler) resolve(n node, depth int) node {
 				return n
 			}
 			x = a.Replacement
+			if x.Module == nil {
+				n.unsupported("standard replacement")
+			}
 			n = node{x.Module, x.ID, x.Context}
 			continue
 		}
@@ -126,13 +129,16 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 	} else {
 		op := n.first()
 		x := op.ref().Target
-		if x == nil || x.Module == nil {
+		if x == nil {
 			n.unsupported("operator call")
 		}
 		env := r.Compose(op.ref().Env, n.env)
 		for c.assignments[x].Replacement != nil {
 			x = c.assignments[x].Replacement
 			env = x.Context
+		}
+		if x.Module == nil {
+			n.unsupported("operator call")
 		}
 		for a := op.next(); a.i != 0; a = a.next() {
 			args = append(args, c.expr(a, phase, d+1))

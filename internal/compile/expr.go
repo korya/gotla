@@ -116,7 +116,11 @@ func (c *compiler) infiniteDomain(n node) bool {
 		return n.name() == "STRING"
 	}
 	x := c.symbol(n)
-	return x != nil && x.Module == nil && (x.Name == "Nat" || x.Name == "Int")
+	if x == nil || x.Module != nil || x.Name != "Nat" && x.Name != "Int" {
+		return false
+	}
+	_, assigned := c.assignments[x]
+	return !assigned
 }
 
 // Lower finiteness in the scope of the inspected expression. Infinite
@@ -139,7 +143,7 @@ func (c *compiler) finiteness(call, arg node, phase mode, depth int) int {
 			return c.finiteness(call, n.first(), phase, depth+1)
 		}
 	case s.Call:
-		if sequenceCall(n) {
+		if c.sequenceCall(n) {
 			if c.infiniteDomain(c.resolve(n.last(), depth+1)) {
 				return c.add(call, p.Instr{Value: value.False})
 			}
@@ -222,7 +226,7 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		if x == nil {
 			n.unsupported("unresolved call")
 		}
-		if x.Module != nil {
+		if x.Module != nil || c.assignments[x].Replacement != nil {
 			return c.scope(n, phase, depth, false)
 		}
 		if x.Name == "IsFiniteSet" {

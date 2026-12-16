@@ -40,9 +40,10 @@ func (q *scope) add(x *r.Symbol, at source.Span) {
 }
 
 type graph struct {
-	ctx     context.Context
-	project *r.Project
-	path    []string
+	ctx      context.Context
+	project  *r.Project
+	path     []string
+	builtins map[string]*r.Symbol
 }
 
 type walker struct {
@@ -65,7 +66,7 @@ func Project(ctx context.Context, g *s.Graph) (project *r.Project, err *source.E
 		}
 	}()
 	project = &r.Project{Graph: g, Modules: map[*s.Unit]*r.Module{}}
-	w := graph{ctx: ctx, project: project}
+	w := graph{ctx: ctx, project: project, builtins: map[string]*r.Symbol{}}
 	project.Root = w.module(g.Root, nil, g.Root.Tree.At(g.Root.Root))
 	return
 }
@@ -107,7 +108,14 @@ func (g *graph) module(u *s.Unit, outer *scope, at source.Span) *r.Module {
 			} else {
 				builtins := map[string]*r.Symbol{}
 				standard(n, builtins)
-				for _, x := range builtins {
+				// Config overrides bind by symbol identity. Imports through
+				// different modules must refer to the same standard operator.
+				for name, x := range builtins {
+					if existing := g.builtins[name]; existing != nil {
+						x = existing
+					} else {
+						g.builtins[name] = x
+					}
 					q.add(x, w.At(k))
 					m.Exports[x.Name] = x
 				}

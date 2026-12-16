@@ -215,6 +215,12 @@ OK == /\ {<<>>,<<x>>} \subseteq Queues
       /\ "abc" \notin Seq({"a","b"})
       /\ <<"abc","def">> \in Seq(STRING)
       /\ "" \in Seq({})`, "INVARIANT OK", 3, ""},
+		{"sequence operator override", cycle + `Limited(S) == {<<>>}
+OK == /\ <<x>> \notin Seq({x})
+      /\ IsFiniteSet(Seq({x}))
+      /\ \A q \in Seq({x}) : q = <<>>`, "CONSTANT Seq <- Limited\nINVARIANT OK", 3, ""},
+		{"sequence domain override", cycle + `Limited == 0..1
+OK == (<<x>> \in Seq(Nat)) <=> (x < 2)`, "CONSTANT Nat <- Limited\nINVARIANT OK", 3, ""},
 		{"sequence guard", `VARIABLE q
 Init == q = <<0>>
 Next == /\ q \in Seq(Nat)

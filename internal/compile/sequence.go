@@ -5,12 +5,12 @@ import (
 	s "github.com/korya/gotla/internal/syntax"
 )
 
-func sequenceCall(n node) bool {
+func (c *compiler) sequenceCall(n node) bool {
 	if n.kind() != s.Call {
 		return false
 	}
 	op := n.first().ref().Target
-	return op != nil && op.Module == nil && op.Name == "Seq"
+	return op != nil && op.Module == nil && op.Name == "Seq" && c.assignments[op].Replacement == nil
 }
 
 // Only lower Seq in predicate position. A bound variable still needs an
@@ -27,7 +27,7 @@ func (c *compiler) sequenceTest(rhs node, subset bool, phase mode, depth int) (i
 			n = c.resolve(rhs.last(), depth+1)
 		}
 	}
-	if !sequenceCall(n) {
+	if !c.sequenceCall(n) {
 		return 0, false
 	}
 	c.out.Composite = true
@@ -35,7 +35,7 @@ func (c *compiler) sequenceTest(rhs node, subset bool, phase mode, depth int) (i
 		test.Keys = c.expr(rhs.first(), phase, depth+1)
 	}
 	var arg node
-	for sequenceCall(n) {
+	for c.sequenceCall(n) {
 		test.Depth++
 		depth++
 		arg = n.last()
