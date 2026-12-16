@@ -76,6 +76,8 @@ General higher-order level inference, user-defined operator syntax and proof for
 
 The safety engine handles configured constants, model values, overrides and nested instances. It evaluates bounded quantifiers, finite sets, sequences, records, functions and successive `EXCEPT` updates. Binary set union accepts `\cup` and `\union` in the same chain. Unary `UNION` takes a set of sets.
 
+`IsFiniteSet` checks computed finite sets and accepts tuples, records and finite functions as TLC 2.19 does. Scalar arguments produce an evaluation error. For direct `Nat`, `Int`, `STRING` and `Seq(S)` arguments the predicate returns false, including `Seq({})`. This does not enable general enumeration of infinite sets. Expressions that require an unsupported infinite value, such as a set containing `Nat`, still produce an incomplete result.
+
 A state predicate under `PROPERTY` checks seeds. A boxed state predicate or `INVARIANT` checks every new state. An action property checks every generated transition, including a transition to a known or excluded state. A constraint affects admission to the search queue. An excluded successor can still violate an invariant or action.
 
 `PrintT` preserves evaluation order, including repeated events. A single formal argument or local definition shares its value on repeated demand in the same context. See the [output protocol](acceptance.md#provisional-cli-contract).

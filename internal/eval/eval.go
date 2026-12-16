@@ -24,6 +24,7 @@ type bindings struct {
 	postValues  []value.Word
 	fixed       []value.Word
 	ready       []bool
+	finite      []bool // independent of materialized constant values
 	depth       int
 	frames      []value.Word
 	flags       []bool

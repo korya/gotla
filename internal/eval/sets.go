@@ -11,6 +11,42 @@ import (
 // Bound materialization separately from the number of admitted states.
 const maxElements = 1 << 20
 
+// Infinite domains are handled during lowering. Check the argument even
+// for constructors whose full enumeration would exceed collection limits.
+func (w *Worker) checkFinite(call, id int, from state.View) {
+	w.poll()
+	i := w.code.Code[id]
+	switch i.Op {
+	case p.Fixed:
+		// A shared constant may occur on both sides of nested products.
+		// Remember successful checks without storing a value for the set.
+		if w.finite == nil {
+			w.finite = make([]bool, w.code.Fixed)
+		}
+		if !w.finite[i.B] {
+			w.checkFinite(call, i.A, from)
+			w.finite[i.B] = true
+		}
+	case p.Range:
+		w.integer(id, w.get(i.A, from))
+		w.integer(id, w.get(i.B, from))
+	case p.Power:
+		w.checkFinite(call, i.A, from)
+	case p.FunctionSpace, p.Product:
+		w.checkFinite(call, i.A, from)
+		w.checkFinite(call, i.B, from)
+	case p.RecordSpace:
+		for j := i.A + 1; j < i.B; j += 2 {
+			w.checkFinite(call, w.code.Args[j], from)
+		}
+	default:
+		// Pinned TLC treats tuples, records and finite functions as finite.
+		if k := value.KindOf(w.get(id, from)); k != value.Set && k != value.Mapping {
+			w.bad(call, "invalid IsFiniteSet argument")
+		}
+	}
+}
+
 func (w *Worker) has(set []value.Word, x value.Word) bool {
 	if len(set) < 12 {
 		for _, v := range set {

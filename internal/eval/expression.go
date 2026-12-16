@@ -145,6 +145,13 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 			keys[j] = pairs[2*j]
 		}
 		return pool.Set(keys)
+	case p.IsFiniteSet:
+		w.checkFinite(id, i.A, from)
+		return value.True
+	case p.IsFiniteSeq:
+		// TLC reports false even for Seq({}). Preserve argument errors and output.
+		w.get(i.A, from)
+		return value.False
 	case p.Size:
 		return value.Int(len(w.items(id, w.get(i.A, from), value.Set)))
 	case p.Head, p.Tail, p.Length, p.Append, p.Concat:

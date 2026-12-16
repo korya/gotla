@@ -110,6 +110,45 @@ func (c *compiler) cached(n node, phase mode, depth int) int {
 	c.fixed[x] = ref
 	return ref
 }
+
+func (c *compiler) infiniteDomain(n node) bool {
+	if n.kind() == s.Literal {
+		return n.name() == "STRING"
+	}
+	x := c.symbol(n)
+	return x != nil && x.Module == nil && (x.Name == "Nat" || x.Name == "Int")
+}
+
+// Lower finiteness in the scope of the inspected expression. Infinite
+// domains can answer this question even though they have no runtime value.
+func (c *compiler) finiteness(call, arg node, phase mode, depth int) int {
+	n := c.resolve(arg, depth)
+	if c.infiniteDomain(n) {
+		return c.add(call, p.Instr{Value: value.False})
+	}
+	switch n.kind() {
+	case s.If:
+		cond := n.first()
+		return c.list(n, p.Conditional, []int{
+			c.expr(cond, phase, depth+1),
+			c.finiteness(call, cond.next(), phase, depth+1),
+			c.finiteness(call, n.last(), phase, depth+1),
+		})
+	case s.Unary:
+		if n.name() == "SUBSET" {
+			return c.finiteness(call, n.first(), phase, depth+1)
+		}
+	case s.Call:
+		if op := n.first().ref().Target; op != nil && op.Module == nil && op.Name == "Seq" {
+			if c.infiniteDomain(c.resolve(n.last(), depth+1)) {
+				return c.add(call, p.Instr{Value: value.False})
+			}
+			return c.add(call, p.Instr{Op: p.IsFiniteSeq, A: c.expr(n.last(), phase, depth+1)})
+		}
+	}
+	return c.add(call, p.Instr{Op: p.IsFiniteSet, A: c.expr(arg, phase, depth)})
+}
+
 func (c *compiler) expression(n node, phase mode, depth int) int {
 	n = c.resolve(n, depth)
 	a := n.first()
@@ -185,6 +224,9 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		}
 		if x.Module != nil {
 			return c.scope(n, phase, depth, false)
+		}
+		if x.Name == "IsFiniteSet" {
+			return c.finiteness(n, a.next(), phase, depth+1)
 		}
 		op := standard[x.Name]
 		if op == 0 {

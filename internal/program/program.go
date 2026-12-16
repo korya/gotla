@@ -59,6 +59,8 @@ const (
 	Apply
 	Update
 	Size
+	IsFiniteSet
+	IsFiniteSeq // IsFiniteSet(Seq(S)) evaluates S without constructing Seq(S).
 	Length
 	Append
 	Concat

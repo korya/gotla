@@ -66,7 +66,7 @@ func (d *dependencies) visit(id int, bound []int) bool {
 			}
 		}
 		return true
-	case p.Not, p.Size, p.Forward, p.Boolean, p.InNat, p.InInt, p.Domain, p.Length, p.Head, p.Tail, p.BigUnion, p.Power:
+	case p.Not, p.Size, p.IsFiniteSet, p.IsFiniteSeq, p.Forward, p.Boolean, p.InNat, p.InInt, p.Domain, p.Length, p.Head, p.Tail, p.BigUnion, p.Power:
 		return d.visit(i.A, bound)
 	case p.And, p.Or, p.Set, p.Tuple, p.Record, p.Conditional, p.RecordSpace:
 		for _, arg := range c.Args[i.A:i.B] {
