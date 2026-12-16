@@ -13,16 +13,14 @@ import (
 
 	"github.com/korya/gotla/internal/eval"
 	"github.com/korya/gotla/internal/temporal"
+	"github.com/korya/gotla/internal/testbinary"
 	"github.com/korya/gotla/internal/value"
 )
 
 // Exercise real projects through the binary. Run all compilable requests
 // through both workers as well, including the same limits and model events.
 func TestTemporalScenarios(t *testing.T) {
-	binary := filepath.Join(t.TempDir(), "gotla")
-	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
-		t.Fatal(err, string(out))
-	}
+	binary := testbinary.Candidate(t, ".")
 	const base = `VARIABLE x
 Init == x = FALSE
 Next == x' = TRUE
@@ -209,10 +207,7 @@ P == <>(x=3)`, bare + "P", 1, 0, "P", "both"},
 }
 
 func TestTemporalDelivery(t *testing.T) {
-	binary := filepath.Join(t.TempDir(), "gotla")
-	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
-		t.Fatal(err, string(out))
-	}
+	binary := testbinary.Candidate(t, ".")
 	c := stage(t, binary)
 	for _, tc := range []struct{ module, config, marker string }{{"Switch", "Stutter", "Stutter forever at state 1"}, {"Progress", "WeakFALSE", "Back to state 1"}} {
 		dst := filepath.Join(c.root, tc.module+".txt")

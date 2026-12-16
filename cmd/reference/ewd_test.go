@@ -13,6 +13,7 @@ import (
 
 	"github.com/korya/gotla/internal/conformance/corpus"
 	"github.com/korya/gotla/internal/conformance/record"
+	"github.com/korya/gotla/internal/testbinary"
 )
 
 // Run with pinned public inputs on the reference job. The positive
@@ -27,10 +28,7 @@ func TestEWD840Controls(t *testing.T) {
 	if err := corpus.Read("testdata/suites/public.json", &pub); err != nil {
 		t.Fatal(err)
 	}
-	bin := filepath.Join(t.TempDir(), "gotla")
-	if out, err := exec.Command("go", "build", "-o", bin, "./cmd/gotla").CombinedOutput(); err != nil {
-		t.Fatal(err, string(out))
-	}
+	bin := testbinary.Candidate(t, "./cmd/gotla")
 	for _, name := range []string{"Liveness", "TDSpec"} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
