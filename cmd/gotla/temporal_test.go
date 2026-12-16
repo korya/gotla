@@ -65,6 +65,17 @@ Safe == x`, "SPECIFICATION S\nINVARIANT Safe", 2, 0, "fairness domain", ""},
 		{"instance quantified", base + `q == x
 Abs == INSTANCE Abstract
 P == Abs!All`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"empty separate property", base + `Empty == \A i \in {}: WF_x(A)`, bare + "Empty Future", 1, 0, "Future", "FALSE:1"},
+		{"quantified partial completion", base + `P == (\A i \in {1,2}: WF_x(i=2 /\ A)) /\ Future
+Later == <>~x`, bare + "P Later", 1, 0, "P", "FALSE:1"},
+		{"interleaved strengths", base + `P == \A i \in {1,2}: WF_x(i=2 /\ A)
+S == Spec /\ WF_x(A) /\ P /\ SF_x(A)`, "SPECIFICATION S\nPROPERTY P Future", 0, 2, "", ""},
+		{"safety before quantified", base + `S == Spec /\ \A i \in {1,2}: WF_x(A)
+Bad == x`, "SPECIFICATION S\nINVARIANT Bad\nPROPERTY Future", 1, 0, "Bad", "FALSE:0"},
+		{"composite retention limit", base + `P == \A i \in 1..65535: \A j \in {1..i}: WF_x(A)`, bare + "P", 2, 0, "fairness expansion limit", ""},
+		{"empty inner work limit", base + `P == \A i \in 1..1000000: \A j \in {}: WF_x(A)`, bare + "P", 2, 0, "fairness expansion limit", ""},
+		{"negative existential", base + `P == \E i \in {1,2}: WF_x(A)`, bare + "P", 2, 0, "temporal formula", ""},
+		{"unbounded quantifier", base + `P == \A i: WF_x(A)`, bare + "P", 2, 0, "unbounded quantifier", ""},
 		{"alias occurrence", base, fair + "Future", 0, 2, "", ""},
 		{"weak assumption implies property", base + "P == WF_x(A)", fair + "P", 0, 2, "", ""},
 		{"strong property", base + "P == SF_x(A)", bare + "P", 1, 0, "P", "FALSE:1"},
@@ -148,7 +159,10 @@ P == <>(x=3)`, bare + "P", 1, 0, "P", "both"},
 				if r.Outcome != "incomplete" || !strings.Contains(r.Cause, tc.property) || r.Trace != nil || len(r.Completed) > 0 || len(r.Pending) == 0 || r.Values != nil || r.Line == 0 {
 					t.Fatal(stdout.String())
 				}
-				if tc.property != "fairness assignment" {
+				if tc.name == "empty property" && !slices.Equal(r.Pending, []string{"P", "deadlock"}) {
+					t.Fatal(r)
+				}
+				if tc.property != "fairness assignment" && tc.name != "empty property" {
 					return
 				}
 			}
@@ -210,7 +224,11 @@ P == <>(x=3)`, bare + "P", 1, 0, "P", "both"},
 				t.Fatal(stdout.String())
 			}
 			switch tc.name {
-			case "one name multiple obligations":
+			case "empty separate property":
+				if !slices.Equal(r.Completed, []string{"Empty", "Future", "deadlock"}) || len(r.Pending) != 0 {
+					t.Fatal(r)
+				}
+			case "one name multiple obligations", "quantified partial completion":
 				if !slices.Equal(r.Completed, []string{"P", "deadlock"}) || !slices.Equal(r.Pending, []string{"Later"}) {
 					t.Fatal(r)
 				}

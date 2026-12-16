@@ -208,7 +208,7 @@ func TestFairnessRoles(t *testing.T) {
 VARIABLE x
 Init == x = FALSE
 Next == x' = TRUE
-Spec == Init /\ [][Next]_x /\ WF_x(Next)
+Spec == Init /\ [][Next]_x /\ WF_x(Next) /\ (\A i \in {1}: SF_x(Next))
 I == INSTANCE Abstract
 Check == I!Spec
 ====`,
@@ -216,17 +216,20 @@ Check == I!Spec
 VARIABLE x
 Init == x = FALSE
 Next == x' = TRUE
-Spec == Init /\ [][Next]_x /\ SF_x(Next)
+Spec == Init /\ [][Next]_x /\ SF_x(Next) /\ (\A i \in {1}: (WF_x(Next)))
 ====`,
 		"M.cfg": "SPECIFICATION Spec\nPROPERTY Check\n",
 	}
 	op := memory(inputs)
 	m, e := op.Check(t.Context(), project.Request{Root: "M.tla"})
-	if e != nil || len(m.Behavior) != 3 || len(m.Obligations) != 3 {
+	if e != nil || len(m.Behavior) != 4 || len(m.Obligations) != 4 {
 		t.Fatal(e)
 	}
 	if role(m.Behavior[2]) != "fairness:WF_" || role(m.Obligations[2]) != "fairness:SF_" {
 		t.Fatal("fairness scope changed")
+	}
+	if role(m.Behavior[3]) != "quantified fairness:SF_" || role(m.Obligations[3]) != "quantified fairness:WF_" {
+		t.Fatal("quantified strength or scope changed")
 	}
 	for _, o := range m.Obligations {
 		if o.Request.Name != "Check" || o.Expr.Env == nil || o.Expr.Module == m.Project.Root || o.Request.At.Text() != "Check" {

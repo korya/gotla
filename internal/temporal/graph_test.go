@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"testing"
 
 	p "github.com/korya/gotla/internal/program"
@@ -138,5 +139,57 @@ func BenchmarkLabel(b *testing.B) {
 		if err := g.Label(b.Context(), spec, e); err != nil || !g.Out(512)[1].Taken[0] {
 			b.Fatal(err)
 		}
+	}
+}
+
+func TestFairLabelLimit(t *testing.T) {
+	g := Graph{vertices: make([]vertex, 2), edges: make([]Edge, 3)}
+	a := []p.FairAction{{Domain: &p.FairDomain{}}, {}, {Domain: &p.FairDomain{}}}
+	if g.checkLabels(a, 12) != nil || g.checkLabels(a, 11) == nil || g.checkLabels(a[1:2], 0) != nil {
+		t.Fatal("expected two extra columns at six bytes each")
+	}
+}
+
+func BenchmarkFairGraph(b *testing.B) {
+	for _, n := range []int{1, 8, 65} {
+		var g Graph
+		if err := g.Record(0, 1, 0, true); err != nil {
+			b.Fatal(err)
+		}
+		for i := state.ID(1); i <= 512; i++ {
+			if err := g.Record(i, i%512+1, 1, i != 512); err != nil {
+				b.Fatal(err)
+			}
+		}
+		t := &p.Temporal{Predicates: []int{0}}
+		var m Monitor
+		for i := range n {
+			t.Actions = append(t.Actions, p.FairAction{Domain: &p.FairDomain{}})
+			m.Assumptions = append(m.Assumptions, p.Fairness{Action: i})
+		}
+		row := state.View{0}
+		e := Evaluator{
+			Lookup:    func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil },
+			Predicate: func(int, state.View) (bool, error) { return false, nil },
+			Enabled:   func(p.FairAction, state.View) (bool, error) { return true, nil },
+			Occurs:    func(_ p.FairAction, a, b state.View) (bool, error) { return a[0] != b[0], nil },
+		}
+		if err := g.Label(b.Context(), t, e); err != nil {
+			b.Fatal(err)
+		}
+		b.Run("label/"+strconv.Itoa(n), func(b *testing.B) {
+			for b.Loop() {
+				if err := g.Label(b.Context(), t, e); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+		b.Run("monitor/"+strconv.Itoa(n), func(b *testing.B) {
+			for b.Loop() {
+				if w, err := Check(b.Context(), &g, m); err != nil || w == nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }

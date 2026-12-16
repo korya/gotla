@@ -3,6 +3,7 @@ package compile
 import (
 	"context"
 	"runtime"
+	"strconv"
 	"testing"
 	"weak"
 
@@ -215,5 +216,70 @@ func BenchmarkTemporalLower(b *testing.B) {
 		if c, err := Lower(b.Context(), m); err != nil || len(c.Temporal.Goals) != 2 {
 			b.Fatal(err)
 		}
+	}
+}
+
+// Extend the resolved fixture with \A i \in 1..n : WF_x(Next).
+func quantifiedFixture(n int) *model.Model {
+	m := temporalFixture()
+	mod := m.Project.Root
+	tr := mod.Unit.Tree
+	text := tr.File.Text
+	for _, token := range []string{`\A`, "i", "..", strconv.Itoa(n)} {
+		text += " "
+		start := uint32(len(text))
+		text += token
+		tr.Items = append(tr.Items, source.Range{Start: start, End: uint32(len(text))})
+	}
+	tr.File, _ = source.New("Unit.tla", text)
+	tr.Nodes = append(tr.Nodes,
+		s.Node{Kind: s.Quantifier, Head: 9, Child: 13},
+		s.Node{Kind: s.Bound, Head: 10, Child: 14, Next: 9},
+		s.Node{Kind: s.Parameter, Head: 10, Next: 15},
+		s.Node{Kind: s.Binary, Head: 11, Child: 16},
+		s.Node{Kind: s.Literal, Head: 6, Next: 17},
+		s.Node{Kind: s.Literal, Head: 12})
+	mod.Levels = append(mod.Levels, r.Temporal, 0, 0, 0, 0, 0)
+	for _, ob := range []*model.Obligation{&m.Behavior[2], &m.Obligations[0]} {
+		ob.Kind = "quantified fairness"
+		ob.Expr.ID = 12
+	}
+	return m
+}
+
+func TestFairTemplates(t *testing.T) {
+	var size int
+	for _, n := range []int{1, 8, 65} {
+		m := quantifiedFixture(n)
+		c, err := Lower(t.Context(), m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(c.FairDomains) != 2 || len(c.Temporal.Actions) != 2 || len(c.Steps) != 2 ||
+			c.Temporal.Goals[0].Name != "Correct" || c.Temporal.Goals[0].At != c.FairDomains[1].At ||
+			c.FairDomains[0].Slots[0] == c.FairDomains[1].Slots[0] || !c.Composite {
+			t.Fatal(c.Temporal)
+		}
+		if size != 0 && len(c.Code) != size {
+			t.Fatal("expanded during compilation")
+		}
+		size = len(c.Code)
+		m.Obligations = nil
+		if safety, err := Lower(t.Context(), m); err != nil || safety.Temporal != nil || len(safety.FairDomains) != 1 {
+			t.Fatal(safety, err)
+		}
+	}
+}
+
+func BenchmarkFairLower(b *testing.B) {
+	for _, n := range []int{1, 8, 65} {
+		b.Run(strconv.Itoa(n), func(b *testing.B) {
+			m := quantifiedFixture(n)
+			for b.Loop() {
+				if c, err := Lower(b.Context(), m); err != nil || len(c.Temporal.Actions) != 2 {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }
