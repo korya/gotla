@@ -88,6 +88,22 @@ func BenchmarkRecurrence(b *testing.B) {
 		}
 	}
 }
+func BenchmarkStability(b *testing.B) {
+	g := ring(512, 1)
+	// A fair loop must take the edge at state 1 and visit the single
+	// false state halfway around the ring.
+	for j := range g.facts {
+		g.facts[j].True[0] = j != 256
+	}
+	m := Monitor{Goal: p.Goal{Kind: p.Stabilizes}, Assumptions: []p.Fairness{{}}}
+	b.ReportAllocs()
+	for b.Loop() {
+		if w, err := Check(b.Context(), g, m); err != nil || w == nil || len(w.States)-w.Loop+1 != 512 {
+			b.Fatal(w, err)
+		}
+	}
+}
+
 func BenchmarkComponents(b *testing.B) {
 	for name, d := range map[string]int{"sparse": 1, "dense": 64} {
 		b.Run(name, func(b *testing.B) {

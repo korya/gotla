@@ -51,6 +51,7 @@ const (
 	LeadsTo
 	Fair
 	Recurs            // []<>Q
+	Stabilizes        // <>[]Q
 	RecurringAction   // []<><<A>>_v
 	InitialEventually // P => <>Q
 	InitialAlways     // P => []Q

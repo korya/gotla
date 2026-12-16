@@ -253,11 +253,15 @@ func (x *product) accept(ctx context.Context, component []state.ID, member []boo
 	var any link
 	marks := make([]bool, len(x.Assumptions))
 	needEnabled := x.Goal.Kind == p.Fair && x.Goal.Fairness.Strong
+	// A counterexample to <>[]Q visits a state violating Q infinitely
+	// often. Keep the rest of the component available to meet fairness.
+	needFalse := x.Goal.Kind == p.Stabilizes
 	for _, v := range component {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		en := x.g.Facts(v).Enabled
+		facts := x.g.Facts(v)
+		en := facts.Enabled
 		for i, e := range x.g.Out(v) {
 			if i%256 == 0 && ctx.Err() != nil {
 				return nil, ctx.Err()
@@ -277,12 +281,16 @@ func (x *product) accept(ctx context.Context, component []state.ID, member []boo
 				add = true
 				needEnabled = false
 			}
+			if needFalse && !facts.True[x.Goal.Target] {
+				add = true
+				needFalse = false
+			}
 			if add {
 				required = append(required, any)
 			}
 		}
 	}
-	if any.from == 0 || needEnabled {
+	if any.from == 0 || needEnabled || needFalse {
 		return nil, nil
 	}
 	// A missing weak mark rules out every subcycle. For strong fairness,

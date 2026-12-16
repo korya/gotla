@@ -114,6 +114,8 @@ func (c *compiler) goal(t *p.Temporal, g p.Goal, n node) {
 	case n.kind() == s.Fair:
 		g.Kind = p.Fair
 		g.Fairness = c.fairness(t, n, g.Domain)
+	case n.kind() == s.Unary && n.name() == "<>" && a.kind() == s.Unary && a.name() == "[]":
+		g.Kind, g.Target = p.Stabilizes, fact(state(a.first()))
 	case n.kind() == s.Unary && n.name() == "<>":
 		g.Kind, g.Target = p.Eventually, fact(state(a))
 	case n.kind() == s.Binary && n.name() == "~>":

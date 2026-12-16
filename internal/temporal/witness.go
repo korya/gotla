@@ -136,6 +136,8 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 			if i >= w.Loop-1 && f.True[goal.Target] {
 				return invalid
 			}
+		case p.Stabilizes:
+			failed = failed || i >= w.Loop-1 && !f.True[goal.Target]
 		case p.RecurringAction:
 			if i >= w.Loop-1 && edge.Taken[goal.Fairness.Action] {
 				return invalid
@@ -178,7 +180,7 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 	if goal.Kind == p.Fair && holds(fair[len(m.Assumptions)], goal.Fairness) {
 		return invalid
 	}
-	if (goal.Kind == p.InitialAlways || goal.Kind == p.AlwaysAfter) && !failed {
+	if (goal.Kind == p.InitialAlways || goal.Kind == p.AlwaysAfter || goal.Kind == p.Stabilizes) && !failed {
 		return invalid
 	}
 	if goal.Kind == p.LeadsTo && (!pending || loopTarget) {

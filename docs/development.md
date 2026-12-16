@@ -124,10 +124,13 @@ Temporal checks support these forms with state predicates `P`, `Q` and `R`. A na
 | `IF P THEN <>Q ELSE <>R` | For each initial state, `P` selects whether `Q` or `R` must eventually hold. |
 | `P ~> Q` | Every occurrence of `P` has a response `Q` then or later. |
 | `[]<>Q` | `Q` holds infinitely often. |
+| `<>[]Q` | Eventually `Q` holds forever. |
 | `[]<><<A>>_v` | Infinitely many transitions satisfy `A` and change `v`. |
 | `P => <>Q` or `P => []Q` | If `P` holds initially, `Q` must hold eventually or always, respectively. |
 | `([]P) => <>Q` | If `P` holds throughout a behavior, `Q` must hold at least once. |
 | `[](P => []Q)` | From the first occurrence of `P` onward, `Q` must always hold. |
+
+For example, `\A r \in Readers : <>[]CaughtUp(r)` requires every reader to stay caught up from some point onward. A reader that falls behind and catches up forever satisfies `[]<>CaughtUp(r)` but violates `<>[]CaughtUp(r)`. Check the repeating part of the counterexample for a state where that reader is behind.
 
 Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. For example, `\A i \in Workers : WF_vars(Step(i))` requires fairness separately for each worker. The same per-member semantics apply to temporal goals such as `\A i \in Workers : requested[i] ~> served[i]`.
 

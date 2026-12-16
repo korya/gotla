@@ -117,6 +117,8 @@ func (c tiny) fails(path []state.ID, loop int) bool {
 		return seen&c.target == 0
 	case p.Recurs:
 		return repeating&c.target == 0
+	case p.Stabilizes:
+		return repeating&^c.target != 0
 	case p.RecurringAction:
 		return changes&c.checked.taken == 0
 	case p.InitialEventually:
@@ -163,15 +165,21 @@ func (c tiny) enumerate() bool {
 	}
 	return false
 }
+
+func (c tiny) check(t *testing.T) {
+	t.Helper()
+	g, m := c.model()
+	w, err := Check(t.Context(), g, m)
+	if err != nil || (w != nil) != c.enumerate() || w != nil && !c.fails(w.States, w.Loop-1) {
+		t.Fatalf("%+v: %+v %v", c, w, err)
+	}
+}
+
 func TestBoundedLoops(t *testing.T) {
 	counts := [2]int{}
 	check := func(c tiny) {
 		counts[len(c.assume)-1]++
-		g, m := c.model()
-		w, err := Check(t.Context(), g, m)
-		if err != nil || (w != nil) != c.enumerate() || w != nil && !c.fails(w.States, w.Loop-1) {
-			t.Fatalf("%+v: %+v %v", c, w, err)
-		}
+		c.check(t)
 	}
 	for edges := range 4 {
 		options := actions(edges)
@@ -198,27 +206,87 @@ func TestBoundedLoops(t *testing.T) {
 	}
 }
 
-func TestTemporalPatterns(t *testing.T) {
+func TestStability(t *testing.T) {
+	// Compare every two-state target and edge pattern with direct
+	// enumeration, including zero, one and two fairness assumptions.
+	count := 0
 	check := func(c tiny) {
-		g, m := c.model()
-		w, err := Check(t.Context(), g, m)
-		if err != nil || (w != nil) != c.enumerate() || w != nil && !c.fails(w.States, w.Loop-1) {
-			t.Fatalf("%+v: %+v %v", c, w, err)
+		c.check(t)
+		count++
+	}
+	for edges := range 4 {
+		options := actions(edges)
+		for target := range 4 {
+			c := tiny{edges: edges, target: target, kind: p.Stabilizes}
+			check(c)
+			for _, a := range options {
+				c.assume = []action{a}
+				check(c)
+				for _, b := range options {
+					c.assume = []action{a, b}
+					check(c)
+				}
+			}
 		}
 	}
+	if count != 2920 {
+		t.Fatal(count)
+	}
+}
+
+func TestStabilityWitness(t *testing.T) {
+	// Only the left branch visits a false state. Only the right branch
+	// takes the continuously enabled action. The loop must include both.
+	m := Monitor{Goal: p.Goal{Kind: p.Stabilizes}, Assumptions: []p.Fairness{{}}}
+	g := fixture{
+		roots: []state.ID{1},
+		facts: []Facts{
+			{True: []bool{true}, Enabled: []bool{true}},
+			{True: []bool{false}, Enabled: []bool{true}},
+			{True: []bool{true}, Enabled: []bool{true}},
+		},
+		edges: [][]Edge{
+			{{2, 1, []bool{false}}, {3, 2, []bool{true}}},
+			{{1, 3, []bool{false}}}, {{1, 4, []bool{false}}},
+		},
+	}
+	w, err := Check(t.Context(), g, m)
+	if err != nil || w == nil {
+		t.Fatal(w, err)
+	}
+	loop := w.States[w.Loop-1:]
+	if !slices.Contains(loop, 2) || !slices.Contains(loop, 3) {
+		t.Fatal(w)
+	}
+	// Moving the only false state into the prefix invalidates this trace.
+	prefix := &Witness{States: []state.ID{1, 2, 1, 3}, Actions: []state.ActionID{1, 3, 2, 4}, Loop: 3}
+	if !errors.Is(validate(t.Context(), g, m, prefix), invalid) {
+		t.Fatal("accepted a true suffix")
+	}
+	// Strong fairness can remove the sole false state and leave a fair
+	// all-true subcycle. Recompute the stability requirement on retry.
+	m.Assumptions[0].Strong = true
+	g.facts[0].Enabled[0], g.facts[2].Enabled[0] = false, false
+	g.edges[0][1].Taken[0] = false
+	if w, err := Check(t.Context(), g, m); err != nil || w != nil {
+		t.Fatal(w, err)
+	}
+}
+
+func TestTemporalPatterns(t *testing.T) {
 	for edges := range 4 {
 		for _, a := range actions(edges) {
 			for q := range 4 {
 				c := tiny{edges: edges, target: q, assume: []action{a}, kind: p.Recurs}
-				check(c)
+				c.check(t)
 				c.kind = p.RecurringAction
 				c.checked = action{taken: q}
-				check(c)
+				c.check(t)
 				for _, kind := range []p.GoalKind{p.InitialAlways, p.InitialEventually, p.AlwaysAfter} {
 					c.kind = kind
 					for trigger := range 4 {
 						c.trigger = trigger
-						check(c)
+						c.check(t)
 					}
 				}
 			}
