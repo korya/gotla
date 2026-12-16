@@ -198,6 +198,13 @@ func preserveProject(start process) process {
 	}
 }
 
+type acceptanceReport struct {
+	Version                         int
+	Candidate                       record.Tool
+	Suite, Filter, Revision, Inputs string
+	Trials                          []acceptanceTrial
+}
+
 type acceptanceTrial struct {
 	Case    string
 	Round   int
@@ -223,6 +230,10 @@ func (s *session) runScenario(ctx context.Context, candidate record.Tool, sc sce
 	trial.Command = record.Invocation{Path: candidate.Path, Args: sc.args, Interrupt: sc.interrupt}
 	raw := preserveProject(runner.Run)(ctx, trial.Command, work, logs, []string{"PATH=/nonexistent", "HOME=.", "LC_ALL=C", "TZ=UTC"})
 	trial.Capture = raw
+	return validateScenario(sc, raw)
+}
+
+func validateScenario(sc scenario, raw record.Capture) error {
 	if raw.Failure != "" {
 		return errors.New(raw.Failure)
 	}
@@ -288,13 +299,17 @@ func (s *session) accept(ctx context.Context, path, filter string) error {
 	if len(results) == 0 {
 		return fmt.Errorf("no matching case %q", filter)
 	}
-	if err := write(filepath.Join(dest, "acceptance.json"), struct {
-		Version       int
-		Candidate     record.Tool
-		Suite, Filter string
-		Trials        []acceptanceTrial
-	}{record.Schema, candidate, s.run.Suite, filter, results}); err != nil {
+	result := acceptanceReport{
+		Version: record.Schema, Candidate: candidate, Suite: s.run.Suite, Filter: filter, Trials: results,
+		Revision: output("git", "rev-parse", "HEAD"), Inputs: requestDigest(s.run.Cases, s.run.Expected),
+	}
+	if err := write(filepath.Join(dest, "acceptance.json"), result); err != nil {
 		return err
+	}
+	if s.run.Suite == "full" && filter == "" {
+		if err := seal(dest, "acceptance.json", result.Inputs, acceptanceStreams(results)); err != nil {
+			return err
+		}
 	}
 	fmt.Printf("%d/%d native trials passed (suite %s, filter %q)\n", len(results)-failures, len(results), s.run.Suite, filter)
 	if failures > 0 {

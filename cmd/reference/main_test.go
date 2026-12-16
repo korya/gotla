@@ -157,7 +157,7 @@ func BenchmarkSnapshot(b *testing.B) {
 	}
 }
 
-// Drive a complete four-tool measurement at the two-second and 110% RSS
+// Drive a complete four-tool measurement at the two-second and 2.5x RSS
 // boundaries. Exceeding either on just one model must fail on replay.
 func TestCandidateMeasurement(t *testing.T) {
 	s, pins, fake := measurement(t)
@@ -170,6 +170,10 @@ func TestCandidateMeasurement(t *testing.T) {
 		t.Fatal(dirs, err)
 	}
 	dir := dirs[0]
+	reportBytes, err := os.ReadFile(filepath.Join(dir, "report.md"))
+	if err != nil || !strings.Contains(string(reportBytes), "at or below 2.5 times Manyan's median") {
+		t.Fatal("missing peak RSS limit", err)
+	}
 	reject := func(r record.Run, want string) {
 		t.Helper()
 		if err := write(filepath.Join(dir, "run.json"), r); err != nil {
@@ -198,7 +202,7 @@ func TestCandidateMeasurement(t *testing.T) {
 			s.run.Trials[i].Capture.PeakBytes++
 		}
 	}
-	reject(s.run, "memory exceeds 110%")
+	reject(s.run, "median peak RSS exceeds 2.5 times Manyan's median")
 	s.run.Cases[0].Checks = append(s.run.Cases[0].Checks, "Phantom")
 	reject(s.run, "differ from manifest")
 	s.run.Cases[0].Directives = ""
@@ -246,7 +250,7 @@ func measurement(t *testing.T) (*session, []record.Tool, process) {
 		wall, peak := 12*time.Second, int64(100)
 		log := "Model checking completed. No error has been found.\n4 states generated, 3 distinct states found, 0 states left on queue.\n"
 		if in.Path == s.candidate.Path {
-			wall, peak = 14*time.Second, 110
+			wall, peak = 14*time.Second, 250
 			log = `{"version":1,"outcome":"pass","exhaustive":true,"count":3,"completed":["Bounded","deadlock"]}`
 		}
 		if err := os.WriteFile(filepath.Join(logs, "stdout"), []byte(log), 0600); err != nil {

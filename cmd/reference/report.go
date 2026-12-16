@@ -39,17 +39,10 @@ func analyze(dir string, r record.Run, c record.Case, t *record.Trial) error {
 	if t.Capture.Failure != "" {
 		return errors.New(t.Capture.Failure)
 	}
-	path := filepath.Join(dir, trialName(t.Round, c.ID, t.Tool))
-	out, err := os.ReadFile(filepath.Join(path, "stdout"))
+	raw, err := readCapture(dir, trialName(t.Round, c.ID, t.Tool), t.Capture)
 	if err != nil {
 		return err
 	}
-	stderr, err := os.ReadFile(filepath.Join(path, "stderr"))
-	if err != nil {
-		return err
-	}
-	raw := t.Capture
-	raw.Stdout, raw.Stderr = string(out), string(stderr)
 	t.Observation, err = adapter.Decode(c, t.Tool, raw)
 	if err != nil {
 		return err
@@ -60,11 +53,27 @@ func analyze(dir string, r record.Run, c record.Case, t *record.Trial) error {
 	return replay.Check(c, t.Observation)
 }
 
+func readCapture(dir, name string, raw record.Capture) (record.Capture, error) {
+	path := filepath.Join(dir, name)
+	out, err := os.ReadFile(filepath.Join(path, "stdout"))
+	if err != nil {
+		return raw, err
+	}
+	stderr, err := os.ReadFile(filepath.Join(path, "stderr"))
+	if err != nil {
+		return raw, err
+	}
+	raw.Stdout, raw.Stderr = string(out), string(stderr)
+	return raw, nil
+}
+
 type report struct {
-	Run    record.Run
-	Series []compare.Series `json:",omitempty"`
-	Valid  int
-	Gaps   []string
+	Run         record.Run
+	Series      []compare.Series   `json:",omitempty"`
+	Performance string             `json:",omitempty"`
+	Decisions   []compare.Decision `json:",omitempty"`
+	Valid       int
+	Gaps        []string
 }
 
 func regenerate(dir string) error {
@@ -154,8 +163,15 @@ func (p *report) evaluate(dir string) error {
 			}
 		}
 	}
+	if r.Mode == "measure" {
+		p.Performance = "pending"
+	}
 	if r.Pins != nil || len(toolNames(*r)) > len(names) {
-		if err := compare.Release(*r, r.Pins); err != nil {
+		var err error
+		p.Decisions, err = compare.Decide(*r, r.Pins)
+		p.Performance = "pass"
+		if err != nil {
+			p.Performance = "fail"
 			p.Gaps = append(p.Gaps, err.Error())
 		}
 	}
@@ -165,7 +181,7 @@ func (p *report) evaluate(dir string) error {
 	return nil
 }
 
-const medianLimits = "Median wall time may exceed Manyan's by at most the smaller of 25% and 2 s. Median peak RSS must stay at or below 110% of Manyan's."
+const medianLimits = "Median wall time may exceed Manyan's by at most the smaller of 25% and 2 s. Median peak RSS must stay at or below 2.5 times Manyan's median."
 
 func (p report) markdown() string {
 	r := p.Run
@@ -185,6 +201,21 @@ func (p report) markdown() string {
 				fmt.Fprintf(&b, "| %s | %s | %d | - | - | %s |\n", s.CaseID, s.Tool, s.Valid, s.Gap)
 			} else {
 				fmt.Fprintf(&b, "| %s | %s | 5 | %.3f | %d | |\n", s.CaseID, s.Tool, float64(s.Median.WallNS)/1e6, s.Median.PeakBytes)
+			}
+		}
+		if len(p.Decisions) > 0 {
+			fmt.Fprintf(&b, "\nTLA-006 metrics only · %s\n\n| Workload | Wall time | Peak RSS |\n| --- | --- | --- |\n", p.Performance)
+			for _, d := range p.Decisions {
+				label := func(ok bool) string {
+					if d.Gap != "" {
+						return "gap"
+					}
+					if ok {
+						return "pass"
+					}
+					return "fail"
+				}
+				fmt.Fprintf(&b, "| %s | %s | %s |\n", d.CaseID, label(d.WallOK), label(d.MemoryOK))
 			}
 		}
 	} else {

@@ -314,6 +314,11 @@ func (s *session) collect(ctx context.Context, pins []record.Tool, start process
 			}
 		}
 	}
+	if r.Suite == "full" {
+		if err := sealRun(dest, *r); err != nil {
+			return err
+		}
+	}
 	return regenerate(dest)
 }
 
@@ -338,9 +343,21 @@ func (s *session) one(ctx context.Context, dest string, c record.Case, name stri
 			return trial, err
 		}
 		start = preserveProject(start)
+	} else if err := verifyTool(s.run.Tools, name); err != nil {
+		trial.Capture.Failure = err.Error()
+		return trial, nil
 	}
 	trial.Capture, err = execute(ctx, s.timeout, c, command, logs, s.sources[c.ID], s.base, s.run.Environment, start)
 	return trial, err
+}
+
+func verifyTool(tools map[string]record.Tool, name string) error {
+	if name == "tlc" {
+		if err := corpus.VerifyTool(tools["java"]); err != nil {
+			return err
+		}
+	}
+	return corpus.VerifyTool(tools[name])
 }
 
 type process func(context.Context, record.Invocation, string, string, []string) record.Capture
@@ -370,7 +387,7 @@ func (s *session) setup(pins []record.Tool) {
 		record.Digest([]byte(output("hostname")))[:12],
 	}, " ")
 	r.Go = runtime.Version()
-	r.Revision = output("git", "describe", "--always", "--dirty")
+	r.Revision = output("git", "rev-parse", "HEAD")
 	r.Environment = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "LANG=C", "TZ=UTC", "HOME=."}
 	r.Tools = corpus.Tools(s.base, pins)
 	if s.candidate.Name != "" {

@@ -106,3 +106,15 @@ func (f Fact) Violation() bool {
 	}
 	return false
 }
+
+// Receipt pins the original ordered trial record and the exact streams that
+// went into it. Retain its digest separately before regenerating any report.
+type Receipt struct {
+	Version            int
+	ID, Source, Inputs string
+	Streams            []Streams
+}
+
+type Streams struct {
+	Trial, Stdout, Stderr string
+}

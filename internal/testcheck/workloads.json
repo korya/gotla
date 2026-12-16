@@ -5,6 +5,9 @@
       "TestFocusedAcceptance",
       "TestRegenerateMeasurement",
       "TestCandidateMeasurement",
+      "TestReceipt",
+      "TestPublicMetrics",
+      "TestArchive",
       "TestProcessContract",
       "TestReportRejectsIncomplete",
       "TestFrontend",
@@ -40,7 +43,7 @@
     "Benchmarks": {"BenchmarkReplay":"A two-turn weak fairness loop"}
   },
   "internal/conformance/compare": {
-    "Tests": ["TestRelease","TestMatch"],
+    "Tests": ["TestRelease","TestDecisions","TestMatch"],
     "Benchmarks": {"BenchmarkRelease":"Four workloads, two builds and five trials per pair"}
   },
   "internal/source": {
