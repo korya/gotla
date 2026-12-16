@@ -1,6 +1,6 @@
 # Developing gotla
 
-Go 1.27 runs the package checks from the repository root. CI pins Go 1.27.5 on macOS. The Go-only job uses Intel runners. The reference job uses Apple Silicon for the pinned binaries. Public and private reference runs have a separate setup below.
+Go 1.27 runs the package checks from the repository root. CI pins Go 1.27.5. Intel Macs run package tests. Ubuntu cross-compiles the release archives. The reference job uses Apple Silicon for the pinned binaries. Public and private reference runs have a separate setup below.
 
 ## Check a change
 
@@ -224,27 +224,31 @@ Use `measure -candidate "$GOTLA"` with the full suite flags to include a native 
 
 ### Verify a packaged Mac build
 
-Build once from a clean checkout of the candidate revision on Apple Silicon. Use Go 1.27.5. Keep all files outside the checkout. For v0, preserve the ad hoc signature and disclose the absence of Developer ID and Apple notarization in the release notes. See [Apple’s first-launch guidance](https://support.apple.com/en-us/102445).
+Use the ZIP from the [manual release rehearsal](release.md#2-qualify-one-revision) on Apple Silicon. Use a clean checkout of the same commit with Go 1.27.5. Set `RUN_ID` and `VERSION` from the reviewed run. Copy the manifest SHA-256 from the builder's log into `MANIFEST_SHA256`. Keep downloads outside the checkout.
 
 ```sh
+set -eu
 test -z "$(git status --porcelain)" || exit 1
 out=$(mktemp -d)
-go build -trimpath -o "$out/gotla" ./cmd/gotla
-go version -m "$out/gotla"
+gh run download "$RUN_ID" -n gotla-archives -D "$out/dist"
+RUNNER_TEMP="$out" GITHUB_SHA="$(git rev-parse HEAD)" MANIFEST_SHA256="$MANIFEST_SHA256" \
+  python3 -B scripts/release.py test "v$VERSION" darwin_arm64
 (
-  cd "$out" || exit 1
-  ditto -c -k --norsrc gotla gotla_0.1.0_darwin_arm64.zip
-  shasum -a 256 gotla_0.1.0_darwin_arm64.zip gotla > SHA256SUMS
-  ditto -x -k gotla_0.1.0_darwin_arm64.zip "extracted candidate"
-  cmp gotla "extracted candidate/gotla"
+  cd "$out/dist"
+  ditto -x -k "gotla_${VERSION}_darwin_arm64.zip" "$out/extracted candidate"
+  cp SHA256SUMS "gotla_${VERSION}_darwin_arm64.zip" "$out/extracted candidate/"
+  cd "$out/extracted candidate"
+  shasum -a 256 -c SHA256SUMS
+  codesign --verify --strict gotla
+  go version -m gotla
 )
 export GOTLA_CANDIDATE="$out/extracted candidate/gotla"
-export GOTLA_CANDIDATE_SHA256=$(awk '$2 == "gotla" {print $1}' "$out/SHA256SUMS")
+export GOTLA_CANDIDATE_SHA256=$(awk '$2 == "gotla" {print $1}' "$out/dist/SHA256SUMS")
 export GOTLA_PUBLIC_INPUTS="$HOME/.local/share/gotla/inputs"
 go test -count=1 -run '^(TestSafetyCLI|TestTemporalCLI|TestTemporalScenarios|TestTemporalDelivery|TestEWD840Controls)$' ./cmd/reference ./cmd/gotla
 ```
 
-Ensure the embedded revision matches the clean checkout. Provide both candidate variables to test the extracted bytes. Unset both to restore source builds. Use the extracted path for all [acceptance and measurement commands](acceptance.md#run-a-candidate).
+For v0, disclose the absence of Developer ID signing and notarization. See [Apple’s first-launch guidance](https://support.apple.com/en-us/102445). Ensure the embedded revision matches the clean checkout. Provide both candidate variables to test the extracted bytes. Unset both to restore source builds. Use the extracted path for all [acceptance and measurement commands](acceptance.md#run-a-candidate).
 
 On a clean Apple Silicon Mac, run `scripts/verify-macos.sh ZIP ZIP_SHA256 BINARY_SHA256` from the repository root. The script checks for a Java runtime and the Docker CLI before changing the environment. It verifies the archive and reruns the 82 offline trials and focused checks. Use a fresh host or disposable VM for each run.
 
