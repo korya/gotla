@@ -106,7 +106,7 @@
     "Benchmarks": {"BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestEnumeration","TestEnabled","TestFairExpansion","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestSequenceMembership","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Tests": ["TestEnumeration","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestSequenceMembership","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
     "Benchmarks": {"BenchmarkSequenceMembership":"Check a 32-element sequence in a state variable against Seq(Nat)",
       "BenchmarkIsFiniteSet":"Check a two-member set stored in a state variable",
       "BenchmarkFairExpansion/1":"Instantiate 1 bound fair actions",
@@ -127,7 +127,7 @@
     "Benchmarks": {"BenchmarkCheck":"Check one invariant and one initial predicate on a prepared seed"}
   },
   "internal/temporal": {
-    "Tests": ["TestBoundedLoops","TestGraph","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
+    "Tests": ["TestBoundedLoops","TestTemporalPatterns","TestGraph","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
     "Benchmarks": {
       "BenchmarkFairGraph/label/1":"Measure label cost for 1 bound actions on a 512-state ring",
       "BenchmarkFairGraph/monitor/1":"Measure monitor cost for 1 bound actions on a 512-state ring",
@@ -135,6 +135,7 @@
       "BenchmarkFairGraph/monitor/8":"Measure monitor cost for 8 bound actions on a 512-state ring",
       "BenchmarkFairGraph/label/65":"Measure label cost for 65 bound actions on a 512-state ring",
       "BenchmarkFairGraph/monitor/65":"Measure monitor cost for 65 bound actions on a 512-state ring",
+      "BenchmarkRecurrence":"Check recurring state targets with weak fairness on a 512-state graph",
       "BenchmarkMonitor":"Prepare a monitor and reachability over a 512-state graph",
       "BenchmarkRecord":"Record a ring of 512 states and implicit stutters",
       "BenchmarkLabel":"Label a 512-state ring with one fair action",

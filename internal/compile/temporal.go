@@ -15,20 +15,10 @@ func (c *compiler) temporal(m *model.Model) {
 	var t p.Temporal
 	for _, ob := range m.Behavior {
 		if ob.Kind == "fairness" || ob.Kind == "quantified fairness" {
-			t.Assumptions = append(t.Assumptions, c.fairness(&t, root(ob.Expr)))
+			c.temporalScope(root(ob.Expr), "fairness", func(n node, domain *p.TemporalDomain) {
+				t.Assumptions = append(t.Assumptions, c.fairness(&t, n, domain))
+			})
 		}
-	}
-	fact := func(n node) int {
-		if n.m.Levels[n.i] > r.State {
-			n.unsupported("temporal operand")
-		}
-		before := c.effects
-		id := c.expr(n, predicate, 0)
-		if c.effects != before {
-			n.unsupported("temporal effect")
-		}
-		t.Predicates = append(t.Predicates, id)
-		return len(t.Predicates) - 1
 	}
 	for _, ob := range m.Obligations {
 		if ob.Kind != "fairness" && ob.Kind != "quantified fairness" && ob.Kind != "temporal" {
@@ -36,68 +26,153 @@ func (c *compiler) temporal(m *model.Model) {
 		}
 		n := root(ob.Expr)
 		g := p.Goal{Name: strings.Clone(ob.Request.Name), At: n.at().Location()}
-		switch {
-		case n.kind() == s.Fair || ob.Kind == "quantified fairness":
-			g.Kind = p.Fair
-			g.Fairness = c.fairness(&t, n)
-		case n.kind() == s.Unary && n.name() == "<>":
-			g.Kind = p.Eventually
-			g.Target = fact(n.first())
-		case n.kind() == s.Binary && n.name() == "~>":
-			g.Kind = p.LeadsTo
-			g.Trigger = fact(n.first())
-			g.Target = fact(n.last())
-		default:
-			n.unsupported("temporal formula")
+		label := "temporal"
+		if ob.Kind == "quantified fairness" {
+			label = "fairness"
 		}
-		t.Goals = append(t.Goals, g)
+		c.temporalScope(n, label, func(body node, domain *p.TemporalDomain) {
+			g.Domain = domain
+			c.goal(&t, g, body)
+		})
 	}
 	if len(t.Goals) > 0 {
 		c.out.Temporal = &t
 	}
 }
 
-func (c *compiler) fairness(t *p.Temporal, n node) p.Fairness {
-	var domain *p.FairDomain
-	if n.kind() == s.Quantifier {
-		domain = &p.FairDomain{At: n.at().Location()}
-		c.out.FairDomains = append(c.out.FairDomains, domain)
-		firstLocal := c.out.Locals
-		for n.kind() == s.Quantifier {
-			if n.name() != `\A` || n.first().next().i != n.last().i {
-				n.unsupported("fairness group")
-			}
-			if len(domain.Groups) >= 256 {
-				n.unsupported("fairness nesting limit")
+func ungroup(n node) node {
+	for n.kind() == s.Group {
+		n = n.first()
+	}
+	return n
+}
+
+// Keep one slot per variable. Multiple groups in a single quantifier see
+// only enclosing scopes, while nested quantifiers can read outer slots.
+func (c *compiler) temporalScope(n node, label string, emit func(node, *p.TemporalDomain)) {
+	if n.kind() != s.Quantifier {
+		emit(n, nil)
+		return
+	}
+	d := &p.TemporalDomain{At: n.at().Location()}
+	c.out.TemporalDomains = append(c.out.TemporalDomains, d)
+	firstLocal := c.out.Locals
+	for n.kind() == s.Quantifier {
+		if n.name() != `\A` {
+			n.unsupported("temporal formula")
+		}
+		siblings := len(d.Slots)
+		for b := n.first(); b.i != n.last().i; b = b.next() {
+			if len(d.Groups) >= 256 {
+				n.unsupported(label + " nesting limit")
 			}
 			start, before := len(c.out.Code), c.effects
-			groups, restore := c.bindGroups(n, n.first(), n.last(), predicate, len(domain.Groups))
+			groups, restore := c.bindGroups(n, b, b.next(), predicate, len(d.Groups))
 			defer restore()
-			if c.effects != before || !independent(c.out.Code[start:], firstLocal) {
-				n.unsupported("fairness domain")
+			code := c.out.Code[start:]
+			if c.effects != before || !independent(code, firstLocal) {
+				n.unsupported(label + " domain")
+			}
+			for _, op := range code {
+				if op.Op == p.Local && slices.Contains(d.Slots[siblings:], op.A) {
+					b.unsupported(label + " sibling domain")
+				}
 			}
 			slots := c.out.Bounds[groups[0]].Slots
-			if len(domain.Slots)+len(slots) > 256 {
-				n.unsupported("fairness width limit")
+			if len(d.Slots)+len(slots) > 256 {
+				n.unsupported(label + " width limit")
 			}
-			domain.Groups = append(domain.Groups, groups[0])
-			domain.Slots = append(domain.Slots, slots...)
-			n = n.last()
-			for n.kind() == s.Group {
-				n = n.first()
-			}
+			d.Groups = append(d.Groups, groups[0])
+			d.Slots = append(d.Slots, slots...)
 		}
+		n = ungroup(n.last())
 	}
+	emit(n, d)
+}
+
+func (c *compiler) goal(t *p.Temporal, g p.Goal, n node) {
+	n = ungroup(n)
+	if (n.kind() == s.List || n.kind() == s.Binary) && n.name() == `/\` {
+		for _, child := range children(n) {
+			c.goal(t, g, child)
+		}
+		return
+	}
+	state := func(v node) int {
+		if v.m.Levels[v.i] > r.State {
+			v.unsupported("temporal operand")
+		}
+		return c.expr(v, predicate, 0)
+	}
+	fact := func(id int) int {
+		t.Predicates = append(t.Predicates, p.StatePredicate{Expr: id, Domain: g.Domain})
+		return len(t.Predicates) - 1
+	}
+	before := c.effects
+	a := ungroup(n.first())
+	switch {
+	case n.kind() == s.Fair:
+		g.Kind = p.Fair
+		g.Fairness = c.fairness(t, n, g.Domain)
+	case n.kind() == s.Unary && n.name() == "<>":
+		g.Kind, g.Target = p.Eventually, fact(state(a))
+	case n.kind() == s.Binary && n.name() == "~>":
+		g.Kind, g.Trigger, g.Target = p.LeadsTo, fact(state(a)), fact(state(n.last()))
+	case n.kind() == s.Unary && n.name() == "[]" && a.kind() == s.Unary && a.name() == "<>":
+		target := ungroup(a.first())
+		if target.kind() == s.Action && target.name() == "<<" {
+			g.Kind = p.RecurringAction
+			g.Fairness.Action = len(t.Actions)
+			t.Actions = append(t.Actions, p.FairAction{Domain: g.Domain, OccurrenceOnly: true, Occurs: c.occurrence(target, target.last(), target.first())})
+		} else {
+			g.Kind, g.Target = p.Recurs, fact(state(target))
+		}
+	case n.kind() == s.Binary && n.name() == "=>":
+		b := ungroup(n.last())
+		if b.kind() != s.Unary || b.name() != "<>" && b.name() != "[]" {
+			n.unsupported("temporal formula")
+		}
+		if a.kind() == s.Unary && a.name() == "[]" && b.name() == "<>" {
+			// ([]P => <>Q) is equivalent to <>(~P \/ Q).
+			notP := c.add(a, p.Instr{Op: p.Not, A: state(a.first())})
+			g.Kind, g.Target = p.Eventually, fact(c.list(n, p.Or, []int{notP, state(b.first())}))
+		} else {
+			g.Kind = p.InitialEventually
+			if b.name() == "[]" {
+				g.Kind = p.InitialAlways
+			}
+			g.Trigger, g.Target = fact(state(a)), fact(state(b.first()))
+		}
+	case n.kind() == s.Unary && n.name() == "[]" && a.kind() == s.Binary && a.name() == "=>":
+		b := ungroup(a.last())
+		if b.kind() != s.Unary || b.name() != "[]" {
+			n.unsupported("temporal formula")
+		}
+		g.Kind, g.Trigger, g.Target = p.AlwaysAfter, fact(state(a.first())), fact(state(b.first()))
+	default:
+		n.unsupported("temporal formula")
+	}
+	if c.effects != before {
+		n.unsupported("temporal effect")
+	}
+	t.Goals = append(t.Goals, g)
+}
+
+// A pair must satisfy A and change the value of the subscript.
+func (c *compiler) occurrence(n, v, a node) int {
+	test := c.expr(a, pair, 0)
+	same := c.add(v, p.Instr{Op: p.Equal, A: c.expr(v, pair, 0), B: c.expr(v, post, 0)})
+	change := c.add(v, p.Instr{Op: p.Not, A: same})
+	return c.list(n, p.And, []int{test, change})
+}
+
+func (c *compiler) fairness(t *p.Temporal, n node, domain *p.TemporalDomain) p.Fairness {
 	if n.kind() != s.Fair || n.name() != "WF_" && n.name() != "SF_" {
 		n.unsupported("fairness")
 	}
 	before := c.effects
 	v, a := n.first(), n.last()
-	// A pair must satisfy A and change the value of the subscript.
-	test := c.expr(a, pair, 0)
-	same := c.add(v, p.Instr{Op: p.Equal, A: c.expr(v, pair, 0), B: c.expr(v, post, 0)})
-	change := c.add(v, p.Instr{Op: p.Not, A: same})
-	act := p.FairAction{Domain: domain, Occurs: c.list(n, p.And, []int{test, change})}
+	act := p.FairAction{Domain: domain, Occurs: c.occurrence(n, v, a)}
 	outer := c.slots
 	if n.env != nil {
 		var vars []*r.Symbol

@@ -90,13 +90,25 @@ Use `--max-states` for large searches. The evaluator uses signed 62-bit integers
 
 Materialization has separate limits. For example, constructing a powerset supports up to 18 input elements. Checking membership can avoid constructing that powerset. Other limits include 256 nested recursive calls and a compilation expansion budget. Detected limits stop the run with an incomplete result.
 
-Temporal checks support `<>Q` and `P ~> Q` with state predicates. Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. The checker handles conjunctions with safety checks and finite actions with variable or tuple subscripts. A named property can have several components.
+Temporal checks support these forms with state predicates `P` and `Q`. A named property may combine several checks with `/\`.
 
-For example, `\A i \in Workers : WF_vars(Step(i))` requires fairness separately for each worker. Both `WF_` and `SF_` support one finite bound group per universal quantifier, including shared variables and tuple patterns. Nest quantifiers to use an outer binding in the next domain. Domains must be free of state reads and output after configuration and instance substitutions, including in unreachable branches. Existential fairness and multiple groups in one quantifier remain unsupported.
+| Formula | Requirement |
+| --- | --- |
+| `<>Q` | `Q` holds at least once, possibly initially. |
+| `P ~> Q` | Every occurrence of `P` has a response `Q` then or later. |
+| `[]<>Q` | `Q` holds infinitely often. |
+| `[]<><<A>>_v` | Infinitely many transitions satisfy `A` and change `v`. |
+| `P => <>Q` or `P => []Q` | If `P` holds initially, `Q` must hold eventually or always, respectively. |
+| `([]P) => <>Q` | If `P` holds throughout a behavior, `Q` must hold at least once. |
+| `[](P => []Q)` | From the first occurrence of `P` onward, `Q` must always hold. |
+
+Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. For example, `\A i \in Workers : WF_vars(Step(i))` requires fairness separately for each worker. The same per-member semantics apply to temporal goals such as `\A i \in Workers : requested[i] ~> served[i]`.
+
+Finite universal quantifiers support shared variables, tuple patterns and independent groups such as `\A c \in Clients, r \in Resources`. Nest quantifiers to use an outer binding in the next domain. Domains must be free of state reads and output after configuration and instance substitutions, including in unreachable branches. Existential temporal quantifiers remain unsupported.
 
 An empty domain adds no assumption. The checker evaluates remaining components of a mixed property. If expansion removes every requested temporal goal, the run is incomplete with the requests pending.
 
-Each clause supports up to 256 nested groups and 256 bound slots in total. Each run allows 65,535 quantified action instances and 1,048,576 units of expansion work. Each group visit, assignment, slot copy and temporary composite item visited for retention costs one unit. Additional enabledness and occurrence labels have a 256 MiB limit across the graph. These limits apply only to quantified fairness. Crossing one stops the run as incomplete.
+Each clause supports up to 256 nested groups and 256 bound slots in total. Each run allows 65,535 quantified instances across actions and goals and 1,048,576 units of expansion work. Each group visit, assignment, slot copy and temporary composite item visited for retention costs one unit. Labels for quantified state predicates, enabledness and action occurrences share a 256 MiB limit across the graph. Crossing one stops the run as incomplete.
 
 The checker rejects other nested temporal formulas and effects inside temporal predicates, fair actions and projections. Ordinary model output from safety checks remains available. Unbounded enumeration, recursive actions and enabledness that needs an unsupported assignment search also return incomplete. The state limit counts distinct model states. Temporal analysis also needs memory for edges, labels and paths.
 

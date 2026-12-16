@@ -255,9 +255,9 @@ func TestFairTemplates(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(c.FairDomains) != 2 || len(c.Temporal.Actions) != 2 || len(c.Steps) != 2 ||
-			c.Temporal.Goals[0].Name != "Correct" || c.Temporal.Goals[0].At != c.FairDomains[1].At ||
-			c.FairDomains[0].Slots[0] == c.FairDomains[1].Slots[0] || !c.Composite {
+		if len(c.TemporalDomains) != 2 || len(c.Temporal.Actions) != 2 || len(c.Steps) != 2 ||
+			c.Temporal.Goals[0].Name != "Correct" || c.Temporal.Goals[0].At != c.TemporalDomains[1].At ||
+			c.TemporalDomains[0].Slots[0] == c.TemporalDomains[1].Slots[0] || !c.Composite {
 			t.Fatal(c.Temporal)
 		}
 		if size != 0 && len(c.Code) != size {
@@ -265,7 +265,7 @@ func TestFairTemplates(t *testing.T) {
 		}
 		size = len(c.Code)
 		m.Obligations = nil
-		if safety, err := Lower(t.Context(), m); err != nil || safety.Temporal != nil || len(safety.FairDomains) != 1 {
+		if safety, err := Lower(t.Context(), m); err != nil || safety.Temporal != nil || len(safety.TemporalDomains) != 1 {
 			t.Fatal(safety, err)
 		}
 	}

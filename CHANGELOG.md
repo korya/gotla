@@ -4,6 +4,7 @@
 
 ### Added
 
+- `gotla check` checks recurrence of states and changing actions, conditional temporal properties and finite universal liveness properties. It also accepts independent groups in a single universal fairness clause.
 - `gotla check` supports `q \in Seq(S)` and `q \notin Seq(S)` for existing sequences, including checks on sets and functions of sequences. Generating all sequences from `Seq(S)` remains unsupported.
 - `gotla check` supports `IsFiniteSet` from `FiniteSets` in model assumptions, actions and properties.
 - `gotla check` now accepts `\union` as an alias for `\cup` in set expressions. Both `validate` and `check` accept chains that mix the two spellings.

@@ -19,17 +19,17 @@ type choice struct {
 
 // bindings is allocated only for operators with locals or cached constants.
 type bindings struct {
-	fairScratch []value.Word
-	postSaved   []int // assignment depth plus one, zero when uncached
-	postValues  []value.Word
-	fixed       []value.Word
-	ready       []bool
-	finite      []bool // independent of materialized constant values
-	depth       int
-	frames      []value.Word
-	flags       []bool
-	locals      []value.Word
-	saved       []bool
+	temporalScratch []value.Word
+	postSaved       []int // assignment depth plus one, zero when uncached
+	postValues      []value.Word
+	fixed           []value.Word
+	ready           []bool
+	finite          []bool // independent of materialized constant values
+	depth           int
+	frames          []value.Word
+	flags           []bool
+	locals          []value.Word
+	saved           []bool
 }
 type Worker struct {
 	enabling  bool

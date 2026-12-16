@@ -8,15 +8,22 @@ import (
 // Temporal holds facts shared by every monitor. Predicates and actions
 // have separate dense indices, independent of the expression tape.
 type Temporal struct {
-	Predicates  []int
+	Predicates  []StatePredicate
 	Actions     []FairAction
 	Assumptions []Fairness
 	Goals       []Goal
 }
 
-// FairDomain lists nested bound groups and their flattened local slots.
+// StatePredicate pairs one state test with its per-run quantifier binding.
+type StatePredicate struct {
+	Expr   int
+	Domain *TemporalDomain
+	Values []value.Word
+}
+
+// TemporalDomain lists nested bound groups and their flattened local slots.
 // It is shared across all concrete instances of one clause.
-type FairDomain struct {
+type TemporalDomain struct {
 	Groups, Slots []int
 	At            source.Location
 }
@@ -26,8 +33,9 @@ type FairDomain struct {
 // caller's row into the instance's variables, or is nil for the root.
 type FairAction struct {
 	Entry, Occurs       int
+	OccurrenceOnly      bool // a recurring action tests edges without an enabledness search
 	Projection, Changed []int
-	Domain              *FairDomain
+	Domain              *TemporalDomain
 	Values              []value.Word // set only on the worker's copy
 }
 
@@ -42,12 +50,18 @@ const (
 	Eventually GoalKind = iota
 	LeadsTo
 	Fair
+	Recurs            // []<>Q
+	RecurringAction   // []<><<A>>_v
+	InitialEventually // P => <>Q
+	InitialAlways     // P => []Q
+	AlwaysAfter       // [](P => []Q)
 )
 
 type Goal struct {
 	Name            string
 	At              source.Location
 	Kind            GoalKind
+	Domain          *TemporalDomain // state goal template, expanded before exploration
 	Trigger, Target int
-	Fairness        Fairness
+	Fairness        Fairness // also identifies the action for RecurringAction
 }

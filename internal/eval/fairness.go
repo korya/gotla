@@ -7,41 +7,49 @@ import (
 	"github.com/korya/gotla/internal/value"
 )
 
-type fairBudget struct {
-	work, actions int
-	at            source.Location
+type temporalBudget struct {
+	stateGoal       bool
+	work, instances int
+	at              source.Location
 }
 
-func (b *fairBudget) fail(why string) {
-	panic(fault{&source.Error{Kind: "unsupported", Location: b.at, Message: "unsupported:fairness " + why + " limit"}})
+func (b *temporalBudget) fail(why string) {
+	label := "fairness"
+	if b.stateGoal {
+		label = "temporal"
+		if why == "action" {
+			why = "goal"
+		}
+	}
+	panic(fault{&source.Error{Kind: "unsupported", Location: b.at, Message: "unsupported:" + label + " " + why + " limit"}})
 }
-func (b *fairBudget) charge(n int) {
+func (b *temporalBudget) charge(n int) {
 	if n > b.work {
 		b.fail("expansion")
 	}
 	b.work -= n
 }
 
-// PrepareFairness instantiates templates before model output. Only the returned
+// PrepareTemporal instantiates templates before model output. Only the returned
 // program can reference values in this worker's pool.
-func (w *Worker) PrepareFairness(code *p.Program) (*p.Program, error) {
-	return w.prepareFairness(code, fairBudget{work: 1 << 20, actions: 65535})
+func (w *Worker) PrepareTemporal(code *p.Program) (*p.Program, error) {
+	return w.prepareTemporal(code, temporalBudget{work: 1 << 20, instances: 65535})
 }
 
-func (w *Worker) prepareFairness(code *p.Program, b fairBudget) (_ *p.Program, err error) {
-	if len(code.FairDomains) == 0 {
+func (w *Worker) prepareTemporal(code *p.Program, b temporalBudget) (_ *p.Program, err error) {
+	if len(code.TemporalDomains) == 0 {
 		return code, nil
 	}
 	defer catch(&err)
 	w.checkNow()
 	t := code.Temporal
 	if t == nil {
-		for _, d := range code.FairDomains {
-			w.expandFair(d, &b, nil)
+		for _, d := range code.TemporalDomains {
+			w.expandDomain(d, &b, nil)
 		}
 		return code, nil
 	}
-	out := &p.Temporal{Predicates: t.Predicates}
+	out := &p.Temporal{}
 	add := func(f p.Fairness, goal *p.Goal) {
 		act := t.Actions[f.Action]
 		emit := func(values []value.Word) {
@@ -60,21 +68,48 @@ func (w *Worker) prepareFairness(code *p.Program, b fairBudget) (_ *p.Program, e
 			emit(nil)
 			return
 		}
-		w.expandFair(act.Domain, &b, emit)
+		b.stateGoal = false
+		w.expandDomain(act.Domain, &b, emit)
 	}
 	for _, f := range t.Assumptions {
 		add(f, nil)
 	}
 	for _, g := range t.Goals {
-		if g.Kind == p.Fair {
+		if g.Kind == p.Fair || g.Kind == p.RecurringAction {
 			add(g.Fairness, &g)
+			continue
+		}
+		// Each binding needs independent trigger and target columns. A
+		// response for one participant cannot discharge another's goal.
+		emit := func(values []value.Word) {
+			bind := func(id int) int {
+				test := t.Predicates[id]
+				test.Values = values
+				out.Predicates = append(out.Predicates, test)
+				return len(out.Predicates) - 1
+			}
+			bound := g
+			switch g.Kind {
+			case p.LeadsTo, p.InitialEventually, p.InitialAlways, p.AlwaysAfter:
+				bound.Trigger = bind(g.Trigger)
+			}
+			bound.Target = bind(g.Target)
+			out.Goals = append(out.Goals, bound)
+		}
+		if g.Domain == nil {
+			emit(nil)
 		} else {
-			out.Goals = append(out.Goals, g)
+			b.stateGoal = true
+			w.expandDomain(g.Domain, &b, emit)
 		}
 	}
 	if len(out.Goals) == 0 {
 		g := t.Goals[0]
-		return nil, &source.Error{Kind: "unsupported", Location: g.At, Property: g.Name, Message: "unsupported:empty quantified fairness property"}
+		msg := "unsupported:empty quantified temporal property"
+		if g.Kind == p.Fair {
+			msg = "unsupported:empty quantified fairness property"
+		}
+		return nil, &source.Error{Kind: "unsupported", Location: g.At, Property: g.Name, Message: msg}
 	}
 	prepared := *code
 	prepared.Temporal = out
@@ -82,7 +117,7 @@ func (w *Worker) prepareFairness(code *p.Program, b fairBudget) (_ *p.Program, e
 }
 
 // A nil callback validates a safety-only run without retaining bindings.
-func (w *Worker) expandFair(d *p.FairDomain, b *fairBudget, emit func([]value.Word)) {
+func (w *Worker) expandDomain(d *p.TemporalDomain, b *temporalBudget, emit func([]value.Word)) {
 	b.at = d.At
 	var walk func(int)
 	walk = func(i int) {
@@ -93,10 +128,10 @@ func (w *Worker) expandFair(d *p.FairDomain, b *fairBudget, emit func([]value.Wo
 			w.iterate(d.Groups[i], nil, b, func(value.Word) bool { walk(i + 1); return true })
 			return
 		}
-		if b.actions == 0 {
+		if b.instances == 0 {
 			b.fail("action")
 		}
-		b.actions--
+		b.instances--
 		if emit == nil {
 			return
 		}
@@ -109,13 +144,12 @@ func (w *Worker) expandFair(d *p.FairDomain, b *fairBudget, emit func([]value.Wo
 		}
 		emit(values)
 	}
-	a := p.FairAction{Domain: d}
-	w.bindFair(a)
-	defer w.unbindFair(a)
+	w.bindTemporal(d, nil)
+	defer w.unbindTemporal(d)
 	walk(0)
 }
 
-func (w *Worker) chargeValue(b *fairBudget, x value.Word) {
+func (w *Worker) chargeValue(b *temporalBudget, x value.Word) {
 	if !x.Temporary() {
 		return
 	}
@@ -129,25 +163,33 @@ func (w *Worker) chargeValue(b *fairBudget, x value.Word) {
 
 // Bound slots are dedicated Local instructions. Only lazy arguments have
 // saved flags and they occupy distinct slots reset by their own scope.
-func (w *Worker) bindFair(a p.FairAction) {
-	w.fairScratch = w.fairScratch[:0]
-	for i, slot := range a.Domain.Slots {
-		w.fairScratch = append(w.fairScratch, w.locals[slot])
-		if a.Values != nil {
-			w.locals[slot] = a.Values[i]
+func (w *Worker) bindTemporal(domain *p.TemporalDomain, values []value.Word) {
+	w.temporalScratch = w.temporalScratch[:0]
+	for i, slot := range domain.Slots {
+		w.temporalScratch = append(w.temporalScratch, w.locals[slot])
+		if values != nil {
+			w.locals[slot] = values[i]
 		}
 	}
 }
-func (w *Worker) unbindFair(a p.FairAction) {
-	for i, slot := range a.Domain.Slots {
-		w.locals[slot] = w.fairScratch[i]
+func (w *Worker) unbindTemporal(domain *p.TemporalDomain) {
+	for i, slot := range domain.Slots {
+		w.locals[slot] = w.temporalScratch[i]
 	}
+}
+
+func (w *Worker) TemporalPredicate(a p.StatePredicate, row state.View) (bool, error) {
+	if a.Domain != nil {
+		w.bindTemporal(a.Domain, a.Values)
+		defer w.unbindTemporal(a.Domain)
+	}
+	return w.Predicate(a.Expr, row)
 }
 
 func (w *Worker) Occurs(a p.FairAction, from, to state.View) (bool, error) {
 	if a.Domain != nil {
-		w.bindFair(a)
-		defer w.unbindFair(a)
+		w.bindTemporal(a.Domain, a.Values)
+		defer w.unbindTemporal(a.Domain)
 	}
 	return w.Pair(a.Occurs, from, to)
 }

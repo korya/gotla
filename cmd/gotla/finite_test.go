@@ -422,7 +422,7 @@ P == `+tc.body, "PROPERTY P"), 1)
 	t.Run("preflight", func(t *testing.T) {
 		r := check(t, project(t, `ASSUME PrintT(9)
 `+cycle+`Log == PrintT(x)
-Live == []<>(x=1)`, "INVARIANT Log\nPROPERTY Live"), 2)
+Live == <>[](x=1)`, "INVARIANT Log\nPROPERTY Live"), 2)
 		if r.Values != nil || len(r.Pending) != 3 || len(r.Completed) != 0 {
 			t.Fatal(r)
 		}

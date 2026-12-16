@@ -18,9 +18,9 @@ type Witness struct {
 func (x *product) walk(ctx context.Context, required []link, member []bool) (*Witness, error) {
 	first := required[0].from
 	w := &Witness{States: []state.ID{first}}
-	// Recover both phases before projecting to model IDs. Do not duplicate
+	// Recover the finite phases before projecting to model IDs. Do not duplicate
 	// the trigger at the boundary between the two predecessor tables.
-	for _, parents := range [][]route{x.pending, x.prefix} {
+	for _, parents := range [][]route{x.pending, x.triggered, x.prefix} {
 		if parents == nil {
 			continue
 		}
@@ -97,6 +97,13 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 	fair := make([]status, len(m.Assumptions)+1)
 	pending, loopTarget := false, false
 	goal := m.Goal
+	triggered, failed := false, false
+	if goal.Kind == p.InitialAlways || goal.Kind == p.InitialEventually {
+		if !g.Facts(w.States[0]).True[goal.Trigger] {
+			return invalid
+		}
+		triggered = true
+	}
 	for i, v := range w.States {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -116,17 +123,30 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 			return invalid
 		}
 		f := g.Facts(v)
-		if goal.Kind != p.Fair {
-			q := f.True[goal.Target]
-			if goal.Kind == p.Eventually && q {
+		switch goal.Kind {
+		case p.Eventually, p.InitialEventually:
+			if f.True[goal.Target] {
 				return invalid
 			}
-			if goal.Kind == p.LeadsTo {
-				pending = (pending || f.True[goal.Trigger]) && !q
+		case p.LeadsTo:
+			q := f.True[goal.Target]
+			pending = (pending || f.True[goal.Trigger]) && !q
+			loopTarget = loopTarget || i >= w.Loop-1 && q
+		case p.Recurs:
+			if i >= w.Loop-1 && f.True[goal.Target] {
+				return invalid
 			}
-			if i >= w.Loop-1 && q {
-				loopTarget = true
+		case p.RecurringAction:
+			if i >= w.Loop-1 && edge.Taken[goal.Fairness.Action] {
+				return invalid
 			}
+		case p.InitialAlways, p.AlwaysAfter:
+			triggered = triggered || f.True[goal.Trigger]
+			failed = failed || triggered && !f.True[goal.Target]
+		case p.Fair:
+			// Checked below from the observations on the loop.
+		default:
+			return invalid
 		}
 		if i < w.Loop-1 {
 			continue
@@ -156,6 +176,9 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 		}
 	}
 	if goal.Kind == p.Fair && holds(fair[len(m.Assumptions)], goal.Fairness) {
+		return invalid
+	}
+	if (goal.Kind == p.InitialAlways || goal.Kind == p.AlwaysAfter) && !failed {
 		return invalid
 	}
 	if goal.Kind == p.LeadsTo && (!pending || loopTarget) {

@@ -25,12 +25,12 @@ func TestGraph(t *testing.T) {
 	if g.Record(1, 2, 1, false) == nil || g.Record(0, 5, 0, true) == nil {
 		t.Fatal("invalid recorder ordering")
 	}
-	spec := &p.Temporal{Predicates: []int{3}, Actions: []p.FairAction{{Occurs: 2}}}
+	spec := &p.Temporal{Predicates: []p.StatePredicate{{Expr: 3}}, Actions: []p.FairAction{{Occurs: 2}}}
 	row := state.View{0}
 	calls := 0
 	e := Evaluator{
 		Lookup:    func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil },
-		Predicate: func(id int, v state.View) (bool, error) { return id == 3 && v[0] == 2, nil },
+		Predicate: func(test p.StatePredicate, v state.View) (bool, error) { return test.Expr == 3 && v[0] == 2, nil },
 		Enabled:   func(a p.FairAction, v state.View) (bool, error) { return v[0] == 1, nil },
 		Occurs: func(act p.FairAction, a, b state.View) (bool, error) {
 			calls++
@@ -66,6 +66,25 @@ func BenchmarkMonitor(b *testing.B) {
 		x, err := prepare(b.Context(), g, Monitor{})
 		if err != nil || x.pending[512].from == 0 {
 			b.Fatal(err)
+		}
+	}
+}
+func BenchmarkRecurrence(b *testing.B) {
+	g := ring(512, 2)
+	// Each cycle of changing steps must visit a target. Weak fairness
+	// rules out infinite stutters between targets.
+	for j := range g.facts {
+		g.facts[j].True[0] = j%32 < 2
+		for i := range g.edges[j] {
+			g.edges[j][i].Taken[0] = true
+		}
+		g.edges[j] = append(g.edges[j], Edge{To: state.ID(j + 1), Taken: []bool{false}})
+	}
+	m := Monitor{Goal: p.Goal{Kind: p.Recurs}, Assumptions: []p.Fairness{{}}}
+	b.ReportAllocs()
+	for b.Loop() {
+		if w, err := Check(b.Context(), g, m); err != nil || w != nil {
+			b.Fatal(w, err)
 		}
 	}
 }
@@ -144,9 +163,14 @@ func BenchmarkLabel(b *testing.B) {
 
 func TestFairLabelLimit(t *testing.T) {
 	g := Graph{vertices: make([]vertex, 2), edges: make([]Edge, 3)}
-	a := []p.FairAction{{Domain: &p.FairDomain{}}, {}, {Domain: &p.FairDomain{}}}
-	if g.checkLabels(a, 12) != nil || g.checkLabels(a, 11) == nil || g.checkLabels(a[1:2], 0) != nil {
+	a := []p.FairAction{{Domain: &p.TemporalDomain{}}, {}, {Domain: &p.TemporalDomain{}}}
+	spec := &p.Temporal{Actions: a}
+	if g.checkLabels(spec, 12) != nil || g.checkLabels(spec, 11) == nil || g.checkLabels(&p.Temporal{Actions: a[1:2]}, 0) != nil {
 		t.Fatal("expected two extra columns at six bytes each")
+	}
+	spec.Predicates = []p.StatePredicate{{Domain: a[0].Domain}, {}}
+	if g.checkLabels(spec, 14) != nil || g.checkLabels(spec, 13) == nil || g.checkLabels(spec, 1) == nil {
+		t.Fatal("quantified predicates and actions must share a budget")
 	}
 }
 
@@ -161,16 +185,16 @@ func BenchmarkFairGraph(b *testing.B) {
 				b.Fatal(err)
 			}
 		}
-		t := &p.Temporal{Predicates: []int{0}}
+		t := &p.Temporal{Predicates: []p.StatePredicate{{Expr: 0}}}
 		var m Monitor
 		for i := range n {
-			t.Actions = append(t.Actions, p.FairAction{Domain: &p.FairDomain{}})
+			t.Actions = append(t.Actions, p.FairAction{Domain: &p.TemporalDomain{}})
 			m.Assumptions = append(m.Assumptions, p.Fairness{Action: i})
 		}
 		row := state.View{0}
 		e := Evaluator{
 			Lookup:    func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil },
-			Predicate: func(int, state.View) (bool, error) { return false, nil },
+			Predicate: func(p.StatePredicate, state.View) (bool, error) { return false, nil },
 			Enabled:   func(p.FairAction, state.View) (bool, error) { return true, nil },
 			Occurs:    func(_ p.FairAction, a, b state.View) (bool, error) { return a[0] != b[0], nil },
 		}

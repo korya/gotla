@@ -22,38 +22,66 @@ type route struct {
 type product struct {
 	g Reader
 	Monitor
-	prefix, pending []route
-	excluded        []bool // forbidden in the repeating suffix, still legal in a prefix
-	retry           bool
+	prefix, triggered, pending []route
+	excluded                   []bool // forbidden in the repeating suffix, still legal in a prefix
+	retry                      bool
 }
 
-// The supported formulas only need two finite phases before the repeating
-// suffix. Keep a separate predecessor for each phase of a model vertex.
-// For P ~> Q the second search starts precisely at reachable P /\ ~Q
-// states. Once committed, the monitor must avoid Q forever.
+// Build the finite part of a counterexample before searching for a fair
+// repeating suffix. Keep predecessors for each phase so a shorter route
+// that missed the trigger cannot replace the actual witness.
 func prepare(ctx context.Context, g Reader, m Monitor) (*product, error) {
 	x := &product{g: g, Monitor: m, excluded: make([]bool, g.Size()+1)}
+	goal := m.Goal
+	roots := g.Initial()
 	var err error
-	if m.Goal.Kind == p.LeadsTo {
-		x.prefix, err = x.reach(ctx, g.Initial(), false)
-		if err != nil {
-			return nil, err
-		}
-		var triggers []state.ID
-		for id := 1; id < len(x.prefix); id++ {
+	switch goal.Kind {
+	case p.InitialEventually, p.InitialAlways:
+		// A state antecedent outside [] is evaluated only at time zero.
+		var selected []state.ID
+		for _, v := range roots {
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
-			v := state.ID(id)
-			if x.prefix[v].from != 0 && g.Facts(v).True[m.Goal.Trigger] {
-				triggers = append(triggers, v)
+			if g.Facts(v).True[goal.Trigger] {
+				selected = append(selected, v)
 			}
 		}
-		x.pending, err = x.reach(ctx, triggers, true)
-	} else {
-		x.pending, err = x.reach(ctx, g.Initial(), m.Goal.Kind == p.Eventually)
+		roots = selected
+	case p.LeadsTo, p.AlwaysAfter:
+		x.prefix, roots, err = x.until(ctx, roots, goal.Trigger, true)
+		if err != nil {
+			return nil, err
+		}
 	}
+	if goal.Kind == p.InitialAlways || goal.Kind == p.AlwaysAfter {
+		// Once Q has failed, any fair continuation is a counterexample.
+		x.triggered, roots, err = x.until(ctx, roots, goal.Target, false)
+		if err != nil {
+			return nil, err
+		}
+	}
+	avoid := goal.Kind == p.LeadsTo || goal.Kind == p.Eventually || goal.Kind == p.InitialEventually
+	x.pending, err = x.reach(ctx, roots, avoid)
 	return x, err
+}
+
+func (x *product) until(ctx context.Context, roots []state.ID, fact int, want bool) ([]route, []state.ID, error) {
+	parents, err := x.reach(ctx, roots, false)
+	if err != nil {
+		return nil, nil, err
+	}
+	var next []state.ID
+	for id := 1; id < len(parents); id++ {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
+		}
+		v := state.ID(id)
+		if parents[v].from != 0 && x.g.Facts(v).True[fact] == want {
+			next = append(next, v)
+		}
+	}
+	return parents, next, nil
 }
 
 func (x *product) reach(ctx context.Context, roots []state.ID, avoid bool) ([]route, error) {
@@ -87,6 +115,10 @@ func (x *product) allowed(v state.ID) bool {
 	if x.excluded[v] || x.pending[v].from == 0 {
 		return false
 	}
+	// []<>Q permits Q in the prefix but nowhere on the failing loop.
+	if x.Goal.Kind == p.Recurs {
+		return !x.g.Facts(v).True[x.Goal.Target]
+	}
 	enabled := x.g.Facts(v).Enabled
 	if x.Goal.Kind == p.Fair && !x.Goal.Fairness.Strong && !enabled[x.Goal.Fairness.Action] {
 		return false
@@ -95,7 +127,7 @@ func (x *product) allowed(v state.ID) bool {
 }
 
 func (x *product) permitted(e Edge) bool {
-	return x.Goal.Kind != p.Fair || !e.Taken[x.Goal.Fairness.Action]
+	return (x.Goal.Kind != p.Fair && x.Goal.Kind != p.RecurringAction) || !e.Taken[x.Goal.Fairness.Action]
 }
 
 // Check returns a validated closed walk on violation. Only an exhausted

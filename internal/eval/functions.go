@@ -16,7 +16,7 @@ func (w *Worker) each(g int, from state.View, visit func(value.Word) bool) bool 
 
 // Expansion charges partial assignments too, before recursing into shared
 // variables. Only regular expressions need a tuple key for each combination.
-func (w *Worker) iterate(g int, from state.View, budget *fairBudget, visit func(value.Word) bool) bool {
+func (w *Worker) iterate(g int, from state.View, budget *temporalBudget, visit func(value.Word) bool) bool {
 	b := w.code.Bounds[g]
 	// Iterate a range directly so a witness or state limit can stop an
 	// otherwise very large finite enumeration at its first few elements.
