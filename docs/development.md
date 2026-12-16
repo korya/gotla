@@ -76,6 +76,8 @@ General higher-order level inference, user-defined operator syntax and proof for
 
 The safety engine handles configured constants, model values, overrides and nested instances. It evaluates bounded quantifiers, finite sets, sequences, records, functions and successive `EXCEPT` updates. Binary set union accepts `\cup` and `\union` in the same chain. Unary `UNION` takes a set of sets.
 
+Use `q \in Seq(S)` or `q \notin Seq(S)` to check an existing sequence. The evaluator accepts tuples, functions with domain `1..n` and strings of characters. Element domains include finite sets, `Nat`, `Int`, `STRING` and nested sequence spaces. It also checks `qs \subseteq Seq(S)`, `qs \in SUBSET Seq(S)` and `f \in [D -> Seq(S)]` for finite `D`. A missing member makes the predicate false. A function with gaps in its indices raises an evaluation error. Binding a variable by enumerating `Seq(S)` still yields an incomplete result.
+
 `IsFiniteSet` checks computed finite sets and accepts tuples, records and finite functions as TLC 2.19 does. Scalar arguments produce an evaluation error. For direct `Nat`, `Int`, `STRING` and `Seq(S)` arguments the predicate returns false, including `Seq({})`. This does not enable general enumeration of infinite sets. Expressions that require an unsupported infinite value, such as a set containing `Nat`, still produce an incomplete result.
 
 A state predicate under `PROPERTY` checks seeds. A boxed state predicate or `INVARIANT` checks every new state. An action property checks every generated transition, including a transition to a known or excluded state. A constraint affects admission to the search queue. An excluded successor can still violate an invariant or action.

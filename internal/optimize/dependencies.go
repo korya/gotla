@@ -66,6 +66,10 @@ func (d *dependencies) visit(id int, bound []int) bool {
 			}
 		}
 		return true
+	case p.InSequence:
+		test := c.SequenceTests[i.B]
+		return d.visit(i.A, bound) && (test.Keys < 0 || d.visit(test.Keys, bound)) &&
+			(test.Element < 0 || d.visit(test.Element, bound))
 	case p.Not, p.Size, p.IsFiniteSet, p.IsFiniteSeq, p.Forward, p.Boolean, p.InNat, p.InInt, p.Domain, p.Length, p.Head, p.Tail, p.BigUnion, p.Power:
 		return d.visit(i.A, bound)
 	case p.And, p.Or, p.Set, p.Tuple, p.Record, p.Conditional, p.RecordSpace:

@@ -1,0 +1,56 @@
+package compile
+
+import (
+	p "github.com/korya/gotla/internal/program"
+	s "github.com/korya/gotla/internal/syntax"
+)
+
+func sequenceCall(n node) bool {
+	if n.kind() != s.Call {
+		return false
+	}
+	op := n.first().ref().Target
+	return op != nil && op.Module == nil && op.Name == "Seq"
+}
+
+// Only lower Seq in predicate position. A bound variable still needs an
+// enumerable domain, and Seq provides no finite length bound.
+func (c *compiler) sequenceTest(rhs node, subset bool, phase mode, depth int) (int, bool) {
+	test := p.SequenceTest{Keys: -1, Subset: subset}
+	n := rhs
+	if !subset {
+		switch {
+		case rhs.kind() == s.Unary && rhs.name() == "SUBSET":
+			test.Subset = true
+			n = c.resolve(rhs.first(), depth+1)
+		case rhs.kind() == s.FunctionSet:
+			n = c.resolve(rhs.last(), depth+1)
+		}
+	}
+	if !sequenceCall(n) {
+		return 0, false
+	}
+	c.out.Composite = true
+	if rhs.kind() == s.FunctionSet {
+		test.Keys = c.expr(rhs.first(), phase, depth+1)
+	}
+	var arg node
+	for sequenceCall(n) {
+		test.Depth++
+		depth++
+		arg = n.last()
+		n = c.resolve(arg, depth)
+	}
+	switch {
+	case !c.infiniteDomain(n):
+		test.Element = c.expr(arg, phase, depth)
+	case n.kind() == s.Literal:
+		test.Element = p.SequenceString
+	case c.symbol(n).Name == "Nat":
+		test.Element = p.SequenceNat
+	default:
+		test.Element = p.SequenceInt
+	}
+	c.out.SequenceTests = append(c.out.SequenceTests, test)
+	return len(c.out.SequenceTests) - 1, true
+}

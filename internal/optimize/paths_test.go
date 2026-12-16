@@ -82,7 +82,15 @@ func TestObjectDependencies(t *testing.T) {
 			t.Fatal("lost finiteness argument", op, err)
 		}
 	}
-	c.Args[5] = 3
+	// Every cache key must include the sequence, function keys and element domain.
+	c.Code[4] = p.Instr{Op: p.InSequence, A: 1}
+	c.SequenceTests = []p.SequenceTest{{Depth: 1, Keys: 2, Element: 3}}
+	c.Args = []int{0, 4, 0, 0, 0, 0, 0, 0, 0, 0}
+	plan, err = Analyze(t.Context(), c)
+	if err != nil || len(plan.Objects) != 1 || plan.Objects[0].Keys != want {
+		t.Fatal("lost sequence dependency", plan, err)
+	}
+	c.Args = []int{0, 1, 0, 2, 0, 3, 0, 1, 0, 1}
 	for _, v := range []p.Instr{{Op: p.Local, A: 1}, {Op: p.Current, Effect: true}, {Op: p.Candidate}, {Op: p.Save, A: 1, B: 1, Value: 1}, {Op: p.Print}} {
 		c.Code[4] = v
 		c.Args[9] = 4
