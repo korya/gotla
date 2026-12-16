@@ -19,6 +19,8 @@ type binding struct {
 	slot, expr int
 	phase      mode
 	target     int
+	domain     *p.DomainTest
+	effect     bool
 }
 
 func (n node) key() key         { return key{n.m, n.i} }
@@ -131,6 +133,19 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 	if n.kind() == s.Let {
 		for def := n.first(); def.i != body.i; def = def.next() {
 			if def.kind() == s.Definition && def.first().i == def.last().i && def.m.Levels[def.i] < r.Action {
+				rhs := c.resolve(def.last(), d+1)
+				if shape := c.domainShape(rhs, d+1); shape.symbolic {
+					// Scalar aliases resolve directly, including in IsFiniteSet.
+					if shape.op != p.InNat && shape.op != p.InInt {
+						before := c.effects
+						test := c.domain(shape, phase, d+1, true)
+						bind(def.key(), -1)
+						b := c.bindings[def.key()]
+						b.domain, b.effect = &test, c.effects != before
+						c.bindings[def.key()] = b
+					}
+					continue
+				}
 				bind(def.key(), c.expr(def.last(), phase, d+1))
 			}
 		}

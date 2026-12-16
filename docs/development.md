@@ -92,6 +92,10 @@ Supply finite, disjoint sets of model values such as `Nodes = {n1, n2}` and `Val
 
 Safety runs count one state per group of equivalent states. Traces retain concrete values. When a liveness or fairness property needs cycle analysis, gotla checks the full graph to preserve cycles. This can raise the reported count and reach `--max-states` sooner than a reduced search.
 
+Use `f \in [D -> Nat]` to check that a function has exactly the finite keys in `D` and a natural number at each key. Gotla checks the existing values directly. For example, `[D -> {n \in Int : n > 0}]` accepts only positive integers. A type such as `[slots: [D -> Int \cup {Null}], active: SUBSET Nat]` also accepts a model value `Null` in a slot. The same tests support `\notin` and finite left operands of `\subseteq`.
+
+The checker evaluates finite operands once per test. It evaluates a filter only for candidates in its base set. Boolean and string values raise an error when tested against `Nat` or `Int`. Unconfigured integer domains cannot supply keys for enumeration. Creating all functions of type `[D -> Nat]` or defining a recursive function indexed by `Nat` still gives an incomplete result.
+
 Use `q \in Seq(S)` or `q \notin Seq(S)` to check an existing sequence. The evaluator accepts tuples, functions with domain `1..n` and strings of characters. Element domains include finite sets, `Nat`, `Int`, `STRING` and nested sequence spaces. It also checks `qs \subseteq Seq(S)`, `qs \in SUBSET Seq(S)` and `f \in [D -> Seq(S)]` for finite `D`.
 
 A missing member makes the predicate false. A function with gaps in its indices raises an evaluation error. Binding a variable by enumerating the standard `Seq(S)` still yields an incomplete result. A configured replacement such as `Seq <- LimitedSeq` uses the model’s definition instead.
