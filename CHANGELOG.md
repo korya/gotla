@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- `validate` and `check` now accept more structured proofs, including unlabeled steps, optional periods, `USE`, `HIDE`, `CASE`, `SUFFICES` and references to parameterized operators in `DEF` lists. Proof verification remains outside the checker.
+- Unsupported quantified fairness in a specification now identifies the quantifier and fairness operator in the diagnostic. The checker still reports an incomplete result.
+
 ### Changed
 
 - One Linux build produces all five downloads. Native checks run separately before release.

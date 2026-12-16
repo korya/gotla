@@ -138,3 +138,34 @@ func FuzzParse(f *testing.F) {
 		}
 	})
 }
+
+const structuredProof = "---- MODULE M ----\nA(x) == x\nTHEOREM A(TRUE)\n<1> USE DEF A\n<1>one CASE A(TRUE)\n <2>. SUFFICES ASSUME TRUE PROVE TRUE\n OBVIOUS\n <2>1. QED BY DEF A\n<1> HIDE DEF A\n<1> QED BY <1>one\n===="
+
+func TestStructuredProof(t *testing.T) {
+	f, _ := source.New("M", structuredProof)
+	tree, e := Parse(t.Context(), f)
+	if e != nil || tree.Reconstruct() != structuredProof {
+		t.Fatal(e)
+	}
+	proof := tree.Last(tree.Last(tree.Root))
+	first := tree.First(proof)
+	if tree.Name(first) != "<1>" || tree.Nodes[tree.First(first)].Kind != s.ProofDef || tree.Name(tree.Next(first)) != "<1>one" {
+		t.Fatal("lost step or definition")
+	}
+	for _, bad := range []string{"USE DEF", "HIDE DEF A(TRUE)", "SUFFICES", "CASE"} {
+		f, _ := source.New("M", "---- MODULE M ----\nTHEOREM TRUE\n<1> "+bad+"\n====")
+		if _, e := Parse(t.Context(), f); e == nil {
+			t.Fatal(bad)
+		}
+	}
+}
+
+func BenchmarkStructuredProof(b *testing.B) {
+	f, _ := source.New("M", structuredProof)
+	for b.Loop() {
+		tree, e := Parse(b.Context(), f)
+		if e != nil || tree.Nodes[tree.Last(tree.Last(tree.Root))].Kind != s.Proof {
+			b.Fatal(e)
+		}
+	}
+}

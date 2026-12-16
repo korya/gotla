@@ -435,12 +435,15 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 			}
 		}
 		return level
+	case s.ProofDef:
+		// DEF names an operator to unfold, without applying it to arguments.
+		return w.lookup(q, a).Target.Level
 	case s.Proof:
 		q = q.child()
 		for j := a; j != 0; j = w.Next(j) {
 			w.visit(q, j)
 			n := w.Name(j)
-			if strings.HasPrefix(n, "<") && !strings.HasSuffix(n, ">.") {
+			if strings.HasPrefix(n, "<") && !strings.HasSuffix(strings.TrimSuffix(n, "."), ">") {
 				v := w.symbol(j)
 				v.Name = strings.TrimSuffix(n, ".")
 				q.names[v.Name] = v

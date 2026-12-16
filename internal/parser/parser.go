@@ -300,7 +300,20 @@ func (p *parser) sequent() s.ID {
 }
 
 func step(x string) bool {
-	return strings.HasPrefix(x, "<") && strings.Contains(x, ">") && strings.HasSuffix(x, ".")
+	// The scanner keeps a complete proof marker in one token. Its label
+	// and trailing period are optional. Exclude operators such as <> and <=>.
+	if len(x) < 3 || x[0] != '<' {
+		return false
+	}
+	end := strings.IndexByte(x, '>')
+	if end < 2 {
+		return false
+	}
+	level := x[1:end]
+	if level == "*" || level == "+" {
+		return true
+	}
+	return strings.Trim(level, "0123456789") == ""
 }
 
 func (p *parser) proof() s.ID {
@@ -312,25 +325,22 @@ func (p *parser) proof() s.ID {
 		switch {
 		case step(p.cur()):
 			p.take()
-			var body s.ID
-			if !p.eat("QED") {
-				body = p.sequent()
+			var body []s.ID
+			switch {
+			case p.eat("QED"):
+			case p.eat("USE"), p.eat("HIDE"):
+				body = p.proofRefs()
+			case p.eat("SUFFICES"):
+				body = []s.ID{p.sequent()}
+			case p.eat("CASE"):
+				body = []s.ID{p.expr(0, 0)}
+			default:
+				body = []s.ID{p.sequent()}
 			}
-			steps = append(steps, p.node(s.Step, start, start, body))
+			steps = append(steps, p.node(s.Step, start, start, body...))
 		case p.eat("BY"):
-			var refs []s.ID
 			p.eat("ONLY")
-			for {
-				p.eat("DEF")
-				if strings.HasPrefix(p.cur(), "<") && strings.Contains(p.cur(), ">") {
-					refs = append(refs, p.leaf(s.Ref, p.take()))
-				} else {
-					refs = append(refs, p.expr(0, 0))
-				}
-				if !p.eat(",") && p.cur() != "DEF" {
-					break
-				}
-			}
+			refs := p.proofRefs()
 			steps = append(steps, p.node(s.Step, start, start, refs...))
 		case p.eat("OMITTED"), p.eat("OBVIOUS"):
 			steps = append(steps, p.leaf(s.Step, start))
@@ -344,4 +354,30 @@ func (p *parser) proof() s.ID {
 			return p.node(s.Proof, a, a, steps...)
 		}
 	}
+}
+
+func (p *parser) proofRefs() []s.ID {
+	var refs []s.ID
+	definitions := false
+	for {
+		if p.eat("DEF") {
+			definitions = true
+		}
+		if definitions {
+			a := p.pos
+			name := p.expr(0, 0)
+			if k := p.Nodes[name].Kind; k != s.Ref && k != s.Qualified {
+				p.fail("expected definition name")
+			}
+			refs = append(refs, p.node(s.ProofDef, a, a, name))
+		} else if step(p.cur()) {
+			refs = append(refs, p.leaf(s.Ref, p.take()))
+		} else {
+			refs = append(refs, p.expr(0, 0))
+		}
+		if !p.eat(",") && p.cur() != "DEF" {
+			break
+		}
+	}
+	return refs
 }
