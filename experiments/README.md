@@ -13,5 +13,6 @@ Use the reports below to trace a design decision to the experiments that informe
 | 4. Finite models | [Model output and action checks](milestone-4/probes.md) and [safety comparisons](milestone-4/results.md) |
 | 4.5. Interpreter | [Optimization studies and measurements](milestone-4.5/README.md) |
 | 5. Liveness and fairness | [TLC checks, abstract actions and fair cycles](milestone-5/probes.md) and [implementation results](milestone-5/results.md) |
+| 6. macOS release | [Memory by phase, compiler controls and packaging](milestone-6/probes.md) and [v0.1.0 checks](milestone-6/results.md) |
 
 The [implementation plan](../docs/plan.md#milestone-status) links each milestone to its blueprint. The [development guide](../docs/development.md#compare-safety-implementations) explains how to benchmark a working tree.

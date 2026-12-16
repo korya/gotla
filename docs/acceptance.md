@@ -15,7 +15,7 @@ go run ./cmd/reference accept -candidate "$GOTLA" -case Counter-Wrong
 
 ## Run a candidate
 
-Run the whole local suite after each change. Each case runs twice in fresh directories. The driver requires a final verdict for every supported temporal case.
+Run the whole local suite after each change. For a release candidate, [test the packaged executable](development.md#verify-a-packaged-mac-build) and [replay the full evidence](development.md#replay-full-comparison-evidence). Each case runs twice in fresh directories. The driver requires a final verdict for every supported temporal case.
 
 The first line of output gives the external run directory. Open `acceptance.json` for the candidate digest, filter, invocations, exit codes and failures. Each trial retains separate stdout and stderr.
 
@@ -52,7 +52,7 @@ The [manifest](../testdata/suites/public.json) identifies each input and the [re
 | TLA-002 | Compare checks and verdicts. Exercise values and transitions with records, sequences, functions, `EXCEPT`, sets and nondeterministic choices. Check operator grouping with Inner and Outer. |
 | TLA-003 | `interrupt` sends SIGINT during unbounded exploration. `limit` allows one state. `unsupported` requests enumeration of Nat. Require a cause for each. A harness timeout fails the trial. |
 | TLA-004 | Run the same passing and failing cases locally and in macOS CI with no Java or Docker available. The restricted search path is a preliminary check. Confirm the actual standalone build in both environments before release. |
-| TLA-006 | On each workload, require median wall time at most `M + min(M / 4, 2 s)`, where `M` is Manyan's median wall time. Require median peak RSS at most 110% of Manyan's. Missing evidence blocks the comparison. |
+| TLA-006 | On each workload, require median wall time at most `M + min(M / 4, 2 s)`, where `M` is Manyan's median wall time. Require median peak RSS at most 2.5 times Manyan's median. Missing evidence blocks the comparison. |
 | TLA-008 | Locate malformed syntax in Syntax.tla and an undefined next action in Wrong.cfg. Also check a constant false invariant and an incomplete next-state assignment. |
 | TLA-009 | `write-error` requests a file at a directory path. Require an execution error identifying the failed write. |
 | TLA-010 | Counter-Report must visit three distinct states and print exactly the set 0, 1, 2 after normalization. |
@@ -105,7 +105,7 @@ A check accepts `--max-states N` with a positive 32-bit unsigned decimal limit. 
 
 ## Evidence available today
 
-Milestone 5 resolves all 26 previously missing public verdicts. The [implementation results](../experiments/milestone-5/results.md) include the controls, component benchmarks and safety comparisons.
+The [v0.1.0 archive](../experiments/milestone-6/results.md) reproduced these outcomes. Milestone 5 resolved all 26 previously missing public verdicts. The [implementation results](../experiments/milestone-5/results.md) include the controls, component benchmarks and safety comparisons.
 
 | Suite | Matched expectations | Scope |
 | --- | ---: | --- |

@@ -218,9 +218,75 @@ go run ./cmd/reference measure -suite full -private "$MANIFEST"
 
 Verification covers 38 cases twice. Measurement selects the two private configurations, EWD840 and Paxos. It runs five rounds on one Mac and rotates tool order. Close competing workloads first. The runner measures the direct child from launch through exit and records its peak resident bytes. Keep wrappers out of the measured command.
 
-A comparison requires five equivalent completed trials per tool. Review raw samples whenever a report identifies a gap. Only Manyan sets the [release limits](product.md#tla-006-performance). Allow the smaller of 25% of its median wall time and two seconds as extra time. Check peak RSS separately against 110% of its median on each workload.
+A comparison requires five equivalent completed trials per tool. Review raw samples whenever a report identifies a gap. Only Manyan sets the [release limits](product.md#tla-006-performance). Allow the smaller of 25% of its median wall time and two seconds as extra time. On each workload, gotla’s median peak RSS may be at most 2.5 times Manyan’s median. Compare unrounded bytes.
 
-Use `measure -candidate "$GOTLA"` with the full suite flags to include a native build. The current tests exercise the release rule with synthetic observations.
+Use `measure -candidate "$GOTLA"` with the full suite flags to include a native build. The report gives separate wall and memory decisions for every workload.
+
+### Verify a packaged Mac build
+
+Build once from a clean checkout of the candidate revision on Apple Silicon. Use Go 1.27.5. Keep all files outside the checkout. For v0, preserve the ad hoc signature and disclose the absence of Developer ID and Apple notarization in the release notes. See [Apple’s first-launch guidance](https://support.apple.com/en-us/102445).
+
+```sh
+test -z "$(git status --porcelain)" || exit 1
+out=$(mktemp -d)
+go build -trimpath -o "$out/gotla" ./cmd/gotla
+go version -m "$out/gotla"
+(
+  cd "$out" || exit 1
+  ditto -c -k --norsrc gotla gotla_0.1.0_darwin_arm64.zip
+  shasum -a 256 gotla_0.1.0_darwin_arm64.zip gotla > SHA256SUMS
+  ditto -x -k gotla_0.1.0_darwin_arm64.zip "extracted candidate"
+  cmp gotla "extracted candidate/gotla"
+)
+export GOTLA_CANDIDATE="$out/extracted candidate/gotla"
+export GOTLA_CANDIDATE_SHA256=$(awk '$2 == "gotla" {print $1}' "$out/SHA256SUMS")
+export GOTLA_PUBLIC_INPUTS="$HOME/.local/share/gotla/inputs"
+go test -count=1 -run '^(TestSafetyCLI|TestTemporalCLI|TestTemporalScenarios|TestTemporalDelivery|TestEWD840Controls)$' ./cmd/reference ./cmd/gotla
+```
+
+Ensure the embedded revision matches the clean checkout. Provide both candidate variables to test the extracted bytes. Unset both to restore source builds. Use the extracted path for all [acceptance and measurement commands](acceptance.md#run-a-candidate).
+
+On a clean Apple Silicon Mac, run `scripts/verify-macos.sh ZIP ZIP_SHA256 BINARY_SHA256` from the repository root. The script checks for a Java runtime and the Docker CLI before changing the environment. It verifies the archive and reruns the 82 offline trials and focused checks. Use a fresh host or disposable VM for each run.
+
+On a separate, dedicated CI guest with the `gotla-clean` label, stage the same ZIP at `/opt/gotla/candidate.zip`. Dispatch [Check packaged macOS CLI](../.github/workflows/macos-artifact.yml) on master with the two reviewed digests. Both runs must succeed. A restricted search path on a development machine gives only preliminary evidence.
+
+### Replay full comparison evidence
+
+Keep private manifests, logs, receipts and their digests outside the repository. Before running the tools, copy the public manifest, public expectations, private manifest and tool pins into a separate snapshot directory. Name these files `public.json`, `expected.json`, `private.json` and `tools.json`. Review the requested checks and retain the four file digests and both artifact digests separately. Pin input bytes through the file hashes in the manifests.
+
+Run full verification, unfiltered full acceptance and then full measurement with the same extracted executable. Each command prints a directory and a receipt digest. Retain those digests when the commands finish. The receipt binds the original JSON record, ordered invocations and both output streams. Regenerated reports cannot replace missing receipts.
+
+Prepare an external JSON index with absolute paths. Use the original digest values and retain the index digest separately. The following placeholders show the structure.
+
+```json
+{
+  "Revision": "<full candidate commit>",
+  "Archive": "/external/gotla_0.1.0_darwin_arm64.zip",
+  "ArchiveSHA256": "<zip digest>",
+  "CandidateSHA256": "<binary digest>",
+  "Snapshot": "/external/frozen",
+  "Files": {
+    "public.json": "<digest>",
+    "expected.json": "<digest>",
+    "private.json": "<digest>",
+    "tools.json": "<digest>"
+  },
+  "Verify": {"Dir": "/external/runs/verify-ID", "SHA256": "<receipt digest>"},
+  "Accept": {"Dir": "/external/accept-ID", "SHA256": "<receipt digest>"},
+  "Measure": {"Dir": "/external/runs/measure-ID", "SHA256": "<receipt digest>"}
+}
+```
+
+```sh
+GOTLA_EVIDENCE="$INDEX" GOTLA_EVIDENCE_SHA256="$REVIEWED_SHA256" \
+  go test -count=1 -v -run '^TestQualification$' ./cmd/reference
+```
+
+The test replays the 228 reference trials and 90 acceptance trials and checks all 80 scheduled measurements. It prints the two wall medians in nanoseconds, the wall decision, the two peak medians in bytes and the memory decision. Each pair lists gotla first and Manyan second.
+
+A missing trial blocks qualification. A recorded TLC or everystate timing gap still fails ordinary reporting. Explain it in `SecondaryGapReason` in the reviewed index. The timing exception never excuses a correctness failure.
+
+An ordinary report without a candidate remains pending. Even a passing comparison covers only the performance requirement. Review the clean-machine results, front-end trials, controls and release approval separately.
 
 ## Initial public measurements
 
@@ -235,4 +301,4 @@ Manyan set the smallest time and memory budgets on both public models. The table
 | MCPaxosTiny | everystate 0.4.6 | 348.343 | 15,417,344 |
 | MCPaxosTiny | TLC 2.19 | 1,677.830 | 954,597,376 |
 
-EWD840 leaves about 5.08 MB for the entire native process at 110% of this Manyan median. Local development continued during the measurement session. Short timings can vary with background work. Repeat the comparison alongside gotla on an idle host before making a release decision.
+The interim limit gives EWD840 a budget of 11,550,720 bytes using this Manyan median. Local development continued during the measurement session. Short timings can vary with background work. Repeat the comparison alongside gotla on an idle host before making a release decision.

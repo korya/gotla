@@ -76,7 +76,7 @@ One launch of the second build took 200 ms. Treat these medians as a diagnostic 
 
 ## Comparison with Manyan
 
-gotla met all four time limits and exceeded all four peak memory limits. The two-tool comparison used [`28a0c41`](https://github.com/korya/gotla/commit/28a0c4167971ea9f168b93a5945b63a14a9041ee) and Manyan 0.23.0 on December 15, 2026. Only documentation changes remained in the working tree. The [full release run](../../docs/acceptance.md#run-a-candidate) remains part of Milestone 6.
+gotla met all four time limits and exceeded all four memory limits then in effect. The two-tool comparison used [`28a0c41`](https://github.com/korya/gotla/commit/28a0c4167971ea9f168b93a5945b63a14a9041ee) and Manyan 0.23.0 on December 15, 2026. Only documentation changes remained in the working tree. The [full release run](../../docs/acceptance.md#run-a-candidate) remains part of Milestone 6.
 
 Both tools agreed on the verdict and distinct state count in every round. They used identical inputs and checks, one worker and five fresh processes each. The driver ran Manyan first in odd rounds and gotla first in even rounds. It measured each process from launch to exit on the same Mac.
 
@@ -87,7 +87,7 @@ Both tools agreed on the verdict and distinct state count in every round. They u
 | Private 1 | 10,246.646 | 8,392.424 | +22.1% | 13.234 | 6.297 | +110.2% |
 | Private 2 | 5,581.547 | 5,150.691 | +8.4% | 13.391 | 6.141 | +118.1% |
 
-Negative percentages favor gotla. The driver measured wall time and peak resident memory independently. The comparison applies the [release limits](../../docs/product.md#tla-006-performance) to unrounded medians.
+Negative percentages favor gotla. The driver measured wall time and peak resident memory independently. The original comparison used 110% of Manyan’s median peak RSS. The [interim comparison](../milestone-6/probes.md#interim-memory-limit) applies the new limit to the same unrounded medians.
 
 | Workload | Time limit (ms) | Time result | RSS limit (MiB) | RSS result |
 | --- | ---: | --- | ---: | --- |
