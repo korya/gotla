@@ -83,3 +83,25 @@ func BenchmarkReplay(b *testing.B) {
 		}
 	}
 }
+
+func TestDieHard(t *testing.T) {
+	var w record.Witness
+	for _, p := range []string{"00", "50", "23", "20", "02", "52", "43"} {
+		w.States = append(w.States, record.State{"big": p[:1], "small": p[1:]})
+	}
+	if !DieHard(w) {
+		t.Fatal("legal trace rejected")
+	}
+	for _, i := range []int{0, 3, 6} {
+		old := w.States[i]["big"]
+		w.States[i]["big"] = "1"
+		if DieHard(w) {
+			t.Fatal(i)
+		}
+		w.States[i]["big"] = old
+	}
+	w.Loop = 1
+	if DieHard(w) {
+		t.Fatal("finite trace has a loop")
+	}
+}

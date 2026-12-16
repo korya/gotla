@@ -2,6 +2,7 @@
   "cmd/reference": {
     "Tests": [
       "TestCLI",
+      "TestSurveyContract",
       "TestFocusedAcceptance",
       "TestRegenerateMeasurement",
       "TestCandidateMeasurement",
@@ -39,8 +40,12 @@
     "Benchmarks": {"BenchmarkResolve":"Public manifest with 36 cases and their module closures"}
   },
   "internal/conformance/replay": {
-    "Tests": ["TestWitnesses","TestFairness"],
+    "Tests": ["TestWitnesses","TestFairness","TestDieHard"],
     "Benchmarks": {"BenchmarkReplay":"A two-turn weak fairness loop"}
+  },
+  "internal/conformance/compatibility": {
+    "Tests": ["TestCatalog","TestProtocols","TestDecisions"],
+    "Benchmarks": {"BenchmarkScore":"Decode and classify a two-state result with two deadlock names"}
   },
   "internal/conformance/compare": {
     "Tests": ["TestRelease","TestDecisions","TestMatch"],

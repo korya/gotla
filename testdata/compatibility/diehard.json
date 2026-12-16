@@ -1,0 +1,45 @@
+{
+  "Case": {
+    "ID": "DieHard",
+    "Root": "DieHard",
+    "Config": "DieHard.cfg",
+    "Checks": [
+      "TypeOK",
+      "NotSolved",
+      "deadlock"
+    ],
+    "Files": {
+      "DieHard.tla": {
+        "SHA256": "295495de6509d86a82b88757835b95e3f91fad8691d764ece4d98886dcf42b66",
+        "Imports": [
+          "Naturals"
+        ]
+      },
+      "DieHard.cfg": {
+        "SHA256": "59fca38d703a0b17f967b35267fad8581e305b442c72147f1b2a530ea0ba6547"
+      }
+    }
+  },
+  "Facts": {
+    "Identity": "2a024e8b34edf48020314bd7955ddc2eb4e0731ba56cfe8ec756d5e327107440",
+    "Symbol": {
+      "Name": "NotSolved",
+      "Line": 127,
+      "Column": 1,
+      "Level": 1
+    },
+    "Settings": [
+      "SPECIFICATION Spec",
+      "INVARIANT TypeOK",
+      "INVARIANT NotSolved"
+    ],
+    "Behavior": [
+      "initial",
+      "next"
+    ],
+    "Obligations": [
+      "TypeOK=invariant",
+      "NotSolved=invariant"
+    ]
+  }
+}
