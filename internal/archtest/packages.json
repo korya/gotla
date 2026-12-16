@@ -1,7 +1,7 @@
 {
   "cmd/checkci": {"Allow":["internal/testcheck"]},
   "cmd/reference": {
-    "TestAllow": ["internal/testbinary"],
+    "TestAllow": ["internal/testbinary","internal/conformance/compatibility"],
     "Critical": true,
     "Allow": [
       "internal/app/load",
@@ -32,6 +32,7 @@
   "internal/testcheck": {"Critical":true},
   "internal/conformance/record": {},
   "internal/conformance/adapter": {"Critical":true,"Allow":["internal/conformance/record"]},
+  "internal/conformance/compatibility": {"Critical":true,"Allow":["internal/conformance/record"]},
   "internal/conformance/compare": {"Critical":true,"Allow":["internal/conformance/record"]},
   "internal/conformance/corpus": {"Critical":true,"Allow":["internal/conformance/record"]},
   "internal/conformance/replay": {"Critical":true,"Allow":["internal/conformance/record"]},
