@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/korya/gotla/internal/conformance/adapter"
 	"github.com/korya/gotla/internal/conformance/record"
 	"github.com/korya/gotla/internal/conformance/replay"
+	"github.com/korya/gotla/internal/testbinary"
 )
 
 // Run the real binary independently of the canned release contract tests.
@@ -26,11 +26,7 @@ func TestTemporalCLI(t *testing.T) {
 
 func runCases(t *testing.T, ids []string, want int) {
 	t.Chdir("../..")
-	cache := t.TempDir()
-	bin := filepath.Join(cache, "gotla")
-	if out, err := exec.Command("go", "build", "-o", bin, "./cmd/gotla").CombinedOutput(); err != nil {
-		t.Fatal(err, string(out))
-	}
+	bin := testbinary.Candidate(t, "./cmd/gotla")
 	if len(ids) != want {
 		t.Fatal(ids)
 	}
