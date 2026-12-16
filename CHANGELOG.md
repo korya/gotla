@@ -4,6 +4,7 @@
 
 ### Added
 
+- `gotla check` supports `<>[]P` for state predicates, including properties quantified over finite sets. A violation shows a fair loop that repeatedly reaches a state where `P` is false.
 - `gotla check` now checks `ENABLED A` in state predicates, action guards and temporal properties. A step that leaves the state unchanged can satisfy `ENABLED A`. Use `ENABLED <<A>>_v` to require a change in `v`.
 - `gotla check` supports `IF P THEN <>Q ELSE <>R` as a temporal property. The initial state selects which eventuality must hold.
 

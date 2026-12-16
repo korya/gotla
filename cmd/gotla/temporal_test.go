@@ -43,6 +43,15 @@ Next == x' = ~x
 Spec == Init /\ [][Next]_x
 Fair == Spec /\ WF_x(Next)
 `
+	const escape = `VARIABLE x
+Init == x = 0
+Exit == x=0 /\ x'=2
+Next == (x<2 /\ x'=1-x) \/ Exit \/ (x=2 /\ UNCHANGED x)
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+Weak == Spec /\ WF_x(Exit)
+Strong == Spec /\ SF_x(Exit)
+P == <>[](x#1)
+`
 	type scenario struct {
 		name, src, cfg string
 		code, count    int
@@ -59,6 +68,25 @@ S == Spec /\ WF_x(Go)`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
 		{"enabled action violation", base + `P == [][(ENABLED A)'=~x]_x`, bare + "P", 1, 0, "P", "FALSE TRUE:0"},
 		{"enabled invariant violation", base + `OK == ENABLED A`, "SPECIFICATION Spec\nINVARIANT OK", 1, 0, "OK", "FALSE TRUE:0"},
 		{"enabled temporal effect", base + `P == <>(ENABLED (x'=TRUE /\ PrintT(x')))`, bare + "P", 2, 0, "temporal effect", ""},
+		{"stability after false prefix", base + `P == <>[]x`, fair + "P", 0, 2, "", ""},
+		{"stability fails on stutter", base + `P == <>[]x`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"stability lost permanently", base + `P == <>[]~x`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"stability fails despite recurrence", toggle + `P == <>[]x`, fair + "P", 1, 0, "P", "FALSE TRUE:1"},
+		{"stability false at loop end", toggle + `P == <>[]~x`, fair + "P", 1, 0, "P", "FALSE TRUE:1"},
+		{"stability enabled predicate", base + `P == <>([](~ENABLED A))`, fair + "P", 0, 2, "", ""},
+		{"stability on frozen state", frozen + `P == <>[](x=0)`, bare + "P", 0, 1, "", ""},
+		{"stability one bad initial state", `VARIABLE x
+Init == x \in BOOLEAN
+Next == UNCHANGED x
+Spec == Init /\ [][Next]_x
+P == <>[]x`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"stability weak fairness allows oscillation", escape, "SPECIFICATION Weak\nPROPERTY P", 1, 0, "P", "0 1:1"},
+		{"stability strong fairness forces exit", escape, "SPECIFICATION Strong\nPROPERTY P", 0, 3, "", ""},
+		{"stability nested finite groups", base + `P == \A i \in 0..2: \A j \in 0..i: <>[](j<=i => x)`, fair + "P", 0, 2, "", ""},
+		{"stability one failing binding", base + `P == \A i \in 0..1: \A j \in 0..i: <>[](j=0 \/ ~x)`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"stability conjunction", toggle + `P == []<>x /\ <>[]x`, fair + "P", 1, 0, "P", "FALSE TRUE:1"},
+		{"stability preflight rejects effects", base + `P == <>[]PrintT(x)`, bare + "P", 2, 0, "temporal effect", ""},
+		{"stability requires a state predicate", base + `P == <>[][Next]_x`, bare + "P", 2, 0, "temporal operand", ""},
 		{"recurring under fairness", toggle + `P == []<>x`, fair + "P", 0, 2, "", ""},
 		{"initial occurrence insufficient", base + `P == []<>~x`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
 		{"quantified recurrence", toggle + `P == \A b \in BOOLEAN: []<>(x=b)`, fair + "P", 0, 2, "", ""},
@@ -158,7 +186,7 @@ Bad == x`, "SPECIFICATION S\nINVARIANT Bad\nPROPERTY Future", 1, 0, "Bad", "FALS
 Later == WF_x(A)`, bare + "P Later", 1, 0, "P", "FALSE:1"},
 		{"deadlock name collision", base + "deadlock == <>x", bare + "deadlock", 1, 0, "deadlock", "FALSE:1"},
 		{"no duplicate model events", "ASSUME PrintT(9)\n" + cycle + "Log == PrintT(x)\nLive == <>(x=1)", "INIT Init\nNEXT Next\nINVARIANT Log\nPROPERTY Live", 1, 0, "Live", "0:1"},
-		{"nested temporal preflight", "ASSUME PrintT(9)\n" + base + "P == <>[]x", bare + "Future P", 2, 0, "temporal", ""},
+		{"nested temporal preflight", "ASSUME PrintT(9)\n" + base + "P == <>[]<>x", bare + "Future P", 2, 0, "temporal", ""},
 		{"temporal output preflight", "ASSUME PrintT(9)\n" + base + "P == <>PrintT(x)", bare + "P", 2, 0, "temporal effect", ""},
 		{"fair action output preflight", base + "P == WF_x(PrintT(x) /\\ x'=TRUE)", bare + "P", 2, 0, "fairness effect", ""},
 		{"unsupported enabling guard", frozen + "P == WF_x(x'>0)", bare + "P", 2, 0, "fairness assignment", ""},

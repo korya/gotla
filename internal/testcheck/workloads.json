@@ -129,7 +129,7 @@
     "Benchmarks": {"BenchmarkCheck":"Check one invariant and one initial predicate on a prepared seed"}
   },
   "internal/temporal": {
-    "Tests": ["TestBoundedLoops","TestTemporalPatterns","TestGraph","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
+    "Tests": ["TestBoundedLoops","TestStability","TestStabilityWitness","TestTemporalPatterns","TestGraph","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
     "Benchmarks": {
       "BenchmarkFairGraph/label/1":"Measure label cost for 1 bound actions on a 512-state ring",
       "BenchmarkFairGraph/monitor/1":"Measure monitor cost for 1 bound actions on a 512-state ring",
@@ -137,6 +137,7 @@
       "BenchmarkFairGraph/monitor/8":"Measure monitor cost for 8 bound actions on a 512-state ring",
       "BenchmarkFairGraph/label/65":"Measure label cost for 65 bound actions on a 512-state ring",
       "BenchmarkFairGraph/monitor/65":"Measure monitor cost for 65 bound actions on a 512-state ring",
+      "BenchmarkStability":"Find and replay a fair 512-state loop with one false state",
       "BenchmarkRecurrence":"Check recurring state targets with weak fairness on a 512-state graph",
       "BenchmarkMonitor":"Prepare a monitor and reachability over a 512-state graph",
       "BenchmarkRecord":"Record a ring of 512 states and implicit stutters",

@@ -316,6 +316,8 @@ Search the reachable product graph for strongly connected components containing 
 
 The [monitor](../internal/temporal/monitor.go) stores separate predecessor tables before and after a leads-to trigger. The second search avoids the response predicate from the trigger onward. This allows the repeating part to start later. Eventuality checks avoid the target from the initial state.
 
+For recurrence (`[]<>Q`), a counterexample must avoid `Q` throughout its loop. For eventual stability (`<>[]Q`), a counterexample needs just one false state on the loop. The monitor requires an internal edge from such a state alongside the fairness requirements. The walk can cross states satisfying `Q` to meet them. Replay checks the loop independently and ignores any failures confined to the prefix.
+
 For strong fairness, a component with no occurrence can only contain a fair loop where the action stays disabled. Exclude enabled vertices from that suffix and recompute components. They remain available to the prefix. This avoids enumerating every combination of strong fairness assumptions. [Witness replay](../internal/temporal/witness.go) checks the complete walk against the labels before rendering.
 
 Fairness concerns a step satisfying `A` that changes the specified variables. Evaluate enabledness from the action's semantics and occurrence from the state pair. An action label alone cannot establish either condition.
