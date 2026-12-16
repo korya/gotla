@@ -4,7 +4,8 @@
 
 ### Changed
 
-- Each release now tests the packaged CLI on macOS ARM64, Linux x86-64 and ARM64, and Windows x86-64 and ARM64 before publication.
+- One Linux build produces all five downloads. Native checks run separately before release.
+- ZIP files now store the executable uncompressed with fixed timestamps and permissions. Downloads are larger, and repeated builds can reproduce the same archive checksums.
 - Release notes now come from this changelog.
 
 ### Installation

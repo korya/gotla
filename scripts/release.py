@@ -1,8 +1,7 @@
-"""Build one native archive per runner and publish the complete release set."""
+"""Prepare release notes, cross-compile, test native archives and publish releases."""
 
 import argparse
 from datetime import date
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,9 +9,9 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from zipfile import ZIP_DEFLATED, ZipFile
 
-TARGETS = ("darwin_arm64", "linux_amd64", "linux_arm64", "windows_amd64", "windows_arm64")
+import archives
+
 TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 
 
@@ -25,14 +24,6 @@ def version(tag):
 
 def output(*args):
     return subprocess.check_output(args, text=True).strip()
-
-
-def archive_name(tag, target):
-    return f"gotla_{tag[1:]}_{target}.zip"
-
-
-def executable(target):
-    return "gotla.exe" if target.startswith("windows_") else "gotla"
 
 
 def smoke(binary):
@@ -60,64 +51,24 @@ def smoke(binary):
             raise ValueError(f"unexpected {config} result with exit {run.returncode}: {result}")
 
 
-def build(dist, tag, target, revision):
-    version(tag)
+def test_native(dist, tag, target, revision, expected):
     host = "_".join(output("go", "env", "GOHOSTOS", "GOHOSTARCH").splitlines())
-    if target not in TARGETS or host != target:
+    if host != target:
         raise ValueError(f"expected native {target}, found {host}")
-    dist.mkdir(parents=True, exist_ok=True)
-    name = executable(target)
+    archives.verify_set(dist, tag, expected)
+    archive = dist / archives.archive_name(tag, target)
     with TemporaryDirectory() as tmp:
-        binary = Path(tmp) / name
-        subprocess.run(
-            ["go", "build", "-trimpath", "-buildvcs=true", "-o", binary, "./cmd/gotla"],
-            env=dict(os.environ, CGO_ENABLED="0"), check=True,
-        )
-        metadata = output("go", "version", "-m", binary).split()
-        system, arch = target.split("_")
-        for pin in ("vcs.revision=" + revision, "vcs.modified=false", "GOOS=" + system, "GOARCH=" + arch):
-            if pin not in metadata:
-                raise ValueError(f"build metadata missing {pin}")
-        archive = dist / archive_name(tag, target)
-        with ZipFile(archive, "x", compression=ZIP_DEFLATED) as bundle:
-            bundle.write(binary, name)
-        with ZipFile(archive) as bundle:
-            extracted = Path(bundle.extract(name, Path(tmp) / "extracted CLI"))
+        extracted = Path(tmp) / "extracted CLI" / archives.executable(target)
+        extracted.parent.mkdir()
+        extracted.write_bytes(archives.unpack(archive, target))
         extracted.chmod(0o755)
-        if extracted.read_bytes() != binary.read_bytes():
-            raise ValueError("packaging changed the executable")
-        smoke(extracted)
-        if system == "darwin":
+        archives.verify_binary(extracted, target, revision)
+        if target == "darwin_arm64":
             subprocess.run(["codesign", "--verify", "--strict", extracted], check=True)
+        smoke(extracted)
+        if target in ("darwin_arm64", "linux_amd64"):
             subprocess.run(["go", "run", "./cmd/reference", "accept", "-suite", "local",
                             "-cache", str(Path(tmp) / "cache"), "-candidate", extracted], check=True)
-
-
-def checksum(data, name):
-    return f"{hashlib.sha256(data).hexdigest()}  {name}\n"
-
-
-def assets(dist, tag):
-    version(tag)
-    archives = [dist / archive_name(tag, target) for target in TARGETS]
-    if set(dist.glob("*.zip")) != set(archives):
-        raise ValueError("expected exactly the five release archives")
-    checks = []
-    for target, path in zip(TARGETS, archives):
-        name = executable(target)
-        with ZipFile(path) as bundle:
-            if bundle.namelist() != [name] or not bundle.getinfo(name).file_size:
-                raise ValueError(f"invalid contents of {path.name}")
-            if not target.startswith("windows_") and not (bundle.getinfo(name).external_attr >> 16 & 0o111):
-                raise ValueError(f"missing execute permission in {path.name}")
-            binary = bundle.read(name)  # also verifies the CRC
-        checks.append(checksum(path.read_bytes(), path.name))
-        if target == "darwin_arm64":
-            mac = checks[-1] + checksum(binary, name)
-    # Keep the original Apple Silicon verification instructions working.
-    (dist / "SHA256SUMS").write_text(mac, encoding="ascii")
-    (dist / "SHA256SUMS-archives").write_text("".join(checks), encoding="ascii")
-    return archives + [dist / "SHA256SUMS", dist / "SHA256SUMS-archives"]
 
 
 CHANGELOG = Path("CHANGELOG.md")
@@ -181,9 +132,9 @@ def prepare(number, path=CHANGELOG):
     path.write_text(updated, encoding="utf-8")
 
 
-def publish(dist, tag, revision, repo, path=CHANGELOG):
+def publish(dist, tag, revision, repo, expected, path=CHANGELOG):
     notes = release_notes(tag, path)
-    files = assets(dist, tag)
+    files = archives.verify_set(dist, tag, expected)
     published = output("gh", "api", "--paginate", f"repos/{repo}/releases?per_page=100",
                        "--jq", ".[].tag_name").splitlines()
     if tag in published:
@@ -202,11 +153,11 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check")
     commands.add_parser("prepare").add_argument("version")
-    for command in ("notes", "build", "publish"):
+    for command in ("notes", "build", "test", "publish"):
         sub = commands.add_parser(command)
         sub.add_argument("tag")
-        if command == "build":
-            sub.add_argument("target", choices=TARGETS)
+        if command == "test":
+            sub.add_argument("target", choices=archives.TARGETS)
     args = parser.parse_args()
     if args.command == "check":
         sections(CHANGELOG.read_text(encoding="utf-8"))
@@ -218,12 +169,24 @@ def main():
     else:
         directory = Path(os.environ["RUNNER_TEMP"]) / "dist"
         commit = os.environ["GITHUB_SHA"]
+        version(args.tag)
         if args.command == "build":
-            if os.environ.get("GITHUB_EVENT_NAME") == "push":
+            event = os.environ.get("GITHUB_EVENT_NAME")
+            if event in ("push", "workflow_dispatch"):
                 release_notes(args.tag)
-            build(directory, args.tag, args.target, commit)
+            if event == "workflow_dispatch":
+                # Rehearse the future tag only inside the disposable runner checkout.
+                subprocess.run(["git", "tag", args.tag, commit], check=True)
+            manifest = archives.build_all(directory, args.tag, commit)
+            print("Archive manifest SHA-256", manifest)
+            if "GITHUB_OUTPUT" in os.environ:
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                    print(f"manifest={manifest}", file=out)
+        elif args.command == "test":
+            test_native(directory, args.tag, args.target, commit, os.environ["MANIFEST_SHA256"])
         else:
-            publish(directory, args.tag, commit, os.environ["GITHUB_REPOSITORY"])
+            publish(directory, args.tag, commit, os.environ["GITHUB_REPOSITORY"],
+                    os.environ["MANIFEST_SHA256"])
 
 
 if __name__ == "__main__":

@@ -6,9 +6,18 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
+      - .github/workflows/native.yml
+      - .gitattributes
       - Makefile
+      - scripts/archives.py
       - scripts/release.py
       - scripts/test_release.py
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Future version tag to rehearse on master (vX.Y.Z)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -19,48 +28,52 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'pull_request' || (github.event.created && !github.event.deleted && !github.event.forced)
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {runner: macos-15, os: darwin, arch: arm64}
-          - {runner: ubuntu-24.04, os: linux, arch: amd64}
-          - {runner: ubuntu-24.04-arm, os: linux, arch: arm64}
-          - {runner: windows-2025, os: windows, arch: amd64}
-          - {runner: windows-11-arm, os: windows, arch: arm64}
-    runs-on: ${{ matrix.runner }}
+    name: Build five archives on Ubuntu
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+      (github.event_name == 'push' && github.event.created && !github.event.deleted && !github.event.forced)
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      VERSION_TAG: ${{ github.event_name == 'pull_request' && 'v0.0.0' || github.ref_name }}
+      VERSION_TAG: ${{ github.event_name == 'pull_request' && 'v0.0.0' || inputs.tag || github.ref_name }}
+    outputs:
+      manifest: ${{ steps.package.outputs.manifest }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.27.5'
-          architecture: ${{ matrix.arch }}
           cache: false
       - name: Check packages and release tooling
-        if: matrix.os == 'darwin'
         run: |
-          python3 -B -m unittest discover -s scripts -p test_release.py
+          python3 -B -m unittest discover -s scripts -p 'test_*.py'
           go vet ./...
           go run ./cmd/checkci
-      - name: Build and test the extracted executable
-        shell: bash
-        run: |
-          python=python3
-          if [[ "$RUNNER_OS" == Windows ]]; then python=python; fi
-          "$python" scripts/release.py build "$VERSION_TAG" "${{ matrix.os }}_${{ matrix.arch }}"
+      - name: Cross-compile and verify all five targets
+        id: package
+        run: python3 -B scripts/release.py build "$VERSION_TAG"
+      - name: Test the packaged Linux x86-64 CLI
+        env:
+          MANIFEST_SHA256: ${{ steps.package.outputs.manifest }}
+        run: python3 -B scripts/release.py test "$VERSION_TAG" linux_amd64
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: gotla-${{ matrix.os }}-${{ matrix.arch }}
-          path: ${{ runner.temp }}/dist/*.zip
+          name: gotla-archives
+          path: ${{ runner.temp }}/dist/
           if-no-files-found: error
-          compression-level: 0
           retention-days: 7
+
+  native:
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/native.yml
+    with:
+      tag: ${{ inputs.tag }}
+      manifest: ${{ needs.build.outputs.manifest }}
 
   publish:
     needs: build
@@ -76,10 +89,10 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
-          pattern: gotla-*
-          merge-multiple: true
+          name: gotla-archives
           path: ${{ runner.temp }}/dist
       - name: Verify the release set and publish on GitHub
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/release.py publish "$GITHUB_REF_NAME"
+          MANIFEST_SHA256: ${{ needs.build.outputs.manifest }}
+        run: python3 -B scripts/release.py publish "$GITHUB_REF_NAME"
