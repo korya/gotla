@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **44 of 111 conclusive pairs**. Three matches have independent verification. The other 41 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **55 of 111 conclusive pairs**. Three matches have independent verification. The other 52 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -30,7 +30,7 @@ The other four proof cases still fail. SimpleRegular now reaches name resolution
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the 41 agreements awaiting review, 36 were passes with matching counts and five were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 52 agreements awaiting review, 47 were passes with matching counts and five were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -136,15 +136,60 @@ The [worker benchmark](../../internal/eval/sequence_test.go) checks a 32-element
 go test -run '^$' -bench '^BenchmarkSequenceMembership$' -count=5 -benchtime=200ms -benchmem ./internal/eval
 ```
 
+## Temporal properties
+
+The [temporal survey](temporal/summary.md) adds 11 matching passes. All 44 earlier matches held. The [previous results](sequence/pairs.csv) showed nine conclusive configurations blocked by `unsupported:temporal formula`. Each now passes on unchanged files with the same distinct state count in both trials of both tools.
+
+| Configuration | Property or condition that needed support | Distinct states |
+| --- | --- | ---: |
+| DiningPhilosophersPCal | Each philosopher is free from hunger infinitely often | 67 |
+| SingleLaneBridge/MC | Every car eventually enters or exits when required | 3,605 |
+| LiveHourClock | A changing tick occurs infinitely often and each hour recurs | 12 |
+| MCLiveInternalMemory | Each processor gets a response and meets both fairness properties | 4,408 |
+| MCAlternatingBit | Each sent data value eventually arrives when the bits differ | 240 |
+| SimpleAllocator | Response per client and resource, plus recurring satisfaction | 400 |
+| MCChangRoberts | An initial candidate implies an eventual winner | 137 |
+| SyncTerminationDetection | Termination persists once reached | 129 |
+| nbacg_guer01 | Initial conditions imply invariants and a continuing condition implies eventual decisions | 24,922 |
+
+Two additional configurations passed. MCInnerSequential uses independent processor and register groups in its fairness assumption and `AlwaysResponds` property. Both tools visited 3,528 states. MCInternalMemory visited 4,408 states after `713c935` let the configured `Send` and `Reply` operators assign a primed output argument. MCLiveInternalMemory also needed this fix.
+
+All eleven passes had no pending checks in gotla. TLC logged temporal completion for the ten configurations with temporal goals in both trials. The survey still requires independent binding and evidence review for these agreements. The [new rows](temporal/pairs.csv) also include two changed reference gaps. DijkstraMutex finished with 90,882 states in gotla and cf1s_folklore timed out. TLC timed out on both.
+
+### Temporal controls
+
+The [CLI tests](../../cmd/gotla/temporal_test.go) distinguish an initial condition from a trigger that may occur later. They also check that a response for one participant cannot satisfy another participant’s obligation. For example, take `Init == x = FALSE` and `Spec == Init /\ [][Next]_x /\ WF_x(Next)`. Both models below visit two states.
+
+| Property | `Next == x' = ~x` | `Next == x' = TRUE` |
+| --- | --- | --- |
+| `\A b \in BOOLEAN : []<>(x=b)` | Pass | Fails when `FALSE` never returns |
+| `\A b \in BOOLEAN : (x=b) ~> (x#b)` | Pass | Fails on the obligation for `TRUE` |
+| `[]<><<Next>>_x` | Pass | Fails once steps stop changing `x` |
+| `[](x => []x)` | Fails on the return to `FALSE` | Pass |
+
+Of 26 local controls, 23 produced comparable verdicts with TLC 2.19. Both tools returned 13 passes and 10 temporal violations on the same inputs. The remaining controls illustrate three boundaries.
+
+- TLC rejected a domain that reads a sibling variable. Gotla stopped as incomplete. Nest the quantifiers to express a dependent domain.
+- A universal goal over an empty domain was the only requested property. TLC reported a tautology and gotla stopped as incomplete. Both evaluated the remaining goal when another component was present.
+- TLC passed `\E b \in BOOLEAN : []<>(x=b)` on the toggling model. Gotla still reports existential temporal quantification as incomplete.
+
+The [loop oracle](../../internal/temporal/monitor_test.go) checked 2,800 additional combinations of two-state graphs, predicates, action occurrences and fairness. It enumerates finite prefixes and repeating paths directly, then checks any returned witness. The full native acceptance suite passed all 90 trials.
+
+The [recurrence benchmark](../../internal/temporal/graph_test.go) uses a prebuilt 512-state graph with two changing successors and a stutter per state. Weak fairness rules out infinite stuttering. The median of five samples was 28.778 µs per check, 19,264 bytes and 14 allocations on an Apple M4 Max with Go 1.27.5. This measures the monitor alone.
+
+```sh
+go test -run '^$' -bench '^BenchmarkRecurrence$' -count=5 -benchtime=200ms -benchmem ./internal/temporal
+```
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All six reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All seven reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
-The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`.
+The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79` and the temporal build from `4fe031e`.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the six reports.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the seven reports.
 
 ## Earlier five-second pilot
 
