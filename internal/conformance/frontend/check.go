@@ -37,6 +37,13 @@ func listSizes(t *s.Tree, i s.ID, out *[]int) {
 }
 
 func role(ob model.Obligation) string {
+	if ob.Kind == "quantified fairness" {
+		t, i := ob.Expr.Module.Unit.Tree, ob.Expr.ID
+		for t.Nodes[i].Kind == s.Quantifier || t.Nodes[i].Kind == s.Group {
+			i = t.Last(i)
+		}
+		return ob.Kind + ":" + t.Name(i)
+	}
 	if ob.Kind == "fairness" {
 		return ob.Kind + ":" + ob.Expr.Module.Unit.Tree.Name(ob.Expr.ID)
 	}

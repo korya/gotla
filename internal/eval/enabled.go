@@ -17,6 +17,10 @@ func (w *Worker) Enabled(a p.FairAction, from state.View) (ok bool, err error) {
 		return false, err
 	}
 	defer catch(&err)
+	if a.Domain != nil {
+		w.bindFair(a)
+		defer w.unbindFair(a)
+	}
 	if a.Projection != nil {
 		if w.Pool != nil {
 			defer w.Pool.Reset(w.Pool.Mark())

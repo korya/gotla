@@ -203,6 +203,18 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 	return m, nil
 }
 
+// Preserve the whole expression. Lowering needs the original bound symbols
+// and the instance environment for both tests of the fair action.
+func quantifiedFairness(t *s.Tree, i s.ID) bool {
+	for t.Nodes[i].Kind == s.Quantifier && t.Name(i) == `\A` {
+		i = t.Last(i)
+		for t.Nodes[i].Kind == s.Group {
+			i = t.First(i)
+		}
+	}
+	return t.Nodes[i].Kind == s.Fair
+}
+
 func split(replace map[*r.Symbol]*r.Symbol, out *[]model.Obligation, x r.Expr, e settings.Entry, behavior bool, depth int) *source.Error {
 	if depth >= 256 || len(*out) > 65535 {
 		return e.At.Error("unsupported", "specification expansion limit")
@@ -241,6 +253,8 @@ func split(replace map[*r.Symbol]*r.Symbol, out *[]model.Obligation, x r.Expr, e
 	switch {
 	case x.Module.Levels[i] <= r.State:
 		kind = "initial"
+	case n.Kind == s.Quantifier && quantifiedFairness(t, i):
+		kind = "quantified fairness"
 	case n.Kind == s.Fair:
 		kind = "fairness"
 	case n.Kind == s.Unary && name == "[]" && t.Nodes[a].Kind == s.Action && t.Name(a) == "[":

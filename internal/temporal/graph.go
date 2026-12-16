@@ -75,13 +75,33 @@ type Evaluator struct {
 	Lookup    func(state.ID) (state.View, error)
 	Predicate func(int, state.View) (bool, error)
 	Enabled   func(p.FairAction, state.View) (bool, error)
-	Pair      func(int, state.View, state.View) (bool, error)
+	Occurs    func(p.FairAction, state.View, state.View) (bool, error)
+}
+
+// Only the incremental dense labels are capped here. Each action needs
+// one bool per vertex and recorded edge plus one shared stuttering entry.
+func (g *Graph) checkLabels(actions []p.FairAction, limit int) error {
+	count := 0
+	for _, a := range actions {
+		if a.Domain == nil {
+			continue
+		}
+		count++
+		rows := limit / count
+		if g.Size() >= rows || len(g.edges) >= rows-g.Size() {
+			return &source.Error{Kind: "unsupported", Message: "unsupported:fairness label limit", Location: a.Domain.At}
+		}
+	}
+	return nil
 }
 
 // Label runs after safety exhaustion, outside any borrowed candidate callback.
 // Synthetic stutters never change a subscript and have no incoming action ID.
 func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := g.checkLabels(t.Actions, 256<<20); err != nil {
 		return err
 	}
 	width := len(t.Predicates) + len(t.Actions)
@@ -141,7 +161,7 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 				return err
 			}
 			for k, a := range t.Actions {
-				if edge.Taken[k], err = e.Pair(a.Occurs, row, dst); err != nil {
+				if edge.Taken[k], err = e.Occurs(a, row, dst); err != nil {
 					return err
 				}
 			}

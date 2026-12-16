@@ -122,6 +122,7 @@ type Frame struct {
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	FairDomains                                 []*FairDomain // also validated on graph-free safety runs
 	Temporal                                    *Temporal
 	Calls                                       []Call
 	Fixed                                       int

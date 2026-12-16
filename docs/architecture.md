@@ -23,6 +23,8 @@ The [CLI entry point](../cmd/gotla/main.go) wires two operations. Both load the 
 
 The package names above are relative to [`internal/`](../internal/). The worker checks action properties even when a transition returns to a known state. Search retains parent links for safety traces. Only temporal checks also retain the admitted graph.
 
+The [worker](../internal/eval/fairness.go) expands finite universal fairness once before model output. The compiled program shares domain expressions and action code across participants. Each worker keeps its own bound values and installs them when testing both enabledness and occurrence. A transition can satisfy several overlapping actions. Each binding restricts the same loop for an assumption or becomes a separate check under the original property name. Safety-only runs validate the domains and discard each binding.
+
 The [compiler](../internal/compile/temporal.go) separates fairness assumptions from checked properties. It rejects unsupported temporal shapes before exploration. See [compatibility limits](development.md#compatibility-limits) and [acceptance results](acceptance.md#evidence-available-today).
 
 ### Planned extensions

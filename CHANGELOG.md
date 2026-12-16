@@ -2,10 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- `gotla check` supports weak and strong fairness for every member of a finite, state-independent set in specifications and checked properties. Existing `.tla` and `.cfg` files need no changes. Unsupported domains and exceeded expansion limits produce an incomplete result.
+
 ### Fixed
 
 - `validate` and `check` now accept more structured proofs, including unlabeled steps, optional periods, `USE`, `HIDE`, `CASE`, `SUFFICES` and references to parameterized operators in `DEF` lists. Proof verification remains outside the checker.
-- Unsupported quantified fairness in a specification now identifies the quantifier and fairness operator in the diagnostic. The checker still reports an incomplete result.
 
 ### Changed
 

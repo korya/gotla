@@ -219,26 +219,14 @@ func (c *compiler) group(domain int, slots []int, tuple bool) int {
 	c.out.Bounds = append(c.out.Bounds, p.Bound{Domain: domain, Slots: slots, Tuple: tuple})
 	return id
 }
-func (c *compiler) bound(n node, phase mode, d int, action bool) int {
+
+// bindGroups compiles each domain before opening its scope. A fairness
+// clause uses the same slots as a quantifier, without emitting an Each step.
+func (c *compiler) bindGroups(n, first, body node, phase mode, d int) ([]int, func()) {
 	if c.bindings == nil {
 		c.bindings = map[key]binding{}
 	}
 	c.out.Composite = true
-	op := map[string]p.Op{`\A`: p.ForAll, `\E`: p.Exists, "CHOOSE": p.Choose}[n.name()]
-	first, body := n.first(), n.last()
-	switch n.kind() {
-	case s.Function:
-		op = p.Function
-	case s.Image:
-		op = p.Image
-		body = first
-		first = first.next()
-	case s.Filter:
-		op = p.Filter
-	}
-	if op == 0 {
-		n.unsupported("quantifier")
-	}
 	var groups []int
 	var keys []key
 	var old []binding
@@ -273,6 +261,35 @@ func (c *compiler) bound(n node, phase mode, d int, action bool) int {
 		}
 		groups = append(groups, c.group(dom, slots, tuple))
 	}
+	return groups, func() {
+		for i := len(keys) - 1; i >= 0; i-- {
+			k := keys[i]
+			if old[i].slot < 0 {
+				delete(c.bindings, k)
+			} else {
+				c.bindings[k] = old[i]
+			}
+		}
+	}
+}
+
+func (c *compiler) bound(n node, phase mode, d int, action bool) int {
+	op := map[string]p.Op{`\A`: p.ForAll, `\E`: p.Exists, "CHOOSE": p.Choose}[n.name()]
+	first, body := n.first(), n.last()
+	switch n.kind() {
+	case s.Function:
+		op = p.Function
+	case s.Image:
+		op = p.Image
+		body = first
+		first = first.next()
+	case s.Filter:
+		op = p.Filter
+	}
+	if op == 0 {
+		n.unsupported("quantifier")
+	}
+	groups, restore := c.bindGroups(n, first, body, phase, d)
 	var id int
 	if action {
 		for _, g := range groups {
@@ -283,13 +300,7 @@ func (c *compiler) bound(n node, phase mode, d int, action bool) int {
 		expr := c.expr(body, phase, d+1)
 		id = c.list(n, op, append(groups, expr))
 	}
-	for i, k := range keys {
-		if old[i].slot < 0 {
-			delete(c.bindings, k)
-		} else {
-			c.bindings[k] = old[i]
-		}
-	}
+	restore()
 	return id
 }
 

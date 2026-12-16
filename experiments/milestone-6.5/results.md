@@ -37,7 +37,9 @@ The other four proof cases still fail. SimpleRegular now reaches name resolution
 
 ## Next investigation
 
-Quantified fairness blocks 21 conclusive pairs across 17 roots. Twenty use weak fairness and one uses strong fairness. A further pair has a quantified temporal formula. The binder now distinguishes these cases while continuing to reject unsupported behavior. Investigate per-binding fairness for finite, state-independent domains first. A single fairness condition on the union of actions could let one participant starve.
+Quantified fairness blocks 21 conclusive pairs across 17 roots. The first diagnostic names weak fairness in 20 cases and strong fairness in one. The [fairness probes](quantified-fairness.md) show that individual models can use both. A further pair has a quantified temporal formula. The binder now distinguishes these cases while continuing to reject unsupported behavior.
+
+Investigate per-binding fairness for finite, state-independent domains first. A single fairness condition on the union of actions could let one participant starve.
 
 ## Evidence and reproduction
 

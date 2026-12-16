@@ -288,7 +288,7 @@ func (c *compiler) build(m *model.Model) {
 	for j := range m.Behavior {
 		ob := &m.Behavior[j]
 		switch ob.Kind {
-		case "fairness":
+		case "fairness", "quantified fairness":
 			continue
 		case "initial":
 			if init != nil {
@@ -312,7 +312,7 @@ func (c *compiler) build(m *model.Model) {
 	}
 	for _, ob := range m.Obligations {
 		n := root(ob.Expr)
-		if ob.Kind == "fairness" || ob.Kind == "temporal" {
+		if ob.Kind == "fairness" || ob.Kind == "quantified fairness" || ob.Kind == "temporal" {
 			continue
 		}
 		if ob.Kind == "action" {

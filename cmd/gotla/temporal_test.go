@@ -44,6 +44,27 @@ Spec == Init /\ [][Next]_x
 		path           string // x values, followed by the one-based loop index
 	}
 	cases := []scenario{
+		{"quantified assumption", base + `Move(i) == IF i=2 THEN A ELSE UNCHANGED x
+S == Spec /\ \A i \in 1..2: WF_x(Move(i))`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
+		{"tuple values", base + `S == Spec /\ \A <<i,j>> \in {<<1,2>>,<<3,4>>}: WF_x(i=1 /\ j=2 /\ A)`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
+		{"nested groups", base + `S == Spec /\ \A i \in {1,2}: (\A j \in 2..i: SF_x(i=j /\ A))`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
+		{"shared variables", base + `S == Spec /\ \A i,j \in {1,2}: WF_x(i#j /\ A)`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
+		{"composite slots", base + `S == Spec /\ \A i \in {1,2}: \A j \in {<<i,i>>}: WF_x(j[1]=2 /\ A)`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
+		{"overridden domain", base + `D == IF x THEN {} ELSE {1}
+Both == {1,2}
+S == Spec /\ \A i \in D: WF_x(i=2 /\ A)`, "SPECIFICATION S\nPROPERTY Future\nCONSTANT D <- Both", 0, 2, "", ""},
+		{"one failing member", base + `P == \A i \in {1,2}: SF_x(i=2 /\ A)`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"empty mixed property", base + `P == (\A i \in {}: WF_x(A)) /\ Future`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"empty assumption", base + `S == Spec /\ \A i \in {}: WF_x(A)`, "SPECIFICATION S\nPROPERTY Future", 1, 0, "Future", "FALSE:1"},
+		{"empty property", base + `P == \A i \in {}: WF_x(A)`, bare + "P", 2, 0, "empty quantified", ""},
+		{"preflight limit", "ASSUME PrintT(9)\n" + base + `P == \A i \in 1..65536: WF_x(A)`, bare + "P", 2, 0, "fairness action limit", ""},
+		{"safety domain effect", "ASSUME PrintT(9)\n" + base + `S == Spec /\ \A i \in {PrintT(1)}: WF_x(A)
+Safe == x`, "SPECIFICATION S\nINVARIANT Safe", 2, 0, "fairness domain", ""},
+		{"hidden state read", base + `P == \A i \in (IF TRUE THEN {1} ELSE {x}): WF_x(A)`, bare + "P", 2, 0, "fairness domain", ""},
+		{"sibling bound", base + `P == \A i \in {1}, j \in {2}: WF_x(A)`, bare + "P", 2, 0, "fairness group", ""},
+		{"instance quantified", base + `q == x
+Abs == INSTANCE Abstract
+P == Abs!All`, bare + "P", 1, 0, "P", "FALSE:1"},
 		{"alias occurrence", base, fair + "Future", 0, 2, "", ""},
 		{"weak assumption implies property", base + "P == WF_x(A)", fair + "P", 0, 2, "", ""},
 		{"strong property", base + "P == SF_x(A)", bare + "P", 1, 0, "P", "FALSE:1"},
@@ -109,7 +130,7 @@ P == <>(x=3)`, bare + "P", 1, 0, "P", "both"},
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := stage(t, binary)
-			c.write("Abstract.tla", "---- MODULE Abstract ----\nVARIABLE q\nFair == WF_q(q'=TRUE)\n====\n")
+			c.write("Abstract.tla", "---- MODULE Abstract ----\nVARIABLE q\nFair == WF_q(q'=TRUE)\nAll == \\A i \\in {1,2}: WF_q(i=2 /\\ q'=TRUE)\n====\n")
 			c.write("Probe.tla", "---- MODULE Probe ----\nEXTENDS Integers, TLC\n"+tc.src+"\n====\n")
 			c.write("Probe.cfg", tc.cfg+"\n")
 			cmd := exec.CommandContext(t.Context(), binary, "check", "Probe.tla", "--json")
@@ -244,7 +265,7 @@ func TestTemporalBorrowedRows(t *testing.T) {
 	a, _, _ := store.Intern([]value.Word{value.False})
 	b, _, _ := store.Intern([]value.Word{value.True})
 	g := new(temporal.Graph)
-	for _, e := range []error{g.Record(0, a, 0, true), g.Record(a, b, 1, true), g.Label(t.Context(), code.Temporal, temporal.Evaluator{Lookup: store.Lookup, Predicate: w.Predicate, Pair: w.Pair, Enabled: w.Enabled})} {
+	for _, e := range []error{g.Record(0, a, 0, true), g.Record(a, b, 1, true), g.Label(t.Context(), code.Temporal, temporal.Evaluator{Lookup: store.Lookup, Predicate: w.Predicate, Occurs: w.Occurs, Enabled: w.Enabled})} {
 		if e != nil {
 			t.Fatal(e)
 		}
