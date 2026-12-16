@@ -41,16 +41,21 @@ func (c *compiler) sequenceTest(rhs node, subset bool, phase mode, depth int) (i
 		arg = n.last()
 		n = c.resolve(arg, depth)
 	}
-	switch {
-	case !c.infiniteDomain(n):
-		test.Element = c.expr(arg, phase, depth)
-	case n.kind() == s.Literal:
-		test.Element = p.SequenceString
-	case c.symbol(n).Name == "Nat":
-		test.Element = p.SequenceNat
-	default:
-		test.Element = p.SequenceInt
-	}
+	test.Element = c.elementDomain(arg, phase, depth)
 	c.out.SequenceTests = append(c.out.SequenceTests, test)
 	return len(c.out.SequenceTests) - 1, true
+}
+
+func (c *compiler) elementDomain(arg node, phase mode, depth int) int {
+	n := c.resolve(arg, depth)
+	switch {
+	case !c.infiniteDomain(n):
+		return c.expr(arg, phase, depth)
+	case n.kind() == s.Literal:
+		return p.DomainString
+	case c.symbol(n).Name == "Nat":
+		return p.DomainNat
+	default:
+		return p.DomainInt
+	}
 }

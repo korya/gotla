@@ -24,6 +24,7 @@ type bindings struct {
 	ready           []bool
 	finite          []bool // independent of materialized constant values
 	depth           int
+	domains         []keyDomain
 	frames          []value.Word
 	flags           []bool
 	locals          []value.Word

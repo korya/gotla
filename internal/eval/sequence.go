@@ -6,9 +6,9 @@ import (
 	"github.com/korya/gotla/internal/value"
 )
 
-// One domain per predicate evaluation, shared by all elements and nested
-// sequences. Evaluate S even for <<>> so errors and model output survive.
-type sequenceDomain struct {
+// One prepared domain per sequence predicate or recursive key group.
+// Evaluate S even for <<>> so errors and model output survive.
+type elementDomain struct {
 	id, element int
 	set         value.Word
 	op          p.Op
@@ -17,11 +17,11 @@ type sequenceDomain struct {
 	lo, hi      int64
 }
 
-func (w *Worker) prepareSequence(id, element int, from state.View) sequenceDomain {
-	d := sequenceDomain{id: id, element: element}
+func (w *Worker) prepareDomainElement(id, element int, from state.View) elementDomain {
+	d := elementDomain{id: id, element: element}
 	if d.element >= 0 {
 		ref := d.element
-		for w.code.Code[ref].Op == p.Fixed {
+		for w.code.Code[ref].Op == p.Fixed && !w.code.Code[ref].Effect {
 			ref = w.code.Code[ref].A
 		}
 		i := w.code.Code[ref]
@@ -55,7 +55,7 @@ func (w *Worker) inSequence(id int, x value.Word, test p.SequenceTest, from stat
 	if test.Keys >= 0 {
 		keys = w.items(id, w.get(test.Keys, from), value.Set)
 	}
-	d := w.prepareSequence(id, test.Element, from)
+	d := w.prepareDomainElement(id, test.Element, from)
 	switch {
 	case test.Subset:
 		for _, v := range w.items(id, x, value.Set) {
@@ -88,7 +88,7 @@ func (w *Worker) inSequence(id int, x value.Word, test p.SequenceTest, from stat
 	return true
 }
 
-func (d *sequenceDomain) sequence(w *Worker, x value.Word, depth int) bool {
+func (d *elementDomain) sequence(w *Worker, x value.Word, depth int) bool {
 	w.poll()
 	switch value.KindOf(x) {
 	case value.Atom:
@@ -118,7 +118,7 @@ func (d *sequenceDomain) sequence(w *Worker, x value.Word, depth int) bool {
 	return true
 }
 
-func (d *sequenceDomain) contains(w *Worker, x value.Word) bool {
+func (d *elementDomain) contains(w *Worker, x value.Word) bool {
 	kind := value.KindOf(x)
 	if kind == value.Atom && (d.op == p.Range || d.element < 0) {
 		return false
@@ -130,12 +130,12 @@ func (d *sequenceDomain) contains(w *Worker, x value.Word) bool {
 		}
 		n := w.integer(d.id, x)
 		return d.lo <= n && n <= d.hi
-	case d.element == p.SequenceNat:
+	case d.element == p.DomainNat:
 		return w.integer(d.id, x) >= 0
-	case d.element == p.SequenceInt:
+	case d.element == p.DomainInt:
 		w.integer(d.id, x)
 		return true
-	case d.element == p.SequenceString:
+	case d.element == p.DomainString:
 		if kind != value.Text {
 			w.bad(d.id, "expected string")
 		}
@@ -145,7 +145,7 @@ func (d *sequenceDomain) contains(w *Worker, x value.Word) bool {
 	case p.Set:
 		for _, v := range d.literal {
 			if k := value.KindOf(v); kind != k && kind != value.Atom && k != value.Atom {
-				w.bad(d.id, "incompatible sequence element")
+				d.incompatible(w)
 			}
 			if w.equal(v, x) {
 				return true
@@ -160,13 +160,20 @@ func (d *sequenceDomain) contains(w *Worker, x value.Word) bool {
 		return true
 	}
 	if len(set) > 0 && !compatible(set[0], x) {
-		w.bad(d.id, "incompatible sequence element")
+		d.incompatible(w)
 	}
 	return false
 }
 
-func (d *sequenceDomain) character(w *Worker, char string) bool {
-	if d.element == p.SequenceString {
+func (d *elementDomain) incompatible(w *Worker) {
+	if w.code.Code[d.id].Op == p.IndexCall {
+		w.bad(d.id, "incompatible function key")
+	}
+	w.bad(d.id, "incompatible sequence element")
+}
+
+func (d *elementDomain) character(w *Worker, char string) bool {
+	if d.element == p.DomainString {
 		return true
 	}
 	if d.op == p.Range && d.lo > d.hi {

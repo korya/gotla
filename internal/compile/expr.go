@@ -385,6 +385,9 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		c.out.Composite = true
 		return c.add(n, p.Instr{Op: p.FunctionSpace, A: sub(a), B: sub(a.next())})
 	case s.Quantifier, s.Function, s.Filter, s.Image:
+		if n.kind() == s.Function && n.m.RecursiveFunctions[n.i] {
+			return c.indexed(n, n, -1, phase, depth)
+		}
 		return c.bound(n, phase, depth, false)
 	case s.Select:
 		c.out.Composite = true
@@ -398,6 +401,9 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		key := args[0]
 		if len(args) > 1 {
 			key = c.list(n, p.Tuple, args)
+		}
+		if f := c.resolve(a, depth+1); f.kind() == s.Function && f.m.RecursiveFunctions[f.i] {
+			return c.indexed(f, n, key, phase, depth+1)
 		}
 		return c.add(n, p.Instr{Op: p.Apply, A: sub(a), B: key})
 	case s.Update:

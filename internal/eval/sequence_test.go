@@ -44,7 +44,7 @@ func BenchmarkSequenceMembership(b *testing.B) {
 	w := New(&p.Program{
 		Composite:     true,
 		Code:          []p.Instr{{Op: p.Current}, {Op: p.InSequence}},
-		SequenceTests: []p.SequenceTest{{Depth: 1, Keys: -1, Element: p.SequenceNat}},
+		SequenceTests: []p.SequenceTest{{Depth: 1, Keys: -1, Element: p.DomainNat}},
 	})
 	items := make([]value.Word, 32)
 	for j := range items {

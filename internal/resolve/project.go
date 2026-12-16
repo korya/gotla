@@ -221,7 +221,7 @@ func (w *walker) declare(q *scope, i s.ID) *r.Symbol {
 		last := w.Last(i)
 		for arg := w.First(i); arg != last; arg = w.Next(arg) {
 			if w.Nodes[arg].Kind == s.Bound {
-				x.Level = max(x.Level, w.bound(inner, arg))
+				x.Level = max(x.Level, w.bound(q, inner, arg))
 				continue
 			}
 			p := w.param(arg)
@@ -323,6 +323,17 @@ func (w *walker) lookup(q *scope, i s.ID) r.Reference {
 	if ref.Target == nil {
 		w.fail(i, "unknown operator %s", name)
 	}
+	// Only a reference to the declaration itself makes a function
+	// recursive. Its name may also appear in other modules and scopes.
+	if x := ref.Target; x.Kind == s.Function && x.Module == w.mod {
+		decl := w.Nodes[x.ID]
+		if pos := w.Nodes[i].First; pos >= decl.First && pos < decl.End {
+			if w.mod.RecursiveFunctions == nil {
+				w.mod.RecursiveFunctions = make(map[s.ID]bool)
+			}
+			w.mod.RecursiveFunctions[x.ID] = true
+		}
+	}
 	ref.Env = r.Compose(ref.Target.Context, ref.Env)
 	w.mod.Refs[i] = ref
 	return ref
@@ -353,11 +364,12 @@ func (w *walker) argument(q *scope, i s.ID, arity int) r.Level {
 	return 0
 }
 
-func (w *walker) bound(q *scope, i s.ID) r.Level {
+// Function parameters are in scope in the body, not in sibling domains.
+func (w *walker) bound(domain, q *scope, i s.ID) r.Level {
 	var l r.Level
 	last := w.Last(i)
 	if w.Nodes[last].Kind != s.Parameter {
-		l = w.visit(q, last)
+		l = w.visit(domain, last)
 	}
 	for a := w.First(i); a != 0 && w.Nodes[a].Kind == s.Parameter; a = w.Next(a) {
 		q.add(w.param(a), w.At(a))
@@ -489,7 +501,7 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 			a = w.Next(a)
 		}
 		for ; a != 0 && a != body; a = w.Next(a) {
-			level = max(level, w.bound(sub, a))
+			level = max(level, w.bound(sub, sub, a))
 		}
 		return max(level, w.visit(sub, body))
 	case s.Path:
@@ -508,6 +520,31 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 		level = max(level, w.visit(q, j))
 	}
 	switch w.Nodes[i].Kind {
+	case s.Index:
+		// A tuple supplied as one key can represent several parameters.
+		// Multiple explicit arguments must match the declared width.
+		if x := w.mod.Refs[a].Target; x != nil && x.Kind == s.Function && w.Next(a) != 0 && w.Next(w.Next(a)) != 0 {
+			got, want := 0, 0
+			for v := w.Next(a); v != 0; v = w.Next(v) {
+				got++
+			}
+			t := x.Module.Unit.Tree
+			for b := t.First(x.ID); b != t.Last(x.ID); b = t.Next(b) {
+				if t.Name(b) == "<<" {
+					want++
+					continue
+				}
+				for v := t.First(b); v != t.Last(b); v = t.Next(v) {
+					want++
+				}
+			}
+			if got != want {
+				if want == 1 {
+					w.fail(i, "function %s requires 1 argument", x.Name)
+				}
+				w.fail(i, "function %s requires %d arguments", x.Name, want)
+			}
+		}
 	case s.Unary:
 		switch name {
 		case "'", "UNCHANGED":

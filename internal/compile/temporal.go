@@ -67,7 +67,7 @@ func (c *compiler) temporalScope(n node, label string, emit func(node, *p.Tempor
 				n.unsupported(label + " nesting limit")
 			}
 			start, before := len(c.out.Code), c.effects
-			groups, restore := c.bindGroups(n, b, b.next(), predicate, len(d.Groups))
+			groups, restore := c.bindGroups(n, b, b.next(), predicate, len(d.Groups), false)
 			defer restore()
 			code := c.out.Code[start:]
 			if c.effects != before || !independent(code, firstLocal) {

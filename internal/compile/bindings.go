@@ -132,8 +132,19 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 	var args []int
 	if n.kind() == s.Let {
 		for def := n.first(); def.i != body.i; def = def.next() {
+			if def.kind() == s.Function && def.m.RecursiveFunctions[def.i] {
+				// Give each LET domain a slot shared by multiple demands.
+				for b := def.first(); b.i != def.last().i; b = b.next() {
+					bind(b.key(), -1)
+				}
+			}
 			if def.kind() == s.Definition && def.first().i == def.last().i && def.m.Levels[def.i] < r.Action {
 				rhs := c.resolve(def.last(), d+1)
+				if rhs.kind() == s.Function && rhs.m.RecursiveFunctions[rhs.i] {
+					// Resolve a function alias at the use site so indexing
+					// it does not require enumerating the full domain.
+					continue
+				}
 				if shape := c.domainShape(rhs, d+1); shape.symbolic {
 					// Scalar aliases resolve directly, including in IsFiniteSet.
 					if shape.op != p.InNat && shape.op != p.InInt {
@@ -270,7 +281,7 @@ func (c *compiler) group(domain int, slots []int, tuple bool) int {
 
 // bindGroups compiles each domain before opening its scope. A fairness
 // clause uses the same slots as a quantifier, without emitting an Each step.
-func (c *compiler) bindGroups(n, first, body node, phase mode, d int) ([]int, func()) {
+func (c *compiler) bindGroups(n, first, body node, phase mode, d int, indexed bool) ([]int, func()) {
 	if c.bindings == nil {
 		c.bindings = map[key]binding{}
 	}
@@ -283,10 +294,15 @@ func (c *compiler) bindGroups(n, first, body node, phase mode, d int) ([]int, fu
 		if last.kind() == s.Parameter {
 			n.unsupported("unbounded quantifier")
 		}
-		if last.name() == "Nat" && c.infiniteDomain(c.resolve(last, d+1)) {
-			last.unsupported("Nat enumeration")
+		var dom int
+		if indexed {
+			dom = c.keyDomain(n, b, phase, d+1)
+		} else {
+			if last.name() == "Nat" && c.infiniteDomain(c.resolve(last, d+1)) {
+				last.unsupported("Nat enumeration")
+			}
+			dom = c.expr(last, phase, d+1)
 		}
-		dom := c.expr(last, phase, d+1)
 		vars := children(b)
 		vars = vars[:len(vars)-1]
 		tuple := b.name() == "<<"
@@ -337,7 +353,7 @@ func (c *compiler) bound(n node, phase mode, d int, action bool) int {
 	if op == 0 {
 		n.unsupported("quantifier")
 	}
-	groups, restore := c.bindGroups(n, first, body, phase, d)
+	groups, restore := c.bindGroups(n, first, body, phase, d, false)
 	var id int
 	if action {
 		for _, g := range groups {

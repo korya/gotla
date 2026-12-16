@@ -1,6 +1,7 @@
 package eval
 
 import (
+	p "github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/source"
 	"github.com/korya/gotla/internal/state"
 	"github.com/korya/gotla/internal/value"
@@ -113,10 +114,8 @@ func (w *Worker) recursive(id int, args []int, from state.View) value.Word {
 		w.unsupported(id, "recursion depth")
 	}
 	f := w.code.Frames[args[0]]
-	base := len(w.frames)
-	w.depth++
-	w.frames = append(w.frames, w.locals[f.First:f.End]...)
-	w.flags = append(w.flags, w.saved[f.First:f.End]...)
+	base := w.enter(f)
+	defer w.leave(f, base)
 	values := make([]value.Word, len(args)-1)
 	for j, a := range args[1:] {
 		values[j] = w.get(a, from)
@@ -125,10 +124,18 @@ func (w *Worker) recursive(id int, args []int, from state.View) value.Word {
 	for j := range values {
 		w.saved[f.First+j] = true
 	}
-	out := w.get(f.Body, from)
+	return w.get(f.Body, from)
+}
+func (w *Worker) enter(f p.Frame) int {
+	base := len(w.frames)
+	w.depth++
+	w.frames = append(w.frames, w.locals[f.First:f.End]...)
+	w.flags = append(w.flags, w.saved[f.First:f.End]...)
+	return base
+}
+func (w *Worker) leave(f p.Frame, base int) {
 	copy(w.locals[f.First:f.End], w.frames[base:])
 	copy(w.saved[f.First:f.End], w.flags[base:])
 	w.frames, w.flags = w.frames[:base], w.flags[:base]
 	w.depth--
-	return out
 }
