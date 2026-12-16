@@ -72,13 +72,25 @@ Inspect [Milestone 2](milestones/milestone-2.md) for module boundaries and the [
 
 The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences and TLC. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. It does not verify proofs, translate algorithms or format source.
 
-General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as symmetry and views produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a basic `SPECIFICATION` with a complete variable tuple.
+General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as views and aliases produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a basic `SPECIFICATION` with a complete variable tuple.
 
 A variable-free module can omit behavior directives. In this case `check` evaluates assumptions and configured constant invariants and properties, then reports zero states. A variable or a partial `INIT`/`NEXT` pair still requires a complete behavior. Empty configuration lists and unused unqualified literal assignments are allowed. Unknown replacement operators and missing constant assignments are errors.
 
-The parser accepts proof-local `DEFINE`, `TAKE` and `PICK` steps and preserves subexpression selectors. The resolver checks the names in these proofs. A selector needed for execution produces an incomplete result. The checker can evaluate recursive `LET` definitions and binary definitions of `**` and `\preceq`.
+The parser accepts proof-local `DEFINE`, `TAKE` and `PICK` steps and preserves subexpression selectors. The resolver checks the names in these proofs. During execution `Inv!2` can select the second item of a bulleted list, and `T!:` can select the statement of a named theorem without local assumptions. Other executable selectors produce an incomplete result. The checker can evaluate recursive `LET` definitions and binary definitions of `**` and `\preceq`.
 
-The safety engine handles configured constants, model values, overrides and nested instances. It evaluates bounded quantifiers, finite sets, sequences, records, functions and successive `EXCEPT` updates. Binary set union accepts `\cup` and `\union` in the same chain. Unary `UNION` takes a set of sets.
+The safety engine handles configured constants, model values, overrides and nested instances. It evaluates bounded quantifiers, finite sets, sequences, records, functions and successive `EXCEPT` updates. Binary set union accepts `\cup` and `\union` in the same chain. Unary `UNION` takes a set of sets. Intersection accepts `\cap` and `\intersect`.
+
+Use `SYMMETRY Sym` in the configuration when every permitted renaming preserves the initial states, transition relation, constraints and checked properties. Gotla trusts this declaration. An invalid symmetry can hide a violation. See the [TLA+ guide to model values and symmetry](https://tla.msr-inria.inria.fr/tlatoolbox/doc/model/model-values.html).
+
+```tla
+EXTENDS TLC
+CONSTANTS Nodes, Values
+Sym == Permutations(Nodes) \cup Permutations(Values)
+```
+
+Supply finite, disjoint sets of model values such as `Nodes = {n1, n2}` and `Values = {v1, v2}`. A single `Permutations` call also works. Empty and singleton sets have no effect. Overlapping nontrivial sets, custom permutation functions and products above 5,040 permutations yield an incomplete result. The limit applies to the product of factorials of the group sizes.
+
+Safety runs count one state per group of equivalent states. Traces retain concrete values. When a liveness or fairness property needs cycle analysis, gotla checks the full graph to preserve cycles. This can raise the reported count and reach `--max-states` sooner than a reduced search.
 
 Use `q \in Seq(S)` or `q \notin Seq(S)` to check an existing sequence. The evaluator accepts tuples, functions with domain `1..n` and strings of characters. Element domains include finite sets, `Nat`, `Int`, `STRING` and nested sequence spaces. It also checks `qs \subseteq Seq(S)`, `qs \in SUBSET Seq(S)` and `f \in [D -> Seq(S)]` for finite `D`.
 

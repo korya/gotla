@@ -269,6 +269,14 @@ Hash and compare values by TLA+ meaning. A set's construction order cannot affec
 
 This design combines [Manyan's direct hashing and selective encoding](https://github.com/soasme/manyan/blob/v0.23.0/docs/optimizations.md) with [everystate's slot-based execution](https://github.com/mattzcarey/everystate/blob/v0.4.6/ARCHITECTURE.md). Exact comparison costs memory. Measure packed state bytes against shared composite values using the same verdicts, traces, and output.
 
+#### Symmetry reduction
+
+The binder resolves the configured symmetry definition. The compiler extracts the arguments to `Permutations` and the evaluator validates their values once. The CLI selects `store.WithSymmetry` for safety searches with nontrivial domains. The search interface stays unchanged.
+
+The store indexes one canonical key per orbit. A single renaming applies to every slot, including nested set members, function keys and values. Order atoms by decreasing occurrence count within each group. A renaming preserves the multiset of those counts, so the store only needs to compare exact rows for ties. If counting would expand a large shared value, try all permutations instead.
+
+`Lookup` returns the first concrete state that reached the key. This keeps each trace edge legal and lets action checks inspect actual successors. Temporal monitors use the full graph because a quotient edge can connect states whose original names differ.
+
 ### 4. Separate transition checks from state discovery
 
 `internal/search` owns a breadth-first frontier of state IDs. The store assigns consecutive IDs starting at one. A head and a tail identify the queued range without a separate array.

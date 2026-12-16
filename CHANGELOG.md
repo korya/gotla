@@ -4,6 +4,8 @@
 
 ### Added
 
+- `gotla check` now reduces safety searches for `SYMMETRY` declarations built from `Permutations` on disjoint sets of model values. Temporal checks retain the full graph. State counts and `--max-states` reflect the states explored.
+- `gotla check` accepts `\intersect`, numeric selectors on bulleted lists and the statement selector on simple named theorems.
 - `gotla check` evaluates assumptions and constant checks in variable-free modules with no configured behavior. Successful runs report zero states.
 - `gotla check` supports `Print(a, b)`, integer powers, finite subset tests against `Nat` and `Int`, recursive `LET` definitions and user-defined `**` and `\preceq` operators.
 - `gotla check` checks recurrence of states and changing actions, conditional temporal properties and finite universal liveness properties. It also accepts independent groups in a single universal fairness clause.
@@ -14,7 +16,7 @@
 
 ### Fixed
 
-- `validate` and `check` accept proof-local declarations, `PICK`, `TAKE`, `WITNESS`, `HAVE`, `BY DEFS` and additional proof references. Executing subexpression selectors remains unsupported.
+- `validate` and `check` accept proof-local declarations, `PICK`, `TAKE`, `WITNESS`, `HAVE`, `BY DEFS` and additional proof references. Other executable selectors remain unsupported.
 - Empty configuration lists and surplus literal constant assignments no longer block checking. Required constants and replacement operators still need valid bindings. The checker also resolves operator substitutions and standard operators imported inside an `INSTANCE`.
 - `gotla check` now recognizes a primed variable passed as an operator output, including through a configuration override. Models using calls such as `Send(old, x')` can assign the successor value without an unassigned-variable error.
 - `validate` and `check` now accept more structured proofs, including unlabeled steps, optional periods, `USE`, `HIDE`, `CASE`, `SUFFICES` and references to parameterized operators in `DEF` lists. Proof verification remains outside the checker.

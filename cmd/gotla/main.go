@@ -55,6 +55,10 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 	if err != nil {
 		return result.Result{}, err
 	}
+	groups, err := worker.PrepareSymmetry()
+	if err != nil {
+		return result.Result{}, err
+	}
 	var events *result.Events
 	if p.Effects {
 		events = &result.Events{}
@@ -87,7 +91,13 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 	visited := store.New(ctx, len(p.Variables), limit)
 	var storage search.Visited = visited
 	if p.Composite {
-		storage = store.WithPool(visited, worker.Pool)
+		composite := store.WithPool(visited, worker.Pool)
+		storage = composite
+		// Collapsing symmetric states can invent or hide temporal cycles.
+		// Keep the full graph whenever a temporal monitor will run.
+		if len(groups) != 0 && p.Temporal == nil {
+			storage = store.WithSymmetry(composite, groups)
+		}
 	}
 	checks := search.Checks{State: predicates.State}
 	if len(p.Constraints)+len(p.ActionConstraints) > 0 {

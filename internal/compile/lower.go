@@ -253,6 +253,31 @@ func (c *compiler) behavior(ob model.Obligation, phase mode) int {
 	return start
 }
 
+// Keep the generator domains. Materializing a set of all permutation
+// functions in the evaluator would waste space and lose group boundaries.
+func (c *compiler) symmetry(n node, depth int) {
+	n = c.resolve(n, depth)
+	if n.kind() == s.Binary && (n.name() == `\cup` || n.name() == `\union`) {
+		c.symmetry(n.first(), depth+1)
+		c.symmetry(n.last(), depth+1)
+		return
+	}
+	if n.kind() != s.Call {
+		n.unsupported("symmetry expression")
+	}
+	x := n.first().ref().Target
+	if x == nil || x.Module != nil || x.Name != "Permutations" || c.assignments[x].Target != nil {
+		n.unsupported("symmetry expression")
+	}
+	start := len(c.out.Code)
+	id := c.expr(n.last(), predicate, depth+1)
+	if c.out.Code[id].Effect || !independent(c.out.Code[start:], 0) {
+		n.unsupported("symmetry domain")
+	}
+	c.out.Composite = true
+	c.out.Symmetry = append(c.out.Symmetry, id)
+}
+
 func (c *compiler) build(m *model.Model) {
 	var vars []*r.Symbol
 	for _, x := range m.Project.Root.Exports {
@@ -284,6 +309,9 @@ func (c *compiler) build(m *model.Model) {
 			c.assignments = map[*r.Symbol]model.Assignment{}
 		}
 		c.assignments[a.Target] = a
+	}
+	if m.Symmetry != nil {
+		c.symmetry(root(*m.Symmetry), 0)
 	}
 	for _, ob := range m.Constraints {
 		n := root(ob.Expr)
