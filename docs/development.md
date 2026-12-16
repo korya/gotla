@@ -74,7 +74,7 @@ The current grammar, level checks and configuration handling target the pinned c
 
 General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as symmetry and views produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a basic `SPECIFICATION` with a complete variable tuple.
 
-The safety engine handles configured constants, model values, overrides and nested instances. It evaluates bounded quantifiers, finite sets, sequences, records, functions and successive `EXCEPT` updates.
+The safety engine handles configured constants, model values, overrides and nested instances. It evaluates bounded quantifiers, finite sets, sequences, records, functions and successive `EXCEPT` updates. Binary set union accepts `\cup` and `\union` in the same chain. Unary `UNION` takes a set of sets.
 
 A state predicate under `PROPERTY` checks seeds. A boxed state predicate or `INVARIANT` checks every new state. An action property checks every generated transition, including a transition to a known or excluded state. A constraint affects admission to the search queue. An excluded successor can still violate an invariant or action.
 

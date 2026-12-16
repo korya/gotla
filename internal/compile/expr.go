@@ -16,7 +16,7 @@ var binary = map[string]p.Op{
 	"<": p.Less, "<=": p.LessEqual, "=<": p.LessEqual, `\leq`: p.LessEqual, ">": p.Greater, ">=": p.GreaterEqual, `\geq`: p.GreaterEqual,
 	"=>": p.Implies, "<=>": p.Equivalent, `\equiv`: p.Equivalent,
 	"..": p.Range, `\in`: p.Contains, `\notin`: p.Contains, `\subseteq`: p.Subset,
-	`\cap`: p.Intersect, `\cup`: p.Union, `\`: p.Difference, `\X`: p.Product, `\times`: p.Product, `\o`: p.Concat,
+	`\cap`: p.Intersect, `\cup`: p.Union, `\union`: p.Union, `\`: p.Difference, `\X`: p.Product, `\times`: p.Product, `\o`: p.Concat,
 }
 var standard = map[string]p.Op{
 	"PrintT": p.Print, "Cardinality": p.Size, "Append": p.Append, "Len": p.Length, "Head": p.Head, "Tail": p.Tail,

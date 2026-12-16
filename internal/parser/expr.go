@@ -51,6 +51,11 @@ func precedence(x string) (low, high int, left bool) {
 	return 0, 0, false
 }
 
+// Compare operators without changing the spelling stored in the syntax tree.
+func sameOperator(a, b string) bool {
+	return a == b || a == `\union` && b == `\cup` || a == `\cup` && b == `\union`
+}
+
 func (p *parser) column() int { _, c := p.Span(p.pos).Position(); return c }
 
 func (p *parser) expr(min, indent int) s.ID {
@@ -67,7 +72,7 @@ func (p *parser) expr(min, indent int) s.ID {
 		if p.Nodes[x].Kind == s.Binary {
 			prev := p.Name(x)
 			low, high, _ := precedence(prev)
-			if lo <= high && hi >= low && !(left && op == prev) {
+			if lo <= high && hi >= low && !(left && sameOperator(op, prev)) {
 				p.fail("conflicting operator precedence")
 			}
 		}

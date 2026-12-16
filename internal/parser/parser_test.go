@@ -93,6 +93,27 @@ func TestLayout(t *testing.T) {
 	}
 }
 
+func TestUnionAliases(t *testing.T) {
+	for _, ops := range [][2]string{{`\cup`, `\union`}, {`\union`, `\cup`}, {`\union`, `\union`}} {
+		f, _ := source.New("M.tla", "---- MODULE M ----\nP == A "+ops[0]+" B "+ops[1]+" C\n====")
+		tree, err := Parse(t.Context(), f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		outer := tree.Last(tree.Last(tree.Root))
+		inner := tree.First(outer)
+		if tree.Name(inner) != ops[0] || tree.Name(outer) != ops[1] || tree.Reconstruct() != f.Text {
+			t.Fatalf("lost source spelling or left association for %v", ops)
+		}
+	}
+	for _, expr := range []string{`A \union B \cap C`, `A \cap B \union C`, `A \union B \ C`} {
+		f, _ := source.New("M.tla", "---- MODULE M ----\nP == "+expr+"\n====")
+		if _, err := Parse(t.Context(), f); err == nil || !strings.Contains(err.Message, "conflicting operator precedence") {
+			t.Fatalf("%s: %v", expr, err)
+		}
+	}
+}
+
 func TestProof(t *testing.T) {
 	f, _ := source.New("M", "---- MODULE M ----\nA(x) == x\nTHEOREM A(TRUE)\nPROOF\n<1>1. TRUE\n OBVIOUS\n<1>2. QED\n BY <1>1\n====")
 	tree, e := Parse(t.Context(), f)
