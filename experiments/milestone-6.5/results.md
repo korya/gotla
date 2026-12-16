@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **91 of 111 conclusive pairs**. Three matches have independent verification. The other 88 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **94 of 111 conclusive pairs**. Three matches have independent verification. The other 91 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -30,7 +30,7 @@ At that stage, four other proof cases still failed. SimpleRegular reached name r
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the 88 agreements awaiting review, 79 were passes with matching counts and nine were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 91 agreements awaiting review, 82 were passes with matching counts and nine were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -406,15 +406,41 @@ The [isolated benchmark](../../internal/temporal/graph_test.go) finds and valida
 go test -run '^$' -bench '^BenchmarkStability$' -count=5 -benchtime=200ms -benchmem ./internal/temporal
 ```
 
+## Recursive functions
+
+The [recursive function survey](recursion/summary.md) closes all three gaps attributed to expression expansion. Both trials passed on the original inputs with the same state counts as TLC. These agreements still need independent review.
+
+The old compiler expanded the body of a named function at every self-reference. All three models reached depth 257 with more than 99% of the 262,144 expansion steps still available. Raising the limit would have postponed the same failure. The compiler now emits a call back to the body it is compiling. The evaluator checks each requested key and restores the caller's bindings on return. Both depth limits remain at 256.
+
+| Configuration | Recursive computation | Maximum compiler depth before → after | Distinct states | CPU (ms) | Elapsed (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Prisoners | Sum over a shrinking set | 257 → 10 | 214 | 4.87 | 6.11 | 5.94 |
+| MCWriteThroughCache | Reconstruct memory from earlier queue entries | 257 → 19 | 5,196 | 71.71 | 73.05 | 7.78 |
+| VoteProof | Check earlier ballots | 257 → 26 | 6,962 | 367.55 | 371.86 | 9.63 |
+
+Temporary compiler counters recorded the maximum depth at name resolution. The time and memory columns use an uninstrumented build on an Apple M4 Max. Each is the median of five separate one-worker processes with a 512 MiB Go memory target. CPU includes user and system time. Elapsed time includes process startup. The previous build stopped before exploration, so there is no baseline for comparing runtime.
+
+In 48 small recursive examples, TLC and gotla agreed on 40 passes with matching state counts and eight rejected inputs. The printed values also matched. Requesting the same key twice can print twice, so the evaluator shares compiled instructions and leaves results uncached. The [CLI tests](../../cmd/gotla/finite_test.go) cover repeated output, tuple arguments, local aliases, state-dependent domains, invalid keys and runaway recursion.
+
+Separate controls for ordinary functions revealed existing differences. Gotla can evaluate an unused key that divides by zero, try to enumerate `Nat` on direct application or print a different number of times. These differences also occurred on the previous build. A tuple pattern takes one tuple argument. Gotla now rejects two separate arguments in that case, as TLC does.
+
+Two more original configurations now pass the recursive calls over `Nat`. TransitiveClosure stops at the local operator `RR(s,t)` and MCEcho stops at multiple initial predicates. Both remain gaps. PConProof and PaxosCommit previously stopped at unsupported expressions and now reach the six-second timeout. TLC also timed out on both, so they remain outside the conclusive set.
+
+The [isolated benchmark](../../internal/eval/indexed_test.go) sums 32 natural numbers recursively. The median of five samples was 2.389 µs per sum with zero heap allocations per operation after warmup.
+
+```sh
+go test -run '^$' -bench '^BenchmarkIndexedFunction$' -count=5 -benchtime=200ms -benchmem ./internal/eval
+```
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All twelve reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All thirteen reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
-The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd` and the integer domain build from `27b63e6`. The enabled action build came from `70fce9e` and the stability build from `a2bf52c`.
+The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd` and the integer domain build from `27b63e6`. The enabled action build came from `70fce9e` and the stability build from `a2bf52c`. The recursive function build came from `75b4201`.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the twelve reports.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the thirteen reports.
 
 ## Earlier five-second pilot
 
