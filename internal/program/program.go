@@ -141,7 +141,7 @@ const (
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
 	SequenceTests                               []SequenceTest
-	FairDomains                                 []*FairDomain // also validated on graph-free safety runs
+	TemporalDomains                             []*TemporalDomain // also validated on graph-free safety runs
 	Temporal                                    *Temporal
 	Calls                                       []Call
 	Fixed                                       int

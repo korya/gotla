@@ -73,16 +73,24 @@ func (g *Graph) Record(from, to state.ID, via state.ActionID, fresh bool) error 
 
 type Evaluator struct {
 	Lookup    func(state.ID) (state.View, error)
-	Predicate func(int, state.View) (bool, error)
+	Predicate func(p.StatePredicate, state.View) (bool, error)
 	Enabled   func(p.FairAction, state.View) (bool, error)
 	Occurs    func(p.FairAction, state.View, state.View) (bool, error)
 }
 
 // Only the incremental dense labels are capped here. Each action needs
 // one bool per vertex and recorded edge plus one shared stuttering entry.
-func (g *Graph) checkLabels(actions []p.FairAction, limit int) error {
+func (g *Graph) checkLabels(t *p.Temporal, limit int) error {
+	for _, test := range t.Predicates {
+		if test.Domain != nil {
+			if g.Size() > limit {
+				return &source.Error{Kind: "unsupported", Message: "unsupported:temporal label limit", Location: test.Domain.At}
+			}
+			limit -= g.Size()
+		}
+	}
 	count := 0
-	for _, a := range actions {
+	for _, a := range t.Actions {
 		if a.Domain == nil {
 			continue
 		}
@@ -101,7 +109,7 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := g.checkLabels(t.Actions, 256<<20); err != nil {
+	if err := g.checkLabels(t, 256<<20); err != nil {
 		return err
 	}
 	width := len(t.Predicates) + len(t.Actions)
@@ -132,6 +140,9 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 			}
 		}
 		for k, a := range t.Actions {
+			if a.OccurrenceOnly {
+				continue
+			}
 			if v.Enabled[k], err = e.Enabled(a, row); err != nil {
 				return err
 			}

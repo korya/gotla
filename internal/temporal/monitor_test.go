@@ -115,6 +115,23 @@ func (c tiny) fails(path []state.ID, loop int) bool {
 	switch c.kind {
 	case p.Eventually:
 		return seen&c.target == 0
+	case p.Recurs:
+		return repeating&c.target == 0
+	case p.RecurringAction:
+		return changes&c.checked.taken == 0
+	case p.InitialEventually:
+		return c.trigger&1 != 0 && seen&c.target == 0
+	case p.InitialAlways:
+		return c.trigger&1 != 0 && seen & ^c.target != 0
+	case p.AlwaysAfter:
+		future := repeating
+		for i := len(path) - 1; i >= 0; i-- {
+			future |= int(path[i])
+			if c.trigger&int(path[i]) != 0 && future & ^c.target != 0 {
+				return true
+			}
+		}
+		return false
 	case p.Fair:
 		return !fair(c.checked)
 	default:
@@ -178,6 +195,34 @@ func TestBoundedLoops(t *testing.T) {
 	}
 	if counts != [2]int{1676, 2704} {
 		t.Fatal(counts)
+	}
+}
+
+func TestTemporalPatterns(t *testing.T) {
+	check := func(c tiny) {
+		g, m := c.model()
+		w, err := Check(t.Context(), g, m)
+		if err != nil || (w != nil) != c.enumerate() || w != nil && !c.fails(w.States, w.Loop-1) {
+			t.Fatalf("%+v: %+v %v", c, w, err)
+		}
+	}
+	for edges := range 4 {
+		for _, a := range actions(edges) {
+			for q := range 4 {
+				c := tiny{edges: edges, target: q, assume: []action{a}, kind: p.Recurs}
+				check(c)
+				c.kind = p.RecurringAction
+				c.checked = action{taken: q}
+				check(c)
+				for _, kind := range []p.GoalKind{p.InitialAlways, p.InitialEventually, p.AlwaysAfter} {
+					c.kind = kind
+					for trigger := range 4 {
+						c.trigger = trigger
+						check(c)
+					}
+				}
+			}
+		}
 	}
 }
 

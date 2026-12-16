@@ -37,6 +37,12 @@ Init == x=0
 Next == UNCHANGED x
 Spec == Init /\ [][Next]_x
 `
+	const toggle = `VARIABLE x
+Init == x = FALSE
+Next == x' = ~x
+Spec == Init /\ [][Next]_x
+Fair == Spec /\ WF_x(Next)
+`
 	type scenario struct {
 		name, src, cfg string
 		code, count    int
@@ -44,6 +50,36 @@ Spec == Init /\ [][Next]_x
 		path           string // x values, followed by the one-based loop index
 	}
 	cases := []scenario{
+		{"recurring under fairness", toggle + `P == []<>x`, fair + "P", 0, 2, "", ""},
+		{"initial occurrence insufficient", base + `P == []<>~x`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"quantified recurrence", toggle + `P == \A b \in BOOLEAN: []<>(x=b)`, fair + "P", 0, 2, "", ""},
+		{"recurrence fails for one binding", base + `P == \A b \in BOOLEAN: []<>(x=b)`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"separate triggers and responses", base + `P == \A b \in BOOLEAN: (x=b) ~> (x#b)`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"independent groups", toggle + `P == \A b \in BOOLEAN, i \in {TRUE}: (x=b) ~> (x#b /\ i)`, fair + "P", 0, 2, "", ""},
+		{"dependent nested", toggle + `P == \A i \in 1..2: \A j \in 1..i: []<>(x=(j=1))`, fair + "P", 0, 2, "", ""},
+		{"dependent sibling", toggle + `P == \A i \in 1..2, j \in 1..i: []<>(x=(j=1))`, fair + "P", 2, 0, "sibling domain", ""},
+		{"temporal tuple", toggle + `P == \A <<i,j>> \in {<<0,1>>,<<1,0>>}: (x=(i=1)) ~> (x=(j=1))`, fair + "P", 0, 2, "", ""},
+		{"empty temporal goal", base + `P == \A b \in {}: []<>(x=b)`, fair + "P", 2, 0, "empty quantified", ""},
+		{"empty temporal component", base + `P == (\A b \in {}: []<>(x=b)) /\ Future`, fair + "P", 0, 2, "", ""},
+		{"temporal goal limit", "ASSUME PrintT(9)\n" + base + `P == \A i \in 1..65536: []<>(x=(i=1))`, fair + "P", 2, 0, "temporal goal limit", ""},
+		{"temporal state domain", base + `P == \A b \in {x}: []<>(x=b)`, fair + "P", 2, 0, "temporal domain", ""},
+		{"temporal effect domain", base + `P == \A b \in {PrintT(1)}: []<>(x=b)`, fair + "P", 2, 0, "temporal domain", ""},
+		{"existential recurrence", toggle + `P == \E b \in BOOLEAN: []<>(x=b)`, fair + "P", 2, 0, "temporal formula", ""},
+		{"quantified conjunction", toggle + `P == \A b \in BOOLEAN: WF_x(x=b /\ Next) /\ WF_x(x#b /\ Next)`, fair + "P", 0, 2, "", ""},
+		{"quantified mixed goals", toggle + `P == \A b \in BOOLEAN: (<>(x=b)) /\ ([]<>(x=b)) /\ WF_x(Next)`, fair + "P", 0, 2, "", ""},
+		{"recurring action", toggle + `P == []<><<Next>>_x`, fair + "P", 0, 2, "", ""},
+		{"recurring action ignores stutter", toggle + `P == []<><<Next>>_x`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"action must change subscript", base + `P == []<><<Next>>_x`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"recurring bound action", toggle + `P == \A b \in BOOLEAN: []<><<x'=b>>_x`, fair + "P", 0, 2, "", ""},
+		{"initial implication", base + `P == x => <>~x`, bare + "P", 0, 2, "", ""},
+		{"initial implication violated", base + `P == ~x => <>x`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"initial invariant", base + `P == x => []~x`, fair + "P", 0, 2, "", ""},
+		{"initial invariant violated", base + `P == ~x => []~x`, bare + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"always antecedent", base + `P == ([]~x) => <>x`, fair + "P", 0, 2, "", ""},
+		{"always antecedent violated", base + `P == ([]~x) => <>x`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"stable", base + `P == [](x => []x)`, bare + "P", 0, 2, "", ""},
+		{"stability violated", toggle + `P == [](x => []x)`, fair + "P", 1, 0, "P", "FALSE TRUE FALSE TRUE:3"},
+		{"target required at trigger", base + `P == []( ~x => []x)`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
 		{"quantified assumption", base + `Move(i) == IF i=2 THEN A ELSE UNCHANGED x
 S == Spec /\ \A i \in 1..2: WF_x(Move(i))`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
 		{"tuple values", base + `S == Spec /\ \A <<i,j>> \in {<<1,2>>,<<3,4>>}: WF_x(i=1 /\ j=2 /\ A)`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
@@ -61,7 +97,7 @@ S == Spec /\ \A i \in D: WF_x(i=2 /\ A)`, "SPECIFICATION S\nPROPERTY Future\nCON
 		{"safety domain effect", "ASSUME PrintT(9)\n" + base + `S == Spec /\ \A i \in {PrintT(1)}: WF_x(A)
 Safe == x`, "SPECIFICATION S\nINVARIANT Safe", 2, 0, "fairness domain", ""},
 		{"hidden state read", base + `P == \A i \in (IF TRUE THEN {1} ELSE {x}): WF_x(A)`, bare + "P", 2, 0, "fairness domain", ""},
-		{"sibling bound", base + `P == \A i \in {1}, j \in {2}: WF_x(A)`, bare + "P", 2, 0, "fairness group", ""},
+		{"sibling bound", base + `P == \A i \in {1}, j \in {2}: WF_x(A)`, bare + "P", 1, 0, "P", "FALSE:1"},
 		{"instance quantified", base + `q == x
 Abs == INSTANCE Abstract
 P == Abs!All`, bare + "P", 1, 0, "P", "FALSE:1"},
@@ -98,7 +134,7 @@ Bad == x`, "SPECIFICATION S\nINVARIANT Bad\nPROPERTY Future", 1, 0, "Bad", "FALS
 Later == WF_x(A)`, bare + "P Later", 1, 0, "P", "FALSE:1"},
 		{"deadlock name collision", base + "deadlock == <>x", bare + "deadlock", 1, 0, "deadlock", "FALSE:1"},
 		{"no duplicate model events", "ASSUME PrintT(9)\n" + cycle + "Log == PrintT(x)\nLive == <>(x=1)", "INIT Init\nNEXT Next\nINVARIANT Log\nPROPERTY Live", 1, 0, "Live", "0:1"},
-		{"nested temporal preflight", "ASSUME PrintT(9)\n" + base + "P == []<>x", bare + "Future P", 2, 0, "temporal", ""},
+		{"nested temporal preflight", "ASSUME PrintT(9)\n" + base + "P == <>[]x", bare + "Future P", 2, 0, "temporal", ""},
 		{"temporal output preflight", "ASSUME PrintT(9)\n" + base + "P == <>PrintT(x)", bare + "P", 2, 0, "temporal effect", ""},
 		{"fair action output preflight", base + "P == WF_x(PrintT(x) /\\ x'=TRUE)", bare + "P", 2, 0, "fairness effect", ""},
 		{"unsupported enabling guard", frozen + "P == WF_x(x'>0)", bare + "P", 2, 0, "fairness assignment", ""},
@@ -283,7 +319,7 @@ func TestTemporalBorrowedRows(t *testing.T) {
 	a, _, _ := store.Intern([]value.Word{value.False})
 	b, _, _ := store.Intern([]value.Word{value.True})
 	g := new(temporal.Graph)
-	for _, e := range []error{g.Record(0, a, 0, true), g.Record(a, b, 1, true), g.Label(t.Context(), code.Temporal, temporal.Evaluator{Lookup: store.Lookup, Predicate: w.Predicate, Occurs: w.Occurs, Enabled: w.Enabled})} {
+	for _, e := range []error{g.Record(0, a, 0, true), g.Record(a, b, 1, true), g.Label(t.Context(), code.Temporal, temporal.Evaluator{Lookup: store.Lookup, Predicate: w.TemporalPredicate, Occurs: w.Occurs, Enabled: w.Enabled})} {
 		if e != nil {
 			t.Fatal(e)
 		}
