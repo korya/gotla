@@ -66,6 +66,23 @@ func (c *compiler) expr(n node, phase mode, depth int) int {
 	}
 	return id
 }
+
+// independent checks every branch after substitution, including lazy
+// arguments. Slots allocated from firstLocal onward belong to this scope.
+func independent(code []p.Instr, firstLocal int) bool {
+	for _, op := range code {
+		switch op.Op {
+		case p.Current, p.After, p.Candidate, p.Print:
+			return false
+		case p.Save, p.Local:
+			if op.A < firstLocal {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func (c *compiler) cached(n node, phase mode, depth int) int {
 	// Compile a closed, pure module constant once. The first demand, not
 	// compilation, evaluates it so an unreachable error stays unreachable.
@@ -82,15 +99,8 @@ func (c *compiler) cached(n node, phase mode, depth int) int {
 	if c.out.Code[id].Op == p.Literal {
 		return id
 	}
-	for _, op := range c.out.Code[start:] {
-		switch op.Op {
-		case p.Current, p.After, p.Candidate, p.Print:
-			return id
-		case p.Save, p.Local:
-			if op.A < locals {
-				return id
-			}
-		}
+	if !independent(c.out.Code[start:], locals) {
+		return id
 	}
 	if c.fixed == nil {
 		c.fixed = map[*r.Symbol]int{}

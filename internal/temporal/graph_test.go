@@ -31,7 +31,10 @@ func TestGraph(t *testing.T) {
 		Lookup:    func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil },
 		Predicate: func(id int, v state.View) (bool, error) { return id == 3 && v[0] == 2, nil },
 		Enabled:   func(a p.FairAction, v state.View) (bool, error) { return v[0] == 1, nil },
-		Pair:      func(id int, a, b state.View) (bool, error) { calls++; return id == 2 && a[0] == 1 && b[0] == 3, nil },
+		Occurs: func(act p.FairAction, a, b state.View) (bool, error) {
+			calls++
+			return act.Occurs == 2 && a[0] == 1 && b[0] == 3, nil
+		},
 	}
 	if err := g.Label(t.Context(), spec, e); err != nil {
 		t.Fatal(err)
@@ -130,7 +133,7 @@ func BenchmarkLabel(b *testing.B) {
 	}
 	row := state.View{0}
 	spec := &p.Temporal{Actions: []p.FairAction{{}}}
-	e := Evaluator{Lookup: func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil }, Enabled: func(p.FairAction, state.View) (bool, error) { return true, nil }, Pair: func(_ int, a, b state.View) (bool, error) { return a[0] != b[0], nil }}
+	e := Evaluator{Lookup: func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil }, Enabled: func(p.FairAction, state.View) (bool, error) { return true, nil }, Occurs: func(_ p.FairAction, a, b state.View) (bool, error) { return a[0] != b[0], nil }}
 	for b.Loop() {
 		if err := g.Label(b.Context(), spec, e); err != nil || !g.Out(512)[1].Taken[0] {
 			b.Fatal(err)

@@ -14,7 +14,7 @@ import (
 func (c *compiler) temporal(m *model.Model) {
 	var t p.Temporal
 	for _, ob := range m.Behavior {
-		if ob.Kind == "fairness" {
+		if ob.Kind == "fairness" || ob.Kind == "quantified fairness" {
 			t.Assumptions = append(t.Assumptions, c.fairness(&t, root(ob.Expr)))
 		}
 	}
@@ -31,13 +31,13 @@ func (c *compiler) temporal(m *model.Model) {
 		return len(t.Predicates) - 1
 	}
 	for _, ob := range m.Obligations {
-		if ob.Kind != "fairness" && ob.Kind != "temporal" {
+		if ob.Kind != "fairness" && ob.Kind != "quantified fairness" && ob.Kind != "temporal" {
 			continue
 		}
 		n := root(ob.Expr)
 		g := p.Goal{Name: strings.Clone(ob.Request.Name), At: n.at().Location()}
 		switch {
-		case n.kind() == s.Fair:
+		case n.kind() == s.Fair || ob.Kind == "quantified fairness":
 			g.Kind = p.Fair
 			g.Fairness = c.fairness(&t, n)
 		case n.kind() == s.Unary && n.name() == "<>":
@@ -58,6 +58,36 @@ func (c *compiler) temporal(m *model.Model) {
 }
 
 func (c *compiler) fairness(t *p.Temporal, n node) p.Fairness {
+	var domain *p.FairDomain
+	if n.kind() == s.Quantifier {
+		domain = &p.FairDomain{At: n.at().Location()}
+		c.out.FairDomains = append(c.out.FairDomains, domain)
+		firstLocal := c.out.Locals
+		for n.kind() == s.Quantifier {
+			if n.name() != `\A` || n.first().next().i != n.last().i {
+				n.unsupported("fairness group")
+			}
+			if len(domain.Groups) >= 256 {
+				n.unsupported("fairness nesting limit")
+			}
+			start, before := len(c.out.Code), c.effects
+			groups, restore := c.bindGroups(n, n.first(), n.last(), predicate, len(domain.Groups))
+			defer restore()
+			if c.effects != before || !independent(c.out.Code[start:], firstLocal) {
+				n.unsupported("fairness domain")
+			}
+			slots := c.out.Bounds[groups[0]].Slots
+			if len(domain.Slots)+len(slots) > 256 {
+				n.unsupported("fairness width limit")
+			}
+			domain.Groups = append(domain.Groups, groups[0])
+			domain.Slots = append(domain.Slots, slots...)
+			n = n.last()
+			for n.kind() == s.Group {
+				n = n.first()
+			}
+		}
+	}
 	if n.kind() != s.Fair || n.name() != "WF_" && n.name() != "SF_" {
 		n.unsupported("fairness")
 	}
@@ -67,7 +97,7 @@ func (c *compiler) fairness(t *p.Temporal, n node) p.Fairness {
 	test := c.expr(a, pair, 0)
 	same := c.add(v, p.Instr{Op: p.Equal, A: c.expr(v, pair, 0), B: c.expr(v, post, 0)})
 	change := c.add(v, p.Instr{Op: p.Not, A: same})
-	act := p.FairAction{Occurs: c.list(n, p.And, []int{test, change})}
+	act := p.FairAction{Domain: domain, Occurs: c.list(n, p.And, []int{test, change})}
 	outer := c.slots
 	if n.env != nil {
 		var vars []*r.Symbol

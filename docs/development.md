@@ -86,7 +86,13 @@ Materialization has separate limits. For example, constructing a powerset suppor
 
 Temporal checks support `<>Q` and `P ~> Q` with state predicates. Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. The checker handles conjunctions with safety checks and finite actions with variable or tuple subscripts. A named property can have several components.
 
-The checker rejects nested temporal formulas and effects inside temporal predicates, fair actions and projections. Ordinary model output from safety checks remains available. Unbounded enumeration, recursive actions and enabledness that needs an unsupported assignment search also return incomplete. The state limit counts distinct model states. Temporal analysis also needs memory for edges, labels and paths.
+For example, `\A i \in Workers : WF_vars(Step(i))` requires fairness separately for each worker. Both `WF_` and `SF_` support one finite bound group per universal quantifier, including shared variables and tuple patterns. Nest quantifiers to use an outer binding in the next domain. Domains must be free of state reads and output after configuration and instance substitutions, including in unreachable branches. Existential fairness and multiple groups in one quantifier remain unsupported.
+
+An empty domain adds no assumption. The checker evaluates remaining components of a mixed property. If expansion removes every requested temporal goal, the run is incomplete with the requests pending.
+
+Each clause supports up to 256 nested groups and 256 bound slots in total. Each run allows 65,535 quantified action instances and 1,048,576 units of expansion work. Each group visit, assignment, slot copy and temporary composite item visited for retention costs one unit. Additional enabledness and occurrence labels have a 256 MiB limit across the graph. These limits apply only to quantified fairness. Crossing one stops the run as incomplete.
+
+The checker rejects other nested temporal formulas and effects inside temporal predicates, fair actions and projections. Ordinary model output from safety checks remains available. Unbounded enumeration, recursive actions and enabledness that needs an unsupported assignment search also return incomplete. The state limit counts distinct model states. Temporal analysis also needs memory for edges, labels and paths.
 
 ### Test liveness and fairness
 

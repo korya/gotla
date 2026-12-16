@@ -11,6 +11,12 @@ import (
 // Bound values are local slots, never state variables. Returning false
 // short-circuits every outer domain without generating additional choices.
 func (w *Worker) each(g int, from state.View, visit func(value.Word) bool) bool {
+	return w.iterate(g, from, nil, visit)
+}
+
+// Expansion charges partial assignments too, before recursing into shared
+// variables. Only regular expressions need a tuple key for each combination.
+func (w *Worker) iterate(g int, from state.View, budget *fairBudget, visit func(value.Word) bool) bool {
 	b := w.code.Bounds[g]
 	// Iterate a range directly so a witness or state limit can stop an
 	// otherwise very large finite enumeration at its first few elements.
@@ -19,6 +25,9 @@ func (w *Worker) each(g int, from state.View, visit func(value.Word) bool) bool 
 		hi := w.integer(b.Domain, w.get(r.B, from))
 		for i := lo; i <= hi; i++ {
 			w.poll()
+			if budget != nil {
+				budget.charge(1)
+			}
 			v, _ := value.Integer(i)
 			w.locals[b.Slots[0]] = v
 			if !visit(v) {
@@ -32,6 +41,9 @@ func (w *Worker) each(g int, from state.View, visit func(value.Word) bool) bool 
 	if b.Tuple || len(b.Slots) == 1 {
 		for _, v := range items {
 			w.poll()
+			if budget != nil {
+				budget.charge(len(b.Slots))
+			}
 			if b.Tuple {
 				a := w.seq(b.Domain, v)
 				if len(a) != len(b.Slots)*2 {
@@ -49,16 +61,26 @@ func (w *Worker) each(g int, from state.View, visit func(value.Word) bool) bool 
 		}
 		return true
 	}
-	tuple := make([]value.Word, len(b.Slots))
+	var tuple []value.Word
+	if budget == nil {
+		tuple = make([]value.Word, len(b.Slots))
+	}
 	var next func(int) bool
 	next = func(j int) bool {
-		if j == len(tuple) {
+		if j == len(b.Slots) {
+			if budget != nil {
+				return visit(0)
+			}
 			return visit(w.Pool.Tuple(tuple))
 		}
 		for _, v := range items {
 			w.poll()
+			if budget != nil {
+				budget.charge(1)
+			} else {
+				tuple[j] = v
+			}
 			w.locals[b.Slots[j]] = v
-			tuple[j] = v
 			if !next(j + 1) {
 				return false
 			}

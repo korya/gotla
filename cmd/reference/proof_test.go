@@ -24,8 +24,8 @@ func TestProofModels(t *testing.T) {
 		{"invariant", strings.Replace(header, "P(x)", "~x", 1) + proof, "violation", "", 1},
 		{"unknown", header + strings.Replace(proof, "USE DEF P", "USE DEF Unknown", 1), "input-error", "unknown operator", 3},
 		{"arity", header + strings.Replace(proof, "BY <1>a", "BY P", 1), "input-error", "requires 1 arguments", 3},
-		{"strong", header + " /\\ \\A i \\in {1,2} : SF_x(Next)\n====", "incomplete", "quantified fairness", 2},
-		{"weak", header + " /\\ \\A i \\in {1,2} : (WF_x(Next))\n====", "incomplete", "quantified fairness", 2},
+		{"strong", header + " /\\ \\A i \\in {1,2} : SF_x(Next)\n====", "pass", "", 0},
+		{"weak", header + " /\\ \\A i \\in {1,2} : (WF_x(Next))\n====", "pass", "", 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()

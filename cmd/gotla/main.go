@@ -51,6 +51,10 @@ func explore(ctx context.Context, p *program.Program, limit uint32) (result.Resu
 }
 func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval.Worker) (result.Result, error) {
 	worker.Context = ctx
+	p, err := worker.PrepareFairness(p)
+	if err != nil {
+		return result.Result{}, err
+	}
 	var events *result.Events
 	if p.Effects {
 		events = &result.Events{}
@@ -89,7 +93,7 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		graph := new(temporal.Graph)
 		checks.Record = graph.Record
 		checks.Complete = func(ctx context.Context, count int) (result.Result, error) {
-			facts := temporal.Evaluator{Lookup: storage.Lookup, Predicate: worker.Predicate, Pair: worker.Pair, Enabled: worker.Enabled}
+			facts := temporal.Evaluator{Lookup: storage.Lookup, Predicate: worker.Predicate, Occurs: worker.Occurs, Enabled: worker.Enabled}
 			if err := graph.Label(ctx, t, facts); err != nil {
 				return result.Result{}, err
 			}
