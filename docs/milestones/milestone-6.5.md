@@ -4,7 +4,7 @@ Measure how often gotla can check an existing TLC model without editing it. Star
 
 ## First implementation
 
-The [baseline](../../experiments/milestone-6.5/results.md) covers all 188 exhaustive model pairs. The [development procedure](../development.md#survey-tlc-compatibility) records and replays evidence. Verified credit currently covers two passes and one finite invariant witness. The first follow-up will investigate proof steps and unsupported temporal components.
+The [baseline and first fix](../../experiments/milestone-6.5/results.md) cover all 188 exhaustive model pairs. The [development procedure](../development.md#survey-tlc-compatibility) records and replays evidence. Verified credit currently covers two passes and one finite invariant witness. The next investigation is how to preserve a separate fairness obligation per binding in a finite domain.
 
 ## Approach summary
 
