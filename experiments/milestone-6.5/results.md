@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **75 of 111 conclusive pairs**. Three matches have independent verification. The other 72 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **82 of 111 conclusive pairs**. Three matches have independent verification. The other 79 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -30,7 +30,7 @@ At that stage, four other proof cases still failed. SimpleRegular reached name r
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the 72 agreements awaiting review, 64 were passes with matching counts and eight were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 79 agreements awaiting review, 71 were passes with matching counts and eight were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -219,7 +219,7 @@ All 12 previous syntax errors and nine configuration errors cleared in the concl
 | TransitiveClosure | Evaluating a recursive function over `Nat` by enumeration |
 | VoteProof | Expression expansion limit |
 
-Across all 36 candidate gaps, `SYMMETRY` is now the most common first diagnostic, affecting seven pairs. LockHS also advanced past a proof step and stopped at an `UNCHANGED` expression. The parser accepts more proof syntax, including subexpression selectors. The checker does not verify proofs or execute those selectors.
+At this stage, `SYMMETRY` was the most common first diagnostic, affecting seven of the 36 candidate gaps. LockHS also advanced past a proof step and stopped at an `UNCHANGED` expression. That build parsed additional subexpression selectors. The [symmetry build](#symmetry-reduction) executes two forms. Proof verification remains outside the checker.
 
 ### Focused checks
 
@@ -239,15 +239,55 @@ We ran five samples of each isolated benchmark on an Apple M4 Max with Go 1.27.5
 go test -run '^$' -bench '^Benchmark(StructuredProof|Bind|Resolve)$' -count=5 -benchtime=200ms -benchmem ./internal/{parser,bind,resolve}
 ```
 
+## Symmetry reduction
+
+The [symmetry survey](symmetry/summary.md) adds seven matching passes and retains all 75 earlier agreements. Both trials of each tool reported the same distinct state counts on unchanged inputs. Gotla had no pending checks on those seven pairs. They still need independent review of the bindings and evidence.
+
+The [pair results](symmetry/pairs.csv) also show five changes outside the conclusive set. TLC timed out on all five. Gotla completed FastPaxos with 25,617 states, reached a `Seq` limitation on two CheckpointCoordination configurations and timed out on two KeyValueStore configurations.
+
+### How much work did symmetry save?
+
+We ran the same gotla binary with the original configuration and with only `SYMMETRY` removed. A separate TLC 2.19 control without symmetry confirmed all seven full counts. The controls used a 45-second deadline and did not change the frozen survey.
+
+| Configuration | Full states | Reduced states | Full CPU (ms) | Reduced CPU (ms) | Full peak RSS (MiB) | Reduced peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| MCFlashWithMutex | 8,096 | 2,024 | 86.307 | 30.446 | 10.31 | 9.66 |
+| MCGermanCMPWithMutex | 2,163 | 1,107 | 11.984 | 9.417 | 6.33 | 6.36 |
+| MCGermanControl | 1,461 | 735 | 11.583 | 8.887 | 6.47 | 6.39 |
+| MCGermanData | 3,390 | 852 | 36.271 | 13.034 | 6.97 | 6.78 |
+| MCPaxos | 25 | 25 | 6.018 | 5.611 | 8.17 | 8.05 |
+| MCVoting | 599 | 77 | 21.449 | 8.143 | 7.17 | 7.05 |
+| SimplifiedFastPaxos/Paxos | 48,514 | 1,207 | 1,829.155 | 212.143 | 26.09 | 9.31 |
+
+These are medians of five fresh processes per mode on an Apple M4 Max with Go 1.27.5. We alternated mode order each round, starting with symmetry enabled. Each invocation used `gotla check` with `--workers 1 --json`, an explicit configuration and `GOMEMLIMIT=512MiB`. We recorded process user plus system CPU time and peak RSS using `wait4`. All 70 runs passed.
+
+SimplifiedFastPaxos/Paxos used 88% less CPU time and 64% less peak memory. Its median elapsed time fell from 1,825 ms to 215 ms. MCPaxos has two singleton groups. Small differences in its timings and memory use may reflect noise.
+
+MCGermanData showed scheduling delays during the full run. Its unreduced elapsed times ranged from 35 to 191 ms. We repeated five rounds. Symmetry reduced median CPU time from 32.079 to 11.922 ms. Median elapsed time fell from 33.580 to 13.372 ms.
+
+### Correctness and limits
+
+The [store test](../../internal/store/symmetry_test.go) partitions 7,776 rows by first occurrence of each model value, independently of the production algorithm. It checks the resulting classes with every hash forced to collide. Additional scenarios exercise nested function keys, shared values, state limits, cancellation and concrete counterexamples.
+
+The model author must ensure that renaming preserves the model and its checks. Gotla accepts `Permutations(S)` and unions of such calls on disjoint sets of model values. A product above 5,040 permutations returns incomplete. MCPaxos and MCVoting also required numeric list or theorem statement selectors. SimplifiedFastPaxos/Paxos required the `\intersect` spelling.
+
+A [TLA+ guide](https://tla.msr-inria.inria.fr/tlatoolbox/doc/model/model-values.html) explains why reduction can change liveness results. In a four-state control with an eventuality, TLC issued a warning and counted two states. Gotla checked all four. The [CLI tests](../../cmd/gotla/finite_test.go) exercise both a passing temporal property and a violation. Separate controls confirmed that TLC can run overlapping sets and explicit permutation functions that gotla currently reports as incomplete.
+
+The median cost to prepare domains of sizes three and four was 159.4 ns over five samples. Revisiting a nested state under two symmetry groups took 577.6 ns with zero heap allocations.
+
+```sh
+go test -run '^$' -bench '^BenchmarkSymmetr' -count=5 -benchtime=200ms -benchmem ./internal/{eval,store}
+```
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All eight reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All nine reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
-The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`.
+The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd`.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the eight reports.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the nine reports.
 
 ## Earlier five-second pilot
 
