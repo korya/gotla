@@ -4,7 +4,7 @@ Support universally quantified weak and strong fairness in specifications and ch
 
 ## Approach summary
 
-Today, `gotla check` stops at quantified fairness on [28 public model pairs](../../experiments/milestone-6.5/quantified-fairness.md#public-models) across 20 root modules. TLC completed 21 of those pairs across 17 roots and timed out on seven. The binder will recognize a bounded universal quantifier around a fairness clause. The compiler will preserve the domain expressions, local slots and the two tests for each action.
+Before this change, `gotla check` stopped at quantified fairness on [28 public model pairs](../../experiments/milestone-6.5/quantified-fairness.md#public-models) across 20 root modules. TLC completed 21 of those pairs across 17 roots and timed out on seven. The binder will recognize a bounded universal quantifier around a fairness clause. The compiler will preserve the domain expressions, local slots and the two tests for each action.
 
 A worker can enumerate finite, state-independent domains once, after configuration and instance substitution. It will create one independent obligation per binding and reuse the compiled action for each. The existing monitor can then distinguish continuous from recurring enabledness, even along a loop that starves one participant. Graph labeling grows with the number of bindings, so expansion and label allocation need explicit limits. The CLI, result format and safety search remain unchanged.
 
@@ -64,7 +64,7 @@ Store concrete slot values only in a worker-owned copy of the temporal data. Pro
 
 Use a shallow copy of `program.Program` with this worker's temporal data for graph labeling, search and completion. Leave the optimizer's program and the shared plan untouched. Skip copying when no template needs expansion. With safety checks alone, validate domains and discard each binding immediately. Keep `Program.Temporal` nil and allocate no graph.
 
-An empty assumption adds no constraint. A domain is empty only if no complete binding exists across all nested groups. Under the proposed policy, remove empty components and check any remaining temporal goals. If expansion removes every requested temporal goal, return `incomplete` before exploration with a source location, no completed checks and all requests pending.
+An empty assumption adds no constraint. A domain is empty only if no complete binding exists across all nested groups. Remove empty components and check any remaining temporal goals. If expansion removes every requested temporal goal, return `incomplete` before exploration with a source location, no completed checks and all requests pending.
 
 For `P == Fair /\ <>done` with empty `Fair`, check `<>done` under the name `P`. A pass or violation resolves `P` once. If `Fair` and `Goal` are separate requests and `Goal` is the only surviving component, a verdict on `Goal` completes both names with neither pending. An empty component cannot resolve a name with another outstanding component.
 
@@ -80,7 +80,7 @@ Every assumption restricts the same repeating walk. Check each expanded property
 
 Use the existing cancellation and `incomplete` paths in `internal/app/check/check.go:40–88`. Reject unsupported shapes before side effects. Report detected limits with a location and pending checks. Never truncate a domain, drop fairness or return a partial pass.
 
-Proposed initial guardrails apply only to quantified expansion. They are engineering choices for review, separate from the release limits.
+The initial guardrails apply only to quantified expansion. The release limits apply separately.
 
 - Cap additional concrete actions at 65,535 per run. Allow 1,048,576 units of expansion work per run. Charge one per group visit, intermediate assignment, copied slot and composite item traversed before promotion. Check each charge before doing the work. Bound nesting and tuple width before recursion.
 - Before calling `Pool.Keep`, walk temporary children with the same budget and cancellation checks. Count repeated visits conservatively. Test `i \in 1..65535` with inner `S \in {1..i}`. Two slots per binding can retain 2,147,450,880 set elements, about 16 GiB, if left unchecked (`internal/value/pool.go:223–268`). Existing limits on evaluating a single domain still apply.
@@ -140,9 +140,9 @@ A stale local can quietly turn starvation into a pass. Compare both worker modes
 
 **Confirmed with gaps.** Steps 1–4 cover individual fairness and preserve inputs, configured names, verdicts and witnesses under TLA-001, 002, 013–017. Steps 3–5 cover incomplete results, invalid inputs, output, deadlock and safety precedence under TLA-003 and 008–012. Step 6 checks native execution and performance under TLA-004, 006 and 018.
 
-The independent controls and original survey must both pass their respective checks. The result cannot establish general temporal equivalence. Empty quantified properties and resource limits need the policy choices below.
+The independent controls and original survey must both pass their respective checks. The result cannot establish general temporal equivalence. The policies below cover empty properties and resource limits.
 
-## Open questions
+## Approved decisions
 
-- **Empty quantified property.** I recommend `incomplete` with the configured name pending. Apply this only when all temporal goals disappear. Pinned TLC reported a tautology with exit 77 in that case and checked remaining goals in mixed cases. A mathematical pass would need an explicit compatibility decision. Empty assumptions remain unconstrained.
-- **Resource policy.** I recommend the internal guardrails in step 5, subject to the boundary benchmarks. No user-facing options or release limits change.
+- **Empty quantified property.** Return `incomplete` with the configured name pending. Apply this only when all temporal goals disappear. Pinned TLC reported a tautology with exit 77 in that case and checked remaining goals in mixed cases. A mathematical pass would need an explicit compatibility decision. Empty assumptions remain unconstrained.
+- **Resource policy.** Apply the internal limits in step 5. See the [implementation results](../../experiments/milestone-6.5/fairness/results.md). No user-facing options or release limits change.

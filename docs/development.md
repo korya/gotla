@@ -99,7 +99,7 @@ The checker rejects other nested temporal formulas and effects inside temporal p
 Run the local [scenario suites](acceptance.md#evidence-available-today) without downloaded tools. The last command uses cached [public inputs](#run-public-references) to check both EWD840 failures after removing a fairness assumption in disposable copies.
 
 ```sh
-go test -count=1 -run '^TestTemporal' ./cmd/gotla ./cmd/reference
+go test -count=1 -run '^(TestTemporal|TestActorCLI)' ./cmd/gotla ./cmd/reference
 go test -count=1 ./internal/temporal
 GOTLA_PUBLIC_INPUTS="$HOME/.local/share/gotla/inputs" go test -count=1 -run '^TestEWD840Controls$' ./cmd/reference
 ```
@@ -188,7 +188,7 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
   go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [updated report](../experiments/milestone-6.5/updated/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+For offline reporting use the two saved `directory:sha256` values. The [fairness report](../experiments/milestone-6.5/fairness/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'
