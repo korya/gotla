@@ -9,6 +9,15 @@ import (
 	"github.com/korya/gotla/internal/conformance/record"
 )
 
+// VerifyTool checks the bytes again immediately before a reference launch.
+// The TLC jar is data, not an executable.
+func VerifyTool(t record.Tool) error {
+	if t.Path == "" || t.SHA256 == "" {
+		return fmt.Errorf("missing pin for %s", t.Name)
+	}
+	return check(t.Path, t.SHA256)
+}
+
 func check(path, hash string) error {
 	b, err := os.ReadFile(path)
 	if err != nil {

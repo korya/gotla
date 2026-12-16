@@ -231,6 +231,9 @@ func verifySANY(ctx context.Context, timeout time.Duration, work, logs, root str
 			args = append(args, "-o")
 		}
 		cmd := record.Invocation{Path: tools["java"].Path, Args: append(args, root+".tla")}
+		if err := verifyTool(tools, "tlc"); err != nil {
+			return err
+		}
 		child, cancel := context.WithTimeout(ctx, timeout)
 		raw := runner.Run(child, cmd, work, dir, []string{"PATH=/usr/bin:/bin", "HOME=.", "LC_ALL=C", "TZ=UTC"})
 		cancel()

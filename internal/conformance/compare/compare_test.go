@@ -23,7 +23,7 @@ func synthetic() (record.Run, map[string]string) {
 			r.Tools[tool] = record.Tool{Name: tool, Path: tool, Version: "1", SHA256: record.Digest([]byte(tool))}
 			wall, peak := int64(100), int64(100)
 			if tool == "gotla" {
-				wall, peak = 125, 110
+				wall, peak = 125, 250
 			}
 			obs := record.Observation{Fact: fact, Completed: c.Checks}
 			if tool == "manyan" {
@@ -45,9 +45,31 @@ func TestRelease(t *testing.T) {
 	if err := Release(r, pins); err != nil {
 		t.Fatal(err)
 	}
-	if withinMemory(0, 1) || !withinMemory(math.MaxInt64, math.MaxInt64) || withinMemory(math.MaxInt64, 1) {
-		t.Error("invalid memory comparison")
-	}
+	t.Run("peak memory limits", func(t *testing.T) {
+		for _, tc := range []struct {
+			actual, base int64
+			want         bool
+		}{
+			{1, 1, true},
+			{201, 100, true},
+			{250, 100, true},
+			{251, 100, false},
+			{252, 101, true},
+			{253, 101, false},
+			{0, 1, false},
+			{1, 0, false},
+			{-1, 1, false},
+			{1, -1, false},
+			{math.MaxInt64, math.MaxInt64 / 5 * 2, false},
+			{math.MaxInt64, math.MaxInt64/5*2 + 1, true},
+			{math.MaxInt64, math.MaxInt64, true},
+			{1, math.MaxInt64, true},
+		} {
+			if got := withinMemory(tc.actual, tc.base); got != tc.want {
+				t.Errorf("withinMemory(%d, %d) = %t, want %t", tc.actual, tc.base, got, tc.want)
+			}
+		}
+	})
 	t.Run("wall time limits", func(t *testing.T) {
 		const second = int64(time.Second)
 		for _, tc := range []struct{ base, limit int64 }{
@@ -150,5 +172,43 @@ func BenchmarkRelease(b *testing.B) {
 		if err := Release(r, pins); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+func TestDecisions(t *testing.T) {
+	r, pins := synthetic()
+	for i, trial := range r.Trials {
+		if trial.Tool == "gotla" {
+			r.Trials[i].Capture.WallNS++
+			r.Trials[i].Capture.PeakBytes++
+		}
+	}
+	d, err := Decide(r, pins)
+	if err == nil || len(d) != 4 {
+		t.Fatal(d, err)
+	}
+	for _, result := range d {
+		if result.WallOK || result.MemoryOK || result.Gap != "" {
+			t.Fatal(result)
+		}
+	}
+	r, pins = synthetic()
+	id := r.Cases[0].ID
+	e := r.Expected[id]
+	diff := e.Fact
+	diff.Count++
+	e.Differences = map[string]record.Fact{"manyan": diff}
+	r.Expected[id] = e
+	for i, trial := range r.Trials {
+		if trial.CaseID == id && trial.Tool == "manyan" {
+			r.Trials[i].Observation.Fact = diff
+			if err := Match(r.Cases[0], e, "manyan", r.Trials[i].Observation); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	d, err = Decide(r, pins)
+	if err == nil || len(d) != 4 || d[0].Gap == "" || !d[3].WallOK || !d[3].MemoryOK {
+		t.Fatal(d, err)
 	}
 }

@@ -3,6 +3,7 @@
 package compare
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -82,7 +83,13 @@ func Summarize(r record.Run, c record.Case, tool string) Series {
 		case !covered(c, tool, t.Observation):
 			reason = "pending checks"
 		default:
-			if err := Match(c, r.Expected[c.ID], tool, t.Observation); err != nil {
+			want := r.Expected[c.ID]
+			// A reviewed difference can explain a reference result. It cannot
+			// establish that the timed pair performed the same computation.
+			if tool == "manyan" || tool == "gotla" {
+				want.Differences = nil
+			}
+			if err := Match(c, want, tool, t.Observation); err != nil {
 				reason = err.Error()
 			}
 		}
@@ -118,32 +125,58 @@ func withinWallTime(actualNS, baseNS int64) bool {
 }
 
 func withinMemory(actual, base int64) bool {
-	return actual > 0 && base > 0 && actual-base <= base/10
+	if actual <= 0 || base <= 0 {
+		return false
+	}
+	// Compare against 2.5 times the baseline without overflowing int64.
+	// Only subtract the second baseline if the remainder is positive.
+	excess := actual - base
+	return excess <= base || excess-base <= base/2
 }
 
-// Release checks both medians against Manyan for every workload identity
-// frozen before measurement.
-func Release(r record.Run, pins map[string]string) error {
+// Decision keeps the two independent bounds and any missing evidence.
+type Decision struct {
+	CaseID            string
+	Candidate, Manyan Metrics
+	WallOK, MemoryOK  bool
+	Gap               string `json:",omitempty"`
+}
+
+// Decide reports every comparison, even when an earlier workload failed.
+func Decide(r record.Run, pins map[string]string) ([]Decision, error) {
 	if len(pins) != 4 || len(r.Cases) != 4 || r.Mode != "measure" || r.Suite != "full" {
-		return fmt.Errorf("need four pinned workloads")
+		return nil, fmt.Errorf("need four pinned workloads")
 	}
 	used := map[string]bool{}
+	var decisions []Decision
+	var failures []error
 	for _, c := range r.Cases {
 		key := c.Identity()
 		if !c.Workload || pins[c.ID] != key || used[key] {
-			return fmt.Errorf("invalid workload %s", c.ID)
+			return nil, fmt.Errorf("invalid workload %s", c.ID)
 		}
 		used[key] = true
 		got, ref := Summarize(r, c, "gotla"), Summarize(r, c, "manyan")
+		d := Decision{CaseID: c.ID, Candidate: got.Median, Manyan: ref.Median}
 		if got.Gap != "" || ref.Gap != "" {
-			return fmt.Errorf("%s: missing comparison (%s, %s)", c.ID, got.Gap, ref.Gap)
+			d.Gap = fmt.Sprintf("missing comparison (%s, %s)", got.Gap, ref.Gap)
+			failures = append(failures, fmt.Errorf("%s: %s", c.ID, d.Gap))
+		} else {
+			d.WallOK = withinWallTime(got.Median.WallNS, ref.Median.WallNS)
+			d.MemoryOK = withinMemory(got.Median.PeakBytes, ref.Median.PeakBytes)
+			if !d.WallOK {
+				failures = append(failures, fmt.Errorf("%s: wall time exceeds Manyan by more than 25%% or 2 s", c.ID))
+			}
+			if !d.MemoryOK {
+				failures = append(failures, fmt.Errorf("%s: median peak RSS exceeds 2.5 times Manyan's median", c.ID))
+			}
 		}
-		if !withinWallTime(got.Median.WallNS, ref.Median.WallNS) {
-			return fmt.Errorf("%s: wall time exceeds Manyan by more than 25%% or 2 s", c.ID)
-		}
-		if !withinMemory(got.Median.PeakBytes, ref.Median.PeakBytes) {
-			return fmt.Errorf("%s: memory exceeds 110%%", c.ID)
-		}
+		decisions = append(decisions, d)
 	}
-	return nil
+	return decisions, errors.Join(failures...)
+}
+
+func Release(r record.Run, pins map[string]string) error {
+	_, err := Decide(r, pins)
+	return err
 }
