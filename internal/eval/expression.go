@@ -15,6 +15,17 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		return w.call(id, i, from)
 	case p.Field:
 		return w.field(id, i)
+	case p.PrintValue:
+		x, y := w.get(i.A, from), w.get(i.B, from)
+		if w.PrintPair == nil {
+			w.unsupported(id, "Print output")
+		}
+		w.checkNow()
+		w.untilPoll = 0
+		if err := w.PrintPair(x, y); err != nil {
+			panic(fault{err})
+		}
+		return y
 	case p.Print:
 		x := w.get(i.A, from)
 		if w.Print == nil {
@@ -48,6 +59,8 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 			w.bad(id, "incompatible equality operands")
 		}
 		return value.Bool(!w.equal(a, b))
+	case p.Exp:
+		return w.exponent(id, w.integer(id, w.get(i.A, from)), w.integer(id, w.get(i.B, from)))
 	case p.Sub, p.Mul, p.Div:
 		a, b := w.integer(id, w.get(i.A, from)), w.integer(id, w.get(i.B, from))
 		switch i.Op {
@@ -80,6 +93,32 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		return value.Bool(w.inSequence(id, w.get(i.A, from), w.code.SequenceTests[i.B], from))
 	case p.Contains:
 		return value.Bool(w.member(w.get(i.A, from), i.B, from))
+	case p.SubsetNat, p.SubsetInt, p.SubsetNatExcept:
+		left := w.items(id, w.get(i.A, from), value.Set)
+		var excluded []value.Word
+		if i.Op == p.SubsetNatExcept {
+			excluded = w.items(id, w.get(i.B, from), value.Set)
+		}
+		for _, v := range left {
+			w.poll()
+			n, ok := v.Int()
+			if !ok {
+				if value.KindOf(v) == value.Atom {
+					return value.False
+				}
+				w.bad(id, "expected integer in subset test")
+			}
+			if i.Op != p.SubsetInt && n < 0 {
+				return value.False
+			}
+			if len(excluded) > 0 && !compatible(v, excluded[0]) {
+				w.bad(id, "incompatible equality operands")
+			}
+			if w.has(excluded, v) {
+				return value.False
+			}
+		}
+		return value.True
 	case p.Subset:
 		left := w.items(id, w.get(i.A, from), value.Set)
 		return value.Bool(w.subset(left, i.B, from))
@@ -204,4 +243,35 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		return x
 	}
 	return w.setExpr(id, i, from)
+}
+
+// TLC's integer exponentiation rejects 0^0 and overflow beyond signed
+// 32-bit results. Squaring keeps even very large exponents bounded.
+func (w *Worker) exponent(id int, a, b int64) value.Word {
+	if b < 0 {
+		w.bad(id, "expected nonnegative exponent")
+	}
+	if a == 0 && b == 0 {
+		w.bad(id, "0^0 is undefined")
+	}
+	check := func(n int64) int64 {
+		if n != int64(int32(n)) {
+			w.bad(id, "integer exponentiation overflow")
+		}
+		return n
+	}
+	if b > 0 {
+		check(a)
+	}
+	result := int64(1)
+	for b > 0 {
+		if b&1 != 0 {
+			result = check(result * a)
+		}
+		b >>= 1
+		if b != 0 {
+			a = check(a * a)
+		}
+	}
+	return w.number(id, result)
 }

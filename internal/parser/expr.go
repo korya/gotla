@@ -17,7 +17,7 @@ func precedence(x string) (low, high int, left bool) {
 		return 2, 2, false
 	case "/\\", "\\/", "\\land", "\\lor":
 		return 3, 3, true
-	case "=", "/=", "#", "<", ">", "<=", ">=", "=<", "\\leq", "\\geq", "\\in", "\\notin", "\\subseteq", "\\supseteq", "\\prec", "\\succ":
+	case "=", "/=", "#", "<", ">", "<=", ">=", "=<", "\\leq", "\\geq", "\\in", "\\notin", "\\subseteq", "\\supseteq", "\\prec", "\\succ", "\\preceq":
 		return 5, 5, false
 	case "\\cdot":
 		return 5, 14, true
@@ -33,9 +33,9 @@ func precedence(x string) (low, high int, left bool) {
 		return 10, 10, true
 	case "\\X", "\\times":
 		return 10, 13, true
-	case "-":
+	case "-", "(-)":
 		return 11, 11, true
-	case "\\o", "\\circ", "*", "%", "\\div":
+	case "\\o", "\\circ", "*", "**", "%", "\\div":
 		return 13, 13, true
 	case "/":
 		return 13, 13, false
@@ -154,6 +154,13 @@ func (p *parser) atom(indent int) s.ID {
 		p.take()
 		var defs []s.ID
 		for {
+			if p.eat("RECURSIVE") {
+				defs = append(defs, p.param(s.Recursive))
+				for p.eat(",") {
+					defs = append(defs, p.param(s.Recursive))
+				}
+				continue
+			}
 			defs = append(defs, p.definition())
 			if p.eat("IN") {
 				break
@@ -238,6 +245,9 @@ func (p *parser) atom(indent int) s.ID {
 	if strings.HasPrefix(op, "\"") || op != "" && strings.Trim(op, "0123456789") == "" {
 		return p.leaf(s.Literal, p.take())
 	}
+	if step(op) && !strings.HasSuffix(op, ".") && !strings.HasSuffix(op, ">") {
+		return p.leaf(s.Ref, p.take())
+	}
 	name := p.ident()
 	if p.eat("::") {
 		return p.node(s.Label, a, a, p.expr(0, indent))
@@ -251,8 +261,16 @@ func (p *parser) atom(indent int) s.ID {
 		if !p.eat("!") {
 			return x
 		}
-		name = p.ident()
-		x = p.node(s.Qualified, a, name, x)
+		switch selector := p.cur(); {
+		case selector == "(":
+			h := p.take()
+			x = p.node(s.Subexpression, a, h, append([]s.ID{x}, p.sequence(")")...)...)
+		case selector == ":" || selector != "" && strings.Trim(selector, "0123456789") == "":
+			x = p.node(s.Subexpression, a, p.take(), x)
+		default:
+			name = p.ident()
+			x = p.node(s.Qualified, a, name, x)
+		}
 	}
 }
 

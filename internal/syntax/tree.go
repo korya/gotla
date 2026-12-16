@@ -59,6 +59,7 @@ const (
 	Fair
 	Label
 	ProofDef
+	Subexpression
 )
 
 type Node struct {

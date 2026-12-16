@@ -299,6 +299,17 @@ func (c *compiler) build(m *model.Model) {
 	for _, x := range m.Assumptions {
 		c.out.Assumptions = append(c.out.Assumptions, p.Rule{Expr: c.expr(root(x), predicate, 0)})
 	}
+	if m.ConstantsOnly {
+		c.out.ConstantsOnly = true
+		for _, ob := range m.Obligations {
+			n := root(ob.Expr)
+			if ob.Kind != "initial" && ob.Kind != "invariant" || n.m.Levels[n.i] != r.Constant {
+				n.unsupported("constant-only property")
+			}
+			c.out.Constants = append(c.out.Constants, p.Rule{Name: strings.Clone(ob.Request.Name), Expr: c.expr(n, predicate, 0)})
+		}
+		return
+	}
 	var init, next *model.Obligation
 	for j := range m.Behavior {
 		ob := &m.Behavior[j]

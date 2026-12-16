@@ -18,6 +18,7 @@ type Assignment struct {
 }
 
 type Model struct {
+	ConstantsOnly                      bool
 	Project                            *r.Project
 	Settings                           *settings.Config
 	Assignments                        []Assignment

@@ -26,6 +26,16 @@ func TestBindings(t *testing.T) {
 	if e != nil || len(m.Checks) != 2 || !m.Deadlock || m.Assignments[0].Replacement != nil {
 		t.Fatal(e)
 	}
+	only := &settings.Config{File: c.File, Entries: c.Entries[3:]}
+	constants, err := Model(t.Context(), p, only, false)
+	if err != nil || !constants.ConstantsOnly || constants.Deadlock || len(constants.Checks) != 0 {
+		t.Fatal(constants, err)
+	}
+	p.Root.Exports["v"] = &r.Symbol{Kind: s.Variable}
+	if _, err := Model(t.Context(), p, only, false); err == nil {
+		t.Fatal("variable without behavior accepted")
+	}
+	delete(p.Root.Exports, "v")
 	_, b := fixture()
 	b.Entries[3].Value = "Replacement"
 	b.Entries[3].Override = true

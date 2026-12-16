@@ -146,6 +146,22 @@ func TestFiniteExpressions(t *testing.T) {
 	if _, err := w.Predicate(8, nil); err != testErr || w.Pool.Mark() != 0 {
 		t.Fatal(err)
 	}
+	w.code.Code[8] = p.Instr{Op: p.PrintValue, A: 6, B: 1}
+	w.PrintPair = func(a, b value.Word) error {
+		if w.Pool.Text(a) != "<<1, 0, 1>>" || b != 4 {
+			t.Fatal(a, b)
+		}
+		return testErr
+	}
+	if _, err := w.Predicate(8, nil); err != testErr || w.Pool.Mark() != 0 {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ base, power, want int64 }{{-2, 31, -2147483648}, {0, 1, 0}, {3, 12, 531441}, {1, 2147483647, 1}} {
+		result, ok := w.exponent(0, tc.base, tc.power).Int()
+		if !ok || result != tc.want {
+			t.Fatal(tc, result)
+		}
+	}
 	w.Context = t.Context()
 	ctx, cancel := context.WithCancel(w.Context)
 	cancel()

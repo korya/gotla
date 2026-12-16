@@ -224,8 +224,13 @@ func (p *parser) param(k s.Kind) s.ID {
 func (p *parser) definition() s.ID {
 	a := p.ident()
 	k := s.Definition
+	head := a
 	var kids []s.ID
-	if p.eat("(") {
+	if p.cur() == "**" || p.cur() == `\preceq` {
+		kids = append(kids, p.leaf(s.Parameter, a))
+		head = p.take()
+		kids = append(kids, p.leaf(s.Parameter, p.ident()))
+	} else if p.eat("(") {
 		for {
 			kids = append(kids, p.param(s.Parameter))
 			if !p.eat(",") {
@@ -244,7 +249,7 @@ func (p *parser) definition() s.ID {
 	} else {
 		kids = append(kids, p.expr(0, 0))
 	}
-	return p.node(k, a, a, kids...)
+	return p.node(k, a, head, kids...)
 }
 
 func (p *parser) instance() s.ID {
@@ -316,6 +321,33 @@ func step(x string) bool {
 	return strings.Trim(level, "0123456789") == ""
 }
 
+// A definition step may omit DEFINE. Look past its formal argument list
+// without consuming calls that begin an ordinary proof obligation.
+func (p *parser) startsDefinition() bool {
+	if !scan.Name(p.cur()) {
+		return false
+	}
+	j := p.pos + 1
+	if p.Text(j) == "(" || p.Text(j) == "[" {
+		depth := 0
+		for ; ; j++ {
+			switch p.Text(j) {
+			case "":
+				return false
+			case "(", "[":
+				depth++
+			case ")", "]":
+				depth--
+			}
+			if depth == 0 {
+				j++
+				break
+			}
+		}
+	}
+	return p.Text(j) == "=="
+}
+
 func (p *parser) proof() s.ID {
 	a := p.pos
 	explicit := p.eat("PROOF")
@@ -323,6 +355,10 @@ func (p *parser) proof() s.ID {
 	for {
 		start := p.pos
 		switch {
+		case len(steps) > 0 && p.eat("PROOF"):
+			if !step(p.cur()) && p.cur() != "BY" && p.cur() != "OMITTED" && p.cur() != "OBVIOUS" {
+				p.fail("expected proof")
+			}
 		case step(p.cur()):
 			p.take()
 			var body []s.ID
@@ -332,8 +368,25 @@ func (p *parser) proof() s.ID {
 				body = p.proofRefs()
 			case p.eat("SUFFICES"):
 				body = []s.ID{p.sequent()}
-			case p.eat("CASE"):
+			case p.eat("CASE"), p.eat("HAVE"):
 				body = []s.ID{p.expr(0, 0)}
+			case p.eat("TAKE"):
+				body = p.bounds(true)
+			case p.eat("PICK"):
+				body = p.bounds(true)
+				p.need(":")
+				body = append(body, p.expr(0, 0))
+			case p.eat("DEFINE"), p.startsDefinition():
+				_, column := p.Span(start).Position()
+				body = append(body, p.definition())
+				for p.column() > column && p.startsDefinition() {
+					body = append(body, p.definition())
+				}
+			case p.eat("WITNESS"):
+				body = append(body, p.expr(0, 0))
+				for p.eat(",") {
+					body = append(body, p.expr(0, 0))
+				}
 			default:
 				body = []s.ID{p.sequent()}
 			}
@@ -360,7 +413,7 @@ func (p *parser) proofRefs() []s.ID {
 	var refs []s.ID
 	definitions := false
 	for {
-		if p.eat("DEF") {
+		if p.eat("DEF") || p.eat("DEFS") {
 			definitions = true
 		}
 		if definitions {
@@ -375,7 +428,7 @@ func (p *parser) proofRefs() []s.ID {
 		} else {
 			refs = append(refs, p.expr(0, 0))
 		}
-		if !p.eat(",") && p.cur() != "DEF" {
+		if !p.eat(",") && p.cur() != "DEF" && p.cur() != "DEFS" {
 			break
 		}
 	}
