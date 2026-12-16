@@ -156,6 +156,42 @@ go run ./cmd/reference probe -case Counter-Bounded -candidate "$PWD/bin/gotla"
 
 The driver checks the TLC verdict, then alternates Manyan and gotla for five rounds. The external directory holds individual captures, `probe.json` and `medians.json`. The probe cannot issue a release verdict. Keep `measure` for the four agreed workloads.
 
+## Survey TLC compatibility
+
+The [Milestone 6.5 survey](../experiments/milestone-6.5/results.md) runs on Apple Silicon. Run the [public setup](#run-public-references) once for pinned Java, TLC and library files. Use the original Examples directory structure and skip submodule initialization. The [catalog](../testdata/compatibility/catalog.json) pins the selected files and excludes upstream scripts from staging.
+
+```sh
+export GOTLA_COMPAT_DIR="$HOME/.local/share/gotla/compatibility"
+export GOTLA_EXAMPLES="$GOTLA_COMPAT_DIR/examples"
+mkdir -p "$GOTLA_COMPAT_DIR"
+git clone --no-checkout https://github.com/tlaplus/Examples.git "$GOTLA_EXAMPLES"
+git -C "$GOTLA_EXAMPLES" checkout --detach e49bb98b42b19f73a9b9f449e6b6563a44156406
+```
+
+Collect a reference once per profile. Keep the printed directory basename and receipt SHA256 together in a trusted location outside the run. The test writes a new directory each time.
+
+```sh
+GOTLA_COMPAT=reference go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
+```
+
+Build a clean committed candidate from this checkout so that the binding inspection matches the binary. The survey checks the embedded revision, platform and Go version. Save the candidate receipt the same way.
+
+```sh
+go build -trimpath -buildvcs=true -o "$GOTLA_COMPAT_DIR/gotla" ./cmd/gotla
+GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
+  go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
+```
+
+For offline reporting use the two saved `directory:sha256` values. The [baseline report](../experiments/milestone-6.5/baseline/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+
+```sh
+export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'
+export GOTLA_CANDIDATE_RUN='candidate-<id>:<receipt sha256>'
+GOTLA_COMPAT=report go test -count=1 -v -run '^TestCompatibility$' ./cmd/reference
+```
+
+Publish only the generated `summary.md` and `pairs.csv` after reviewing the diagnostics. Keep the logs, executables and original inputs outside git. Compare builds against a single reference receipt. Join by module and configuration and inspect gains and losses individually. A changed profile or new reference receipt starts a separate baseline. The release gates remain independent.
+
 ## Run public references
 
 These commands target Apple Silicon Macs. The download step uses `curl` and `tar` to populate an external cache. It verifies the [tool pins](../testdata/tools.json) and [public inputs](../testdata/suites/public.json). The comparison uses a dedicated Temurin runtime inside the cache. No system installation or change to your Java settings is needed.
