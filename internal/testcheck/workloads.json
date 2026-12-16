@@ -2,6 +2,7 @@
   "cmd/reference": {
     "Tests": [
       "TestCLI",
+      "TestProofModels",
       "TestSurveyContract",
       "TestFocusedAcceptance",
       "TestRegenerateMeasurement",
@@ -57,8 +58,8 @@
   },
   "internal/scan": {"Tests":["TestScan"],"Benchmarks":{"BenchmarkScan":"Tokenize 100 expressions with nested comments"}},
   "internal/parser": {
-    "Tests": ["TestRoundTrip","TestLayout","TestProof"],
-    "Benchmarks": {"BenchmarkParse":"Parse prepared tokens from the Switch translation"}
+    "Tests": ["TestRoundTrip","TestLayout","TestProof","TestStructuredProof"],
+    "Benchmarks": {"BenchmarkStructuredProof":"Parse six labeled and unlabeled proof steps","BenchmarkParse":"Parse prepared tokens from the Switch translation"}
   },
   "internal/config": {
     "Tests": ["TestConfig"],

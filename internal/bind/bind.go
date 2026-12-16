@@ -250,6 +250,16 @@ func split(replace map[*r.Symbol]*r.Symbol, out *[]model.Obligation, x r.Expr, e
 			kind = "action"
 		}
 	case behavior:
+		if n.Kind == s.Quantifier {
+			body := t.Last(i)
+			for t.Nodes[body].Kind == s.Group {
+				body = t.First(body)
+			}
+			if t.Nodes[body].Kind == s.Fair {
+				return e.At.Error("unsupported", "unsupported temporal component in %s: quantified fairness (%s %s)", e.Name, name, t.Name(body))
+			}
+			return e.At.Error("unsupported", "unsupported temporal component in %s: quantified formula (%s)", e.Name, name)
+		}
 		return e.At.Error("unsupported", "unsupported temporal component in %s", e.Name)
 	case n.Kind == s.Unary && name == "[]" && x.Module.Levels[a] <= r.State:
 		kind = "invariant"

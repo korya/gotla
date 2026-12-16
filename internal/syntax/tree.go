@@ -58,6 +58,7 @@ const (
 	Action
 	Fair
 	Label
+	ProofDef
 )
 
 type Node struct {
