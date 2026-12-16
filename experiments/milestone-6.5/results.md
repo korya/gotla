@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **41 of 111 conclusive pairs**. Three matches have independent verification. The other 38 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **44 of 111 conclusive pairs**. Three matches have independent verification. The other 41 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -30,7 +30,7 @@ The other four proof cases still fail. SimpleRegular now reaches name resolution
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the 38 agreements awaiting review, 35 were passes with matching counts and three were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 41 agreements awaiting review, 36 were passes with matching counts and five were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -86,7 +86,7 @@ The [CLI scenarios](../../cmd/gotla/finite_test.go) run through the binary and b
 | `IF x THEN {} ELSE Nat` | Invariant violation in the initial state |
 | `1`, `TRUE`, `"abc"`, `{1 \div 0}` | Evaluation error |
 
-General infinite values remain unsupported. For example, TLC accepts `IsFiniteSet({Nat})` and gotla reports an incomplete run. Recognizing the finiteness of `Seq(S)` leaves general sequence membership as a separate task.
+General infinite values remain unsupported. For example, TLC accepts `IsFiniteSet({Nat})` and gotla reports an incomplete run.
 
 `BenchmarkIsFiniteSet` took a median 15.58 ns with zero allocations. I ran five 200 ms samples on an Apple M4 Max with Go 1.27.5. This measures the worker predicate on a two-member set in a state variable. Large constructor and cache behavior have [separate tests](../../internal/eval/finite_test.go).
 
@@ -94,15 +94,57 @@ General infinite values remain unsupported. For example, TLC accepts `IsFiniteSe
 go test -run '^$' -bench '^BenchmarkIsFiniteSet$' -count=5 -benchtime=200ms -benchmem ./internal/eval
 ```
 
+## Sequence membership
+
+The [sequence survey](sequence/summary.md) preserved all 41 earlier agreements. Comparing the [previous rows](finite/pairs.csv) with the [new rows](sequence/pairs.csv) shows ten changes. Eight configurations with conclusive TLC results previously stopped at `Seq`. Both trials of each tool gave the following results.
+
+| Configuration | TLC | Gotla |
+| --- | --- | --- |
+| N-Queens/Queens, FourQueens | Violated `NoSolutions` | Violated `NoSolutions` |
+| N-Queens/QueensPluscal, FourQueens | Violated `NoSolutions` | Violated `NoSolutions` |
+| MCInnerFIFO | Pass, 3,864 states | Pass, 3,864 states |
+| MCInnerSequential | Pass, 3,528 states | Unsupported fairness group |
+| MCWriteThroughCache | Pass, 5,196 states | Expression expansion limit |
+| MCAlternatingBit | Pass, 240 states | Unsupported temporal formula |
+| SchedulingAllocator | Pass, 1,690 states | Unsupported `\circ` |
+| MCChangRoberts | Pass, 137 states | Unsupported temporal formula |
+
+Each FourQueens trace has five states. A separate replay checked the initial empty board. At each step it removed the selected partial board and recomputed legal extensions from column and diagonal conflicts. Both tools reached `sols = {<<2, 4, 1, 3>>}` for the first time in state five. The translated model kept `pc = "nxtQ"` throughout. The invariant failure ends the run before the termination property completes.
+
+MCInnerFIFO uses three messages, `qLen = 3` and `qConstraint`. Gotla reported completion of `TypeInvariant` and deadlock checking. The three new agreements await the harness’s independent review of bindings and evidence.
+
+TLC timed out on the two other changed configurations. MisraReachability replaces `Seq` with `LimitedSeq`. Gotla now runs that definition and passes with eight states. MCLamportMutex gets past its `Nat` override and stops at `[Proc -> [Proc -> Seq(Message)]]`. Both remain reference gaps.
+
+### Sequence controls
+
+For the two-state controls use `EXTENDS Integers, Sequences, TLC`, `Init == x = FALSE`, `Next == x' = ~x` and `INVARIANT OK`. Substitute the expressions below for `OK`. The [CLI scenarios](../../cmd/gotla/finite_test.go) also exercise both worker modes, configured replacements, model values, output order, invalid inputs and a counterexample after appending an element.
+
+| Example | Result in TLC 2.19 and gotla | Controls with this outcome |
+| --- | --- | ---: |
+| `<<1,1,2>> \in Seq(1..2)`, `"abc" \in Seq({"a","b","c"})`, `<<{1}>> \in Seq(SUBSET (1..32))` | Pass, two states | 22 |
+| `<<-1>> \in Seq(Nat)`, `<<1>> \in Seq({})` | Constant invariant is false | 12 |
+| `<<1>> \in Seq(IF x THEN {} ELSE {1})` | Invariant violation when `x = TRUE` | 1 |
+| `[i \in {1,3} \|-> i] \in Seq(Nat)`, `<<>> \in Seq({1 \div 0})` | Evaluation error | 25 |
+
+All 60 controls that reached evaluation agreed on outcome. Two more probed parsing. Both parsers rejected `1..2 \X 1..3` without parentheses. Gotla accepted a string containing U+1F605 that TLC rejected during lexing. Four separate override controls agreed on the results of replacing `Seq` or `Nat` with a finite definition.
+
+The standard `Seq(S)` supplies a membership test without a length bound. Enumerating it remains unsupported. All 90 native acceptance trials passed.
+
+The [worker benchmark](../../internal/eval/sequence_test.go) checks a 32-element sequence stored in a state variable against `Seq(Nat)`. On an Apple M4 Max with Go 1.27.5, the median was 112.7 ns per check with zero heap allocations across five samples.
+
+```sh
+go test -run '^$' -bench '^BenchmarkSequenceMembership$' -count=5 -benchtime=200ms -benchmem ./internal/eval
+```
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All five reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All six reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
-The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively.
+The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the five reports.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the six reports.
 
 ## Earlier five-second pilot
 
