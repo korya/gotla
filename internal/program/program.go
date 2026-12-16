@@ -29,6 +29,7 @@ const (
 	Save
 	Fixed
 	Recur
+	IndexCall // A indexes a recursive function frame, B evaluates its key.
 	Scope
 	Conditional
 	Implies
@@ -110,7 +111,7 @@ type Step struct {
 
 // A bound group assigns one value to each slot or destructures a tuple.
 type Bound struct {
-	Domain int
+	Domain int // Code index, or a symbolic domain for indexed functions
 	Slots  []int
 	Tuple  bool
 }
@@ -121,6 +122,13 @@ type Rule struct {
 
 type Frame struct {
 	First, End, Body int
+}
+
+// IndexedFunction binds each requested key before evaluating the body.
+type IndexedFunction struct {
+	Frame
+	Groups []int // indices into Bounds
+	Width  int   // length of the key before tuple destructuring
 }
 
 // DomainTest probes a set that cannot be enumerated. Finite operands
@@ -142,10 +150,11 @@ type SequenceTest struct {
 	Element     int // Code index for a finite domain or one of the constants below
 }
 
+// Negative indices stand for non-enumerable element and key domains.
 const (
-	SequenceNat = -1 - iota
-	SequenceInt
-	SequenceString
+	DomainNat = -1 - iota
+	DomainInt
+	DomainString
 )
 
 // Program uses separate tapes for expressions (Code) and action control
@@ -162,6 +171,7 @@ type Program struct {
 	Calls                                       []Call
 	Fixed                                       int
 	Frames                                      []Frame
+	Indexed                                     []IndexedFunction
 	Variables, Strings, Checks                  []string
 	Deadlock                                    string
 	Locals                                      int

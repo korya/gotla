@@ -55,12 +55,13 @@ type Reference struct {
 }
 
 type Module struct {
-	Unit          *s.Unit
-	Exports       map[string]*Symbol
-	LocalStandard map[string]*Symbol // visible to module-qualified configuration overrides
-	Refs          map[s.ID]Reference
-	Levels        []Level
-	Assumptions   []Expr
+	Unit               *s.Unit
+	Exports            map[string]*Symbol
+	LocalStandard      map[string]*Symbol // visible to module-qualified configuration overrides
+	Refs               map[s.ID]Reference
+	RecursiveFunctions map[s.ID]bool // function declarations referenced in their own bodies
+	Levels             []Level
+	Assumptions        []Expr
 }
 
 type Project struct {

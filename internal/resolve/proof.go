@@ -87,7 +87,7 @@ func (w *walker) proof(outer *scope, i s.ID) {
 			case s.Definition, s.Function:
 				w.declare(q, item)
 			case s.Bound:
-				w.bound(q, item)
+				w.bound(q, q, item)
 			case s.Sequent:
 				if kind != "SUFFICES" {
 					next = q.child()

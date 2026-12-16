@@ -15,19 +15,21 @@ import (
 )
 
 type compiler struct {
-	enabling    bool
-	definitions map[*r.Symbol]int
-	effects     int
-	fixed       map[*r.Symbol]int
-	active      map[*r.Symbol]int
-	ctx         context.Context
-	out         p.Program
-	slots       map[*r.Symbol]int
-	budget      int
-	literals    map[string]uint32
-	assignments map[*r.Symbol]model.Assignment
-	bindings    map[key]binding
-	prior       int
+	enabling     bool
+	definitions  map[*r.Symbol]int
+	effects      int
+	fixed        map[*r.Symbol]int
+	active       map[*r.Symbol]int
+	functions    map[key]indexFrame
+	fixedDomains map[key]int
+	ctx          context.Context
+	out          p.Program
+	slots        map[*r.Symbol]int
+	budget       int
+	literals     map[string]uint32
+	assignments  map[*r.Symbol]model.Assignment
+	bindings     map[key]binding
+	prior        int
 }
 
 type node struct {

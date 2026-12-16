@@ -94,7 +94,9 @@ Safety runs count one state per group of equivalent states. Traces retain concre
 
 Use `f \in [D -> Nat]` to check that a function has exactly the finite keys in `D` and a natural number at each key. Gotla checks the existing values directly. For example, `[D -> {n \in Int : n > 0}]` accepts only positive integers. A type such as `[slots: [D -> Int \cup {Null}], active: SUBSET Nat]` also accepts a model value `Null` in a slot. The same tests support `\notin` and finite left operands of `\subseteq`.
 
-The checker evaluates finite operands once per test. It evaluates a filter only for candidates in its base set. Boolean and string values raise an error when tested against `Nat` or `Int`. Unconfigured integer domains cannot supply keys for enumeration. Creating all functions of type `[D -> Nat]` or defining a recursive function indexed by `Nat` still gives an incomplete result.
+The checker evaluates finite operands once per test. It evaluates a filter only for candidates in its base set. Boolean and string values raise an error when tested against `Nat` or `Int`. Unconfigured integer domains cannot supply keys for enumeration. Creating all functions of type `[D -> Nat]` still gives an incomplete result.
+
+For a recursive function such as `F[n \in Nat] == IF n=0 THEN 0 ELSE n+F[n-1]`, `F[3]` checks each requested key and evaluates only those calls. The compiler shares the function body within a call site. Each call has its own parameter bindings and can produce model output. Calls share the existing limit of 256 active recursive frames. Exceeding the limit or requesting a whole function over an infinite domain gives an incomplete result. An out-of-domain key gives an input error.
 
 Use `q \in Seq(S)` or `q \notin Seq(S)` to check an existing sequence. The evaluator accepts tuples, functions with domain `1..n` and strings of characters. Element domains include finite sets, `Nat`, `Int`, `STRING` and nested sequence spaces. It also checks `qs \subseteq Seq(S)`, `qs \in SUBSET Seq(S)` and `f \in [D -> Seq(S)]` for finite `D`.
 

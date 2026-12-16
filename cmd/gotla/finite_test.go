@@ -155,6 +155,25 @@ OK == ENABLED Next /\ ENABLED (x'=100)`, "CONSTRAINT Limit\nINVARIANT OK", 1, ""
 Init == x=0 /\ ENABLED (x'=x+1)
 A == x=0 /\ x'=1
 Next == x'=1-x /\ (ENABLED A)' = (x=1)`, "", 2, ""},
+		{"recursive set keys", cycle + `OK == LET Sum[S \in SUBSET (1..21)] ==
+                IF S = {} THEN 0 ELSE LET k == CHOOSE i \in S: TRUE
+                                      IN k + Sum[S \ {k}]
+      IN Sum[{1,2,3}] = 6`, "INVARIANT OK", 3, ""},
+		{"recursive natural alias", cycle + `Fib[n \in Nat] == IF n<2 THEN 1 ELSE Fib[n-1]+Fib[n-2]
+OK == LET T == Fib IN T[8]=34`, "INVARIANT OK", 3, ""},
+		{"recursive captured state", cycle + `Sum(a) == LET F[k \in 0..x] == IF k=0 THEN a ELSE LET j == k-1 IN F[j]+k
+          IN F[x]
+OK == \A n \in 1..2: Sum(n) = n + ((x*(x+1)) \div 2)`, "INVARIANT OK", 3, ""},
+		{"recursive grouped arguments", cycle + `F[i,j \in 0..2,k \in Int] == IF i=0 THEN j+k ELSE F[i-1,j,k]
+OK == F[<<x,1,-2>>] = -1`, "INVARIANT OK", 3, ""},
+		{"recursive tuple pattern", cycle + `F[<<i,j>> \in (0..2) \X (0..2)] == IF i=0 THEN j ELSE F[<<i-1,j>>]+1
+OK == F[<<x,1>>] = x+1`, "INVARIANT OK", 3, ""},
+		{"recursive finite value", cycle + `F[n \in 0..3] == IF n=0 THEN x ELSE n*F[n-1]
+OK == F[3]=6*x /\ DOMAIN F = 0..3`, "INVARIANT OK", 3, ""},
+		{"recursive repeated output", cycle + `OK == LET F[n \in 0..Print(x,3)] == IF n=0 THEN 0 ELSE Print(n,F[n-1]+1)
+      IN F[2]=2 /\ F[1]=1`, "INVARIANT OK", 3, "0  3;1  1;2  2;1  1;1  3;1  1;2  2;1  1;2  3;1  1;2  2;1  1"},
+		{"recursive unused key", cycle + `F[n \in 1..3] == IF n=2 THEN x ELSE F[n-1]
+OK == F[3]=x`, "INVARIANT OK", 3, ""},
 		{"infinite function ranges", cycle + `Numbers == Int
 OK == /\ <<x, -1>> \in [1..2 -> Numbers]
       /\ <<x, -1>> \notin [1..2 -> Nat]
@@ -396,6 +415,33 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 				got := check(t, project(t, cycle+"OK == "+tc.expr, "INVARIANT OK"), tc.code)
 				if !strings.Contains(got.Message, tc.why) || got.Trace != nil || got.Line == 0 {
 					t.Fatal(got)
+				}
+			})
+		}
+	})
+	t.Run("recursive errors", func(t *testing.T) {
+		for _, tc := range []struct {
+			name, src, why string
+			code           int
+		}{
+			{"initial key", `F[n \in Nat] == IF n=0 THEN 0 ELSE F[n-1]
+OK == F[-1]=0`, "outside function domain", 3},
+			{"inner key", `F[n \in 1..2] == F[n-1]
+OK == F[2]=0`, "outside function domain", 3},
+			{"wrong arity", `F[n \in Nat] == F[n]
+OK == F[1,1]=0`, "requires 1", 3},
+			{"sibling bound", `F[i \in 0..2, j \in 0..i] == IF i=0 THEN j ELSE F[i-1,0]
+OK == F[x,0]=0`, "unknown operator i", 3},
+			{"infinite value", `F[n \in Nat] == IF n=0 THEN 0 ELSE F[n-1]
+OK == DOMAIN F = {}`, "Nat", 2},
+			{"runaway recursion", `F[n \in Nat] == F[n]
+OK == F[x]=0`, "recursion depth", 2},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				out, _ := run(t, project(t, cycle+tc.src, "INVARIANT OK"), tc.code, "--json")
+				var got observation
+				if json.Unmarshal([]byte(out), &got) != nil || got.Exhaustive || got.Line == 0 || !strings.Contains(got.Message, tc.why) {
+					t.Fatalf("%.512s", out)
 				}
 			})
 		}
