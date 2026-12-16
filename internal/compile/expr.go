@@ -16,7 +16,7 @@ var binary = map[string]p.Op{
 	"<": p.Less, "<=": p.LessEqual, "=<": p.LessEqual, `\leq`: p.LessEqual, ">": p.Greater, ">=": p.GreaterEqual, `\geq`: p.GreaterEqual,
 	"=>": p.Implies, "<=>": p.Equivalent, `\equiv`: p.Equivalent,
 	"..": p.Range, `\in`: p.Contains, `\notin`: p.Contains, `\subseteq`: p.Subset,
-	`\cap`: p.Intersect, `\cup`: p.Union, `\union`: p.Union, `\`: p.Difference, `\X`: p.Product, `\times`: p.Product, `\o`: p.Concat,
+	`\cap`: p.Intersect, `\intersect`: p.Intersect, `\cup`: p.Union, `\union`: p.Union, `\`: p.Difference, `\X`: p.Product, `\times`: p.Product, `\o`: p.Concat,
 }
 var standard = map[string]p.Op{
 	"PrintT": p.Print, "Print": p.PrintValue, "Cardinality": p.Size, "Append": p.Append, "Len": p.Length, "Head": p.Head, "Tail": p.Tail,
@@ -257,6 +257,26 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		}
 		return c.add(n, ins)
 	case s.Subexpression:
+		// The statement selector of a theorem denotes its formula. A
+		// sequent with NEW bindings cannot be evaluated as a predicate.
+		if n.name() == ":" && a.kind() == s.Ref {
+			if x := c.symbol(a); x != nil && x.Kind == s.Theorem && x.Module.Unit.Tree.Nodes[x.Module.Unit.Tree.First(x.ID)].Kind != s.Sequent {
+				return sub(a)
+			}
+		}
+		// Numeric selectors are one-based in a bulleted list. Restrict
+		// them to lists where the selection introduces no new binders.
+		if index, err := strconv.Atoi(n.name()); err == nil && index > 0 {
+			list := c.resolve(a, depth+1)
+			if list.kind() == s.List {
+				for child := list.first(); child.i != 0; child = child.next() {
+					index--
+					if index == 0 {
+						return sub(child)
+					}
+				}
+			}
+		}
 		n.unsupported("subexpression selector")
 	case s.Let:
 		return c.scope(n, phase, depth, false)

@@ -310,6 +310,112 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			}
 		})
 	}
+	t.Run("symmetry", func(t *testing.T) {
+		const model = `CONSTANTS A, B
+VARIABLES x,y
+Init == x \in A /\ y \in B
+Next == x' \in A /\ y' \in B
+OK == x \in A /\ y \in B
+Live == <>OK
+Bad == []<>(x = y)
+Both == Permutations(A) \union Permutations(B)
+`
+		const cfg = "CONSTANTS A = {a,b,c} B = {d,e}\nSYMMETRY Sym\nINVARIANT OK\n"
+		for _, tc := range []struct {
+			name, expression, extra string
+			count                   int
+		}{
+			{"single group", "Permutations(A)", "", 2},
+			{"two independent groups", `Permutations(A) \cup Permutations(B)`, "", 1},
+			{"alias and union", "Both", "", 1},
+			{"empty", "Permutations({})", "", 6},
+			{"singleton", "Permutations({CHOOSE a \\in A : TRUE})", "", 6},
+			{"full temporal graph", "Both", "PROPERTY Live", 6},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				c := project(t, model+"Sym == "+tc.expression, cfg+tc.extra)
+				if got := check(t, c, 0, "--max-states", strconv.Itoa(tc.count)); got.Count != tc.count || !slices.Contains(got.Completed, "OK") {
+					t.Fatal(got)
+				}
+			})
+		}
+		t.Run("temporal violation", func(t *testing.T) {
+			c := project(t, model+"Sym == Both", cfg+"PROPERTY Bad")
+			if got := check(t, c, 1); got.Property != "Bad" || got.Trace == nil {
+				t.Fatal(got)
+			}
+		})
+		t.Run("limit counts orbits", func(t *testing.T) {
+			c := project(t, model+"Sym == Permutations(A)", cfg)
+			if got := check(t, c, 2, "--max-states", "1"); got.Cause != "state-limit" {
+				t.Fatal(got)
+			}
+		})
+		t.Run("concrete parent path", func(t *testing.T) {
+			// The second state's most frequent atom is the other client.
+			// Returning a canonical row here would change the owner mid-trace.
+			c := project(t, `CONSTANT A
+VARIABLES owner, copies, phase
+Init == owner \in A /\ copies = <<>> /\ phase = 0
+Next == /\ phase' = phase + 1
+        /\ UNCHANGED owner
+        /\ \E other \in A \ {owner} : copies' = <<other, other>>
+OK == phase < 2
+Sym == Permutations(A)`, "CONSTANT A = {a,b}\nSYMMETRY Sym\nINVARIANT OK")
+			got := check(t, c, 1)
+			if got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 3 {
+				t.Fatal(got)
+			}
+			for i, v := range got.Trace.States {
+				if v["owner"] != "a" || v["phase"] != strconv.Itoa(i) || i > 0 && v["copies"] != "<<b, b>>" {
+					t.Fatal(got.Trace)
+				}
+			}
+		})
+		t.Run("action on symmetric destination", func(t *testing.T) {
+			c := project(t, model+`Sym == Both
+Stable == [][x' = x]_<<x,y>>`, cfg+"PROPERTY Stable")
+			got := check(t, c, 1)
+			if got.Kind != "action" || got.Property != "Stable" || got.Trace.States[0]["x"] == got.Trace.States[1]["x"] {
+				t.Fatal(got)
+			}
+		})
+		for _, tc := range []struct {
+			name, expr, extra, diagnostic string
+			exit                          int
+		}{
+			{"non-model values", "Permutations({1,2})", "", "model values", 3},
+			{"state-dependent", "Permutations({x})", "", "must be constant", 3},
+			{"duplicate", "Both", "SYMMETRY Both", "duplicate SYMMETRY", 3},
+			{"overlap", `Permutations(A) \cup Permutations(A \cup B)`, "", "overlapping symmetry sets", 2},
+			{"permutation budget", "Permutations(Huge)", "CONSTANT Huge = {a,b,c,d,e,f,g,h}", "symmetry permutation limit", 2},
+			{"unsupported generator", `{[i \in A |-> i]}`, "", "symmetry expression", 2},
+			{"effectful domain", "Permutations(Print(A,A))", "", "symmetry domain", 2},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				src := model
+				if strings.Contains(tc.expr, "Huge") {
+					src += "CONSTANT Huge\n"
+				}
+				c := project(t, src+"Sym == "+tc.expr, cfg+tc.extra)
+				out, _ := run(t, c, tc.exit, "--json")
+				var got observation
+				if json.Unmarshal([]byte(out), &got) != nil || !strings.Contains(got.Message, tc.diagnostic) || got.Exhaustive || len(got.Values) != 0 {
+					t.Fatal(out)
+				}
+			})
+		}
+	})
+	t.Run("selector conjunction and theorem statement", func(t *testing.T) {
+		c := project(t, cycle+`THEOREM T == {1} \intersect {2} = {}
+ASSUME T!:
+Conditions == /\ FALSE
+              /\ x < 3
+OK == Conditions!2`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
 	t.Run("constant checks without behavior", func(t *testing.T) {
 		c := project(t, `CONSTANT C
 ASSUME Print(PrintT(1), PrintT(2))
@@ -349,7 +455,7 @@ Test == Seq({TRUE}) = {<<>>}
 		c.write("Probe.cfg", "CONSTANT Seq <- Limited\n")
 		check(t, c, 0)
 	})
-	t.Run("executable selector is incomplete", func(t *testing.T) {
+	t.Run("non-list selector is incomplete", func(t *testing.T) {
 		c := project(t, cycle+`K == TRUE /\ FALSE
 OK == K!1`, "INVARIANT OK")
 		out, _ := run(t, c, 2, "--json")

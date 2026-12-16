@@ -150,6 +150,11 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		expr := r.Expr{Module: x.Module, ID: t.Last(x.ID), Env: x.Context}
 		ob := model.Obligation{Request: e, Expr: expr, Kind: e.Directive}
 		switch e.Directive {
+		case "SYMMETRY":
+			if x.Level != r.Constant {
+				return nil, problem(e, "symmetry must be constant")
+			}
+			m.Symmetry = &expr
 		case "INIT", "NEXT":
 			if seen["SPECIFICATION"] {
 				return nil, problem(e, "cannot combine INIT or NEXT with SPECIFICATION")

@@ -40,7 +40,12 @@ func TestConfig(t *testing.T) {
 	if err != nil || len(empty.Entries) != 1 || empty.Entries[0].Name != "FALSE" {
 		t.Fatal(empty, err)
 	}
-	for _, text := range []string{"INIT", "CONSTANT N", "CONSTANT V = {a,}", "CONSTANT V <- [A", "CONSTANT N =", "PROPERTY , N", "CHECK_DEADLOCK yes", "UNKNOWN P", "(*", "VIEW F"} {
+	f, _ = source.New("sym.cfg", "SYMMETRY Sym\nSPECIFICATION Spec")
+	sym, err := Parse(t.Context(), f)
+	if err != nil || len(sym.Entries) != 2 || sym.Entries[0].Directive != "SYMMETRY" || sym.Entries[0].Name != "Sym" {
+		t.Fatal(sym, err)
+	}
+	for _, text := range []string{"SYMMETRY", "SYMMETRY X Y", "SYMMETRY NEXT N", "INIT", "CONSTANT N", "CONSTANT V = {a,}", "CONSTANT V <- [A", "CONSTANT N =", "PROPERTY , N", "CHECK_DEADLOCK yes", "UNKNOWN P", "(*", "VIEW F"} {
 		f, _ = source.New("M.cfg", text)
 		if _, e := Parse(t.Context(), f); e == nil || text == "VIEW F" && e.Kind != "unsupported" {
 			t.Fatal(text, e)
