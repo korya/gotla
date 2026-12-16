@@ -25,7 +25,7 @@ The [case table](pairs.csv) differs from the [previous table](../updated/pairs.c
 | Expression expansion limit | 1 | 0 |
 | Candidate timeout | 0 | 1 |
 
-The four-process Dijkstra mutex configuration timed out twice in both tools. Keep it outside the conclusive population. The next focused compatibility change should cover `\union`. The [earlier probes](../quantified-fairness.md#public-models) show that replacing the alias in diagnostic copies allowed four Prisoner configurations to pass. Only unchanged inputs earn survey credit.
+The four-process Dijkstra mutex configuration timed out twice in both tools. Keep it outside the conclusive population. The [set union follow-up](../results.md#binary-set-union) covers `\union`. The [earlier probes](../quantified-fairness.md#public-models) show that replacing the alias in diagnostic copies allowed four Prisoner configurations to pass. Only unchanged inputs earn survey credit.
 
 ## Correctness checks
 

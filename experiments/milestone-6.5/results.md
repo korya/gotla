@@ -1,22 +1,20 @@
 # TLC compatibility survey
 
-The first parser fix brought **three additional models** to the same exhaustive result as TLC. No previous agreement was lost. The broader survey has independent evidence for only three models so far. A drop-in replacement claim would be premature.
+Gotla and TLC agree on **39 of 111 conclusive pairs**. Three matches have independent verification. The other 36 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Before](baseline/summary.md) | [After](updated/summary.md) |
-| --- | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 |
-| Verified matches | 3 | 3 |
-| Agreements awaiting review | 26 | 29 |
-| Candidate gaps | 82 | 79 |
-| Discrepancies after mapping | 0 | 0 |
-| Reference gaps | 77 | 77 |
-
-Of 188 pairs, 185 retained their classification. Three moved from candidate gaps to unverified agreements. Compare the [baseline rows](baseline/pairs.csv) with the [updated rows](updated/pairs.csv).
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) |
+| --- | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 |
+| Candidate gaps | 82 | 79 | 77 | 72 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
-## What changed
+## Proof syntax
 
 The parser previously required a period on a proof step. The resolver also treated a parameterized operator in a `DEF` list as a call without arguments. The new parser accepts additional structured steps. The resolver looks up the named definition while preserving arity checks in expressions.
 
@@ -32,7 +30,7 @@ The other four proof cases still fail. SimpleRegular now reaches name resolution
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the other 29 agreements, 26 were passes with matching counts and three were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 36 agreements awaiting review, 33 were passes with matching counts and three were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -41,15 +39,34 @@ After the proof fix, quantified fairness blocked 21 conclusive pairs across 17 r
 
 The [follow-up comparison](fairness/results.md) adds two matching passes on unchanged inputs. It preserves all 32 earlier agreements and leaves 77 candidate gaps. The [per-binding implementation](../../docs/milestones/quantified-fairness.md) tracks every participant independently. A single fairness condition on the combined action could let one participant starve.
 
+## Binary set union
+
+Gotla `8b483df` compiles `\union` to the same instruction as `\cup`. In three-state controls, TLC 2.19 and gotla accepted each spelling alone and both orders in a mixed chain. Both rejected `A \union B \cap C` without parentheses. The [parser tests](../../internal/parser/parser_test.go) check source spelling and grouping. The [CLI tests](../../cmd/gotla/finite_test.go) cover membership, duplicate elements, empty sets and a failing invariant after a union in a transition.
+
+Comparing the [previous rows](fairness/pairs.csv) with the [new rows](union/pairs.csv) found changes in exactly eight pairs. Seven reached `\union` after the fairness change. The eighth, `kvstore`, already had that diagnostic. All 34 previous agreements held.
+
+| Unchanged configuration | TLC distinct states | Gotla in both trials |
+| --- | ---: | --- |
+| Prisoner | 16 | Pass, 16 |
+| PrisonerLightUnknown | 62 | Pass, 62 |
+| PrisonerSolo | 2 | Pass, 2 |
+| PrisonerSoloLightUnknown | 4 | Pass, 4 |
+| kvstore | 2,641 | Pass, 2,641 |
+| MCDisruptor_MPMC | 112,929 | Unsupported `Int` |
+| MCDisruptor_MPMC_liveliness | 14,365 | Unsupported `Int` |
+| SingleLaneBridge/MC | 3,605 | Unsupported temporal formula |
+
+The five additional passes await independent review. The full acceptance suite passed all 90 native trials. The [survey summary](union/summary.md) records both receipts and the candidate binary digest.
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). Both reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All four reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
-The baseline binary came from `1a759c2`. The updated binary came from checker commit `4fc6183`. Both reports use the same reference receipt.
+The baseline binary came from `1a759c2`. The proof, fairness and set union builds came from `4fc6183`, `fda3f86` and `8b483df` respectively.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from both reports.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the four reports.
 
 ## Earlier five-second pilot
 
