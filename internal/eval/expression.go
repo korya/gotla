@@ -9,6 +9,8 @@ import (
 func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	pool := w.Pool
 	switch i.Op {
+	case p.Probe:
+		return value.Bool(w.enabledPredicate(id, i, from))
 	case p.Recur:
 		return w.recursive(id, w.code.Args[i.A:i.B], from)
 	case p.CachedCall:

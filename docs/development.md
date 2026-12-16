@@ -104,17 +104,24 @@ A missing member makes the predicate false. A function with gaps in its indices 
 
 A state predicate under `PROPERTY` checks seeds. A boxed state predicate or `INVARIANT` checks every new state. An action property checks every generated transition, including a transition to a known or excluded state. A constraint affects admission to the search queue. An excluded successor can still violate an invariant or action.
 
+Use `ENABLED A` to test whether the current state admits a step satisfying `A`. For example, `ENABLED (x' = x)` is true, even when the model also has a variable `y` that the action leaves unspecified. `ENABLED <<A>>_v` requires a change in `v`. `ENABLED [A]_v` admits a stuttering step. This search uses `A` directly, independently of `Next`, state constraints and the visited states. A witness does not add a state to the search queue.
+
+The checker tries alternatives in order and stops at the first witness. Use assignments or finite choices to supply primed values before reading them. For example, `ENABLED (x' \in 1..5 /\ x' > x)` can search five values. A bare `ENABLED (x' > x)` gives an incomplete result.
+
+The same limit applies to unbounded choices such as `x' \in Nat`. Once bound, a value can be tested against `Nat`. A primed `ENABLED` test needs a complete source state.
+
 `PrintT` and `Print(a, b)` preserve evaluation order, including repeated events. `Print` emits the two rendered values separated by two spaces and returns `b`. A single formal argument or local definition shares its value on repeated demand in the same context. See the [output protocol](acceptance.md#provisional-cli-contract).
 
 Use `--max-states` for large searches. The evaluator uses signed 62-bit integers. Integer exponentiation requires a nonnegative exponent and a signed 32-bit result. `0^0` raises an evaluation error. Finite sets can be tested for inclusion in `Nat`, `Int` and `Nat \ S` for finite `S`. A configuration can replace `Nat` with a finite domain for enumeration.
 
 Materialization has separate limits. For example, constructing a powerset supports up to 18 input elements. Checking membership can avoid constructing that powerset. Other limits include 256 nested recursive calls and a compilation expansion budget. Detected limits stop the run with an incomplete result.
 
-Temporal checks support these forms with state predicates `P` and `Q`. A named property may combine several checks with `/\`.
+Temporal checks support these forms with state predicates `P`, `Q` and `R`. A named property may combine several checks with `/\`.
 
 | Formula | Requirement |
 | --- | --- |
 | `<>Q` | `Q` holds at least once, possibly initially. |
+| `IF P THEN <>Q ELSE <>R` | For each initial state, `P` selects whether `Q` or `R` must eventually hold. |
 | `P ~> Q` | Every occurrence of `P` has a response `Q` then or later. |
 | `[]<>Q` | `Q` holds infinitely often. |
 | `[]<><<A>>_v` | Infinitely many transitions satisfy `A` and change `v`. |

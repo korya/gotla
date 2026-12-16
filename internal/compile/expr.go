@@ -72,7 +72,7 @@ func (c *compiler) expr(n node, phase mode, depth int) int {
 func independent(code []p.Instr, firstLocal int) bool {
 	for _, op := range code {
 		switch op.Op {
-		case p.Current, p.After, p.Candidate, p.Print, p.PrintValue:
+		case p.Current, p.After, p.Candidate, p.Probe, p.Print, p.PrintValue:
 			return false
 		case p.Save, p.Local:
 			if op.A < firstLocal {
@@ -182,7 +182,7 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 				c.effects++
 			}
 			ins := p.Instr{Op: p.Save, A: b.slot, B: b.expr}
-			if phase == post && b.phase != post || phase == seed && b.phase == transition {
+			if phase == post && b.phase != post || phase == seed && (b.phase == transition || c.enabling && b.phase != seed) {
 				// A substituted state expression must be demanded in the post-state.
 				if b.target >= 0 {
 					op := p.After
@@ -285,6 +285,8 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 				n.unsupported("prime")
 			}
 			return c.expr(a, seed, depth+1)
+		case "ENABLED":
+			return c.enabled(n, phase, depth+1)
 		case "UNCHANGED":
 			if phase != pair {
 				n.unsupported("UNCHANGED expression")

@@ -112,6 +112,49 @@ a \preceq b == a <= b
 OK == LET RECURSIVE F(_)
           F(k) == IF k = 0 THEN 0 ELSE 1 ** F(k-1)
       IN F(x) = x /\ x \preceq 2`, "INVARIANT OK", 3, ""},
+		{"enabled stuttering and change", cycle + `Hold == UNCHANGED x
+OK == /\ ENABLED Hold
+      /\ ~ENABLED <<Hold>>_x
+      /\ ENABLED <<Next>>_x
+      /\ ENABLED [FALSE]_x
+      /\ (ENABLED (x=1) <=> x=1)`, "INVARIANT OK", 3, ""},
+		{"enabled rollback and alternatives", cycle + `OK == /\ ENABLED ((x'=0 \/ x'=1) /\ x'#0)
+      /\ ~ENABLED (x'=1 /\ x'=2)
+      /\ ENABLED (x'=x /\ x' \in Nat)
+      /\ ENABLED (x' \in {0,1,2} /\ x'#x)
+      /\ ~ENABLED (x' \in {})
+      /\ ENABLED (x'=x \/ x'=1 \div 0)
+      /\ ~ENABLED (FALSE /\ x'=1 \div 0)`, "INVARIANT OK", 3, ""},
+		{"enabled substitutions", cycle + `Rise(z) == ENABLED (z'=z+1 /\ z'>z)
+Plus(z) == ENABLED (x'=1 /\ z'=2)
+Other(k) == x'=k /\ x'>x
+OK == /\ Rise(x)
+      /\ Plus(x+1)
+      /\ \A i \in 0..3: (ENABLED Other(i)) <=> i>x
+      /\ LET a == x+1 IN ENABLED Other(a) /\ a>x`, "INVARIANT OK", 3, ""},
+		{"enabled partial witness and implication", `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == x'=1-x /\ y'=1-y
+OK == /\ ENABLED (x'=1)
+      /\ ENABLED (x'=1 /\ (x'=1 => y'=0))
+      /\ ENABLED (x'=0 /\ (x'=1 => y'=0) /\ y'=1)
+      /\ ENABLED (x'=1 /\ y'=x')
+      /\ ~ENABLED (x'=1 /\ y'=x' /\ y'#1)`, "INVARIANT OK", 2, ""},
+		{"enabled first witness", cycle + `OK == ENABLED (\E k \in 0..10000000: x'=k /\ x'=1 /\ PrintT(x'))`, "INVARIANT OK", 3, "1;1;1"},
+		{"enabled in successor search", `VARIABLE x
+Init == x=0
+Can(k) == x<2 /\ x'=k
+Next == \/ \E k \in 1..2: x'=k /\ ENABLED Can(3-k) /\ x'=k
+        \/ ~ENABLED Can(0) /\ UNCHANGED x
+OK == /\ (ENABLED Can(7) <=> x<2)
+      /\ ENABLED (x'=1 /\ ENABLED (x'=2) /\ x'=1)
+      /\ ~ENABLED (x'=1 /\ ~ENABLED (x'=2))`, "INVARIANT OK", 3, ""},
+		{"enabled ignores state constraints", cycle + `Limit == x=0
+OK == ENABLED Next /\ ENABLED (x'=100)`, "CONSTRAINT Limit\nINVARIANT OK", 1, ""},
+		{"enabled initial and candidate rows", `VARIABLE x
+Init == x=0 /\ ENABLED (x'=x+1)
+A == x=0 /\ x'=1
+Next == x'=1-x /\ (ENABLED A)' = (x=1)`, "", 2, ""},
 		{"infinite function ranges", cycle + `Numbers == Int
 OK == /\ <<x, -1>> \in [1..2 -> Numbers]
       /\ <<x, -1>> \notin [1..2 -> Nat]
@@ -340,6 +383,23 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			}
 		})
 	}
+	t.Run("enabled errors", func(t *testing.T) {
+		for _, tc := range []struct {
+			name, expr, why string
+			code            int
+		}{
+			{"unbound read", `ENABLED (x'>x)`, "ENABLED assignment", 2},
+			{"infinite search", `ENABLED (x' \in Nat)`, "ENABLED assignment", 2},
+			{"first branch fails", `ENABLED (x'=1 \div 0 \/ x'=x)`, "positive divisor", 3},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				got := check(t, project(t, cycle+"OK == "+tc.expr, "INVARIANT OK"), tc.code)
+				if !strings.Contains(got.Message, tc.why) || got.Trace != nil || got.Line == 0 {
+					t.Fatal(got)
+				}
+			})
+		}
+	})
 	t.Run("integer range through instance", func(t *testing.T) {
 		c := project(t, cycle+`CONSTANT Null
 Buffer == INSTANCE Ring WITH Values <- Int, Missing <- Null

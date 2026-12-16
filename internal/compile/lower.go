@@ -181,12 +181,27 @@ func (c *compiler) action(n node, phase mode, depth int) {
 				c.action(branch, phase, depth+1)
 			})
 			return
+		case "=>":
+			if c.enabling {
+				// A false antecedent already supplies a partial witness.
+				skip := c.emit(p.Instr{Op: p.Branch, B: c.expr(a, phase, depth+1)})
+				c.action(a.next(), phase, depth+1)
+				c.out.Flow[skip].A = len(c.out.Flow)
+				return
+			}
 		case "=", `\in`:
 			if slot, ok := c.assignmentSlot(c.resolve(a, depth+1), phase, depth); ok {
 				if n.name() == "=" {
 					c.emit(p.Instr{Op: p.Bind, A: slot, B: c.expr(a.next(), phase, depth+1)})
 				} else {
-					c.choices(slot, c.resolve(a.next(), depth+1), phase, depth)
+					rhs := c.resolve(a.next(), depth+1)
+					if c.enabling && c.domainShape(rhs, depth+1).symbolic {
+						// An earlier conjunct can already have supplied a value.
+						// Testing it needs no enumeration. An unbound read stops the run.
+						c.emit(p.Instr{Op: p.Guard, B: c.expr(n, phase, depth+1)})
+					} else {
+						c.choices(slot, rhs, phase, depth)
+					}
 				}
 				return
 			}

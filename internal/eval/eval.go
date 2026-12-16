@@ -20,8 +20,6 @@ type choice struct {
 // bindings is allocated only for operators with locals or cached constants.
 type bindings struct {
 	temporalScratch []value.Word
-	postSaved       []int // assignment depth plus one, zero when uncached
-	postValues      []value.Word
 	fixed           []value.Word
 	ready           []bool
 	finite          []bool // independent of materialized constant values
@@ -32,9 +30,13 @@ type bindings struct {
 	saved           []bool
 }
 type Worker struct {
-	enabling  bool
-	untilPoll uint8
-	exec      *execution
+	postSaved  []int // assignment depth plus one, zero when uncached
+	postValues []value.Word
+	probe      *Worker
+	probing    bool
+	enabling   bool
+	untilPoll  uint8
+	exec       *execution
 	*bindings
 	post      bool
 	Context   context.Context
@@ -318,13 +320,17 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			}
 		case p.Each:
 			undo := len(w.undo)
+			var stop error
 			w.each(i.A, from, func(key value.Word) bool {
-				if err := w.walk(pc, action, from, emit); err != nil {
-					panic(fault{err})
+				if stop = w.walk(pc, action, from, emit); stop != nil {
+					return false
 				}
 				w.rollback(undo)
 				return true
 			})
+			if stop != nil {
+				return stop
+			}
 			goto resume
 		case p.Split:
 			w.choices = append(w.choices, choice{i.A, len(w.undo), action})
