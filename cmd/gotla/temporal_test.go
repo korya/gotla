@@ -50,6 +50,15 @@ Fair == Spec /\ WF_x(Next)
 		path           string // x values, followed by the one-based loop index
 	}
 	cases := []scenario{
+		{"enabled termination", base + `Done == x /\ UNCHANGED x
+P == <>(ENABLED Done)`, fair + "P", 0, 2, "", ""},
+		{"enabled termination without fairness", base + `P == <>(~ENABLED A)`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"enabled under fairness", base + `Go == ENABLED A /\ A
+S == Spec /\ WF_x(Go)`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
+		{"enabled action successor", base + `P == [][(ENABLED A)'=~x']_x`, bare + "P", 0, 2, "", ""},
+		{"enabled action violation", base + `P == [][(ENABLED A)'=~x]_x`, bare + "P", 1, 0, "P", "FALSE TRUE:0"},
+		{"enabled invariant violation", base + `OK == ENABLED A`, "SPECIFICATION Spec\nINVARIANT OK", 1, 0, "OK", "FALSE TRUE:0"},
+		{"enabled temporal effect", base + `P == <>(ENABLED (x'=TRUE /\ PrintT(x')))`, bare + "P", 2, 0, "temporal effect", ""},
 		{"recurring under fairness", toggle + `P == []<>x`, fair + "P", 0, 2, "", ""},
 		{"initial occurrence insufficient", base + `P == []<>~x`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
 		{"quantified recurrence", toggle + `P == \A b \in BOOLEAN: []<>(x=b)`, fair + "P", 0, 2, "", ""},
@@ -71,6 +80,21 @@ Fair == Spec /\ WF_x(Next)
 		{"recurring action ignores stutter", toggle + `P == []<><<Next>>_x`, bare + "P", 1, 0, "P", "FALSE:1"},
 		{"action must change subscript", base + `P == []<><<Next>>_x`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
 		{"recurring bound action", toggle + `P == \A b \in BOOLEAN: []<><<x'=b>>_x`, fair + "P", 0, 2, "", ""},
+		{"conditional eventuality then", base + `P == IF ENABLED A THEN <>(~ENABLED A) ELSE <>FALSE`, fair + "P", 0, 2, "", ""},
+		{"conditional eventuality else", base + `P == IF x THEN <>FALSE ELSE <>x`, fair + "P", 0, 2, "", ""},
+		{"conditional then violated", base + `P == IF ~x THEN <>x ELSE <>TRUE`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"conditional else violated", base + `P == IF x THEN <>TRUE ELSE <>x`, bare + "P", 1, 0, "P", "FALSE:1"},
+		{"conditional separate roots", `VARIABLE x
+Init == x \in BOOLEAN
+Next == UNCHANGED x
+Spec == Init /\ [][Next]_x
+P == \A v \in BOOLEAN: IF x=v THEN <>(x=v) ELSE <>(x#v)`, bare + "P", 0, 2, "", ""},
+		{"conditional one bad root", `VARIABLE x
+Init == x \in BOOLEAN
+Next == UNCHANGED x
+Spec == Init /\ [][Next]_x
+P == IF x THEN <>~x ELSE <>~x`, bare + "P", 1, 0, "P", "TRUE:1"},
+		{"conditional unsupported branch", base + `P == IF x THEN []<>x ELSE <>x`, bare + "P", 2, 0, "temporal formula", ""},
 		{"initial implication", base + `P == x => <>~x`, bare + "P", 0, 2, "", ""},
 		{"initial implication violated", base + `P == ~x => <>x`, bare + "P", 1, 0, "P", "FALSE:1"},
 		{"initial invariant", base + `P == x => []~x`, fair + "P", 0, 2, "", ""},

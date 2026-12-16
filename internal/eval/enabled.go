@@ -6,6 +6,7 @@ import (
 	p "github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/source"
 	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
 )
 
 var changing = errors.New("changing assignment")
@@ -54,5 +55,52 @@ func (w *Worker) Enabled(a p.FairAction, from state.View) (ok bool, err error) {
 }
 
 func (w *Worker) unknown(id int) error {
+	if w.probing {
+		return &source.Error{Kind: "unsupported", Message: "unsupported:ENABLED assignment", Location: w.code.Locations[id]}
+	}
 	return &source.Error{Kind: "unsupported", Message: "unsupported:fairness assignment", Location: w.code.Locations[id]}
 }
+
+// Unlike fairness, plain ENABLED accepts a stuttering or partial witness.
+// The enclosing expression owns the pool and any lazily evaluated actuals.
+// Only the tentative assignments, backtracking stack and primed argument
+// cache belong to the nested search.
+func (w *Worker) enabledPredicate(id int, i p.Instr, from state.View) bool {
+	if w.post || p.Op(i.B) == p.After || p.Op(i.B) == p.Candidate {
+		if w.after != nil {
+			from = w.after
+		} else if len(w.undo) == len(w.row) {
+			from = w.row
+		} else {
+			w.unsupported(id, "ENABLED source state")
+		}
+	}
+	if w.probe == nil || len(w.probe.row) != len(from) {
+		n := len(from)
+		child := &Worker{code: w.code, probing: true, enabling: true, row: make(state.View, n), set: make([]bool, n), undo: make([]int, 0, n)}
+		if w.code.PostArgs {
+			child.postSaved = make([]int, w.code.Locals)
+			child.postValues = make([]value.Word, w.code.Locals)
+		}
+		w.probe = child
+	}
+	q := w.probe
+	q.Context, q.Pool, q.exec = w.Context, w.Pool, w.exec
+	q.Print, q.PrintPair = w.Print, w.PrintPair
+	q.bindings = w.bindings
+	clear(q.postSaved)
+	q.choices = q.choices[:0]
+	defer q.rollback(0)
+	err := q.walk(i.A, state.Initial, from, witness)
+	if err == found {
+		return true
+	}
+	if err != nil {
+		panic(fault{err})
+	}
+	return false
+}
+
+var found = errors.New("enabled witness")
+
+func witness(state.ActionID, state.View) error { return found }

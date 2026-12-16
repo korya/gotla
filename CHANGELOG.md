@@ -4,6 +4,9 @@
 
 ### Added
 
+- `gotla check` now checks `ENABLED A` in state predicates, action guards and temporal properties. A step that leaves the state unchanged can satisfy `ENABLED A`. Use `ENABLED <<A>>_v` to require a change in `v`.
+- `gotla check` supports `IF P THEN <>Q ELSE <>R` as a temporal property. The initial state selects which eventuality must hold.
+
 - `gotla check` checks finite functions and records against types containing `Nat` and `Int`, including filtered ranges and unions with finite sets. The checker needs no upper bound for the integers.
 
 - `gotla check` now reduces safety searches for `SYMMETRY` declarations built from `Permutations` on disjoint sets of model values. Temporal checks retain the full graph. State counts and `--max-states` reflect the states explored.

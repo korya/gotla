@@ -127,6 +127,18 @@ func (c *compiler) goal(t *p.Temporal, g p.Goal, n node) {
 		} else {
 			g.Kind, g.Target = p.Recurs, fact(state(target))
 		}
+	case n.kind() == s.If:
+		// Select the obligation at each initial state. Keep it through
+		// the entire behavior even if the condition changes later.
+		yes, no := ungroup(n.first().next()), ungroup(n.last())
+		if yes.kind() != s.Unary || yes.name() != "<>" || no.kind() != s.Unary || no.name() != "<>" {
+			n.unsupported("temporal formula")
+		}
+		cond := state(a)
+		g.Kind = p.InitialEventually
+		g.Trigger, g.Target = fact(cond), fact(state(yes.first()))
+		t.Goals = append(t.Goals, g)
+		g.Trigger, g.Target = fact(c.add(a, p.Instr{Op: p.Not, A: cond})), fact(state(no.first()))
 	case n.kind() == s.Binary && n.name() == "=>":
 		b := ungroup(n.last())
 		if b.kind() != s.Unary || b.name() != "<>" && b.name() != "[]" {

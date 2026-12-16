@@ -62,6 +62,7 @@ const (
 	Size
 	IsFiniteSet
 	IsFiniteSeq // IsFiniteSet(Seq(S)) evaluates S without constructing Seq(S).
+	Probe       // A is the action entry for ENABLED, B selects the source state.
 	InDomain    // A evaluates the candidate, B indexes DomainTests.
 	InSequence  // A evaluates the candidate, B indexes SequenceTests.
 	Length
