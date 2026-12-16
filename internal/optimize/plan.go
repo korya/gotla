@@ -169,7 +169,7 @@ func closedLoop(c *p.Program, call p.Call, first int) bool {
 		case p.Literal, p.Fixed, p.Not, p.Boolean, p.And, p.Or, p.Add, p.Mod, p.Equal, p.Less, p.LessEqual, p.Greater, p.GreaterEqual,
 			p.Scope, p.Conditional, p.Implies, p.Equivalent, p.NotEqual, p.Sub, p.Mul, p.Div, p.Set, p.Tuple, p.Record, p.RecordSpace,
 			p.FunctionSpace, p.Range, p.Contains, p.InNat, p.InInt, p.Subset, p.Intersect, p.Union, p.Difference, p.Power, p.Product, p.Domain,
-			p.Apply, p.Update, p.Size, p.Length, p.Append, p.Concat, p.Head, p.Tail:
+			p.Apply, p.Update, p.Size, p.IsFiniteSet, p.IsFiniteSeq, p.Length, p.Append, p.Concat, p.Head, p.Tail:
 		default:
 			return false
 		}

@@ -74,6 +74,15 @@ func TestObjectDependencies(t *testing.T) {
 	if err != nil || len(plan.Objects) != 1 || plan.Objects[0].Keys != want || plan.Program.Code[5].ObjectSlot != 1 {
 		t.Fatal(plan, err)
 	}
+	for _, op := range []p.Op{p.IsFiniteSet, p.IsFiniteSeq} {
+		c.Code[4] = p.Instr{Op: op, A: 3}
+		c.Args[5] = 4
+		plan, err := Analyze(t.Context(), c)
+		if err != nil || len(plan.Objects) != 1 || plan.Objects[0].Keys != want {
+			t.Fatal("lost finiteness argument", op, err)
+		}
+	}
+	c.Args[5] = 3
 	for _, v := range []p.Instr{{Op: p.Local, A: 1}, {Op: p.Current, Effect: true}, {Op: p.Candidate}, {Op: p.Save, A: 1, B: 1, Value: 1}, {Op: p.Print}} {
 		c.Code[4] = v
 		c.Args[9] = 4

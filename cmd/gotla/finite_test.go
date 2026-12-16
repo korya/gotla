@@ -184,6 +184,33 @@ Log == /\ {y \in S : y < 3} = {1,2}
        /\ Cardinality([a : S, b : S]) = 9
        /\ DOMAIN [i \in S |-> x] = S
        /\ PrintT(CHOOSE y \in S : y=x+1)`, "INVARIANT Log", 3, "1;2;3"},
+		{"finite configuration", `CONSTANT Resources
+ASSUME IsFiniteSet(Resources)
+VARIABLE chosen
+Init == chosen = {}
+Next == \E r \in Resources : chosen' = chosen \cup {r}
+OK == IsFiniteSet(chosen) /\ IsFiniteSet({s \in chosen : TRUE})`, "CONSTANT Resources = {r1,r2,r3}\nINVARIANT OK", 8, ""},
+		{"finite constructors", cycle + `Huge == 1..1000000000
+OK == /\ IsFiniteSet(Huge)
+       /\ IsFiniteSet([a: 1..10000000, b: BOOLEAN])
+       /\ IsFiniteSet((1..1000000) \X (1..1000000))
+       /\ IsFiniteSet(SUBSET (1..40))
+       /\ IsFiniteSet([1..20 -> BOOLEAN])
+       /\ IsFiniteSet([a |-> x])
+       /\ IsFiniteSet(<<x>>)
+       /\ IsFiniteSet([i \in {x} |-> i])`, "INVARIANT OK", 3, ""},
+		{"infinite domains", cycle + `All == Nat
+OK == /\ ~IsFiniteSet(All)
+      /\ ~IsFiniteSet(Int)
+      /\ ~IsFiniteSet(STRING)
+      /\ ~IsFiniteSet(SUBSET Nat)
+      /\ ~IsFiniteSet(Seq({x}))
+      /\ ~IsFiniteSet(Seq(Nat))
+      /\ ~IsFiniteSet(Seq({}))
+      /\ IsFiniteSet(BOOLEAN)`, "INVARIANT OK", 3, ""},
+		{"finite sequence argument effects", cycle + `OK == ~IsFiniteSet(Seq({PrintT(x)}))`, "INVARIANT OK", 3, "0;1;2"},
+		{"finite demand", cycle + `OK == /\ (TRUE \/ IsFiniteSet(1))
+      /\ IsFiniteSet(IF x=0 THEN {PrintT(x)} ELSE {x})`, "INVARIANT OK", 3, "0"},
 		{"union membership and duplicates", cycle + `OK == /\ x \in {} \union {0,1} \union {1,2}
       /\ {x} \union {1,x} = {1} \cup {x}
       /\ PrintT({x} \union {1} \union {})`, "INVARIANT OK", 3, "{0, 1};{1};{1, 2}"},
@@ -396,6 +423,20 @@ B == x<3`, "INVARIANT A\nCONSTANT A <- B"), 0)
 			t.Fatal(r)
 		}
 	})
+	t.Run("infinite on successor", func(t *testing.T) {
+		r := check(t, project(t, cycle+`OK == IsFiniteSet(IF x=0 THEN {} ELSE Nat)`, "INVARIANT OK"), 1)
+		if r.Property != "OK" || r.Trace == nil || len(r.Trace.States) != 2 || r.Trace.States[1]["x"] != "1" {
+			t.Fatal(r)
+		}
+	})
+	for _, arg := range []string{`x`, `TRUE`, `"string"`, `{1 \div 0}`, `TRUE..1`, `Seq({1 \div 0})`} {
+		t.Run("invalid finiteness "+arg, func(t *testing.T) {
+			r := check(t, project(t, cycle+"OK == IsFiniteSet("+arg+")", "INVARIANT OK"), 3)
+			if r.Kind != "evaluation" || r.Line != 6 || r.File != "Probe.tla" {
+				t.Fatal(r)
+			}
+		})
+	}
 	t.Run("union in successor", func(t *testing.T) {
 		got := check(t, project(t, `VARIABLE seen
 Init == seen = {}
