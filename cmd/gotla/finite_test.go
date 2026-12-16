@@ -184,6 +184,13 @@ Log == /\ {y \in S : y < 3} = {1,2}
        /\ Cardinality([a : S, b : S]) = 9
        /\ DOMAIN [i \in S |-> x] = S
        /\ PrintT(CHOOSE y \in S : y=x+1)`, "INVARIANT Log", 3, "1;2;3"},
+		{"union membership and duplicates", cycle + `OK == /\ x \in {} \union {0,1} \union {1,2}
+      /\ {x} \union {1,x} = {1} \cup {x}
+      /\ PrintT({x} \union {1} \union {})`, "INVARIANT OK", 3, "{0, 1};{1};{1, 2}"},
+		{"mixed union spellings", `VARIABLE x
+Init == x \in {1} \cup {1,2} \union {3}
+Next == UNCHANGED x
+OK == x \in {} \union {1,2} \cup {3}`, "INVARIANT OK", 3, ""},
 		{"large structural membership", cycle + `Log == (1..100 \in SUBSET (1..100)) /\ ([i \in 1..50 |-> x] \in [1..50 -> 0..2])`, "INVARIANT Log", 3, ""},
 		{"sharing", cycle + `Use(p) == p /\ p
 Ignore(p) == TRUE
@@ -387,6 +394,15 @@ INVARIANT Log`), 0)
 B == x<3`, "INVARIANT A\nCONSTANT A <- B"), 0)
 		if r.Count != 3 || !slices.Contains(r.Completed, "A") {
 			t.Fatal(r)
+		}
+	})
+	t.Run("union in successor", func(t *testing.T) {
+		got := check(t, project(t, `VARIABLE seen
+Init == seen = {}
+Next == seen' = seen \union {1}
+Empty == seen = {}`, "INVARIANT Empty"), 1)
+		if got.Property != "Empty" || got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.States[0]["seen"] != "{}" || got.Trace.States[1]["seen"] != "{1}" {
+			t.Fatal(got)
 		}
 	})
 	t.Run("finite expressions", func(t *testing.T) {

@@ -59,7 +59,7 @@
   },
   "internal/scan": {"Tests":["TestScan"],"Benchmarks":{"BenchmarkScan":"Tokenize 100 expressions with nested comments"}},
   "internal/parser": {
-    "Tests": ["TestRoundTrip","TestLayout","TestProof","TestStructuredProof"],
+    "Tests": ["TestRoundTrip","TestUnionAliases","TestLayout","TestProof","TestStructuredProof"],
     "Benchmarks": {"BenchmarkStructuredProof":"Parse six labeled and unlabeled proof steps","BenchmarkParse":"Parse prepared tokens from the Switch translation"}
   },
   "internal/config": {
