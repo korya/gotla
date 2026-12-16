@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **82 of 111 conclusive pairs**. Three matches have independent verification. The other 79 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **85 of 111 conclusive pairs**. Three matches have independent verification. The other 82 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -30,7 +30,7 @@ At that stage, four other proof cases still failed. SimpleRegular reached name r
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the 79 agreements awaiting review, 71 were passes with matching counts and eight were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 82 agreements awaiting review, 73 were passes with matching counts and nine were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -279,15 +279,65 @@ The median cost to prepare domains of sizes three and four was 159.4 ns over fiv
 go test -run '^$' -bench '^BenchmarkSymmetr' -count=5 -benchtime=200ms -benchmem ./internal/{eval,store}
 ```
 
+## Symbolic membership
+
+Eight [previous gaps](symmetry/pairs.csv) named `Nat`, `Int` or `Nat enumeration`. Six models only needed to check existing values. For example, `f \in [D -> Nat]` checks the keys against finite `D` and tests each value for membership in `Nat`. This requires neither a cutoff for `Nat` nor a list of all possible functions. Two other models define recursive functions indexed by `Nat`.
+
+### Unchanged models
+
+The [integer domain survey](domains/summary.md) adds three agreements and preserves all 82 previous ones. Both trials of each tool gave the following outcomes.
+
+| Configuration | What the model checks | Outcome |
+| --- | --- | --- |
+| MCDieHarder | Positive jug capacities and natural contents | `NotSolved` violated in seven states |
+| MCDisruptor_MPMC | Integer counters and buffer slots holding an integer or `NULL` | Passed with 112,929 distinct states |
+| AsyncTerminationDetection | Natural numbers indexed by node, with safety and liveness checks | Passed with 4,097 distinct states |
+
+We replayed both traces from each checker against the jug rules. Each starts at `(0, 0)`, uses only fill, empty or pour operations within capacities three and five, and first reaches four units at `(3, 4)`. All three agreements still need the survey’s full review.
+
+Three other rows changed outside the conclusive set. SpanTreeRandom reached `RandomElement`, EnvironmentController reached a temporal operand and MC_HDiskSynod timed out in both trials. TLC timed out in at least one trial for each of these configurations.
+
+### Remaining cases
+
+The next table uses temporary copies to isolate the remaining failures. These runs do not count toward agreement.
+
+| Original configuration | Next limitation | Result on a diagnostic copy |
+| --- | --- | --- |
+| MCDisruptor_MPMC_liveliness | Quantified `<>[]` | Both passed with 14,365 states after removing `Liveliness`. |
+| MCDisruptor_SPMC | Quantified `<>[]` | Both passed with 8,496 states after removing `Liveliness`. |
+| SpanTree | `ENABLED Next` in two properties | Both passed with 1,236 states after removing `Safety` and `Liveness`. |
+| TransitiveClosure | Recursive functions indexed by `Nat` | Rewriting them as recursive operators let TLC pass with zero states. Gotla stopped at the local operator `RR(s,t)`. |
+| MCEcho | Recursive function indexed by `Nat` in `Relation` | The same rewrite let TLC pass with 75 states. Gotla stopped at multiple initial predicates. |
+
+### Focused checks
+
+Across 86 small control runs, including repeats, both checkers accepted 59 and rejected 27. The nine successful runs with printed values agreed on their order. The [CLI scenarios](../../cmd/gotla/finite_test.go) cover filtered ranges, unions with model values, exact function keys, records, local definitions, substitutions, incompatible types and attempts to enumerate infinite domains.
+
+The full native acceptance suite passed all 90 trials. The [evaluator benchmark](../../internal/eval/domain_test.go) checked a prebuilt function with 32 keys against `[1..32 -> Nat]` in a median of 183.9 ns with zero heap allocations across five samples. This excludes parsing, compilation and construction of the inputs.
+
+```sh
+go test -run '^$' -bench '^BenchmarkDomainMembership$' -count=5 -benchtime=200ms -benchmem ./internal/eval
+```
+
+### Full checks on the new agreements
+
+| Configuration | CPU time (ms) | Elapsed (ms) | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: |
+| MCDieHarder | 2.553 | 3.880 | 5.73 |
+| MCDisruptor_MPMC | 660.135 | 660.694 | 20.06 |
+| AsyncTerminationDetection | 45.595 | 45.717 | 15.14 |
+
+Each column gives the median of five fresh processes per configuration on an Apple M4 Max with Go 1.27.5. We used `gotla check` with the original configuration, `--workers 1 --json` and `GOMEMLIMIT=512MiB`. We measured elapsed time with a monotonic clock and used `wait4` for user plus system CPU time and peak RSS. Every run reproduced the survey outcome. MCDieHarder stopped at the counterexample. The previous build stopped at unsupported expressions on all three models, so these results establish a baseline for future comparisons.
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All nine reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All ten reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
-The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd`.
+The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd` and the integer domain build from `27b63e6`.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the nine reports.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the ten reports.
 
 ## Earlier five-second pilot
 
