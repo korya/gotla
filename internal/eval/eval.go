@@ -36,16 +36,17 @@ type Worker struct {
 	untilPoll uint8
 	exec      *execution
 	*bindings
-	post    bool
-	Context context.Context
-	Pool    *value.Pool
-	Print   func(value.Word) error
-	after   state.View
-	choices []choice
-	code    *p.Program
-	row     state.View
-	set     []bool
-	undo    []int
+	post      bool
+	Context   context.Context
+	Pool      *value.Pool
+	Print     func(value.Word) error
+	PrintPair func(value.Word, value.Word) error
+	after     state.View
+	choices   []choice
+	code      *p.Program
+	row       state.View
+	set       []bool
+	undo      []int
 }
 
 func New(code *p.Program) *Worker {
@@ -246,6 +247,9 @@ again:
 }
 
 func (w *Worker) Initial(ctx context.Context, emit state.Emit) error {
+	if w.code.ConstantsOnly {
+		return ctx.Err()
+	}
 	return w.run(ctx, w.code.Init, state.Initial, nil, emit)
 }
 

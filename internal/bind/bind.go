@@ -96,6 +96,23 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 			}
 		}
 		x := find(mod, e.Name)
+		if x == nil && e.Module != "" && e.Directive == "CONSTANT" {
+			x = mod.LocalStandard[e.Name]
+		}
+		if x == nil && e.Directive == "CONSTANT" && e.Module == "" {
+			// Standard operators may only be imported inside an INSTANCE.
+			// They share one symbol across the resolved project.
+			for _, imported := range p.Modules {
+				if op := imported.Exports[e.Name]; op != nil && op.Module == nil {
+					x = op
+					break
+				}
+			}
+			if x == nil && e.Literal != nil {
+				// TLC ignores surplus literal assignments. Overrides must bind.
+				continue
+			}
+		}
 		if x == nil {
 			return nil, problem(e, "unknown operator")
 		}
@@ -173,7 +190,11 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		}
 	}
 	if !seen["SPECIFICATION"] && (!seen["INIT"] || !seen["NEXT"]) {
-		return nil, c.File.At(0, 0).Error("config-error", "expected SPECIFICATION or INIT and NEXT")
+		if seen["INIT"] || seen["NEXT"] || hasVariables(p.Root) {
+			return nil, c.File.At(0, 0).Error("config-error", "expected SPECIFICATION or INIT and NEXT")
+		}
+		m.Deadlock = false
+		m.ConstantsOnly = true
 	}
 	if seen["SPECIFICATION"] {
 		init, next := false, false
@@ -201,6 +222,15 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		m.Checks = append(m.Checks, name)
 	}
 	return m, nil
+}
+
+func hasVariables(m *r.Module) bool {
+	for _, x := range m.Exports {
+		if x.Kind == s.Variable {
+			return true
+		}
+	}
+	return false
 }
 
 // Preserve the whole expression. Lowering needs the original bound symbols

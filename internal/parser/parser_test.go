@@ -173,7 +173,28 @@ func TestStructuredProof(t *testing.T) {
 	if tree.Name(first) != "<1>" || tree.Nodes[tree.First(first)].Kind != s.ProofDef || tree.Name(tree.Next(first)) != "<1>one" {
 		t.Fatal("lost step or definition")
 	}
-	for _, bad := range []string{"USE DEF", "HIDE DEF A(TRUE)", "SUFFICES", "CASE"} {
+	const proofSteps = `---- MODULE M ----
+A == LET RECURSIVE F(_) F(i) == IF i = 0 THEN 0 ELSE F(i-1) IN F(1)
+THEOREM T == A = 0
+<1> DEFINE F(i) == i
+     B[i \in {1}] == F(i)
+<1> TAKE x \in {1}
+<1>1. PICK y \in {x} : y = x
+   PROOF BY DEFS F, B
+<1>2. HAVE T!: = T!1
+<1>3. WITNESS x, y
+<1> QED BY <1>1
+====`
+	f, _ = source.New("M", proofSteps)
+	tree, e = Parse(t.Context(), f)
+	if e != nil || tree.Reconstruct() != proofSteps {
+		t.Fatal(e)
+	}
+	first = tree.First(tree.Last(tree.Last(tree.Root)))
+	if tree.Nodes[tree.First(first)].Kind != s.Definition || tree.Nodes[tree.Last(first)].Kind != s.Function {
+		t.Fatal("lost proof definitions")
+	}
+	for _, bad := range []string{"USE DEF", "HIDE DEF A(TRUE)", "SUFFICES", "CASE", "PICK x", "TAKE", "DEFINE F(x)", "WITNESS x,", "HAVE T!", "TRUE PROOF"} {
 		f, _ := source.New("M", "---- MODULE M ----\nTHEOREM TRUE\n<1> "+bad+"\n====")
 		if _, e := Parse(t.Context(), f); e == nil {
 			t.Fatal(bad)

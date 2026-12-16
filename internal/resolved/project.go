@@ -55,11 +55,12 @@ type Reference struct {
 }
 
 type Module struct {
-	Unit        *s.Unit
-	Exports     map[string]*Symbol
-	Refs        map[s.ID]Reference
-	Levels      []Level
-	Assumptions []Expr
+	Unit          *s.Unit
+	Exports       map[string]*Symbol
+	LocalStandard map[string]*Symbol // visible to module-qualified configuration overrides
+	Refs          map[s.ID]Reference
+	Levels        []Level
+	Assumptions   []Expr
 }
 
 type Project struct {

@@ -62,8 +62,13 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		if renderer == nil {
 			renderer = &value.Pool{Strings: p.Strings}
 		}
-		worker.Print = func(x value.Word) error {
+		output := func(x value.Word, second *value.Word) error {
 			text, ok := renderer.BoundedText(x, result.MaxOutput)
+			if ok && second != nil {
+				var right string
+				right, ok = renderer.BoundedText(*second, result.MaxOutput)
+				text += "  " + right
+			}
 			if err := ctx.Err(); err != nil {
 				return err
 			}
@@ -72,6 +77,8 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 			}
 			return events.Append(text, report.QuotedSize(text))
 		}
+		worker.Print = func(x value.Word) error { return output(x, nil) }
+		worker.PrintPair = func(x, y value.Word) error { return output(x, &y) }
 	}
 	predicates := safety.Checks{Code: p, Predicate: worker.Predicate, Pair: worker.Pair}
 	if err := predicates.Before(); err != nil {

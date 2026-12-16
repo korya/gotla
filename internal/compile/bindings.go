@@ -26,6 +26,10 @@ func (n node) ref() r.Reference { return n.m.Refs[n.i] }
 func (n node) last() node       { return node{n.m, n.tree().Last(n.i), n.env} }
 func (c *compiler) local() int  { c.out.Locals++; return c.out.Locals - 1 }
 func (c *compiler) symbol(n node) *r.Symbol {
+	// A binary expression references the infix operator, not its result.
+	if n.kind() == s.Binary {
+		return nil
+	}
 	if x := n.ref().Target; x != nil {
 		return x
 	}
@@ -89,6 +93,10 @@ func (c *compiler) resolve(n node, depth int) node {
 				continue
 			}
 		}
+		if x.Kind == s.Theorem || x.Kind == s.Assume {
+			n = node{x.Module, x.Module.Unit.Tree.First(x.ID), env}
+			continue
+		}
 		if x.Kind == s.Function {
 			return node{x.Module, x.ID, env}
 		}
@@ -128,19 +136,38 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 		}
 	} else {
 		op := n.first()
+		firstArg := op.next()
+		if n.kind() == s.Binary {
+			op, firstArg = n, op
+		}
 		x := op.ref().Target
 		if x == nil {
 			n.unsupported("operator call")
 		}
 		env := r.Compose(op.ref().Env, n.env)
-		for c.assignments[x].Replacement != nil {
-			x = c.assignments[x].Replacement
-			env = x.Context
+		for {
+			if target := c.assignments[x].Replacement; target != nil {
+				x, env = target, target.Context
+				continue
+			}
+			if env == nil || x.Kind != s.Constant {
+				break
+			}
+			sub, ok := env.Bindings[x]
+			if !ok {
+				break
+			}
+			arg := root(sub)
+			x = c.symbol(arg)
+			if x == nil {
+				arg.unsupported("operator substitution")
+			}
+			env = r.Compose(arg.ref().Env, env.Parent)
 		}
 		if x.Module == nil {
 			n.unsupported("operator call")
 		}
-		for a := op.next(); a.i != 0; a = a.next() {
+		for a := firstArg; a.i != 0; a = a.next() {
 			args = append(args, c.expr(a, phase, d+1))
 		}
 		if len(args) != len(x.Formals) {
@@ -241,7 +268,7 @@ func (c *compiler) bindGroups(n, first, body node, phase mode, d int) ([]int, fu
 		if last.kind() == s.Parameter {
 			n.unsupported("unbounded quantifier")
 		}
-		if last.name() == "Nat" {
+		if last.name() == "Nat" && c.infiniteDomain(c.resolve(last, d+1)) {
 			last.unsupported("Nat enumeration")
 		}
 		dom := c.expr(last, phase, d+1)

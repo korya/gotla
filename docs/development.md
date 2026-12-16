@@ -74,6 +74,10 @@ The current grammar, level checks and configuration handling target the pinned c
 
 General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as symmetry and views produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a basic `SPECIFICATION` with a complete variable tuple.
 
+A variable-free module can omit behavior directives. In this case `check` evaluates assumptions and configured constant invariants and properties, then reports zero states. A variable or a partial `INIT`/`NEXT` pair still requires a complete behavior. Empty configuration lists and unused unqualified literal assignments are allowed. Unknown replacement operators and missing constant assignments are errors.
+
+The parser accepts proof-local `DEFINE`, `TAKE` and `PICK` steps and preserves subexpression selectors. The resolver checks the names in these proofs. A selector needed for execution produces an incomplete result. The checker can evaluate recursive `LET` definitions and binary definitions of `**` and `\preceq`.
+
 The safety engine handles configured constants, model values, overrides and nested instances. It evaluates bounded quantifiers, finite sets, sequences, records, functions and successive `EXCEPT` updates. Binary set union accepts `\cup` and `\union` in the same chain. Unary `UNION` takes a set of sets.
 
 Use `q \in Seq(S)` or `q \notin Seq(S)` to check an existing sequence. The evaluator accepts tuples, functions with domain `1..n` and strings of characters. Element domains include finite sets, `Nat`, `Int`, `STRING` and nested sequence spaces. It also checks `qs \subseteq Seq(S)`, `qs \in SUBSET Seq(S)` and `f \in [D -> Seq(S)]` for finite `D`.
@@ -84,9 +88,9 @@ A missing member makes the predicate false. A function with gaps in its indices 
 
 A state predicate under `PROPERTY` checks seeds. A boxed state predicate or `INVARIANT` checks every new state. An action property checks every generated transition, including a transition to a known or excluded state. A constraint affects admission to the search queue. An excluded successor can still violate an invariant or action.
 
-`PrintT` preserves evaluation order, including repeated events. A single formal argument or local definition shares its value on repeated demand in the same context. See the [output protocol](acceptance.md#provisional-cli-contract).
+`PrintT` and `Print(a, b)` preserve evaluation order, including repeated events. `Print` emits the two rendered values separated by two spaces and returns `b`. A single formal argument or local definition shares its value on repeated demand in the same context. See the [output protocol](acceptance.md#provisional-cli-contract).
 
-Use `--max-states` for large searches. The evaluator uses signed 62-bit integers. It can test membership in `Nat` and iterate a finite range directly.
+Use `--max-states` for large searches. The evaluator uses signed 62-bit integers. Integer exponentiation requires a nonnegative exponent and a signed 32-bit result. `0^0` raises an evaluation error. Finite sets can be tested for inclusion in `Nat`, `Int` and `Nat \ S` for finite `S`. A configuration can replace `Nat` with a finite domain for enumeration.
 
 Materialization has separate limits. For example, constructing a powerset supports up to 18 input elements. Checking membership can avoid constructing that powerset. Other limits include 256 nested recursive calls and a compilation expansion budget. Detected limits stop the run with an incomplete result.
 

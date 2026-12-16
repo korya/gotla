@@ -106,6 +106,18 @@ func TestFiniteCLI(t *testing.T) {
 		count          int
 		values         string
 	}{
+		{"empty lists and surplus assignment", cycle, "CONSTANTS unused = unused\nINVARIANTS\nPROPERTIES\nCONSTANTS", 3, ""},
+		{"recursive let and infix operators", cycle + `a ** b == a + b
+a \preceq b == a <= b
+OK == LET RECURSIVE F(_)
+          F(k) == IF k = 0 THEN 0 ELSE 1 ** F(k-1)
+      IN F(x) = x /\ x \preceq 2`, "INVARIANT OK", 3, ""},
+		{"integer domains", cycle + `OK == {x,-1} \subseteq Int /\ ~({-1} \subseteq Nat)
+        /\ {x} \subseteq Nat /\ {} \subseteq Int
+        /\ ({x} \subseteq (Nat \ {0}) <=> x # 0)`, "INVARIANT OK", 3, ""},
+		{"bounded Nat", cycle + `Limit == 0..2
+OK == (\A i \in Nat : i <= 2) /\ ~({3} \subseteq (Nat \ {0}))`, "CONSTANT Nat <- Limit\nINVARIANT OK", 3, ""},
+		{"print every state", cycle + `OK == Print(x, x^2) = x*x`, "INVARIANT OK", 3, "0  0;1  1;2  4"},
 		{"primed output argument", `CONSTANT Send(_,_)
 VARIABLE x
 Init == x = 0
@@ -295,6 +307,97 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			got := check(t, project(t, tc.src, tc.cfg), 0)
 			if got.Count != tc.count || strings.Join(got.Values, ";") != tc.values || len(got.Pending) != 0 {
 				t.Fatal(got)
+			}
+		})
+	}
+	t.Run("constant checks without behavior", func(t *testing.T) {
+		c := project(t, `CONSTANT C
+ASSUME Print(PrintT(1), PrintT(2))
+T == C = 3
+ASSUME Print(1, Print(2, C)) = 3
+OK == (-2)^C = -8 /\ (-2)^31 < 0 /\ 1^999999 = 1 /\ 2^0 = 1`, "")
+		c.write("Probe.cfg", "CONSTANT C = 3\nINVARIANT OK\nPROPERTY T\n")
+		got := check(t, c, 0)
+		if got.Count != 0 || strings.Join(got.Values, ";") != "1;2;TRUE  TRUE;2  3;1  3" || !slices.Contains(got.Completed, "OK") || !slices.Contains(got.Completed, "T") {
+			t.Fatal(got)
+		}
+	})
+	t.Run("local standard replacement and operator substitution", func(t *testing.T) {
+		c := project(t, `Limit == 1..2
+Double(x) == x + x
+INSTANCE Inner WITH Op <- Double
+ASSUME Test /\ {0,3} \subseteq Nat`, "")
+		c.write("Inner.tla", `---- MODULE Inner ----
+LOCAL INSTANCE Naturals
+CONSTANT Op(_)
+Test == (\A x \in Nat : Op(x) = 2*x) /\ Nat = {1,2}
+====`)
+		c.write("Probe.cfg", "CONSTANT Nat <- [Inner]Limit\n")
+		check(t, c, 0)
+	})
+	t.Run("override standard used only inside an instance", func(t *testing.T) {
+		c := project(t, "", "")
+		c.write("Probe.tla", `---- MODULE Probe ----
+Limited(S) == {<<>>}
+INSTANCE Inner
+ASSUME Test
+====`)
+		c.write("Inner.tla", `---- MODULE Inner ----
+EXTENDS Sequences
+Test == Seq({TRUE}) = {<<>>}
+====`)
+		c.write("Probe.cfg", "CONSTANT Seq <- Limited\n")
+		check(t, c, 0)
+	})
+	t.Run("executable selector is incomplete", func(t *testing.T) {
+		c := project(t, cycle+`K == TRUE /\ FALSE
+OK == K!1`, "INVARIANT OK")
+		out, _ := run(t, c, 2, "--json")
+		if !strings.Contains(out, "unsupported:subexpression selector") {
+			t.Fatal(out)
+		}
+	})
+	t.Run("proof scopes and named theorem statement", func(t *testing.T) {
+		c := project(t, `THEOREM T == \A k \in {1} : k = 1
+<1> TAKE k \in {1}
+<1>1. PICK y \in {k} : y = k
+     PROOF BY T!(k)
+<1> DEFINE Id(a) == a
+     One == Id(y)
+<1>2. One = y BY DEFS Id, One
+<1>3. @ = k BY <1>1
+<1>4. One = k <=> <1>3 BY <1>2
+<1> QED BY <1>4
+THEOREM ASSUME NEW q \in {1} PROVE \E z \in {q} : z = q
+<1> WITNESS q
+<1> QED OBVIOUS
+ASSUME T`, "")
+		c.write("Probe.cfg", "\n")
+		check(t, c, 0)
+	})
+	for _, tc := range []struct{ name, src, cfg, message string }{
+		{"unconfigured variable", "VARIABLE x", "", "expected SPECIFICATION"},
+		{"partial behavior", "Init == TRUE", "INIT Init", "expected SPECIFICATION"},
+		{"missing constant", "CONSTANT C", "", "missing assignment"},
+		{"unknown override", "K == TRUE", "CONSTANT Unknown <- K", "unknown operator"},
+		{"false assumption", "ASSUME FALSE", "", "false assumption"},
+		{"false property", "K == FALSE", "PROPERTY K", "constant invariant is false"},
+		{"false theorem used in assumption", "THEOREM T == FALSE OBVIOUS\nASSUME T", "", "false assumption"},
+		{"undefined power", "ASSUME 0^0 = 1", "", "0^0 is undefined"},
+		{"negative power", "ASSUME 2^(-1) = 0", "", "nonnegative exponent"},
+		{"overflow", "ASSUME 2^31 > 0", "", "exponentiation overflow"},
+		{"noninteger subset", `ASSUME ~({TRUE} \subseteq Nat)`, "", "expected integer"},
+		{"missing recursion", "ASSUME LET RECURSIVE F(_) G == TRUE IN G", "", "missing definition"},
+		{"proof scope leak", "THEOREM TRUE\n<1>1. TRUE\n<2> DEFINE Y == TRUE\n<2> QED BY Y\n<1> QED BY Y", "", "unknown operator Y"},
+		{"unknown infix", "ASSUME 1 ** 2 = 3", "", "unknown operator **"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := project(t, tc.src, "")
+			c.write("Probe.cfg", tc.cfg+"\n")
+			out, _ := run(t, c, 3, "--json")
+			var got observation
+			if json.Unmarshal([]byte(out), &got) != nil || got.Exhaustive || !strings.Contains(got.Message, tc.message) {
+				t.Fatal(out)
 			}
 		})
 	}

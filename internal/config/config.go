@@ -116,6 +116,14 @@ func Parse(ctx context.Context, file *source.File) (cfg *settings.Config, err *s
 		case "SYMMETRY", "VIEW", "ALIAS", "POSTCONDITION", "PERIODIC", "TYPE", "TYPE_CONSTRAINT":
 			return nil, p.Span(p.i-1).Error("unsupported", "unsupported directive %s", key)
 		}
+		// A list may have no entries, for example when every property
+		// in a configuration has been commented out.
+		switch key {
+		case "CONSTANT", "INVARIANT", "PROPERTY", "CONSTRAINT", "ACTION_CONSTRAINT":
+			if p.cur() == "" || directive(p.cur()) != "" {
+				continue
+			}
+		}
 		for {
 			e := settings.Entry{Directive: key, At: p.Span(p.i)}
 			e.Name = p.name()

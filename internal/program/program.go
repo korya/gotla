@@ -37,7 +37,9 @@ const (
 	Sub
 	Mul
 	Div
+	Exp
 	Print
+	PrintValue
 	Set
 	Tuple
 	Record
@@ -49,6 +51,9 @@ const (
 	InInt
 	NatExcept
 	Subset
+	SubsetNat
+	SubsetInt
+	SubsetNatExcept
 	Intersect
 	Union
 	Difference
@@ -140,6 +145,7 @@ const (
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	ConstantsOnly                               bool // evaluate assumptions and constant checks without generating states
 	SequenceTests                               []SequenceTest
 	TemporalDomains                             []*TemporalDomain // also validated on graph-free safety runs
 	Temporal                                    *Temporal

@@ -35,7 +35,12 @@ func TestConfig(t *testing.T) {
 	if len(items) != 4 || items[0].Items[1].Text != "2" || items[1].Text != "" || items[2].Text != "TRUE" || items[3].Text != `"TRUE"` {
 		t.Fatal(items)
 	}
-	for _, text := range []string{"INIT", "CONSTANT N", "CONSTANT V = {a,}", "CONSTANT V <- [A", "CONSTANT N =", "PROPERTY NEXT N", "CHECK_DEADLOCK yes", "UNKNOWN P", "(*", "VIEW F"} {
+	f, _ = source.New("empty.cfg", "PROPERTIES\n\\* Disabled\nCHECK_DEADLOCK FALSE\nINVARIANTS")
+	empty, err := Parse(t.Context(), f)
+	if err != nil || len(empty.Entries) != 1 || empty.Entries[0].Name != "FALSE" {
+		t.Fatal(empty, err)
+	}
+	for _, text := range []string{"INIT", "CONSTANT N", "CONSTANT V = {a,}", "CONSTANT V <- [A", "CONSTANT N =", "PROPERTY , N", "CHECK_DEADLOCK yes", "UNKNOWN P", "(*", "VIEW F"} {
 		f, _ = source.New("M.cfg", text)
 		if _, e := Parse(t.Context(), f); e == nil || text == "VIEW F" && e.Kind != "unsupported" {
 			t.Fatal(text, e)

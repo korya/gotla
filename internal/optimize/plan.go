@@ -160,7 +160,7 @@ func closedLoop(c *p.Program, call p.Call, first int) bool {
 			loop = true
 		case p.Image, p.Filter, p.BigUnion, p.Choose, p.ForAll, p.Exists, p.Function:
 			loop = true
-		case p.Current, p.After, p.Candidate, p.Print:
+		case p.Current, p.After, p.Candidate, p.Print, p.PrintValue:
 			return false
 		case p.Local, p.Save:
 			if x.A < first || x.Value != 0 {

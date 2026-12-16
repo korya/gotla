@@ -11,7 +11,7 @@ import (
 )
 
 var binary = map[string]p.Op{
-	"+": p.Add, "-": p.Sub, "*": p.Mul, "%": p.Mod, `\div`: p.Div,
+	"+": p.Add, "-": p.Sub, "*": p.Mul, "^": p.Exp, "%": p.Mod, `\div`: p.Div,
 	"=": p.Equal, "#": p.NotEqual, "/=": p.NotEqual,
 	"<": p.Less, "<=": p.LessEqual, "=<": p.LessEqual, `\leq`: p.LessEqual, ">": p.Greater, ">=": p.GreaterEqual, `\geq`: p.GreaterEqual,
 	"=>": p.Implies, "<=>": p.Equivalent, `\equiv`: p.Equivalent,
@@ -19,7 +19,7 @@ var binary = map[string]p.Op{
 	`\cap`: p.Intersect, `\cup`: p.Union, `\union`: p.Union, `\`: p.Difference, `\X`: p.Product, `\times`: p.Product, `\o`: p.Concat,
 }
 var standard = map[string]p.Op{
-	"PrintT": p.Print, "Cardinality": p.Size, "Append": p.Append, "Len": p.Length, "Head": p.Head, "Tail": p.Tail,
+	"PrintT": p.Print, "Print": p.PrintValue, "Cardinality": p.Size, "Append": p.Append, "Len": p.Length, "Head": p.Head, "Tail": p.Tail,
 }
 
 func (c *compiler) list(n node, op p.Op, args []int) int {
@@ -72,7 +72,7 @@ func (c *compiler) expr(n node, phase mode, depth int) int {
 func independent(code []p.Instr, firstLocal int) bool {
 	for _, op := range code {
 		switch op.Op {
-		case p.Current, p.After, p.Candidate, p.Print:
+		case p.Current, p.After, p.Candidate, p.Print, p.PrintValue:
 			return false
 		case p.Save, p.Local:
 			if op.A < firstLocal {
@@ -121,6 +121,14 @@ func (c *compiler) infiniteDomain(n node) bool {
 	}
 	_, assigned := c.assignments[x]
 	return !assigned
+}
+
+func (c *compiler) natDifference(n node, depth int) bool {
+	if n.kind() != s.Binary || n.name() != "\\" {
+		return false
+	}
+	base := c.resolve(n.first(), depth+1)
+	return base.name() == "Nat" && c.infiniteDomain(base)
 }
 
 // Lower finiteness in the scope of the inspected expression. Infinite
@@ -236,7 +244,7 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		if op == 0 {
 			n.unsupported(x.Name)
 		}
-		if op == p.Print {
+		if op == p.Print || op == p.PrintValue {
 			c.effects++
 			c.out.Effects = true
 		} else {
@@ -248,6 +256,8 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			ins.B = args[1]
 		}
 		return c.add(n, ins)
+	case s.Subexpression:
+		n.unsupported("subexpression selector")
 	case s.Let:
 		return c.scope(n, phase, depth, false)
 	case s.Unary:
@@ -282,6 +292,9 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		same := c.add(v, p.Instr{Op: p.Equal, A: sub(v), B: c.expr(v, post, depth+1)})
 		return c.list(n, p.Or, []int{act, same})
 	case s.Binary, s.List:
+		if n.kind() == s.Binary && n.ref().Target != nil {
+			return c.scope(n, phase, depth, false)
+		}
 		switch n.name() {
 		case `/\`:
 			return c.list(n, p.And, many(a))
@@ -296,15 +309,25 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 				ins.Op, ins.B = p.InSequence, test
 			case ins.Op == p.Subset:
 				c.out.Composite = true
-				ins.B = sub(a.next())
+				switch {
+				case c.infiniteDomain(rhs) && rhs.name() == "Nat":
+					ins.Op = p.SubsetNat
+				case c.infiniteDomain(rhs) && rhs.name() == "Int":
+					ins.Op = p.SubsetInt
+				case c.natDifference(rhs, depth):
+					ins.Op = p.SubsetNatExcept
+					ins.B = sub(rhs.last())
+				default:
+					ins.B = sub(a.next())
+				}
 			case rhs.name() == "BOOLEAN":
 				ins.Op = p.Boolean
-			case rhs.name() == "Nat":
+			case rhs.name() == "Nat" && c.infiniteDomain(rhs):
 				ins.Op = p.InNat
-			case rhs.name() == "Int":
+			case rhs.name() == "Int" && c.infiniteDomain(rhs):
 				ins.Op = p.InInt
 			default:
-				if rhs.kind() == s.Binary && rhs.name() == "\\" && c.resolve(rhs.first(), depth+1).name() == "Nat" && rhs.last().kind() == s.Set {
+				if c.natDifference(rhs, depth) && rhs.last().kind() == s.Set {
 					for _, item := range children(rhs.last()) {
 						if item.kind() != s.Literal {
 							rhs.unsupported("Nat exclusion")

@@ -121,6 +121,20 @@ func (g *graph) module(u *s.Unit, outer *scope, at source.Span) *r.Module {
 				}
 			}
 		case s.Instance:
+			if local && u.Imports[k] == nil && Standard(n) && w.First(k) == 0 {
+				// A LOCAL INSTANCE has its own operator identities. A
+				// module-scoped override must not change other imports.
+				builtins := map[string]*r.Symbol{}
+				standard(n, builtins)
+				if m.LocalStandard == nil {
+					m.LocalStandard = map[string]*r.Symbol{}
+				}
+				for name, x := range builtins {
+					q.add(x, w.At(k))
+					m.LocalStandard[name] = q.get(name)
+				}
+				continue
+			}
 			env := w.instance(q, k)
 			for name, x := range env.Module.Exports {
 				if x.Kind == s.Variable || x.Kind == s.Constant || x.Module == nil {
@@ -179,15 +193,25 @@ func (w *walker) declare(q *scope, i s.ID) *r.Symbol {
 		x = w.param(i)
 	case s.Assume, s.Theorem:
 		body := w.First(i)
-		x.Level = w.visit(q, body)
+		// The statement and its NEW declarations are available in the proof.
+		proofScope := q.child()
+		if w.Nodes[body].Kind == s.Sequent {
+			x.Level = w.sequent(proofScope, body)
+			w.mod.Levels[body] = x.Level
+		} else {
+			x.Level = w.visit(q, body)
+		}
+		if proof := w.Next(body); proof != 0 {
+			if w.Nodes[i].First != w.Nodes[i].Head {
+				proofScope.add(x, w.At(i))
+			}
+			w.visit(proofScope, proof)
+		}
 		if x.Kind == s.Assume {
 			if x.Level != r.Constant {
 				panic(w.Span(w.Nodes[i].First).Error("semantic-error", "ASSUME requires a constant expression"))
 			}
 			w.mod.Assumptions = append(w.mod.Assumptions, r.Expr{Module: w.mod, ID: body})
-		}
-		if proof := w.Next(body); proof != 0 {
-			w.visit(q, proof)
 		}
 		if w.Nodes[i].First == w.Nodes[i].Head {
 			return nil
@@ -423,46 +447,23 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 		}
 		return level
 	case s.Sequent:
-		q = q.child()
-		for j := a; j != 0; j = w.Next(j) {
-			if w.Nodes[j].Kind == s.New {
-				p := w.First(j)
-				v := w.param(p)
-				switch w.Text(w.Nodes[j].First) {
-				case "STATE", "VARIABLE":
-					v.Level = r.State
-				case "ACTION":
-					v.Level = r.Action
-				case "TEMPORAL":
-					v.Level = r.Temporal
-				}
-				w.visit(q, w.Next(p))
-				q.add(v, w.At(p))
-			} else {
-				level = max(level, w.visit(q, j))
-			}
-		}
-		return level
+		return w.sequent(q.child(), i)
 	case s.ProofDef:
 		// DEF names an operator to unfold, without applying it to arguments.
 		return w.lookup(q, a).Target.Level
 	case s.Proof:
-		q = q.child()
-		for j := a; j != 0; j = w.Next(j) {
-			w.visit(q, j)
-			n := w.Name(j)
-			if strings.HasPrefix(n, "<") && !strings.HasSuffix(strings.TrimSuffix(n, "."), ">") {
-				v := w.symbol(j)
-				v.Name = strings.TrimSuffix(n, ".")
-				q.names[v.Name] = v
-			}
-		}
+		w.proof(q, i)
 		return 0
 	case s.Let:
 		q = q.child()
 		for w.Next(a) != 0 {
 			w.declare(q, a)
 			a = w.Next(a)
+		}
+		for _, local := range q.names {
+			if local.Kind == s.Recursive {
+				w.fail(local.ID, "missing definition for %s", local.Name)
+			}
 		}
 		return w.visit(q, a)
 	case s.Image, s.Filter, s.Quantifier, s.Function, s.Lambda:
@@ -539,6 +540,12 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 		switch name {
 		case "~>", "-+->":
 			return r.Temporal
+		case "**", `\preceq`, "(-)":
+			target := w.lookup(q, i).Target
+			if target.Arity != 2 {
+				w.fail(i, "expected binary operator %s", name)
+			}
+			return max(level, target.Level)
 		case "+", "-", "*", "%", "^", "..", "\\div", "<", ">", "=<", "<=", ">=", "\\geq", "\\leq", ":>", "@@", "\\o", "\\prec", "\\succ":
 			if q.get(name) == nil {
 				w.fail(i, "unknown operator %s", name)
