@@ -61,6 +61,7 @@ const (
 	Size
 	IsFiniteSet
 	IsFiniteSeq // IsFiniteSet(Seq(S)) evaluates S without constructing Seq(S).
+	InSequence  // A evaluates the candidate, B indexes SequenceTests.
 	Length
 	Append
 	Concat
@@ -119,11 +120,27 @@ type Frame struct {
 	First, End, Body int
 }
 
+// SequenceTest describes a membership predicate without constructing Seq(S).
+// Depth counts nested Seq calls. Keys is a Code index for [D -> Seq(S)]
+// or -1. Subset checks every member of a candidate set.
+type SequenceTest struct {
+	Depth, Keys int
+	Subset      bool
+	Element     int // Code index for a finite domain or one of the constants below
+}
+
+const (
+	SequenceNat = -1 - iota
+	SequenceInt
+	SequenceString
+)
+
 // Program uses separate tapes for expressions (Code) and action control
 // (Flow). Init and Next are entry points into Flow. Expression operands
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	SequenceTests                               []SequenceTest
 	FairDomains                                 []*FairDomain // also validated on graph-free safety runs
 	Temporal                                    *Temporal
 	Calls                                       []Call

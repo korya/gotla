@@ -76,6 +76,8 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.InInt, p.InNat:
 		x, ok := w.get(i.A, from).Int()
 		return value.Bool(ok && (i.Op == p.InInt || x >= 0))
+	case p.InSequence:
+		return value.Bool(w.inSequence(id, w.get(i.A, from), w.code.SequenceTests[i.B], from))
 	case p.Contains:
 		return value.Bool(w.member(w.get(i.A, from), i.B, from))
 	case p.Subset:

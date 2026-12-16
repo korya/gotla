@@ -184,6 +184,48 @@ Log == /\ {y \in S : y < 3} = {1,2}
        /\ Cardinality([a : S, b : S]) = 9
        /\ DOMAIN [i \in S |-> x] = S
        /\ PrintT(CHOOSE y \in S : y=x+1)`, "INVARIANT Log", 3, "1;2;3"},
+		{"sequence membership", cycle + `OK == /\ <<>> \in Seq({})
+      /\ <<x,x>> \in Seq(0..1000000000)
+      /\ <<-1,x>> \in Seq(Int)
+      /\ <<-1,x>> \notin Seq(Nat)
+      /\ <<x>> \in Seq(Nat)
+      /\ <<1,x,3>> \notin Seq(0..2)
+      /\ <<TRUE,FALSE>> \in Seq(BOOLEAN)
+      /\ <<TRUE>> \notin Seq(1..0)
+      /\ <<1>> \in Seq({1,TRUE})
+      /\ <<3,TRUE>> \notin Seq({1})
+      /\ <<x>> \in Seq(IF x=0 THEN {0} ELSE {1,2})
+      /\ [i \in 1..2 |-> x] \in Seq({x})`, "INVARIANT OK", 3, ""},
+		{"sequence containers", cycle + `Queues == Seq(0..2)
+OK == /\ {<<>>,<<x>>} \subseteq Queues
+      /\ {<<>>,<<x>>} \in SUBSET Queues
+      /\ {<<3>>} \notin SUBSET Queues
+      /\ <<<<>>,<<x>>>> \in Seq(Queues)
+      /\ [i \in {1,2} |-> <<i,x>>] \in [{1,2} -> Queues]
+      /\ [i \in {1} |-> <<x>>] \notin [{1,2} -> Queues]
+      /\ [i \in 1..2 |-> 1] \notin [{1,3} -> Queues]
+      /\ [i \in {1,2} |-> <<3>>] \notin [{1,2} -> Queues]`, "INVARIANT OK", 3, ""},
+		{"sequence of composites", cycle + `OK == /\ <<[a |-> x]>> \in Seq([a:0..2])
+      /\ <<{1,2}>> \in Seq(SUBSET (1..32))
+      /\ <<<<1,x>>>> \in Seq({0,1} \X {0,1,2})
+      /\ <<<<1,3>>>> \notin Seq({0,1} \X {0,1,2})`, "INVARIANT OK", 3, ""},
+		{"sequence strings", cycle + `OK == /\ "abc" \in Seq(STRING)
+      /\ "aba" \in Seq({"a","b"})
+      /\ "é" \in Seq(Seq({"é"}))
+      /\ "abc" \notin Seq({"a","b"})
+      /\ <<"abc","def">> \in Seq(STRING)
+      /\ "" \in Seq({})`, "INVARIANT OK", 3, ""},
+		{"sequence guard", `VARIABLE q
+Init == q = <<0>>
+Next == /\ q \in Seq(Nat)
+        /\ q' = <<1-Head(q)>>`, "", 2, ""},
+		{"sequence model value", `CONSTANT c
+` + cycle + `OK == /\ <<c>> \in Seq({c})
+      /\ c \notin Seq(Nat)
+      /\ <<c>> \notin Seq(Nat)`, "CONSTANT c = c\nINVARIANT OK", 3, ""},
+		{"sequence domain evaluated once", cycle + `OK == /\ <<TRUE,TRUE>> \in Seq({PrintT(x)})
+      /\ <<>> \in Seq({PrintT(x+10)})
+      /\ {<<TRUE>>,<<>>} \in SUBSET Seq({PrintT(x+20)})`, "INVARIANT OK", 3, "0;10;20;1;11;21;2;12;22"},
 		{"finite configuration", `CONSTANT Resources
 ASSUME IsFiniteSet(Resources)
 VARIABLE chosen
@@ -423,6 +465,37 @@ B == x<3`, "INVARIANT A\nCONSTANT A <- B"), 0)
 			t.Fatal(r)
 		}
 	})
+	t.Run("sequence violation on append", func(t *testing.T) {
+		r := check(t, project(t, `VARIABLE q
+Init == q = <<>>
+Next == q' = Append(q,Len(q))
+OK == q \in Seq({0})`, "INVARIANT OK"), 1)
+		if r.Property != "OK" || r.Trace == nil || len(r.Trace.States) != 3 || r.Trace.States[2]["q"] != "<<0, 1>>" {
+			t.Fatal(r)
+		}
+	})
+	t.Run("sequence enumeration stays incomplete", func(t *testing.T) {
+		out, _ := run(t, project(t, `VARIABLE q
+Init == q \in Seq({1})
+Next == UNCHANGED q`, ""), 2, "--json")
+		var r observation
+		if json.Unmarshal([]byte(out), &r) != nil || r.Outcome != "incomplete" || r.Cause != "unsupported:Seq" || r.Exhaustive {
+			t.Fatal(out)
+		}
+	})
+	for _, expr := range []string{
+		`1 \in Seq(Nat)`, `[i \in {1,3} |-> i] \in Seq(Nat)`, `[a |-> x] \in Seq({x})`,
+		`<<TRUE>> \in Seq({1})`, `<<TRUE>> \in Seq(Nat)`, `<<>> \in Seq({1 \div 0})`,
+		`<<1>> \in Seq({TRUE,1})`, `<<{1}>> \in Seq({<<1>>})`, `"a" \in Seq(Nat)`,
+		`<<>> \in Seq({1 \div 0} \X {2})`, `<<1>> \in Seq(STRING)`, `1 \in [1..2 -> Seq(Nat)]`,
+	} {
+		t.Run("sequence error "+expr, func(t *testing.T) {
+			r := check(t, project(t, cycle+"OK == "+expr, "INVARIANT OK"), 3)
+			if r.Kind != "evaluation" || r.Line != 6 {
+				t.Fatal(r)
+			}
+		})
+	}
 	t.Run("infinite on successor", func(t *testing.T) {
 		r := check(t, project(t, cycle+`OK == IsFiniteSet(IF x=0 THEN {} ELSE Nat)`, "INVARIANT OK"), 1)
 		if r.Property != "OK" || r.Trace == nil || len(r.Trace.States) != 2 || r.Trace.States[1]["x"] != "1" {

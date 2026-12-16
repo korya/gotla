@@ -139,7 +139,7 @@ func (c *compiler) finiteness(call, arg node, phase mode, depth int) int {
 			return c.finiteness(call, n.first(), phase, depth+1)
 		}
 	case s.Call:
-		if op := n.first().ref().Target; op != nil && op.Module == nil && op.Name == "Seq" {
+		if sequenceCall(n) {
 			if c.infiniteDomain(c.resolve(n.last(), depth+1)) {
 				return c.add(call, p.Instr{Value: value.False})
 			}
@@ -283,15 +283,21 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			return c.list(n, p.And, many(a))
 		case `\/`:
 			return c.list(n, p.Or, many(a))
-		case `\in`, `\notin`:
+		case `\in`, `\notin`, `\subseteq`:
 			rhs := c.resolve(a.next(), depth+1)
-			ins := p.Instr{Op: p.Contains, A: sub(a)}
-			switch rhs.name() {
-			case "BOOLEAN":
+			ins := p.Instr{Op: binary[n.name()], A: sub(a)}
+			test, seq := c.sequenceTest(rhs, ins.Op == p.Subset, phase, depth+1)
+			switch {
+			case seq:
+				ins.Op, ins.B = p.InSequence, test
+			case ins.Op == p.Subset:
+				c.out.Composite = true
+				ins.B = sub(a.next())
+			case rhs.name() == "BOOLEAN":
 				ins.Op = p.Boolean
-			case "Nat":
+			case rhs.name() == "Nat":
 				ins.Op = p.InNat
-			case "Int":
+			case rhs.name() == "Int":
 				ins.Op = p.InInt
 			default:
 				if rhs.kind() == s.Binary && rhs.name() == "\\" && c.resolve(rhs.first(), depth+1).name() == "Nat" && rhs.last().kind() == s.Set {
