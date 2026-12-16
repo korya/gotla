@@ -17,7 +17,7 @@ Milestones 1 through 5 are complete for the [supported fragment](development.md#
 | [4.5. Interpreter optimization](milestones/milestone-4.5.md) | Complete | [Three safety workloads](../experiments/milestone-4.5/interpreter-results.md) meet the timing criterion. All three exceeded the memory limit in effect at that time. |
 | [5. Liveness and fairness](milestones/milestone-5.md) | Complete | [All public trials](../experiments/milestone-5/results.md) match expectations, including EWD840. |
 | [6. macOS release](milestones/milestone-6.md) | In progress | Complete qualification of the [v0.1.0 prerelease](../experiments/milestone-6/results.md). |
-| [6.5. TLC compatibility](milestones/milestone-6.5.md) | In progress | The [survey](../experiments/milestone-6.5/results.md) records 44 agreements across 111 conclusive pairs after proof syntax, [quantified fairness](milestones/quantified-fairness.md), set union, [`IsFiniteSet`](../experiments/milestone-6.5/results.md#finite-set-checks) and [sequence membership](../experiments/milestone-6.5/results.md#sequence-membership). Three agreements have independent verification. |
+| [6.5. TLC compatibility](milestones/milestone-6.5.md) | In progress | The [survey](../experiments/milestone-6.5/results.md) records 55 agreements across 111 conclusive pairs, including 11 new matches after [temporal property and action updates](../experiments/milestone-6.5/results.md#temporal-properties). Three agreements have independent verification. |
 | [7–10. Further workflows](#subsequent-releases) | Planned | Qualify Linux, then add formatting, PlusCal translation and the remaining Java CLI workflows. |
 
 ## Completion criteria for every milestone
