@@ -2,7 +2,15 @@
 
 A new `vX.Y.Z` tag requests a regular GitHub release, including for 0.x versions. Merging to `master` does not publish. The existing [v0.1.0 prerelease](https://github.com/korya/gotla/releases/tag/v0.1.0) stays unchanged.
 
-**Current status.** The [release workflow](../.github/workflows/release.yml) is under development. It rebuilds the macOS ZIP without comparing it with the qualified copy. Before a regular release, resolve that gap and verify the workflow on GitHub. The [blueprint](milestones/release-automation.md) describes proposed changes.
+The [release workflow](../.github/workflows/release.yml) uses one Ubuntu builder for all five targets. The [native workflow](../.github/workflows/native.yml) tests its output during a manual rehearsal. The publisher has its own Ubuntu job with write access.
+
+| Trigger | Build and test on Linux x86-64 | Additional native checks | Publish |
+| --- | --- | --- | --- |
+| PR changing release tooling | All targets with placeholder version `v0.0.0` | None | Never |
+| Manual rehearsal on `master` | All targets with the proposed version | Mac ARM64, Linux ARM64, Windows x86-64 and ARM64 | Never |
+| New version tag | All targets with the pushed version | Use the pre-tag qualification | Regular release |
+
+**Before the first regular release**, resolve the [approval gap](milestones/release-automation.md#open-questions). The publisher verifies the files against the current build. It cannot yet compare them automatically with the earlier qualified Mac files. A tag push authorizes publication immediately, even if someone skipped the rehearsal.
 
 ## 1. Prepare the notes
 
@@ -33,6 +41,25 @@ Review the date, download instructions, platform limitations and macOS signing d
 
 Record the full commit ID from the merged, tested revision. Verify that it includes the workflow, scripts and dated entry. Confirm the same commit passed CI, including Intel package checks. Recheck the notes at that commit. Stop on a missing workflow, tag conflict, failed check or unverified artifact.
 
+Start a read-only rehearsal from the approved `master` revision. The version must have dated notes and no existing tag. Select **Release → Run workflow** on GitHub or use the command below.
+
+```sh
+gh workflow run release.yml --ref master -f tag="$TAG"
+```
+
+Record the run ID as `RUN_ID`. Verify the run's event, branch and full commit before using any files. A newer commit on master requires a fresh review.
+
+```sh
+gh run view "$RUN_ID" --json event,headBranch,headSha,conclusion,url
+gh run watch "$RUN_ID" --exit-status
+```
+
+The builder creates the future tag only in its disposable checkout. Full Git history and consistent line endings keep Go version metadata and source bytes reproducible. The build uses Go 1.27.5, `CGO_ENABLED=0`, `GOOS` and `GOARCH`. It checks each executable's target, revision and clean build before packaging. Fixed ZIP metadata and uncompressed entries make archives larger but avoid timestamp and compressor differences.
+
+Require all five native results. Ubuntu x86-64 tests the Linux executable during the build. The other four runners download the same seven files and verify them against the builder's manifest digest.
+
+All targets run four smoke cases. Linux x86-64 and Apple Silicon also run the offline acceptance suite. The Mac verifies the ad hoc signature. Missing or cancelled checks leave qualification open.
+
 - Follow the [Mac artifact checks](development.md#verify-a-packaged-mac-build) on the same ZIP locally and in clean Apple Silicon CI without Java or Docker.
 - Set `GOTLA="$GOTLA_CANDIDATE"` to the verified extracted CLI. Skip the source rebuild in the front-end guide. Run [acceptance](acceptance.md#run-a-candidate), [front-end checks](development.md#test-the-native-front-end), fairness controls and [full comparison replay](development.md#replay-full-comparison-evidence). Apply the [performance limits](product.md#tla-006-performance) on a quiet Mac.
 - Record the revision, tag, approved ZIP and executable SHA-256 values, checks and any outstanding gaps. Keep private inputs, logs and receipts outside the repository and public CI.
@@ -50,9 +77,9 @@ git ls-remote --tags origin "refs/tags/$TAG"
 
 For an annotated tag, also record its object ID with `git rev-parse "refs/tags/$TAG"`. The first command above must print the approved commit. The second must succeed with no matching tag. Push only that approved local tag with `git push origin "refs/tags/$TAG"`. Watch [Release](https://github.com/korya/gotla/actions/workflows/release.yml) for the exact tag and revision.
 
-The five native jobs build, extract and test their CLIs. Only the publisher has write access. Pull requests skip publication. The hosted workflow cannot establish private performance results or clean-Mac qualification.
+The Ubuntu job builds a fresh set and runs the Linux checks. The publisher verifies the exact filenames, both checksum files and the manifest digest from that job before upload. It never executes downloaded code. The hosted build cannot establish private performance results or clean-Mac qualification.
 
-Save the run ID, tag object, tested revision, original per-target digests and both manifests in the maintainer's external release records. Verify the saved copy before the seven-day build artifacts expire. The draft workflow still needs to expose all five build records. If records are missing, report the gap. Rebuilding cannot recover independent evidence of the original downloads.
+Save both run IDs, the tag object and the tested revision outside the repository. Keep both manifest digests and both sets of checksum files. Retain the `gotla-archives` artifacts before they expire after seven days. Confirm the release and rehearsal manifests match. Report any difference immediately.
 
 ## 4. Verify and report
 

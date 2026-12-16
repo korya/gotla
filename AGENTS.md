@@ -13,4 +13,4 @@ The label never excuses a missing or malformed changelog. Do not add placeholder
 
 ## Releases
 
-Before preparing, publishing or retrying a release, read [docs/release.md](docs/release.md). Preparing the changelog does not authorize publication. Push a version tag only when the user has authorized that release and the tested revision meets the release checks. Keep private models, logs and evidence outside the repository.
+Before preparing, publishing or retrying a release, read [docs/release.md](docs/release.md). Preparing the changelog does not authorize publication. Run the manual Release rehearsal on `master` before tagging. Check every native result and qualify its Apple Silicon ZIP. Push a version tag only when the user has authorized that release and the tested revision meets the release checks. Keep private models, logs and evidence outside the repository.

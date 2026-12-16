@@ -1,18 +1,16 @@
-# Reproducing the release checks
+# Reproducing the original release checks
 
 This experiment compares build identities before and after a local tag. It also checks whether fixed ZIP metadata preserves identical bytes. The [blueprint](../../docs/milestones/release-automation.md) records the original results. A fresh commit has a new ID, so compare equality within one run.
 
-Use an Apple Silicon Mac with Go 1.27.5 and the draft release scripts. Run from the repository root with an unused version and notes in Unreleased. The example assumes the original draft on top of `cfea2d5`. It writes only to a temporary clone and removes the clone's remote before tagging.
+Use an Apple Silicon Mac with Go 1.27.5. Run from a full checkout that contains the original draft at `ac8c24f`. For current cross-compilation, follow the [release procedure](../../docs/release.md). It writes only to a temporary clone and removes the clone's remote before tagging.
 
 ```sh
 set -eu
 work=$(mktemp -d)
 git clone --quiet --no-hardlinks . "$work/repo"
 git -C "$work/repo" remote remove origin
-mkdir -p "$work/repo/scripts"
-cp CHANGELOG.md Makefile "$work/repo/"
-cp scripts/release.py scripts/test_release.py "$work/repo/scripts/"
 cd "$work/repo"
+git switch --detach ac8c24f
 make release VERSION=0.2.0
 git add CHANGELOG.md Makefile scripts
 git -c user.name=Test -c user.email=test@example.invalid -c commit.gpgSign=false commit -qm Rehearsal

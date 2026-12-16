@@ -6,7 +6,7 @@ A release should publish the reviewed notes and five tested downloads automatica
 
 Every PR updates Unreleased or carries the `skip-changelog` label. The changelog supplies the entire release body. A maintainer prepares the version, merges the notes and qualifies a clean revision with the future tag in an isolated local clone. The proposed tag annotation records only the SHA-256 values of the qualified Apple Silicon ZIP and executable.
 
-GitHub Actions builds and tests all five targets, then compares the macOS files with those values before publication. A mismatch stops the release. This preserves automatic publication after the push but changes how maintainers create release tags. The checker, CLI, inputs and reference tools stay unchanged.
+One Ubuntu job builds all five targets. A manual rehearsal tests the transferred archives on each platform before tagging. The proposed publisher would also compare the macOS files against the approved values and stop on a mismatch. This preserves automatic publication after the push but changes how maintainers create release tags. The checker, CLI, inputs and reference tools stay unchanged.
 
 ## Out of scope
 
@@ -18,7 +18,7 @@ GitHub Actions builds and tests all five targets, then compares the macOS files 
 
 ### 1. Make the changelog the release contract
 
-Keep `CHANGELOG.md`, `Makefile`, `scripts/release.py`, `scripts/test_release.py`, and their documentation together. Include all four workflows in `.github/workflows/` and the changelog check and tests in `scripts/`. The checkout contains the draft implementation. At `cfea2d5` only the existing CI workflow was tracked among those automation files. Land the local qualification dependencies before the first regular release.
+Keep `CHANGELOG.md`, `Makefile`, `scripts/release.py`, `scripts/test_release.py`, and their documentation together. Include the release, native, clean Mac, CI and changelog workflows in `.github/workflows/` and the changelog check and tests in `scripts/`. The checkout contains the draft implementation. At `cfea2d5` only the existing CI workflow was tracked among those automation files. Land the local qualification dependencies before the first regular release.
 
 #### Enforce the changelog policy on every PR
 
@@ -50,13 +50,11 @@ Include supported workflows and an absolute link to a version-specific results s
 
 ### 2. Qualify the versioned Apple Silicon build
 
-Use the same build and packaging functions in `scripts/release.py` for the reference Mac and Actions. Replace the separate manual build recipe in `docs/development.md` after approval. Prepare a disposable clone of the approved merge commit without a push remote. Create a local tag with the intended name there before building. The checkout must stay clean.
+Dispatch [Release](../../.github/workflows/release.yml) on master with the proposed version. The Ubuntu runner creates a local tag at the reviewed revision in its temporary checkout. It uses the same full history, Go 1.27.5 and build flags as the tag job. Pin Go source and module files to LF. Shallow history and CRLF source files can change Go build IDs.
 
-Use full Git history in the candidate clone and all hosted builds, including rehearsals. Set `fetch-depth: 0` in the matrix checkout. Compare the visible version tags and their target commits with the candidate record. Match the intended version by its name and peeled commit so both local and annotated tags work. Stop on differences that affect version selection.
+Use `scripts/archives.py` to cross-compile the five targets with CGO disabled. Store one regular executable in each ZIP with mode 0755, a fixed 1980-01-01 timestamp, Unix attributes and no compression. Check the revision, target, command path and CGO setting. Test the downloaded Apple Silicon archive on the reference Mac. See [the procedure](../development.md#verify-a-packaged-mac-build).
 
-Use the pinned Go toolchain, the existing build flags and a fixed ZIP format on macOS. Store one regular executable named `gotla`, with mode 0755, a fixed 1980-01-01 timestamp, Unix attributes and no compression. Verify the executable's target, clean revision and ad hoc signature.
-
-Compare the embedded Go version metadata with the qualified build. For compatible v0 and v1 tags, require the expected module version too. For later major versions, use the tag for release naming and the approved digests for identity. The current module path can produce a different embedded version. Record both SHA-256 values outside the checkout. Expect a larger ZIP in exchange for repeatable bytes across compression libraries.
+Compare the embedded Go version metadata with the qualified build. For compatible v0 and v1 tags, require the expected module version too. For later major versions, use the tag for release naming and the approved digests for identity. The current module path can produce a different embedded version. Record both SHA-256 values outside the checkout. Expect larger downloads in exchange for repeatable archive bytes.
 
 Pass those exact files through the [Mac checks](../development.md#verify-a-packaged-mac-build) and [evidence replay](../development.md#replay-full-comparison-evidence). Pin the clean runner to the tested commit. Keep the independent full comparison on a quiet reference Mac. Stop if any required result is unavailable. A matching checksum identifies the bytes. Qualification never authorizes an agent to publish.
 
@@ -78,17 +76,17 @@ Record the approved tag object ID and commit before pushing. Check protection be
 
 Add a read-only preflight to `.github/workflows/release.yml` and parsing to `scripts/release.py`. For a new exact `vX.Y.Z` tag, read the full tag object and its target. Reject missing, duplicate or malformed fields and a mismatched commit. Record the tag object ID and both digests for the publisher. Check the remote object ID and commit again immediately before creating the release. A tag message change at the same commit must also stop publication.
 
-For the PR rehearsal, create the same temporary version tag locally in each disposable runner checkout before building. Use an unused placeholder such as `v0.0.0`. Never push that tag. Exercise annotation parsing with fixtures and give PRs no publication rights.
+PRs use a placeholder version for filenames and receive no publication rights. Use manual rehearsals for tagged bytes. The temporary tag exists only in the build job. Native runners consume that job's ZIP files without rebuilding them.
 
-Before rollout, use a read-only manual rehearsal in `.github/workflows/release.yml` against a pinned, merged revision. On a separate Mac, create the same local tag at that revision and retain the two digests from step 2. Supply these as independent inputs to the rehearsal along with the version and revision.
-
-In disposable hosted checkouts, create only local tags at that exact revision. Compare hosted Mac output with the supplied pins. Reject a changed digest in a second negative run. A PR fixture alone cannot prove reproducibility.
+Before rollout, compare an independent tagged build with the hosted rehearsal. Test changed digests with fixtures when the annotation proposal lands. A PR fixture alone cannot prove reproducibility.
 
 Restrict real publication to new version tags. Review who can create release tags before enabling write access. The annotation carries a maintainer decision and does not authenticate a person.
 
 ### 4. Test and transfer the five archives
 
-Keep the native matrix in `.github/workflows/release.yml`. Each read-only job checks its host, build metadata and archive contents. Run the four existing smoke cases against the extracted executable. Keep the additional Mac package and acceptance checks. A failed, skipped or cancelled target cannot satisfy the matrix.
+The release job on Ubuntu x86-64 produces one `gotla-archives` artifact and tests the packaged Linux x86-64 CLI. During manual rehearsal the [native workflow](../../.github/workflows/native.yml) tests the remaining four platforms. Neither PR builds nor tag publication request these runners. A failed, skipped or cancelled native check leaves pre-tag qualification incomplete.
+
+Each native job checks its host, the file set, the manifest digest and the extracted Go metadata. It runs the four smoke cases against the packaged executable. Keep the additional Apple Silicon signature check and offline acceptance on Apple Silicon and Linux x86-64.
 
 | Target | Native runner | Executable |
 | --- | --- | --- |
@@ -98,11 +96,9 @@ Keep the native matrix in `.github/workflows/release.yml`. Each read-only job ch
 | Windows AMD64 | `windows-2025` | `gotla.exe` |
 | Windows ARM64 | `windows-11-arm` | `gotla.exe` |
 
-Record the target, version, revision and ZIP and executable digests immediately after the native checks. Transfer this record beside its ZIP in a separate artifact directory per target. Validate the expected directory, filename, record and both digests during assembly. Reject missing, duplicate, unexpected or swapped entries before flattening the set. Compare the two Mac values independently with the approved tag fields.
+Transfer the five ZIPs and both manifests in one artifact. Pass the SHA-256 of `SHA256SUMS-archives` separately as a job output. Verify all seven files against this value before running or publishing anything from the download. Never execute a downloaded binary in the publisher. Retain the two manifests, both run IDs and the tested revision outside Actions before artifacts expire.
 
-Keep the approved tag ID, commit, run ID, five build records and checksum files beyond the seven-day artifact lifetime. The publisher should expose the verified records in the job summary before upload. The releasing agent saves that summary in the maintainer’s external release records before closing the task. Verify the saved copy against the build outputs while they are available. Keep raw logs and private evidence separate. If the original records disappear, report incomplete verification and never substitute rebuilt hashes.
-
-Use the same assembly checks during PR rehearsals with fixture approvals. Never execute a downloaded binary in the write-enabled publisher. Generate `SHA256SUMS-archives` for all five downloads and retain `SHA256SUMS` for the Apple Silicon ZIP and binary. Keep intermediate records out of the published assets.
+The tag build can verify its own transfer. Comparing it against independently qualified Mac digests remains open under step 3. Keep private evidence outside the repository.
 
 ### 5. Publish and verify
 
@@ -120,11 +116,13 @@ A failed job can leave a visible release. Inspect GitHub before retrying. Follow
 
 Update `docs/release.md` with results preparation, the approved tag command, record retention and recovery steps when the implementation lands. Keep the PR rule and release procedure link in `AGENTS.md`. Confirm the required PR check on master.
 
-Run the five-target rehearsal on the PR and require evidence from each native runner. Record clean-Mac and full-suite qualification separately. Confirm the workflow on the first authorized regular release. Do not create a public test release.
+Run the Linux build on the PR. Require native results from the manual rehearsal before tagging. Record clean-Mac and full-suite qualification separately. Confirm the workflow on the first authorized regular release. Do not create a public test release.
 
 ## Assumptions validated
 
 The PR policy passed five offline test methods and 15 local merge scenarios. Each of five fixtures ran without the label, with the label and after removal. Initial addition, edited notes and release rollover passed. Unchanged PRs and changes made only on master failed without the label. The repository had no `skip-changelog` label and reported `master` as unprotected during review. Hosted enforcement remains unverified.
+
+The cross-compilation rehearsal reproduced all seven files byte for byte. A disposable clone on Linux ARM64 simulated the manual workflow with a temporary version tag. A second full clone on Linux x86-64 simulated the tag build of the same revision. Both used Go 1.27.5. The extracted Mac executable passed signature verification, four smoke cases and 82 offline acceptance trials on Apple Silicon. These local runs did not publish anything.
 
 The first approach assumed that rebuilding a tested commit preserved the qualified files. A single differing digest would disprove it. The local rehearsal disproved it twice.
 
@@ -141,8 +139,8 @@ The prefixes identify this experiment. Fresh commits produce different hashes. U
 | Assumption | Verdict and evidence |
 | --- | --- |
 | Notes survive preparation and extraction | **Confirmed.** Nine offline tests passed. A mocked publication received the previewed Markdown. See `scripts/test_release.py:37–139`. |
-| A correctly named ZIP proves the tested target | **Refuted.** A Linux ZIP renamed for macOS passed `scripts/release.py:100–119`. The mocked publisher accepted the set. The approved digest rejected it. |
-| A tagged rebuild can match the qualified bytes | **Partial.** Separate local clones with lightweight and annotated tags produced matching binary and fixed-format ZIP prefixes `bcafa30b1cd2` and `bc96d5242e4e`. A one-byte mutation failed comparison. Repeat on hosted macOS before rollout. |
+| A correctly named ZIP proves the tested target | **Refuted.** A Linux ZIP renamed for macOS passed `scripts/release.py:100–119`. The original mocked publisher accepted the set. The new transfer check rejects a swap after the build, even with rewritten manifests. |
+| A tagged rebuild can match the qualified bytes | **Partial.** Separate local clones with lightweight and annotated tags produced matching binary and fixed-format ZIP prefixes `bcafa30b1cd2` and `bc96d5242e4e`. A one-byte mutation failed comparison. Repeat with the hosted Ubuntu builder before rollout. |
 | A commit identifies one approval | **Refuted.** Two local tag objects `be1dc9e3` and `1a79cf7e` pointed at commit `8331a97`. The repository ruleset query returned zero rulesets. |
 | The Git tag always equals the Go module version | **Refuted.** A local `v2.0.0` tag alone on the rehearsal commit produced a Go version starting with `v0.1.1-0.`. See `go.mod:1`. |
 | The depth of checkout is irrelevant | **Refuted.** At `v2.0.0`, the shallow binary hash started with `4d36cc93c742`. Both full clones produced `00b9de351359` on the same commit. |
@@ -161,7 +159,7 @@ The revised design fails if the hosted build cannot reproduce the approved bytes
 - `docs/development.md:227–289`, `cmd/reference/qualification_test.go:65–107,311–329` and `scripts/verify-macos.sh:9–31` guide step 2. Reuse the existing evidence checks and keep full reports private.
 - `scripts/release.py:38–119,184–197` and `docs/release.md:42–69` guide steps 4 and 5. Reuse the smoke tests, checksum conventions and GitHub CLI.
 
-The sweep found no competing open PR. The repository listed only CI on GitHub. The changelog, Makefile, release scripts, qualification additions and new workflows are local changes. The manual Mac packaging recipe and the Actions builder are the two producers to consolidate. The README now links to the singular release procedure.
+The sweep found no competing open PR. The repository listed only CI on GitHub. The changelog, Makefile, release scripts, qualification additions and new workflows are local changes. The Mac checks now use the Ubuntu artifact. The README now links to the singular release procedure.
 
 ## Test plan
 
@@ -171,7 +169,7 @@ The sweep found no competing open PR. The repository listed only CI on GitHub. T
 | PR integration | Advance the base branch independently. Check an actual PR with and without the exemption. Verify the required check blocks a merge while failing. |
 | Unit | Preserve Markdown, reject empty notes and duplicate headings, verify tag parsing, fixed ZIP bytes, Mac permissions and corrupted archives. |
 | Integration | Prepare a version in a disposable clone. Compare two tagged builds. Include a later major tag with shallow and full history. Advance master and check that clean CI tests the earlier revision. Reject wrong architecture, missing files, duplicate targets, moved tags and changed annotations. Mock all GitHub writes. |
-| End to end | Rehearse all five native builds and assembly on a PR. Test the tag event in an isolated fixture without publication rights. Force a job failure and confirm the publisher stays idle. |
+| End to end | Build and assemble all five ZIPs on Ubuntu. Rehearse native testing separately. Test the tag event in an isolated fixture without publication rights. Force a job failure and confirm the publisher stays idle. |
 | Qualification | Run the full front-end comparison with the qualified digest, the existing [acceptance matrix](../acceptance.md#what-each-scenario-proves), both clean-Mac checks, full reference comparison and evidence replay. Include the EWD840 controls. |
 | Manual | Inspect the rendered notes, published filenames and verified downloads on the first authorized release. Exercise interrupted uploads, draft recovery and verification after temporary artifacts expire. Test browser download on a clean Mac. |
 
