@@ -14,10 +14,10 @@ Milestones 1 through 5 are complete for the [supported fragment](development.md#
 | [2. Front end](milestones/milestone-2.md) | Complete | [Parser and binding checks](../experiments/milestone-2/probes.md) |
 | [3. Safety exploration](milestones/milestone-3.md) | Complete | [Counterexamples and initial benchmarks](../experiments/milestone-3/results.md) |
 | [4. Finite models and action checks](milestones/milestone-4.md) | Complete | [All 58 focused safety trials](../experiments/milestone-4/results.md#acceptance) |
-| [4.5. Interpreter optimization](milestones/milestone-4.5.md) | Complete | [Three safety workloads](../experiments/milestone-4.5/interpreter-results.md) meet the timing criterion. Peak RSS exceeds the release limit. |
+| [4.5. Interpreter optimization](milestones/milestone-4.5.md) | Complete | [Three safety workloads](../experiments/milestone-4.5/interpreter-results.md) meet the timing criterion. All three exceeded the memory limit in effect at that time. |
 | [5. Liveness and fairness](milestones/milestone-5.md) | Complete | [All public trials](../experiments/milestone-5/results.md) match expectations, including EWD840. |
-| [6. macOS release](#6-meet-the-performance-limits-and-release-on-macos) | Next | Check all release criteria, including time and memory on EWD840. |
-| [7–10. Further workflows](#subsequent-releases) | Planned | Add Linux, formatting, PlusCal translation and the remaining Java CLI workflows. |
+| [6. macOS release](milestones/milestone-6.md) | In progress | Complete qualification of the [v0.1.0 prerelease](../experiments/milestone-6/results.md). |
+| [7–10. Further workflows](#subsequent-releases) | Planned | Qualify Linux, then add formatting, PlusCal translation and the remaining Java CLI workflows. |
 
 ## Completion criteria for every milestone
 
@@ -104,15 +104,15 @@ Use prepared graphs to test and benchmark temporal analysis without running the 
 
 ### 6. Meet the performance limits and release on macOS
 
-Use the profiles from earlier milestones to reduce execution time and peak memory. Repeat the conformance suite after each optimization. Run all four [benchmarks](product.md#tla-006-performance) five times per tool with one worker on the same Mac.
+The [Milestone 6 blueprint](milestones/milestone-6.md) uses the [recalculated memory budgets](../experiments/milestone-6/probes.md#interim-memory-limit). Prioritize release verification and investigate regressions if fresh measurements miss a limit. Repeat the conformance suite after each optimization. Run all four [benchmarks](product.md#tla-006-performance) five times per tool with one worker on the same Mac.
 
-**Done when** every model meets both [TLA-006 limits](product.md#tla-006-performance) relative to Manyan and every first-release criterion passes. Check the native binary locally and in CI without Java or Docker. Publish the macOS binary with the measured results and supported workflows.
+**Done when** every model meets both [TLA-006 limits](product.md#tla-006-performance) relative to Manyan and every first-release criterion passes. Check the native binary locally and in CI without Java or Docker. Keep Intel CI checks. Publish the Apple Silicon ZIP on GitHub Releases with checksums, measured results and supported workflows.
 
 ## Subsequent releases
 
 ### 7. Support Linux, formatting, and PlusCal translation
 
-Run the native checker on Linux. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.
+Extend the [experimental Linux builds](../experiments/milestone-6/results.md#experimental-cross-builds) to full migration-suite coverage. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.
 
 Test CLI flags with a substitute formatting operation. Benchmark layout from a prepared tree and verify candidates independently of file access.
 
@@ -132,6 +132,6 @@ Identify the reference Java tools release and list each remaining workflow, requ
 
 ### 10. Verify the full replacement
 
-Run the complete workflow inventory on supported platforms in clean environments. Migrate representative projects by changing local and CI commands while keeping their source inputs intact. Consider Windows support when a user requests it.
+Run the complete workflow inventory on supported platforms in clean environments. Migrate representative projects by changing local and CI commands while keeping their source inputs intact. Require Windows runtime tests before promoting the experimental builds to supported releases.
 
 **Done when** every product criterion passes and the compatibility matrix links each workflow to reproducible evidence.

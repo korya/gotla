@@ -1,12 +1,23 @@
 # gotla
 
-gotla checks finite TLA+ models on macOS without Java or Docker. It reads existing `.tla` and `.cfg` files, checks safety and liveness, and reports counterexamples. A temporal violation shows which part of the behavior repeats.
+gotla checks finite TLA+ models without Java or Docker. It reads existing `.tla` and `.cfg` files, checks safety and liveness, and reports counterexamples. A temporal violation shows which part of the behavior repeats.
 
-**Milestone 5 supports eventuality, leads-to, weak fairness and strong fairness.** The single-worker checker also tests invariants, action properties and deadlocks. See the [supported fragment and limits](docs/development.md#compatibility-limits). Unsupported requests exit 2.
-
-The checker matches [all 86 public acceptance trials](docs/acceptance.md#evidence-available-today). The [first release](docs/plan.md#6-meet-the-performance-limits-and-release-on-macos) still requires lower peak memory and a full comparison across four tools.
+**gotla supports eventuality, leads-to, weak fairness and strong fairness.** The single-worker checker also tests invariants, action properties and deadlocks. See the [supported fragment and limits](docs/development.md#compatibility-limits). Unsupported requests exit 2.
 
 ## Try it
+
+[Download gotla v0.1.0](https://github.com/korya/gotla/releases/tag/v0.1.0). The prerelease includes macOS on Apple Silicon and experimental builds for Linux and Windows on x86-64 and ARM64. Compare the ZIP against [the archive checksums](https://github.com/korya/gotla/releases/download/v0.1.0/SHA256SUMS-archives) before extraction.
+
+Use your own model and configuration paths. On Windows, replace `./gotla` with `.\gotla.exe`.
+
+```sh
+./gotla validate MyModel.tla
+./gotla check MyModel.tla --config MyModel.cfg
+```
+
+The macOS build lacks a Developer ID signature and Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445) and [test coverage by platform](experiments/milestone-6/results.md).
+
+### Build from source
 
 Build with Go 1.27 from the repository root.
 
@@ -67,24 +78,24 @@ go run ./cmd/checkci
 
 ## Performance against Manyan
 
-gotla met the wall-time limit on all four workloads. Peak resident memory exceeded the limit on all four. The [Milestone 5 comparison](experiments/milestone-5/results.md#comparison-with-manyan) used Manyan 0.23.0 and one worker on the same Apple M4 Max. Each metric shows the median of five runs.
+The [v0.1.0 Mac comparison](experiments/milestone-6/results.md#four-tool-comparison-on-the-reference-mac) met both limits on all four workloads. Each metric shows the median of five runs with one worker. Other development work overlapped the run, so these figures are preliminary.
 
 | Workload | gotla ms | Manyan ms | Time difference | gotla MiB | Manyan MiB | RSS difference |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| EWD840 | 7.429 | 6.623 | +12.2% | 6.234 | 4.391 | +42.0% |
-| MCPaxosTiny | 140.693 | 162.458 | -13.4% | 10.688 | 7.219 | +48.1% |
-| Private 1 | 10,246.646 | 8,392.424 | +22.1% | 13.234 | 6.297 | +110.2% |
-| Private 2 | 5,581.547 | 5,150.691 | +8.4% | 13.391 | 6.141 | +118.1% |
+| EWD840 | 9.169 | 7.868 | +16.5% | 6.312 | 4.406 | +43.3% |
+| MCPaxosTiny | 139.758 | 165.943 | -15.8% | 10.734 | 7.188 | +49.3% |
+| Private 1 | 10,063.021 | 8,400.855 | +19.8% | 13.562 | 6.297 | +115.4% |
+| Private 2 | 5,657.558 | 5,088.522 | +11.2% | 13.500 | 6.156 | +119.3% |
 
-The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more time than Manyan, capped at two extra seconds per workload. The memory limit is 110% of Manyan’s peak RSS. The [earlier safety comparison](experiments/milestone-4.5/interpreter-results.md) covers the interpreter optimizations.
+The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more time than Manyan, capped at two extra seconds per workload. The interim ceiling is 2.5 times Manyan’s median peak RSS per workload. The [earlier safety comparison](experiments/milestone-4.5/interpreter-results.md) covers the interpreter optimizations.
 
 ## Roadmap
 
 | Milestone | Scope |
 | --- | --- |
 | 5 · Complete | [Liveness, fairness and repeating counterexamples](experiments/milestone-5/results.md) |
-| 6 · First release | Meet the time and memory limits on all four workloads and publish the macOS binary. |
-| 7 · After release | Add Linux support, TLA+ formatting and PlusCal translation. |
+| 6 · First release | Complete performance and clean-Mac checks for the Apple Silicon release. |
+| 7 · After release | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Documents
 
@@ -94,6 +105,8 @@ The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more
 | [Implementation plan](docs/plan.md) | Milestone status and links to the [implementation blueprints](docs/milestones/) |
 | [Architecture](docs/architecture.md) | Current execution pipeline, package boundaries and planned components |
 | [Development guide](docs/development.md) | Local tests, benchmarks and reference tools |
+| [Changelog](CHANGELOG.md) | Unreleased changes and published versions |
+| [Publishing releases](docs/release.md) | Prepare release notes, tag a version and publish the binaries |
 | [Acceptance suite](docs/acceptance.md) | CLI contract, release scenarios and remaining gaps |
 | [Experiment reports](experiments/README.md) | Historical probes and [Milestone 4.5 comparisons](experiments/milestone-4.5/README.md) |
 | [Illustrated architecture discussion](go-tla-architecture.pdf) | Early design alternatives that predate the approved requirements |

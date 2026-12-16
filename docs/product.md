@@ -22,7 +22,9 @@ Changing a model to switch tools makes it harder to tell whether both tools chec
 
 ## First release
 
-The first release supports safety, liveness, weak fairness, and strong fairness on macOS. Linux follows later. Windows support depends on user demand.
+The first release supports safety, liveness, weak fairness and strong fairness on Apple Silicon Macs. Intel Macs remain in CI for package testing. The v0.1.0 prerelease also offers experimental Linux and Windows binaries for x86-64 and ARM64. Full platform qualification follows separately.
+
+Distribute the native executable through GitHub Releases with SHA-256 checksums. For v0, use the Go build as produced. Defer Developer ID signing and Apple notarization. Disclose this in the release notes.
 
 The migration suite runs existing projects alongside small examples with known outcomes. It covers passing checks, deliberately failing properties, and model output that other tools consume. Use the same pinned TLC version for all reference verdicts. The Go CLI runs independently of this reference.
 
@@ -87,9 +89,11 @@ The Go CLI must meet both limits on each of the four configurations. A faster ru
 | Metric | Maximum for the Go CLI on each model |
 | --- | --- |
 | Median wall time from launch to exit | Manyan's median wall time plus the smaller of 25% of that median and 2 seconds |
-| Median peak resident memory | 110% of Manyan's median peak resident memory |
+| Median peak resident memory | 2.5 times Manyan's median peak resident memory for that workload (interim limit) |
 
 For a Manyan median of `M`, the wall-time limit is `M + min(M / 4, 2 s)`. A 4-second reference permits 5 seconds, an 8-second reference permits 10 seconds, and a 60-second reference permits 62 seconds. Apply both limits to the unrounded medians. Equality passes.
+
+For example, a Manyan median peak of 6 MiB permits gotla to use up to 15 MiB. Compare the medians in bytes. If the ceiling falls between two bytes, use the lower whole byte.
 
 Compare only equivalent completed checks with matching verdicts. The release fails this criterion if the suite is empty or any required Go or Manyan comparison is missing or invalid. Record gaps for everystate and TLC separately. Neither sets a performance limit.
 

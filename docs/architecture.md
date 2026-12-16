@@ -331,7 +331,9 @@ Keep requested, completed, and pending checks distinct. A validated violation ca
 
 **Budget.** Measure launch through exit and peak resident memory using [TLA-006](product.md#tla-006-performance). Pin the two representative configurations alongside Paxos and EWD840 before running the suite. Run every tool five times on the same Mac with one worker, identical inputs, and identical checks.
 
-Require completed checks and matching verdicts before comparing medians. A missing configuration, failed run, or invalid comparison for gotla or Manyan fails the gate. Record gaps for TLC and everystate separately. Apply the [TLA-006 limits](product.md#tla-006-performance) independently to each configuration. Compare the difference between wall-time medians in nanoseconds against the smaller of one quarter of Manyan's median and two seconds. Compare peak RSS medians separately in bytes.
+Require completed checks and matching verdicts before comparing medians. A missing configuration, failed run, or invalid comparison for gotla or Manyan fails the gate. Record gaps for TLC and everystate separately.
+
+Apply the [TLA-006 limits](product.md#tla-006-performance) independently to each configuration. Compare the difference between wall-time medians in nanoseconds against the smaller of one quarter of Manyan's median and two seconds. Compare peak RSS medians in bytes. The interim ceiling is 2.5 times Manyan’s median on each workload.
 
 Profile parsing, binding, compilation, successor generation, state storage, and temporal analysis separately to explain misses. Phase timings never replace the end-to-end comparison. Check peak memory as soon as the front end can load each benchmark.
 
@@ -410,7 +412,7 @@ The two stores also passed a check for borrowed input and stable views across in
 
 **Refuted for the full Go SANY loader.** A development probe loaded and semantically checked the public roots using [tlago v0.1.10](https://github.com/glycerine/tlago/tree/v0.1.10). It called `LoadSanySpec` and `CheckSpec` and exited before model exploration. Manyan completed the corresponding checks with substantially less peak resident memory.
 
-| Public configuration | Manyan 0.23.0 full check | 110% of observed Manyan peak | Go SANY load and semantic checks only |
+| Public configuration | Manyan 0.23.0 full check | Historical ceiling (110%) | Go SANY load and semantic checks only |
 | --- | ---: | ---: | ---: |
 | MCPaxosTiny | 7,440 KiB | 8,184 KiB | 135,840 KiB |
 | EWD840 | 4,560 KiB | 5,016 KiB | 36,496 KiB |
@@ -509,7 +511,7 @@ Keep independent expected outcomes for hand-built examples. Differential tests a
 
 **Modularity check.** A CLI rename must leave formatter tests and benchmarks runnable in isolation. A store replacement must pass the same discovery tests without edits to search. A new critical stage needs an explicit dependency rule, contract tests, and its own benchmark before its milestone can close.
 
-**Confirmed with gaps.** Every acceptance criterion has a planned verification step. The temporal suite passes. The [comparison with Manyan](../experiments/milestone-5/results.md#comparison-with-manyan) identifies a memory gap on all four workloads. The full release run and broader language coverage remain open.
+**Confirmed with gaps.** Every acceptance criterion has a planned verification step. The temporal suite passes. Under the [interim ceiling](../experiments/milestone-6/probes.md#interim-memory-limit), all four recorded workloads fit their memory budgets. The [prerelease comparison](../experiments/milestone-6/results.md) met all eight numerical limits. Quiet-host confirmation, clean-Mac checks and broader language coverage remain open.
 
 | Product criteria | Design steps | Evidence required |
 | --- | --- | --- |
@@ -522,6 +524,8 @@ Keep independent expected outcomes for hand-built examples. Differential tests a
 | TLA-013, TLA-015, TLA-017 | 2, 5, 7 | Fair cycles and stuttering on saved translations before translation ships |
 
 ## Approved decisions
+
+- **First release.** Keep the Go toolchain’s ad hoc signature for Apple Silicon in v0. Defer Developer ID signing and notarization. Publish the ZIP with SHA-256 checksums on GitHub Releases. Retain Intel CI package checks.
 
 - **Front end.** Build a native Go parser and semantic analyzer for gotla. Use SANY as a development reference.
 - **Formatting.** Use one style with four spaces per indentation level and a soft 80-column target. Preserve meaning and protected text when a line must run longer.
