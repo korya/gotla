@@ -17,6 +17,7 @@ Milestones 1 through 5 are complete for the [supported fragment](development.md#
 | [4.5. Interpreter optimization](milestones/milestone-4.5.md) | Complete | [Three safety workloads](../experiments/milestone-4.5/interpreter-results.md) meet the timing criterion. All three exceeded the memory limit in effect at that time. |
 | [5. Liveness and fairness](milestones/milestone-5.md) | Complete | [All public trials](../experiments/milestone-5/results.md) match expectations, including EWD840. |
 | [6. macOS release](milestones/milestone-6.md) | In progress | Complete qualification of the [v0.1.0 prerelease](../experiments/milestone-6/results.md). |
+| [6.5. TLC compatibility](milestones/milestone-6.5.md) | In progress | The [repeatable survey](../experiments/milestone-6.5/results.md) covers 188 exhaustive pairs. Investigate the temporal diagnostics and proof syntax failures next. |
 | [7–10. Further workflows](#subsequent-releases) | Planned | Qualify Linux, then add formatting, PlusCal translation and the remaining Java CLI workflows. |
 
 ## Completion criteria for every milestone
@@ -109,6 +110,12 @@ The [Milestone 6 blueprint](milestones/milestone-6.md) uses the [recalculated me
 **Done when** every model meets both [TLA-006 limits](product.md#tla-006-performance) relative to Manyan and every first-release criterion passes. Check the native binary locally and in CI without Java or Docker. Keep Intel CI checks. Publish the Apple Silicon ZIP on GitHub Releases with checksums, measured results and supported workflows.
 
 ## Subsequent releases
+
+### 6.5. Measure and improve TLC compatibility
+
+Use the [Milestone 6.5 blueprint](milestones/milestone-6.5.md) to compare unmodified public model configurations against pinned SANY and TLC. Measure verified agreement and reference coverage separately. Preserve the existing acceptance contracts and Milestone 6 release checks.
+
+**Done when** each exhaustive pair has a recorded outcome and a reviewed compatibility report ranks the gaps. Fix at least one confirmed blocker with regression tests. Preserve verified matches and resolve every observed false pass.
 
 ### 7. Support Linux, formatting, and PlusCal translation
 

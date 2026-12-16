@@ -1,0 +1,75 @@
+module,config,declared,sany_exit,sany_accepted,validate_exit,validate_accepted,tlc_exit,tlc,tlc_states,tlc_property,gotla_exit,gotla,gotla_states,gotla_property,reason,comparison,reference_detail,profile
+specifications/Bakery-Boulangerie/MCBakery.tla,specifications/Bakery-Boulangerie/MCBakery.cfg,success,0,1,3,0,0,pass,655200,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/Bakery-Boulangerie/MCBoulanger.tla,specifications/Bakery-Boulangerie/MCBoulanger.cfg,success,0,1,3,0,timeout,timeout,,,3,input-error,,,syntax-error,reference-gap,timeout,libraries-15s
+specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.tla,specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.cfg,unknown,0,1,0,1,timeout,timeout,,,3,input-error,,,config-error,reference-gap,timeout,source-15s
+specifications/CheckpointCoordination/MCCheckpointCoordination.tla,specifications/CheckpointCoordination/MCCheckpointCoordination.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported directive SYMMETRY,reference-gap,timeout,source-15s
+specifications/CheckpointCoordination/MCCheckpointCoordination.tla,specifications/CheckpointCoordination/MCCheckpointCoordinationFailure.cfg,safety failure,0,1,0,1,12,invariant,,SafetyInvariant,2,incomplete,,,unsupported directive SYMMETRY,gotla-gap,,source-15s
+specifications/CoffeeCan/CoffeeCan.tla,specifications/CoffeeCan/CoffeeCan1000Beans.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:ENABLED,reference-gap,timeout,source-15s
+specifications/CoffeeCan/CoffeeCan.tla,specifications/CoffeeCan/CoffeeCan3000Beans.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:ENABLED,reference-gap,timeout,source-15s
+specifications/DieHard/MCDieHardest.tla,specifications/DieHard/MCDieHardest.cfg,safety failure,255,0,3,0,150,unresolved,,,3,input-error,,,syntax-error,reference-gap,missing FiniteSetsExt,libraries-15s
+specifications/FlashProtocol/MCFlashWithMutexLive.tla,specifications/FlashProtocol/MCFlashWithMutexLive.cfg,success,0,1,0,1,0,pass,8096,,2,incomplete,,,unsupported temporal component in FairSpec,gotla-gap,,source-15s
+specifications/GameOfLife/GameOfLife.tla,specifications/GameOfLife/GameOfLife.cfg,success,0,1,0,1,0,pass,65536,,0,pass,65536,,,same-count,,source-15s
+specifications/KeyValueStore/MCKVS.tla,specifications/KeyValueStore/MCKVSSafetyLarge.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported directive SYMMETRY,reference-gap,timeout,source-15s
+specifications/KeyValueStore/MCKVS.tla,specifications/KeyValueStore/MCKVSSafetyMedium.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported directive SYMMETRY,reference-gap,timeout,source-15s
+specifications/KeyValueStore/MCKVS.tla,specifications/KeyValueStore/MCKVSSafetySmall.cfg,success,0,1,0,1,timeout,timeout,,,timeout,timeout,,,,reference-gap,timeout,source-15s
+specifications/KeyValueStore/MCKVsnap.tla,specifications/KeyValueStore/MCKVsnap.cfg,success,0,1,3,0,0,pass,32293,,3,input-error,,,semantic-error,gotla-gap,,libraries-15s
+specifications/LearnProofs/MCFindHighest.tla,specifications/LearnProofs/MCFindHighest.cfg,success,0,1,3,0,0,pass,742,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/LeastCircularSubstring/MCLeastCircularSubstring.tla,specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg,success,0,1,3,0,timeout,timeout,,,3,input-error,,,syntax-error,reference-gap,timeout,source-15s
+specifications/LoopInvariance/MCBinarySearch.tla,specifications/LoopInvariance/MCBinarySearch.cfg,success,0,1,3,0,0,pass,27953,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/LoopInvariance/MCQuicksort.tla,specifications/LoopInvariance/MCQuicksort.cfg,success,255,0,3,0,150,unresolved,,,3,input-error,,,syntax-error,reference-gap,missing SequenceTheorems,libraries-15s
+specifications/MisraReachability/MCParReach.tla,specifications/MisraReachability/MCParReach.cfg,success,0,1,3,0,0,pass,393,,3,input-error,,,syntax-error,gotla-gap,,source-15s
+specifications/MisraReachability/MCReachabilityTest.tla,specifications/MisraReachability/MCReachabilityTestAllGraphs.cfg,success,0,1,3,0,0,pass,0,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/MisraReachability/MCReachabilityTest.tla,specifications/MisraReachability/MCReachabilityTestRandomGraphs.cfg,success,0,1,3,0,0,pass,0,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/MisraReachability/MCReachable.tla,specifications/MisraReachability/MCReachable.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:Seq,reference-gap,timeout,source-15s
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorLivenessLarge.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported temporal component in Spec,reference-gap,timeout,source-15s
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorLivenessMedium.cfg,success,0,1,0,1,0,pass,4122,,2,incomplete,,,unsupported temporal component in Spec,gotla-gap,,source-15s
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorSafetyLarge.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported temporal component in Spec,reference-gap,timeout,source-15s
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorSafetyMedium.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported temporal component in Spec,reference-gap,timeout,source-15s
+specifications/MultiPaxos-SMR/MultiPaxos_MC.tla,specifications/MultiPaxos-SMR/MultiPaxos_MC.cfg,success,0,1,3,0,timeout,timeout,,,3,input-error,,,semantic-error,reference-gap,timeout,source-15s
+specifications/MultiPaxos-SMR/MultiPaxos_MC.tla,specifications/MultiPaxos-SMR/MultiPaxos_MC_small.cfg,success,0,1,3,0,timeout,timeout,,,3,input-error,,,semantic-error,reference-gap,timeout,source-15s
+specifications/NanoBlockchain/MCNano.tla,specifications/NanoBlockchain/MCNanoLarge.cfg,success,0,1,3,0,timeout,timeout,,,3,input-error,,,syntax-error,reference-gap,timeout,source-15s
+specifications/NanoBlockchain/MCNano.tla,specifications/NanoBlockchain/MCNanoMedium.cfg,success,0,1,3,0,0,pass,530587,,3,input-error,,,syntax-error,gotla-gap,,source-15s
+specifications/Paxos/MCConsensus.tla,specifications/Paxos/MCConsensus.cfg,success,0,1,0,1,0,pass,4,,2,incomplete,,,unsupported:IsFiniteSet,gotla-gap,,libraries-15s
+specifications/Paxos/MCPaxos.tla,specifications/Paxos/MCPaxos.cfg,success,0,1,3,0,0,pass,25,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/Paxos/MCVoting.tla,specifications/Paxos/MCVoting.cfg,success,0,1,3,0,0,pass,77,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/PaxosHowToWinATuringAward/MCConsensus.tla,specifications/PaxosHowToWinATuringAward/MCConsensus.cfg,success,0,1,0,1,0,pass,4,,2,incomplete,,,unsupported:IsFiniteSet,gotla-gap,,libraries-15s
+specifications/PaxosHowToWinATuringAward/MCPaxos.tla,specifications/PaxosHowToWinATuringAward/MCPaxosSmall.cfg,success,0,1,0,1,timeout,timeout,,,0,pass,185369,,,reference-gap,timeout,libraries-15s
+specifications/PaxosHowToWinATuringAward/MCPaxos.tla,specifications/PaxosHowToWinATuringAward/MCPaxosTiny.cfg,success,0,1,0,1,0,pass,3921,,0,pass,3921,,,same-count,,libraries-15s
+specifications/PaxosHowToWinATuringAward/MCVoting.tla,specifications/PaxosHowToWinATuringAward/MCVoting.cfg,success,0,1,0,1,0,pass,6752,,0,pass,6752,,,same-count,,libraries-15s
+specifications/SimplifiedFastPaxos/FastPaxos.tla,specifications/SimplifiedFastPaxos/FastPaxos.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported directive SYMMETRY,reference-gap,timeout,source-15s
+specifications/SlushProtocol/Slush.tla,specifications/SlushProtocol/SlushLarge.cfg,success,0,1,0,1,timeout,timeout,,,timeout,timeout,,,,reference-gap,timeout,source-15s
+specifications/SlushProtocol/Slush.tla,specifications/SlushProtocol/SlushMedium.cfg,success,0,1,0,1,timeout,timeout,,,timeout,timeout,,,,reference-gap,timeout,source-15s
+specifications/SlushProtocol/Slush.tla,specifications/SlushProtocol/SlushSmall.cfg,success,0,1,0,1,0,pass,274678,,0,pass,274678,,,same-count,,source-15s
+specifications/SpanningTree/SpanTreeRandom.tla,specifications/SpanningTree/SpanTreeRandom.cfg,success,0,1,0,1,0,pass,66078,,2,incomplete,,,unsupported:Nat,gotla-gap,,source-15s
+specifications/SpanningTree/SpanTreeTest.tla,specifications/SpanningTree/SpanTreeTest5Nodes.cfg,unknown,0,1,3,0,timeout,timeout,,,3,input-error,,,semantic-error,reference-gap,timeout,source-15s
+specifications/SpecifyingSystems/AdvancedExamples/MCInnerSerial.tla,specifications/SpecifyingSystems/AdvancedExamples/MCInnerSerial.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported temporal component in Spec,reference-gap,timeout,source-15s
+specifications/TeachingConcurrency/Simple.tla,specifications/TeachingConcurrency/Simple.cfg,success,0,1,3,0,0,pass,723,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/TeachingConcurrency/SimpleRegular.tla,specifications/TeachingConcurrency/SimpleRegular.cfg,success,0,1,3,0,0,pass,277726,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/TwoPhase/MCTwoPhase.tla,specifications/TwoPhase/MCTwoPhase.cfg,success,0,1,0,1,0,pass,4,,2,incomplete,,,unsupported:operator arity,gotla-gap,,libraries-15s
+specifications/aba-asyn-byz/aba_asyn_byz.tla,specifications/aba-asyn-byz/aba_asyn_byz.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:variable tuple,reference-gap,timeout,source-15s
+specifications/allocator/AllocatorImplementation.tla,specifications/allocator/AllocatorImplementation.cfg,success,0,1,0,1,0,pass,17701,,2,incomplete,,,unsupported temporal component in Specification,gotla-gap,,source-15s
+specifications/barriers/Barriers.tla,specifications/barriers/Barriers.cfg,success,0,1,3,0,0,pass,29279,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/bcastByz/bcastByz.tla,specifications/bcastByz/bcastByz.cfg,success,255,0,3,0,150,unresolved,,,3,input-error,,,syntax-error,reference-gap,missing FunctionTheorems,libraries-15s
+specifications/bcastByz/bcastByz.tla,specifications/bcastByz/bcastByzNoBcast.cfg,success,255,0,3,0,150,unresolved,,,3,input-error,,,syntax-error,reference-gap,missing FunctionTheorems,libraries-15s
+specifications/bcastFolklore/bcastFolklore.tla,specifications/bcastFolklore/bcastFolklore.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:temporal formula,reference-gap,timeout,source-15s
+specifications/bosco/bosco.tla,specifications/bosco/bosco.cfg,success,0,1,0,1,timeout,timeout,,,timeout,timeout,,,,reference-gap,timeout,source-15s
+specifications/byzpaxos/BPConProof.tla,specifications/byzpaxos/BPConProof.cfg,unknown,0,1,3,0,timeout,timeout,,,3,input-error,,,syntax-error,reference-gap,timeout,libraries-15s
+specifications/byzpaxos/Consensus.tla,specifications/byzpaxos/Consensus.cfg,success,0,1,3,0,0,pass,4,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/byzpaxos/PConProof.tla,specifications/byzpaxos/PConProof.cfg,success,0,1,3,0,timeout,timeout,,,3,input-error,,,syntax-error,reference-gap,timeout,libraries-15s
+specifications/byzpaxos/VoteProof.tla,specifications/byzpaxos/VoteProof.cfg,success,0,1,3,0,0,pass,6962,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/c1cs/c1cs.tla,specifications/c1cs/c1cs.cfg,unknown,0,1,0,1,timeout,timeout,,,timeout,timeout,,,,reference-gap,timeout,source-15s
+specifications/cf1s-folklore/cf1s_folklore.tla,specifications/cf1s-folklore/cf1s_folklore.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:temporal formula,reference-gap,timeout,source-15s
+specifications/dag-consensus/TLCSailfish1.tla,specifications/dag-consensus/TLCSailfish1.cfg,success,0,1,3,0,timeout,timeout,,,3,input-error,,,semantic-error,reference-gap,timeout,source-15s
+specifications/dag-consensus/TLCSailfish2.tla,specifications/dag-consensus/TLCSailfish2.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:IsFiniteSet,reference-gap,timeout,source-15s
+specifications/detector_chan96/EnvironmentController.tla,specifications/detector_chan96/EnvironmentController.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:Int,reference-gap,timeout,source-15s
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/LSpec-model/MC.tla,specifications/dijkstra-mutex/DijkstraMutex.toolbox/LSpec-model/MC.cfg,success,0,1,0,1,0,pass,90882,,2,incomplete,,,unsupported temporal component in spec_1293897152943429000,gotla-gap,,source-15s
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.tla,specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported temporal component in spec_1293897508011436000,reference-gap,timeout,source-15s
+specifications/ewd840/EWD840.tla,specifications/ewd840/EWD840.cfg,success,0,1,0,1,0,pass,302,,0,pass,302,,,same-count,,libraries-15s
+specifications/ewd998/EWD998.tla,specifications/ewd998/EWD998.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:+,reference-gap,timeout,libraries-15s
+specifications/ewd998/EWD998.tla,specifications/ewd998/EWD998Small.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:+,reference-gap,timeout,libraries-15s
+specifications/lamport_mutex/MCLamportMutex.tla,specifications/lamport_mutex/MCLamportMutex.cfg,success,0,1,0,1,0,pass,724274,,2,incomplete,,,unsupported:Nat,gotla-gap,,source-15s
+specifications/locks_auxiliary_vars/Lock.tla,specifications/locks_auxiliary_vars/Lock.cfg,success,0,1,3,0,0,pass,12,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/locks_auxiliary_vars/LockHS.tla,specifications/locks_auxiliary_vars/LockHS.cfg,success,0,1,3,0,0,pass,28,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/locks_auxiliary_vars/Peterson.tla,specifications/locks_auxiliary_vars/Peterson.cfg,success,0,1,3,0,0,pass,42,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/sums_even/MC_sums_even.tla,specifications/sums_even/MC_sums_even.cfg,success,0,1,3,0,0,pass,0,,3,input-error,,,syntax-error,gotla-gap,,libraries-15s
+specifications/transaction_commit/PaxosCommit.tla,specifications/transaction_commit/PaxosCommit.cfg,success,0,1,0,1,timeout,timeout,,,2,incomplete,,,unsupported:Nat,reference-gap,timeout,source-15s

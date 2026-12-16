@@ -95,6 +95,7 @@ The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more
 | --- | --- |
 | 5 · Complete | [Liveness, fairness and repeating counterexamples](experiments/milestone-5/results.md) |
 | 6 · First release | Complete performance and clean-Mac checks for the Apple Silicon release. |
+| 6.5 · TLC compatibility | [Measure how many existing models work unchanged](docs/milestones/milestone-6.5.md) and close the highest-impact gaps. |
 | 7 · After release | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Documents
