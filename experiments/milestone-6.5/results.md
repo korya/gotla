@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **55 of 111 conclusive pairs**. Three matches have independent verification. The other 52 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **75 of 111 conclusive pairs**. Three matches have independent verification. The other 72 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -24,13 +24,13 @@ The parser previously required a period on a proof step. The resolver also treat
 | Lock | Syntax error | 12 distinct states |
 | Peterson | Syntax error | 42 distinct states |
 
-The other four proof cases still fail. SimpleRegular now reaches name resolution, Barriers reaches `PICK`, and MC_sums_even reaches `TAKE`. LockHS still needs support for proof-local definitions.
+At that stage, four other proof cases still failed. SimpleRegular reached name resolution, Barriers reached `PICK` and MC_sums_even reached `TAKE`. LockHS needed proof-local definitions. The [later survey](#syntax-and-configuration) revisits all four.
 
 ## What the evidence establishes
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the 52 agreements awaiting review, 47 were passes with matching counts and five were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 72 agreements awaiting review, 64 were passes with matching counts and eight were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -181,15 +181,73 @@ The [recurrence benchmark](../../internal/temporal/graph_test.go) uses a prebuil
 go test -run '^$' -bench '^BenchmarkRecurrence$' -count=5 -benchtime=200ms -benchmem ./internal/temporal
 ```
 
+## Syntax and configuration
+
+The [new survey](frontend/summary.md) adds 20 agreements, with all 55 previous agreements unchanged. Of the 21 configurations originally blocked by syntax or configuration errors, 13 now agree with TLC. Seven other configurations benefit from the same changes. The [pair comparison](frontend/pairs.csv) records 36 remaining candidate gaps, down from 56. The 77 reference gaps remain outside the denominator.
+
+Both tools ran twice on unchanged files. The 17 new passes matched distinct state counts and gotla reported no pending checks. Three more configurations matched the violated invariant. All 20 still need independent review.
+
+| Previous gap | Configuration | Result in both tools |
+| --- | --- | --- |
+| Configuration | CarTalkPuzzle models 1 and 2, PrintValues, SimpleMath, Stones, BlockDagTest | Pass, zero states each |
+| Configuration | MCMajority | Pass, 2,733 states |
+| Configuration | ACP_SB_TLC | Pass, 54,944 states |
+| Configuration | ACP_NB_WRONG_TLC | `AC1` violation, 13 states in each trace |
+| Syntax | MCFindHighest | Pass, 742 states |
+| Syntax | MCLeastCircularSubstringSmall | Pass, 8,554 states |
+| Syntax | Barriers | Pass, 29,279 states |
+| Syntax | MC_sums_even | Pass, zero states |
+| Proof step or name resolution | Consensus and SimpleRegular | Pass, 4 and 277,726 states respectively |
+| Operator substitution | MCTwoPhase | Pass, 4 states |
+| Subset of `Nat` | StaleShrink and StaleShrinkV6Wait2x | Pass, 16,848 and 43,348 states respectively |
+| Subset of `Nat` | StaleShrinkV3Cascade and StaleShrinkV6TooShort | `Safety` violations, 16 and 10 states per trace respectively |
+
+Zero states means the model had no variables or configured behavior. Gotla evaluated its assumptions without inventing an initial state. The printed values in both CarTalkPuzzle runs and Stones matched TLC after ignoring layout. PrintValues emitted the same values with a different record field order. MCMajority overrides `Seq` inside an imported module. ACP_SB_TLC has an empty property list and ACP_NB_WRONG_TLC assigns an unused literal constant.
+
+Both tools’ `AC1` witnesses end with `p0` committed and `p1` aborted. The `Safety` witnesses end with `holds = {}` even though `R = 1`. These checks cover the final predicates and trace lengths. Independent replay of the initial states and transitions is still pending.
+
+### Remaining blockers
+
+All 12 previous syntax errors and nine configuration errors cleared in the conclusive set. Eight of those pairs reached a different limitation.
+
+| Configuration | Next blocker |
+| --- | --- |
+| MCBinarySearch | Building the configured sequence space exceeds the function space limit |
+| MCReachabilityTestAllGraphs and MCReachabilityTestRandomGraphs | Binding `Succ` through the parameterized instance `P(Succ)` |
+| MCNanoSmall | Missing `Bags` module |
+| MCPaxos and MCVoting | Unsupported `SYMMETRY` directive |
+| TransitiveClosure | Evaluating a recursive function over `Nat` by enumeration |
+| VoteProof | Expression expansion limit |
+
+Across all 36 candidate gaps, `SYMMETRY` is now the most common first diagnostic, affecting seven pairs. LockHS also advanced past a proof step and stopped at an `UNCHANGED` expression. The parser accepts more proof syntax, including subexpression selectors. The checker does not verify proofs or execute those selectors.
+
+### Focused checks
+
+TLC 2.19 and gotla agreed on acceptance or rejection for 22 configuration controls. Five passed with zero states, seven passed with two states and ten failed. Controls included partial behavior declarations, missing constants, false assumptions and properties, unused literal assignments, unknown overrides and empty lists. Diagnostics can differ.
+
+Twelve more controls covered `Print` evaluation order and return values, integer powers and invalid subset operands. Both tools rejected `0^0`, negative exponents, overflow and incompatible subset operands. Both accepted `(-2)^31`. The [CLI scenarios](../../cmd/gotla/finite_test.go) include these cases, proof scope boundaries and model-specific overrides. The full native acceptance suite passed all 90 trials.
+
+We ran five samples of each isolated benchmark on an Apple M4 Max with Go 1.27.5.
+
+| Fixture | Median time per operation | Heap allocations |
+| --- | ---: | ---: |
+| Parse a structured proof | 2.073 µs | 16 |
+| Resolve a prepared module | 558.5 ns | 19 |
+| Bind a configuration | 617.7 ns | 10 |
+
+```sh
+go test -run '^$' -bench '^Benchmark(StructuredProof|Bind|Resolve)$' -count=5 -benchtime=200ms -benchmem ./internal/{parser,bind,resolve}
+```
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All seven reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All eight reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
-The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79` and the temporal build from `4fe031e`.
+The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the seven reports.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the eight reports.
 
 ## Earlier five-second pilot
 
