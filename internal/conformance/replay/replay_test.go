@@ -75,6 +75,33 @@ func TestFairness(t *testing.T) {
 		}
 	}
 }
+func TestActorReplay(t *testing.T) {
+	c := record.Case{Root: "Actors", Checks: []string{"Fair"}, Config: "Property.cfg"}
+	o := record.Observation{Fact: record.Fact{Kind: "temporal", Property: "Fair"}, Trace: alternating()}
+	if err := Check(c, o); err != nil {
+		t.Fatal(err)
+	}
+	o.Trace.States = append(o.Trace.States, state{"turn": "FALSE", "done": "TRUE"})
+	if Check(c, o) == nil {
+		t.Fatal("closing edge undoes service")
+	}
+	o.Trace.Loop = 3
+	if err := Check(c, o); err != nil {
+		t.Fatal(err)
+	}
+	o.Trace.States = append(o.Trace.States, state{"turn": "TRUE", "done": "TRUE"})
+	if Check(c, o) == nil {
+		t.Fatal("fair cycle accepted as a violation")
+	}
+	c.Checks = []string{"Goal"}
+	c.Config = "WeakTRUE.cfg"
+	o.Property = "Goal"
+	o.Trace = alternating()
+	if Check(c, o) == nil {
+		t.Fatal("accepted a cycle starving continuously enabled service")
+	}
+}
+
 func BenchmarkReplay(b *testing.B) {
 	w := alternating()
 	for b.Loop() {

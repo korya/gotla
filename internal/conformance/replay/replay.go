@@ -94,10 +94,50 @@ func legal(c record.Case, o record.Observation) bool {
 			}
 		}
 		return maps.Equal(states[len(states)-1], state{"pc": `"Done"`, "flag": "TRUE"})
+	case "Actors":
+		if o.Kind != "temporal" {
+			return false
+		}
+		if o.Property == "Fair" && c.Config == "Property.cfg" {
+			return unfairActor(o.Trace)
+		}
+		// The actor controls use the same clock and service transitions
+		// as Progress. The number of identical Tick actions is immaterial.
+		return o.Property == "Goal" && progress(c.Config, o.Trace)
 	case "Progress":
 		return o.Kind == "temporal" && o.Property == "ProgressMade" && progress(c.Config, o.Trace)
 	}
 	return false
+}
+
+// The checked property requires weak fairness of Tick and Serve under
+// Base. Serve is continuously enabled until done, and Tick is always enabled.
+// A closing step that undoes service or changes both variables is illegal.
+func unfairActor(w record.Witness) bool {
+	first := w.States[0]
+	if first["turn"] != "TRUE" || first["done"] != "FALSE" {
+		return false
+	}
+	tick, waiting := false, true
+	for i, s := range w.States {
+		if len(s) != 2 || (s["turn"] != "TRUE" && s["turn"] != "FALSE") || (s["done"] != "TRUE" && s["done"] != "FALSE") {
+			return false
+		}
+		next := w.Loop - 1
+		if i+1 < len(w.States) {
+			next = i + 1
+		}
+		dst := w.States[next]
+		toggled := s["turn"] != dst["turn"]
+		if s["done"] != dst["done"] && (toggled || s["done"] == "TRUE") {
+			return false
+		}
+		if i >= w.Loop-1 {
+			tick = tick || toggled
+			waiting = waiting && s["done"] == "FALSE"
+		}
+	}
+	return !tick || waiting
 }
 
 func allFalse(states []state) bool {

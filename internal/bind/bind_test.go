@@ -3,6 +3,7 @@ package bind
 import (
 	"testing"
 
+	"github.com/korya/gotla/internal/model"
 	r "github.com/korya/gotla/internal/resolved"
 	"github.com/korya/gotla/internal/settings"
 	"github.com/korya/gotla/internal/source"
@@ -75,5 +76,25 @@ func TestReplacementOrder(t *testing.T) {
 	c.Entries = append(c.Entries, settings.Entry{Directive: "CONSTANT", Name: "Replacement", Value: "P", Override: true})
 	if m, err = Model(t.Context(), p, c, false); err == nil || m != nil {
 		t.Fatal("accepted override cycle")
+	}
+}
+
+func TestFairBinding(t *testing.T) {
+	f, _ := source.New("M.tla", `\A \E WF_`)
+	t1 := &s.Tree{Tokens: s.Tokens{File: f, Items: []source.Range{{Start: 0, End: 2}, {Start: 3, End: 5}, {Start: 6, End: 9}}},
+		Nodes: []s.Node{{}, {Kind: s.Quantifier, Child: 2}, {Kind: s.Bound, Next: 3}, {Kind: s.Group, Child: 4}, {Kind: s.Fair, Head: 2}}}
+	mod := &r.Module{Unit: &s.Unit{Tree: t1}, Levels: []r.Level{0, r.Temporal}}
+	expr := r.Expr{Module: mod, ID: 1}
+	req := settings.Entry{Name: "All", At: f.At(0, 2)}
+	for _, behavior := range []bool{false, true} {
+		var out []model.Obligation
+		if err := split(nil, &out, expr, req, behavior, 0); err != nil || len(out) != 1 || out[0].Expr != expr || out[0].Kind != "quantified fairness" || out[0].Request.Name != "All" {
+			t.Fatal(out, err)
+		}
+	}
+	t1.Nodes[1].Head = 1
+	var out []model.Obligation
+	if err := split(nil, &out, expr, req, true, 0); err == nil || len(out) > 0 {
+		t.Fatal("existential accepted")
 	}
 }
