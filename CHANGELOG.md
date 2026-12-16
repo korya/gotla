@@ -1,0 +1,23 @@
+# Changelog
+
+## Unreleased
+
+### Changed
+
+- Each release now tests the packaged CLI on macOS ARM64, Linux x86-64 and ARM64, and Windows x86-64 and ARM64 before publication.
+- Release notes now come from this changelog.
+
+### Installation
+
+Verify your ZIP against `SHA256SUMS-archives`. The macOS binary has an ad hoc signature without Developer ID or Apple notarization.
+
+## [0.1.0] - 2026-12-15
+
+### Added
+
+- Check finite TLA+ models with a native executable that runs without Java or Docker.
+- Validate existing modules and configurations with `gotla validate` and check models with `gotla check`.
+- Check invariants, action properties, deadlocks, eventuality, leads-to, weak fairness and strong fairness.
+- Inspect finite counterexamples and repeating traces in text or JSON.
+
+The [initial prerelease](https://github.com/korya/gotla/releases/tag/v0.1.0) included a macOS Apple Silicon build and experimental Linux and Windows builds for x86-64 and ARM64.
