@@ -1,43 +1,53 @@
 # TLC compatibility survey
 
-TLC returned repeatable verdicts for 111 of the 188 exhaustive model pairs. The harness independently verified three matches. Another 26 agreements need review before they can earn verified credit.
+The first parser fix brought **three additional models** to the same exhaustive result as TLC. No previous agreement was lost. The broader survey has independent evidence for only three models so far. A drop-in replacement claim would be premature.
 
-| Result | [Baseline](baseline/summary.md) |
-| --- | ---: |
-| Declared exhaustive pairs | 188 |
-| Conclusive reference pairs | 111 |
-| Verified matches | 3 |
-| Agreements awaiting review | 26 |
-| Candidate gaps | 82 |
-| Discrepancies after mapping | 0 |
-| Reference gaps | 77 |
+| Result | [Before](baseline/summary.md) | [After](updated/summary.md) |
+| --- | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 |
+| Verified matches | 3 | 3 |
+| Agreements awaiting review | 26 | 29 |
+| Candidate gaps | 82 | 79 |
+| Discrepancies after mapping | 0 | 0 |
+| Reference gaps | 77 | 77 |
 
-The [baseline rows](baseline/pairs.csv) retain both trials, including timeouts, missing dependencies and unsupported models.
+Of 188 pairs, 185 retained their classification. Three moved from candidate gaps to unverified agreements. Compare the [baseline rows](baseline/pairs.csv) with the [updated rows](updated/pairs.csv).
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
+
+## What changed
+
+The parser previously required a period on a proof step. The resolver also treated a parameterized operator in a `DEF` list as a call without arguments. The new parser accepts additional structured steps. The resolver looks up the named definition while preserving arity checks in expressions.
+
+| Model | Previously | Both TLC and gotla now report |
+| --- | --- | ---: |
+| Simple | Syntax error | 723 distinct states |
+| Lock | Syntax error | 12 distinct states |
+| Peterson | Syntax error | 42 distinct states |
+
+The other four proof cases still fail. SimpleRegular now reaches name resolution, Barriers reaches `PICK`, and MC_sums_even reaches `TAKE`. LockHS still needs support for proof-local definitions.
 
 ## What the evidence establishes
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the other 26 agreements, 23 were passes with matching counts and three were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the other 29 agreements, 26 were passes with matching counts and three were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Next investigation
 
-Unsupported temporal components block 22 pairs across 18 roots. The diagnostic groups several possible causes together. Distinguish quantified fairness from other formulas before changing how the checker evaluates them.
-
-Seven models stop at a proof step. Check how the parser handles optional periods and how the resolver treats parameterized names in `DEF` lists.
+Quantified fairness blocks 21 conclusive pairs across 17 roots. Twenty use weak fairness and one uses strong fairness. A further pair has a quantified temporal formula. The binder now distinguishes these cases while continuing to reject unsupported behavior. Investigate per-binding fairness for finite, state-independent domains first. A single fairness condition on the union of actions could let one participant starve.
 
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The baseline uses the pinned Examples inputs and six library files. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). Both reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
-The baseline binary came from `1a759c2`.Reuse the reference receipt when comparing later checker builds.
+The baseline binary came from `1a759c2`. The updated binary came from checker commit `4fc6183`. Both reports use the same reference receipt.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the baseline.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from both reports.
 
 ## Earlier five-second pilot
 
