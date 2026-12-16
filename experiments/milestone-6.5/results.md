@@ -35,11 +35,11 @@ The other four proof cases still fail. SimpleRegular now reaches name resolution
 - Of the other 29 agreements, 26 were passes with matching counts and three were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
-## Next investigation
+## Quantified fairness follow-up
 
-Quantified fairness blocks 21 conclusive pairs across 17 roots. The first diagnostic names weak fairness in 20 cases and strong fairness in one. The [fairness probes](quantified-fairness.md) show that individual models can use both. A further pair has a quantified temporal formula. The binder now distinguishes these cases while continuing to reject unsupported behavior.
+After the proof fix, quantified fairness blocked 21 conclusive pairs across 17 roots. The first diagnostic names weak fairness in 20 cases and strong fairness in one. The [fairness probes](quantified-fairness.md) show that individual models can use both. A further pair has a quantified temporal formula. The binder distinguished these cases while rejecting unsupported behavior.
 
-Investigate per-binding fairness for finite, state-independent domains first. A single fairness condition on the union of actions could let one participant starve.
+The [follow-up comparison](fairness/results.md) adds two matching passes on unchanged inputs. It preserves all 32 earlier agreements and leaves 77 candidate gaps. The [per-binding implementation](../../docs/milestones/quantified-fairness.md) tracks every participant independently. A single fairness condition on the combined action could let one participant starve.
 
 ## Evidence and reproduction
 

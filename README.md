@@ -4,6 +4,8 @@ gotla checks finite TLA+ models without Java or Docker. It reads existing `.tla`
 
 **gotla supports eventuality, leads-to, weak fairness and strong fairness.** The single-worker checker also tests invariants, action properties and deadlocks. See the [supported fragment and limits](docs/development.md#compatibility-limits). Unsupported requests exit 2.
 
+The development build also checks [quantified fairness](experiments/milestone-6.5/fairness/results.md). For example, `\A p \in Workers : WF_vars(Step(p))` checks fairness for each worker separately. This feature requires a source build until the next release.
+
 ## Try it
 
 [Download gotla v0.1.0](https://github.com/korya/gotla/releases/tag/v0.1.0). The prerelease includes macOS on Apple Silicon and experimental builds for Linux and Windows on x86-64 and ARM64. Compare the ZIP against [the archive checksums](https://github.com/korya/gotla/releases/download/v0.1.0/SHA256SUMS-archives) before extraction.
