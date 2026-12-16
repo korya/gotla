@@ -123,14 +123,6 @@ func (c *compiler) infiniteDomain(n node) bool {
 	return !assigned
 }
 
-func (c *compiler) natDifference(n node, depth int) bool {
-	if n.kind() != s.Binary || n.name() != "\\" {
-		return false
-	}
-	base := c.resolve(n.first(), depth+1)
-	return base.name() == "Nat" && c.infiniteDomain(base)
-}
-
 // Lower finiteness in the scope of the inspected expression. Infinite
 // domains can answer this question even though they have no runtime value.
 func (c *compiler) finiteness(call, arg node, phase mode, depth int) int {
@@ -180,6 +172,9 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			n.unsupported(n.name())
 		}
 		if b, ok := c.bindings[key{x.Module, x.ID}]; ok {
+			if b.domain != nil {
+				n.unsupported("symbolic domain enumeration")
+			}
 			if b.expr < 0 {
 				return c.add(n, p.Instr{Op: p.Local, A: b.slot})
 			}
@@ -323,41 +318,18 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		case `\in`, `\notin`, `\subseteq`:
 			rhs := c.resolve(a.next(), depth+1)
 			ins := p.Instr{Op: binary[n.name()], A: sub(a)}
-			test, seq := c.sequenceTest(rhs, ins.Op == p.Subset, phase, depth+1)
-			switch {
-			case seq:
+			subset := ins.Op == p.Subset
+			if test, ok := c.sequenceTest(rhs, subset, phase, depth+1); ok {
 				ins.Op, ins.B = p.InSequence, test
-			case ins.Op == p.Subset:
+			} else if d := c.domainShape(rhs, depth+1); d.symbolic {
+				ins.Op, ins.B = c.symbolicMembership(d, subset, phase, depth+1)
+			} else if subset {
 				c.out.Composite = true
-				switch {
-				case c.infiniteDomain(rhs) && rhs.name() == "Nat":
-					ins.Op = p.SubsetNat
-				case c.infiniteDomain(rhs) && rhs.name() == "Int":
-					ins.Op = p.SubsetInt
-				case c.natDifference(rhs, depth):
-					ins.Op = p.SubsetNatExcept
-					ins.B = sub(rhs.last())
-				default:
-					ins.B = sub(a.next())
-				}
-			case rhs.name() == "BOOLEAN":
+				ins.B = sub(a.next())
+			} else if rhs.name() == "BOOLEAN" {
 				ins.Op = p.Boolean
-			case rhs.name() == "Nat" && c.infiniteDomain(rhs):
-				ins.Op = p.InNat
-			case rhs.name() == "Int" && c.infiniteDomain(rhs):
-				ins.Op = p.InInt
-			default:
-				if c.natDifference(rhs, depth) && rhs.last().kind() == s.Set {
-					for _, item := range children(rhs.last()) {
-						if item.kind() != s.Literal {
-							rhs.unsupported("Nat exclusion")
-						}
-					}
-					ins.Op = p.NatExcept
-					ins.B = sub(rhs.last())
-				} else {
-					ins.B = sub(rhs)
-				}
+			} else {
+				ins.B = sub(rhs)
 			}
 			id := c.add(n, ins)
 			if n.name() == `\notin` {

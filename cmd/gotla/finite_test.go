@@ -112,6 +112,36 @@ a \preceq b == a <= b
 OK == LET RECURSIVE F(_)
           F(k) == IF k = 0 THEN 0 ELSE 1 ** F(k-1)
       IN F(x) = x /\ x \preceq 2`, "INVARIANT OK", 3, ""},
+		{"infinite function ranges", cycle + `Numbers == Int
+OK == /\ <<x, -1>> \in [1..2 -> Numbers]
+      /\ <<x, -1>> \notin [1..2 -> Nat]
+      /\ <<>> \in [{} -> Nat]
+      /\ <<TRUE,1>> \notin [{1,3} -> Nat]
+      /\ <<x>> \notin [1..2 -> Nat]
+      /\ {<<x>>, <<2>>} \subseteq [1..1 -> Nat]
+      /\ LET N == Nat IN <<x>> \in [1..1 -> N]`, "INVARIANT OK", 3, ""},
+		{"nested record and sentinel", cycle + `CONSTANT Null
+OK == /\ [slots |-> <<x,Null>>, active |-> {x}] \in
+          [slots: UNION {[1..2 -> Int \union {Null}]}, active: SUBSET Nat]
+      /\ [bad |-> TRUE] \notin [good: Nat]
+      /\ <<Null>> \notin [1..1 -> Int]
+      /\ <<TRUE>> \in [1..1 -> Int \cup {TRUE}]
+      /\ <<x>> \in [1..1 -> (Nat \ {x+1})]`, "CONSTANT Null = Null\nINVARIANT OK", 3, ""},
+		{"filtered range binds candidate", cycle + `Positive == {n \in Nat : n > 0}
+OK == /\ (<<x>> \in [1..1 -> Positive] <=> x > 0)
+      /\ <<x>> \in [1..1 -> {i \in Int : i = x}]
+      /\ <<-1>> \notin [1..1 -> {i \in Nat : 1 \div 0 = i}]
+      /\ <<>> \in [{} -> {i \in Nat : 1 \div 0 = i}]
+      /\ {x, x+1} \subseteq {n \in Nat : n >= x}`, "INVARIANT OK", 3, ""},
+		{"finite range override", cycle + `Limit == 0..1
+OK == (<<x>> \in [1..1 -> Nat]) <=> x < 2`, "CONSTANT Nat <- Limit\nINVARIANT OK", 3, ""},
+		{"ordered domain effects", cycle + `OK == /\ <<x,x+1>> \in [1..2 -> Nat \cup {Print(x,5)}]
+         /\ <<x,x+1>> \in [1..2 -> {n \in Nat : PrintT(n)}]`, "INVARIANT OK", 3, "0  5;0;1;1  5;1;2;2  5;2;3"},
+		{"shared local type", cycle + `OK == LET T == [1..1 -> Nat \cup {Print(x,5)}]
+          N == {v \in Int : v = x}
+      IN <<x>> \in T /\ <<5>> \in T /\ <<x>> \in [1..1 -> N]`, "INVARIANT OK", 3, "0  5;1  5;2  5"},
+		{"record filter order", cycle + `OK == [first |-> x, second |-> x+1] \in
+        [second: {v \in Nat : PrintT(v)}, first: {w \in Nat : PrintT(w)}]`, "INVARIANT OK", 3, "0;1;1;2;2;3"},
 		{"integer domains", cycle + `OK == {x,-1} \subseteq Int /\ ~({-1} \subseteq Nat)
         /\ {x} \subseteq Nat /\ {} \subseteq Int
         /\ ({x} \subseteq (Nat \ {0}) <=> x # 0)`, "INVARIANT OK", 3, ""},
@@ -310,6 +340,46 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			}
 		})
 	}
+	t.Run("integer range through instance", func(t *testing.T) {
+		c := project(t, cycle+`CONSTANT Null
+Buffer == INSTANCE Ring WITH Values <- Int, Missing <- Null
+OK == Buffer!Fits(<<x,Null>>)`, "CONSTANT Null = Null\nINVARIANT OK")
+		c.write("Ring.tla", `---- MODULE Ring ----
+EXTENDS Naturals
+CONSTANTS Values, Missing
+ASSUME Missing \notin Values
+Fits(q) == q \in [1..2 -> Values \union {Missing}]
+====`)
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("invalid symbolic domains and enumeration", func(t *testing.T) {
+		for _, tc := range []struct {
+			name, expr, why string
+			code            int
+		}{
+			{"invalid element", `<<TRUE>> \notin [1..1 -> Nat]`, "expected integer", 3},
+			{"numeric keys in record", `<<1>> \notin [item: Nat]`, "expected record", 3},
+			{"local type enumeration", `LET T == [1..1 -> Int] IN Cardinality(T) = 0`, "unsupported:symbolic domain enumeration", 2},
+			{"invalid key", `<<1>> \notin [{"key"} -> Int]`, "incompatible function domain keys", 3},
+			{"scalar instead of function", `1 \notin [{} -> Nat]`, "invalid collection operand", 3},
+			{"invalid direct membership", `TRUE \notin Int`, "expected integer", 3},
+			{"finite operand required for empty function", `<<>> \in [{} -> Nat \union {1 \div 0}]`, "positive divisor", 3},
+			{"cannot enumerate keys", `<<>> \notin [Nat -> Int]`, "unsupported:Nat", 2},
+			{"cannot construct function space", `Cardinality([1..2 -> Nat]) = 0`, "unsupported:Nat", 2},
+			{"cannot enumerate filtered set", `Cardinality({n \in Nat : n > 0}) > 0`, "unsupported:Nat enumeration", 2},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				c := project(t, cycle+"OK == "+tc.expr, "INVARIANT OK")
+				out, _ := run(t, c, tc.code, "--json")
+				var got observation
+				if json.Unmarshal([]byte(out), &got) != nil || got.Exhaustive || !strings.Contains(got.Message, tc.why) {
+					t.Fatal(out)
+				}
+			})
+		}
+	})
 	t.Run("symmetry", func(t *testing.T) {
 		const model = `CONSTANTS A, B
 VARIABLES x,y

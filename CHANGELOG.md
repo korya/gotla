@@ -4,6 +4,8 @@
 
 ### Added
 
+- `gotla check` checks finite functions and records against types containing `Nat` and `Int`, including filtered ranges and unions with finite sets. The checker needs no upper bound for the integers.
+
 - `gotla check` now reduces safety searches for `SYMMETRY` declarations built from `Permutations` on disjoint sets of model values. Temporal checks retain the full graph. State counts and `--max-states` reflect the states explored.
 - `gotla check` accepts `\intersect`, numeric selectors on bulleted lists and the statement selector on simple named theorems.
 - `gotla check` evaluates assumptions and constant checks in variable-free modules with no configured behavior. Successful runs report zero states.
@@ -15,6 +17,8 @@
 - `gotla check` supports weak and strong fairness for every member of a finite, state-independent set in specifications and checked properties. Existing `.tla` and `.cfg` files need no changes. Unsupported domains and exceeded expansion limits produce an incomplete result.
 
 ### Fixed
+
+- Testing a Boolean or string against `Nat` or `Int` now raises an evaluation error. Previously, a negated membership test could incorrectly pass.
 
 - `validate` and `check` accept proof-local declarations, `PICK`, `TAKE`, `WITNESS`, `HAVE`, `BY DEFS` and additional proof references. Other executable selectors remain unsupported.
 - Empty configuration lists and surplus literal constant assignments no longer block checking. Required constants and replacement operators still need valid bindings. The checker also resolves operator substitutions and standard operators imported inside an `INSTANCE`.

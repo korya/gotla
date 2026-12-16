@@ -106,8 +106,9 @@
     "Benchmarks": {"BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestSymmetryDomains","TestEnumeration","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestSequenceMembership","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
-    "Benchmarks": {"BenchmarkSymmetryDomains":"Validate disjoint symmetry domains of size three and four",
+    "Tests": ["TestDomainMembership","TestSymmetryDomains","TestEnumeration","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestSequenceMembership","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Benchmarks": {"BenchmarkDomainMembership":"Check 32 function keys and natural-number values",
+      "BenchmarkSymmetryDomains":"Validate disjoint symmetry domains of size three and four",
       "BenchmarkSequenceMembership":"Check a 32-element sequence in a state variable against Seq(Nat)",
       "BenchmarkIsFiniteSet":"Check a two-member set stored in a state variable",
       "BenchmarkFairExpansion/1":"Instantiate 1 bound fair actions",

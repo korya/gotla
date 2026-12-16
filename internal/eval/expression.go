@@ -82,43 +82,14 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 			}
 			return w.number(id, prod)
 		}
-	case p.NatExcept:
-		v := w.get(i.A, from)
-		n, ok := v.Int()
-		return value.Bool(ok && n >= 0 && !w.member(v, i.B, from))
 	case p.InInt, p.InNat:
-		x, ok := w.get(i.A, from).Int()
-		return value.Bool(ok && (i.Op == p.InInt || x >= 0))
+		return value.Bool(w.integerMember(id, w.get(i.A, from), i.Op))
+	case p.InDomain:
+		return value.Bool(w.inDomain(id, w.get(i.A, from), &w.code.DomainTests[i.B], from))
 	case p.InSequence:
 		return value.Bool(w.inSequence(id, w.get(i.A, from), w.code.SequenceTests[i.B], from))
 	case p.Contains:
 		return value.Bool(w.member(w.get(i.A, from), i.B, from))
-	case p.SubsetNat, p.SubsetInt, p.SubsetNatExcept:
-		left := w.items(id, w.get(i.A, from), value.Set)
-		var excluded []value.Word
-		if i.Op == p.SubsetNatExcept {
-			excluded = w.items(id, w.get(i.B, from), value.Set)
-		}
-		for _, v := range left {
-			w.poll()
-			n, ok := v.Int()
-			if !ok {
-				if value.KindOf(v) == value.Atom {
-					return value.False
-				}
-				w.bad(id, "expected integer in subset test")
-			}
-			if i.Op != p.SubsetInt && n < 0 {
-				return value.False
-			}
-			if len(excluded) > 0 && !compatible(v, excluded[0]) {
-				w.bad(id, "incompatible equality operands")
-			}
-			if w.has(excluded, v) {
-				return value.False
-			}
-		}
-		return value.True
 	case p.Subset:
 		left := w.items(id, w.get(i.A, from), value.Set)
 		return value.Bool(w.subset(left, i.B, from))

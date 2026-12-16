@@ -49,11 +49,7 @@ const (
 	Contains
 	InNat
 	InInt
-	NatExcept
 	Subset
-	SubsetNat
-	SubsetInt
-	SubsetNatExcept
 	Intersect
 	Union
 	Difference
@@ -66,6 +62,7 @@ const (
 	Size
 	IsFiniteSet
 	IsFiniteSeq // IsFiniteSet(Seq(S)) evaluates S without constructing Seq(S).
+	InDomain    // A evaluates the candidate, B indexes DomainTests.
 	InSequence  // A evaluates the candidate, B indexes SequenceTests.
 	Length
 	Append
@@ -125,6 +122,16 @@ type Frame struct {
 	First, End, Body int
 }
 
+// DomainTest probes a set that cannot be enumerated. Finite operands
+// are evaluated once per test and held in worker-local slots.
+type DomainTest struct {
+	Op         Op
+	Expr, Slot int        // finite set, function keys, or filter body and bound variable
+	Key        value.Word // field name inside a record space
+	Parts      []DomainTest
+	Order      []int // record field test order
+}
+
 // SequenceTest describes a membership predicate without constructing Seq(S).
 // Depth counts nested Seq calls. Keys is a Code index for [D -> Seq(S)]
 // or -1. Subset checks every member of a candidate set.
@@ -145,6 +152,7 @@ const (
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	DomainTests                                 []DomainTest
 	Symmetry                                    []int // constant set expressions passed to Permutations
 	ConstantsOnly                               bool  // evaluate assumptions and constant checks without generating states
 	SequenceTests                               []SequenceTest
