@@ -182,23 +182,38 @@ func (c *compiler) action(n node, phase mode, depth int) {
 			})
 			return
 		case "=", `\in`:
-			lhs := c.resolve(a, depth+1)
-			if phase == seed || lhs.kind() == s.Unary && lhs.name() == "'" {
-				if phase == transition {
-					lhs = c.resolve(lhs.first(), depth+1)
+			if slot, ok := c.assignmentSlot(c.resolve(a, depth+1), phase, depth); ok {
+				if n.name() == "=" {
+					c.emit(p.Instr{Op: p.Bind, A: slot, B: c.expr(a.next(), phase, depth+1)})
+				} else {
+					c.choices(slot, c.resolve(a.next(), depth+1), phase, depth)
 				}
-				if slot, ok := c.variable(lhs); ok {
-					if n.name() == "=" {
-						c.emit(p.Instr{Op: p.Bind, A: slot, B: c.expr(a.next(), phase, depth+1)})
-					} else {
-						c.choices(slot, c.resolve(a.next(), depth+1), phase, depth)
-					}
-					return
-				}
+				return
 			}
 		}
 	}
 	c.emit(p.Instr{Op: p.Guard, B: c.expr(n, phase, depth+1)})
+}
+
+// An operator may receive x' as an output argument, as in Send(old, x').
+// Follow only direct aliases. Expressions and current values remain guards.
+func (c *compiler) assignmentSlot(lhs node, phase mode, depth int) (int, bool) {
+	if phase == seed {
+		return c.variable(lhs)
+	}
+	if lhs.kind() == s.Unary && lhs.name() == "'" {
+		return c.variable(c.resolve(lhs.first(), depth+1))
+	}
+	if x := c.symbol(lhs); x != nil {
+		if b, ok := c.bindings[key{x.Module, x.ID}]; ok && b.expr >= 0 && b.phase == transition {
+			arg := c.out.Code[b.expr]
+			for arg.Op == p.Save && arg.Value == 0 {
+				arg = c.out.Code[arg.B]
+			}
+			return arg.A, arg.Op == p.Candidate
+		}
+	}
+	return 0, false
 }
 
 func (c *compiler) choices(slot int, rhs node, phase mode, depth int) {

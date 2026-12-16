@@ -106,6 +106,20 @@ func TestFiniteCLI(t *testing.T) {
 		count          int
 		values         string
 	}{
+		{"primed output argument", `CONSTANT Send(_,_)
+VARIABLE x
+Init == x = 0
+Put(old,new) == new = 1-old
+Next == Send(x,x')`, "CONSTANT Send <- Put", 2, ""},
+		{"forwarded primed choice", `VARIABLE x
+Init == x = 0
+Pick(output) == output \in {0,1}
+Forward(arg) == Pick(arg)
+Next == Forward(x')`, "", 2, ""},
+		{"current argument is guard", `VARIABLE x
+Init == x = 0
+Guard(v) == v = 0
+Next == (Guard(x) /\ x'=1) \/ (x=1 /\ x'=0)`, "", 2, ""},
 		{"primed split", "VARIABLE x\nInit == x=0\n" + `A(v) == (x'=0 \/ x'=1) /\ v'=1
 Next == A(x+0)`, "", 2, ""},
 		{"primed split reversed", "VARIABLE x\nInit == x=0\n" + `A(v) == (x'=1 \/ x'=0) /\ v'=1

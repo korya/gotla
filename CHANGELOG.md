@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- `gotla check` now recognizes a primed variable passed as an operator output, including through a configuration override. Models using calls such as `Send(old, x')` can assign the successor value without an unassigned-variable error.
 - `validate` and `check` now accept more structured proofs, including unlabeled steps, optional periods, `USE`, `HIDE`, `CASE`, `SUFFICES` and references to parameterized operators in `DEF` lists. Proof verification remains outside the checker.
 
 ### Changed
