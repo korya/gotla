@@ -57,7 +57,10 @@ const (
 	Difference
 	BigUnion
 	Power
+	Override // Left-biased function union.
+	RandomElement
 	Product
+	Cartesian // Args[A:B] indexes the factors of a flat product of three or more sets.
 	Domain
 	Apply // Value 1 permits a checked single-key fallback for a small fixed table.
 	Update

@@ -20,7 +20,7 @@ func TestPool(t *testing.T) {
 		for j := 0; j < n; j++ {
 			pairs[2*j], pairs[2*j+1] = Int(j+1), Int(j)
 		}
-		v := scratch.Keep(scratch.FinishTuple(q, n))
+		v := scratch.Keep(scratch.FinishMapping(q, n))
 		scratch.Reset(0)
 		if !scratch.Sequence(v) || len(scratch.Items(v)) != 2*n {
 			t.Fatal("wrong tuple length", n, scratch.Items(v))

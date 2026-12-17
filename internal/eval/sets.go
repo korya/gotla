@@ -35,6 +35,10 @@ func (w *Worker) checkFinite(call, id int, from state.View) {
 	case p.FunctionSpace, p.Product:
 		w.checkFinite(call, i.A, from)
 		w.checkFinite(call, i.B, from)
+	case p.Cartesian:
+		for _, arg := range w.code.Args[i.A:i.B] {
+			w.checkFinite(call, arg, from)
+		}
 	case p.RecordSpace:
 		for j := i.A + 1; j < i.B; j += 2 {
 			w.checkFinite(call, w.code.Args[j], from)
@@ -70,7 +74,9 @@ func (w *Worker) subset(xs []value.Word, id int, from state.View) bool {
 	// Probe spaces structurally. Constructing [D -> R] would allocate
 	// |R|^|D| mappings just to check one value.
 	switch w.code.Code[id].Op {
-	case p.FunctionSpace, p.RecordSpace, p.Power, p.Union, p.Product:
+	case p.Product, p.Cartesian:
+		return w.productMembers(id, xs, from)
+	case p.FunctionSpace, p.RecordSpace, p.Power, p.Union:
 		if !w.code.Code[id].Effect {
 			for _, x := range xs {
 				if !w.member(x, id, from) {
@@ -90,7 +96,7 @@ func (w *Worker) subset(xs []value.Word, id int, from state.View) bool {
 }
 func (w *Worker) member(x value.Word, id int, from state.View) bool {
 	i := w.code.Code[id]
-	if i.Effect && (i.Op == p.Power || i.Op == p.FunctionSpace || i.Op == p.RecordSpace || i.Op == p.Product) {
+	if i.Effect && (i.Op == p.Power || i.Op == p.FunctionSpace || i.Op == p.RecordSpace) {
 		return w.has(w.items(id, w.get(id, from), value.Set), x)
 	}
 	if i.Op == p.Set && i.B-i.A <= 8 && w.exec != nil && w.exec.plan.DirectSets {
@@ -141,12 +147,8 @@ func (w *Worker) member(x value.Word, id int, from state.View) bool {
 		if !w.code.Code[id].Effect {
 			return w.member(x, i.A, from) || w.member(x, i.B, from)
 		}
-	case p.Product:
-		if !w.Pool.Sequence(x) {
-			return false
-		}
-		a := w.Pool.Items(x)
-		return len(a) == 4 && w.member(a[1], i.A, from) && w.member(a[3], i.B, from)
+	case p.Product, p.Cartesian:
+		return w.productMembers(id, []value.Word{x}, from)
 	}
 	return w.has(w.items(id, w.get(id, from), value.Set), x)
 }
@@ -194,6 +196,8 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 				}
 			}
 		}
+	case p.Cartesian:
+		return w.cartesian(id, w.code.Args[i.A:i.B], from)
 	case p.Product:
 		a, b := set(i.A), set(i.B)
 		if len(a) > 0 && len(b) > maxElements/len(a) {

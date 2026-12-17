@@ -292,12 +292,14 @@ func (w *walker) instance(q *scope, i s.ID) *r.Instance {
 		if y.Arity != x.Arity || y.Level > x.Level {
 			w.fail(i, "invalid implicit substitution for %s", x.Name)
 		}
+		// An implicit WITH can refer to a formal's declaration directly.
+		if y.Kind == s.Parameter {
+			y.Module.Refs[y.ID] = r.Reference{Target: y}
+		}
 		inst.Bindings[x] = r.Expr{Module: y.Module, ID: y.ID, Env: y.Context}
 	}
-	for _, assumption := range m.Assumptions {
-		assumption.Env = r.Compose(assumption.Env, inst)
-		w.mod.Assumptions = append(w.mod.Assumptions, assumption)
-	}
+	// INSTANCE imports definitions. Only EXTENDS inherits assumptions.
+	// Hoisting them here would also leave instance formals unbound.
 	return inst
 }
 
@@ -315,7 +317,19 @@ func (w *walker) lookup(q *scope, i s.ID) r.Reference {
 		}
 		env := parent.Target.Instance
 		ref.Target = env.Module.Exports[name]
-		ref.Env = r.Compose(env, parent.Env)
+		outer := parent.Env
+		if w.Nodes[left].Kind == s.Call {
+			// Actual arguments belong to this use, never the shared module.
+			args := &r.Instance{Module: w.mod, Arguments: true, Bindings: map[*r.Symbol]r.Expr{}, Parent: outer}
+			arg := w.Next(w.First(left))
+			for _, formal := range parent.Target.Formals {
+				args.Bindings[formal] = r.Expr{Module: w.mod, ID: arg}
+				arg = w.Next(arg)
+			}
+			outer = args
+		}
+		ref.Env = r.Compose(env, outer)
+		w.mod.Levels[i] = w.mod.Levels[left]
 	} else if w.Nodes[i].Kind == s.Call {
 		w.visit(q, i)
 		return w.mod.Refs[w.First(i)]
@@ -349,7 +363,7 @@ func (w *walker) argument(q *scope, i s.ID, arity int) r.Level {
 	case s.Ref, s.Qualified:
 		ref := w.lookup(q, i)
 		if ref.Target.Arity == arity {
-			return ref.Target.Level
+			return max(ref.Target.Level, w.mod.Levels[i])
 		}
 	case s.Lambda:
 		// Resolve the anonymous operator in the caller's lexical scope.
@@ -433,10 +447,10 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 		if ref.Target.Arity != 0 || ref.Target.Instance != nil {
 			w.fail(i, "%s requires %d arguments", name, ref.Target.Arity)
 		}
-		return ref.Target.Level
+		return max(ref.Target.Level, w.mod.Levels[i])
 	case s.Call:
 		x := w.lookup(q, a).Target
-		level = x.Level
+		level = max(x.Level, w.mod.Levels[a])
 		argc := 0
 		hasOperator := false
 		for j := w.Next(a); j != 0; j = w.Next(j) {

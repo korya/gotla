@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"context"
 	"testing"
 
 	r "github.com/korya/gotla/internal/resolved"
@@ -73,5 +74,53 @@ func TestLambdaScope(t *testing.T) {
 	if op == nil || op.Arity != 1 || len(op.Formals) != 1 || op.Formals[0] != m.Refs[4].Target ||
 		m.Refs[5].Target != x || q.get("v") != nil {
 		t.Fatal("incorrect lambda scope")
+	}
+}
+
+// A single declaration P(c) == INSTANCE Inner, used as P(x)!F and P(y)!F.
+// The two calls must keep independent arguments and propagate state level.
+func instanceFixture(ctx context.Context) (*walker, *scope, *r.Symbol) {
+	tree := &s.Tree{}
+	tree.File, _ = source.New("Outer.tla", "P x F P y F")
+	for i := uint32(0); i < 12; i += 2 {
+		tree.Items = append(tree.Items, source.Range{Start: i, End: i + 1})
+	}
+	tree.Nodes = []s.Node{{},
+		{Kind: s.Qualified, Head: 2, Child: 2}, {Kind: s.Call, Child: 3}, {Kind: s.Ref, Next: 4}, {Kind: s.Ref, Head: 1},
+		{Kind: s.Qualified, Head: 5, Child: 6}, {Kind: s.Call, Head: 3, Child: 7}, {Kind: s.Ref, Head: 3, Next: 8}, {Kind: s.Ref, Head: 4},
+	}
+	mod := &r.Module{Unit: &s.Unit{Tree: tree}, Refs: map[s.ID]r.Reference{}, Levels: make([]r.Level, len(tree.Nodes))}
+	inner := &r.Module{}
+	inner.Exports = map[string]*r.Symbol{"F": {Name: "F", Kind: s.Definition, Module: inner}}
+	formal := &r.Symbol{Name: "c", Kind: s.Parameter, MaxLevel: r.Temporal, Module: mod}
+	inst := &r.Symbol{Name: "P", Kind: s.Definition, Arity: 1, Formals: []*r.Symbol{formal}, Module: mod, Instance: &r.Instance{Module: inner}}
+	q := &scope{names: map[string]*r.Symbol{"P": inst, "x": {Name: "x", Kind: s.Variable, Module: mod, Level: r.State}, "y": {Name: "y", Kind: s.Constant, Module: mod}}}
+	return &walker{graph: &graph{ctx: ctx}, Tree: tree, mod: mod}, q, formal
+}
+
+func TestInstanceArguments(t *testing.T) {
+	w, q, f := instanceFixture(t.Context())
+	if w.visit(q, 1) != r.State || w.visit(q, 5) != r.Constant {
+		t.Fatal(w.mod.Levels)
+	}
+	for i, actual := range map[s.ID]s.ID{1: 4, 5: 8} {
+		ref := w.mod.Refs[i]
+		v, ok := ref.Env.Parent.Substitute(f)
+		if !ok || v.Module != w.mod || v.ID != actual || v.Env != nil {
+			t.Fatal(i, v)
+		}
+	}
+	if q.get("P").Instance.Parent != nil {
+		t.Fatal("mutated shared instance")
+	}
+}
+
+func BenchmarkInstanceArguments(b *testing.B) {
+	w, q, _ := instanceFixture(b.Context())
+	b.ReportAllocs()
+	for b.Loop() {
+		if w.visit(q, 1) != r.State || w.visit(q, 5) != r.Constant {
+			b.Fatal(w.mod.Levels)
+		}
 	}
 }

@@ -32,16 +32,16 @@ func (c *compiler) operator(op node) operator {
 			x, env = target, target.Context
 			continue
 		}
-		if env == nil || x.Kind != s.Constant {
+		if env == nil || (x.Kind != s.Constant && x.Kind != s.Parameter) {
 			break
 		}
-		sub, ok := env.Bindings[x]
+		sub, ok := env.Substitute(x)
 		if !ok {
 			break
 		}
 		arg := root(sub)
 		x = c.symbol(arg)
-		env = r.Compose(arg.ref().Env, r.Compose(arg.env, env.Parent))
+		env = r.Compose(arg.ref().Env, arg.env)
 	}
 	return operator{symbol: x, env: env}
 }
@@ -52,6 +52,13 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 	a := n.first()
 	if x.Name == "IsFiniteSet" {
 		return c.finiteness(n, a.next(), phase, depth+1)
+	}
+	if x.Name == "RandomElement" {
+		c.out.Composite = true
+		// Do not memoize a call that draws from a set. A closed module
+		// constant can still hold one sampled value for the entire check.
+		c.effects++
+		return c.add(n, p.Instr{Op: p.RandomElement, A: c.expr(a.next(), phase, depth+1)})
 	}
 	if x.Name == "SubSeq" || x.Name == "SelectSeq" {
 		c.out.Composite = true

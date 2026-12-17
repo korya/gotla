@@ -45,9 +45,25 @@ type Expr struct {
 }
 
 type Instance struct {
-	Module   *Module
-	Bindings map[*Symbol]Expr
-	Parent   *Instance
+	Module    *Module
+	Bindings  map[*Symbol]Expr
+	Parent    *Instance
+	Arguments bool // binds formals at a qualified use, leaving other names in scope
+}
+
+// Substitute looks through argument frames to the enclosing module boundary.
+// Return the environment of the actual, outside the matched binding.
+func (env *Instance) Substitute(x *Symbol) (Expr, bool) {
+	for ; env != nil; env = env.Parent {
+		if sub, ok := env.Bindings[x]; ok {
+			sub.Env = Compose(sub.Env, env.Parent)
+			return sub, true
+		}
+		if !env.Arguments {
+			break
+		}
+	}
+	return Expr{}, false
 }
 
 type Reference struct {

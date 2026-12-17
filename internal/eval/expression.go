@@ -1,6 +1,8 @@
 package eval
 
 import (
+	"math/rand/v2"
+
 	p "github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/state"
 	"github.com/korya/gotla/internal/value"
@@ -9,6 +11,20 @@ import (
 func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	pool := w.Pool
 	switch i.Op {
+	case p.RandomElement:
+		// A sampled successor or invariant cannot establish an exhaustive
+		// result. Only variable-free models evaluate random expressions.
+		if !w.code.ConstantsOnly {
+			w.unsupported(id, "RandomElement in stateful model")
+		}
+		xs := w.items(id, w.get(i.A, from), value.Set)
+		if len(xs) == 0 {
+			w.bad(id, "RandomElement requires a nonempty set")
+		}
+		w.Sampled = true
+		return xs[rand.IntN(len(xs))]
+	case p.Override:
+		return w.override(id, w.get(i.A, from), w.get(i.B, from))
 	case p.Probe:
 		return value.Bool(w.enabledPredicate(id, i, from))
 	case p.IndexCall:
