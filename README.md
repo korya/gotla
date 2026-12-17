@@ -168,10 +168,10 @@ The [original survey](experiments/milestone-6.5/results.md) covers 188 module an
 | Comparison | Agreements with TLC |
 | --- | ---: |
 | [v0.2.0, original survey](experiments/milestone-6.5/lambda/pairs.csv) | 97/111 |
-| [Development build, same survey](experiments/milestone-6.5/temporal-symmetry/pairs.csv) | **111/111** |
+| [Development build, same survey](experiments/milestone-6.5/independent-replay/pairs.csv) | **111/111** |
 | [Development build, separate retries](experiments/milestone-6.5/temporal-symmetry/retries.csv) | **30/31** by default |
 
-Three of the 111 agreements have independent verification. The other 108 still need review of the checks and evidence. One configuration uses random samples, so matching verdicts can cover different graphs.
+Six of the 111 agreements have [independent verification](experiments/milestone-6.5/results.md#independent-replay). We verified two passing configurations and replayed both tools’ counterexamples for four violations. The other 105 agreements still need review. One configuration uses random samples, so matching verdicts can cover different graphs.
 
 Of the 77 inconclusive pairs, 31 yielded repeatable TLC results with longer deadlines, additional modules or a different TLC version. The other 46 remain inconclusive. [MCKVsnap](experiments/milestone-6.5/temporal-symmetry/README.md) now passes with 32,293 states in both tools. The previous gotla build explored 189,664 states.
 
@@ -200,7 +200,7 @@ The [v0.1.0 prerelease comparison](experiments/milestone-6/results.md#four-tool-
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
 | [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.2.0 release checks](experiments/milestone-6/results.md#v020). |
-| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Independently verify more [matching verdicts](experiments/milestone-6.5/temporal-symmetry/summary.md) and investigate inconclusive models. |
+| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Independently verify more [matching verdicts](experiments/milestone-6.5/independent-replay/summary.md) and investigate inconclusive models. |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Run the package checks

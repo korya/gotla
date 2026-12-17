@@ -115,6 +115,8 @@ Start with `testdata/` for small models and `internal/conformance/` for developm
 
 Use TLC for verdicts and validate witnesses independently. Compare named properties and legal behaviors even when two tools find different traces. Measure the entire process against Manyan and use everystate as a secondary comparison.
 
+In the [compatibility survey](development.md#survey-tlc-compatibility), `cmd/reference` joins observations by module, configuration and round. The `frontend` package inspects the loaded model against the [review manifest](../testdata/compatibility/reviews.json). The `adapter` package reads TLC output and `compatibility` checks the gotla JSON contract. Each decoder supplies a separate `record.Witness` to `replay`. Replay rules check values and transitions without importing the product parser, evaluator or search engine. Mutate one witness at a time to test this boundary. Only the comparison step combines the two reviews.
+
 ```mermaid
 flowchart TD
     Files["Original module bytes"] --> Syntax["Syntax tree and byte ranges"]
