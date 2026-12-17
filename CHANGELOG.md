@@ -4,6 +4,10 @@
 
 ### Added
 
+- Check sequences of records with infinite field domains, including unions of message types. Use `EmptyBag` and `SetToBag` in models with multisets.
+- Enumerate graphs from a powerset filtered by the cardinality of every edge, including all 1,024 simple graphs on five nodes.
+- Pass built-in arithmetic and comparison operators to higher-order definitions. Nested unnamed `INSTANCE` imports preserve substitutions and expose inherited standard operators.
+
 - Use declared `SYMMETRY` to prove eventuality, recurrence and stabilization when the search can rule out a failing infinite behavior. Inconclusive proofs fall back to the full graph for concrete counterexamples.
 
 - Check liveness on the graph defined by `VIEW` with `gotla check --temporal-view`. Projected traces show each concrete successor and identify the view where the loop repeats.

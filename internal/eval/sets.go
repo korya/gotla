@@ -225,20 +225,7 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 			}
 		}
 	case p.Power:
-		a := set(i.A)
-		if len(a) > 18 {
-			w.unsupported(id, "powerset size")
-		}
-		for mask := 0; mask < 1<<len(a); mask++ {
-			w.poll()
-			var group []value.Word
-			for j, x := range a {
-				if mask&(1<<j) != 0 {
-					group = append(group, x)
-				}
-			}
-			out = append(out, pool.Set(group))
-		}
+		return w.power(id, set(i.A))
 	case p.FunctionSpace, p.RecordSpace:
 		var keys []value.Word
 		var domains [][]value.Word
@@ -282,4 +269,23 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 		panic("invalid expression opcode")
 	}
 	return pool.Set(out)
+}
+
+func (w *Worker) power(id int, a []value.Word) value.Word {
+	var out []value.Word
+	if len(a) > 18 {
+		w.unsupported(id, "powerset size")
+	}
+	for mask := 0; mask < 1<<len(a); mask++ {
+		w.poll()
+		var group []value.Word
+		for j, x := range a {
+			if mask&(1<<j) != 0 {
+				group = append(group, x)
+			}
+		}
+		out = append(out, w.Pool.Set(group))
+	}
+
+	return w.Pool.Set(out)
 }

@@ -138,7 +138,16 @@ func (g *graph) module(u *s.Unit, outer *scope, at source.Span) *r.Module {
 			}
 			env := w.instance(q, k)
 			for name, x := range env.Module.Exports {
-				if x.Kind == s.Variable || x.Kind == s.Constant || x.Module == nil {
+				if x.Kind == s.Variable || x.Kind == s.Constant {
+					continue
+				}
+				// Standard operators have no instance parameters. Reuse their
+				// identity so imported overrides still reach every use.
+				if x.Module == nil {
+					q.add(x, w.At(k))
+					if !local {
+						m.Exports[name] = x
+					}
 					continue
 				}
 				// A local import without substitutions can reuse the original
@@ -148,7 +157,8 @@ func (g *graph) module(u *s.Unit, outer *scope, at source.Span) *r.Module {
 					continue
 				}
 				copy := *x
-				copy.Context = env
+				// A re-exported definition can already carry substitutions.
+				copy.Context = r.Compose(x.Context, env)
 				q.add(&copy, w.At(k))
 				if !local {
 					m.Exports[name] = &copy

@@ -73,6 +73,14 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 		}
 		return c.add(n, ins)
 	}
+	if x.Name == "SetToBag" {
+		// Bags are functions whose values count the occurrences of each key.
+		c.out.Composite = true
+		domain := c.expr(n.last(), phase, depth+1)
+		group := c.group(domain, []int{c.local()}, false)
+		one := c.add(n, p.Instr{Value: value.Int(1)})
+		return c.list(n, p.Function, []int{group, one})
+	}
 	if x.Name == "IsFiniteSet" {
 		return c.finiteness(n, a.next(), phase, depth+1)
 	}
@@ -104,6 +112,15 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 		return c.add(n, ins)
 	}
 	op := standard[x.Name]
+	// A formal operator can denote an infix standard operator. Its
+	// arguments are in call order, unlike the children of a Binary node.
+	if x.Arity == 2 && op == 0 {
+		switch b := binary[x.Name]; b {
+		case p.Add, p.Sub, p.Mul, p.Exp, p.Mod, p.Div,
+			p.Less, p.Greater, p.LessEqual, p.GreaterEqual, p.Range, p.Concat, p.Override:
+			op = b
+		}
+	}
 	if op == 0 {
 		n.unsupported(x.Name)
 	}
