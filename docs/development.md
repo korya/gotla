@@ -133,6 +133,8 @@ Before checking assumptions, the worker tries to build finite constant functions
 
 For a recursive function such as `F[n \in Nat] == IF n=0 THEN 0 ELSE n+F[n-1]`, `F[3]` checks each requested key and evaluates only those calls. The compiler shares the function body within a call site. Each call has its own parameter bindings and can produce model output. Calls share the existing limit of 256 active recursive frames. Exceeding the limit or requesting a whole function over an infinite domain gives an incomplete result. An out-of-domain key gives an input error.
 
+The optimizer can reuse a completed result within one recursive function application over `Nat` or `Int`. The body must contain at least two self-references and have no observable effects. Repeating a call that prints still produces its output. See the [Echo comparison](../experiments/milestone-6.5/results.md#recursive-function-memoization) for measurements and controls.
+
 Use `q \in Seq(S)` or `q \notin Seq(S)` to check an existing sequence. The evaluator accepts tuples, functions with domain `1..n` and strings of characters. Element domains include finite sets, `Nat`, `Int`, `STRING` and nested sequence spaces. It also checks `qs \subseteq Seq(S)`, `qs \in SUBSET Seq(S)` and `f \in [D -> Seq(S)]` for finite `D`.
 
 A missing member makes the predicate false. A function with gaps in its indices raises an evaluation error. Binding a variable by enumerating the standard `Seq(S)` still yields an incomplete result. A configured replacement such as `Seq <- LimitedSeq` uses the model’s definition instead.

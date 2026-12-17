@@ -218,6 +218,7 @@ An existential search can reuse work across several bindings. The optimizer mark
 | Reused value | Identity | Lifetime and fallback |
 | --- | --- | --- |
 | Derived function | Ordered expression tree, state direction, fixed slots and local binding order | One predicate on one worker. Skip generation, post-state interpretation, free locals, effects and unknown forms. Clear borrowed handles before scratch reset. |
+| Recursive function result | Full integer key within one active function application | One worker, 32 entries. Skip effectful bodies and deeper calls. Drop borrowed values before scratch reuse and clear the cache on return or error. |
 | Constant operator result | Instruction site and up to four available scalar arguments. Closed single-argument operators can share a compiler-assigned definition ID. | One worker, up to 512 direct entries and 2,048 entries in the fallback map. Skip recursive entry and post-state interpretation. Retain scalars or flat collections of at most twelve words. |
 | Record, function or collection from a function lookup | Instruction ID and up to three complete stable inputs, distinguishing current, successor and local slots | One worker, 16,384 buckets and up to 32,768 results that grow the pool. Skip borrowed keys and bound each new tree to 96 words. |
 | Source predicate | Instruction slot and up to two free scalar locals | One source expansion. Only predicates independent of the successor qualify. Clear the 256 entries at the next expansion. |

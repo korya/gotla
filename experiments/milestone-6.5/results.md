@@ -420,7 +420,7 @@ The old compiler expanded the body of a named function at every self-reference. 
 
 Temporary compiler counters recorded the maximum depth at name resolution. The time and memory columns use an uninstrumented build on an Apple M4 Max. Each is the median of five separate one-worker processes with a 512 MiB Go memory target. CPU includes user and system time. Elapsed time includes process startup. The previous build stopped before exploration, so there is no baseline for comparing runtime.
 
-In 48 small recursive examples, TLC and gotla agreed on 40 passes with matching state counts and eight rejected inputs. The printed values also matched. Requesting the same key twice can print twice, so the evaluator shares compiled instructions and leaves results uncached. The [CLI tests](../../cmd/gotla/finite_test.go) cover repeated output, tuple arguments, local aliases, state-dependent domains, invalid keys and runaway recursion.
+In 48 small recursive examples, TLC and gotla agreed on 40 passes with matching state counts and eight rejected inputs. The printed values also matched. Requesting the same key twice can print twice. That build shared compiled instructions and left results uncached. The [later optimization](#recursive-function-memoization) excludes effectful bodies. The [CLI tests](../../cmd/gotla/finite_test.go) cover repeated output, tuple arguments, local aliases, state-dependent domains, invalid keys and runaway recursion.
 
 Separate controls for ordinary functions revealed existing differences. Gotla can evaluate an unused key that divides by zero, try to enumerate `Nat` on direct application or print a different number of times. These differences also occurred on the previous build. A tuple pattern takes one tuple argument. Gotla now rejects two separate arguments in that case, as TLC does.
 
@@ -676,6 +676,64 @@ The cost concentrates in the recursive transitive closure that `AncestorProperti
 | Expand the closure for three nodes with both checks enabled | 5.006 |
 
 The last control replaced the recursive `trcl[n]` with four named definitions in `Relation.tla`. Each level used the preceding relation, starting with the original edges at level zero. This rewrite depends on the configured node count. It suggests testing reuse of intermediate relations within one evaluation. The survey and Manyan comparison use the original model.
+
+## Recursive function memoization
+
+On the original MCEcho files, gotla finished 31.9 times faster and used 67% less peak memory. The new build finished 13.8% sooner than Manyan and used 42.9% more peak memory. All three checked 75 distinct states.
+
+### Why Echo improved
+
+Echo builds a transitive closure to check connectivity and ancestry. To compute one level, the recursive function repeatedly asks for the entire relation at the preceding level. Counting evaluations of the function body on a separate instrumented build exposed the repetition.
+
+| Outer application | Previous body evaluations | With reuse |
+| --- | ---: | ---: |
+| Connectivity | 1,387 | 4 |
+| Ancestry, first completed state | 40,495 | 4 |
+| Ancestry, second completed state | 32,706 | 4 |
+| Ancestry, third completed state | 33,667 | 4 |
+| Total | 108,255 | 16 |
+
+The CPU profile attributed 65% of samples to the indexed evaluator including its callees. In a separate Go benchmark, we compiled Echo once and measured planning and exploration per run. Heap allocation fell from 34,454,729 to 802,346 bytes per run. Allocation counts fell from 194,673 to 637. The CLI timings below include building the program from source files on each launch.
+
+The [optimizer](../../internal/optimize/plan.go) selects single-key functions over `Nat` or `Int` with at least two self-references and no observable effects. A [worker](../../internal/eval/indexed.go) can reuse a successful result within one outer application. The cache holds 32 entries and compares the full key. A deeper call must evaluate the body again to preserve the recursion limit. Each worker clears the cache on return or failure and evicts borrowed values before recycling their storage.
+
+### CLI measurements
+
+Each cell gives median **CPU milliseconds / elapsed milliseconds / peak RSS MiB**. CPU combines user and system time. We measured 15 launches per tool and model after one warm-up on an Apple M4 Max. We rotated the tools, used one worker and copied the inputs to a fresh directory for each process. Both Go builds used Go 1.27.5 and `GOMEMLIMIT=512MiB`.
+
+| Model | Previous build 63c0adb | gotla 56609ee | Manyan 0.23.0 |
+| --- | ---: | ---: | ---: |
+| MCEcho | 180.312 / 176.696 / 19.766 | 4.300 / 5.544 / 6.453 | 4.762 / 6.432 / 4.516 |
+| LockHS | 5.535 / 6.617 / 8.047 | 5.528 / 6.987 / 8.062 | 6.669 / 8.719 / 5.859 |
+| EWD840 | 6.883 / 7.987 / 6.766 | 6.844 / 8.043 / 6.688 | 5.295 / 7.132 / 4.438 |
+| MCPaxosTiny | 155.333 / 157.384 / 11.031 | 156.034 / 156.939 / 11.000 | 162.753 / 166.478 / 7.281 |
+| Prisoners | 4.919 / 5.963 / 6.109 | 5.012 / 6.234 / 6.125 | 4.104 / 5.972 / 4.141 |
+| MCWriteThroughCache | 76.951 / 78.791 / 7.828 | 77.534 / 78.976 / 7.844 | 47.729 / 49.721 / 4.156 |
+| VoteProof | 380.466 / 382.291 / 9.859 | 380.872 / 383.134 / 9.797 | 880.067 / 884.908 / 15.391 |
+
+The longer workloads changed by less than 1% in elapsed time between gotla builds. We repeated the shorter controls with 45 measured launches each. The initial differences on LockHS and Prisoners shrank to less than 1%.
+
+| Model, repeat | Previous build 63c0adb | gotla 56609ee | Manyan 0.23.0 |
+| --- | ---: | ---: | ---: |
+| LockHS | 5.465 / 6.840 / 8.031 | 5.514 / 6.841 / 8.047 | 6.675 / 8.579 / 5.875 |
+| EWD840 | 6.796 / 8.144 / 6.688 | 6.842 / 8.244 / 6.750 | 5.379 / 7.274 / 4.422 |
+| Prisoners | 4.615 / 5.917 / 6.141 | 4.619 / 5.966 / 6.141 | 3.953 / 5.861 / 4.109 |
+
+Echo benefits from repeated lookups during the same computation. Prisoners uses set keys. MCWriteThroughCache uses a finite domain, and VoteProof has one self-reference per recursive frame. These models retain the earlier evaluation strategy. MCWriteThroughCache remains slower than Manyan.
+
+### Correctness controls
+
+The [new survey](recursive-memo/summary.md) produced a [per-model CSV](recursive-memo/pairs.csv) identical to the [previous CSV](initial-actions/pairs.csv). Agreement remains 105/111, including three independently verified matches. All 90 acceptance trials passed. Race tests passed for the evaluator and optimizer.
+
+The previous and optimized builds returned identical JSON and exit codes on nine focused cases. TLC agreed on six passes and two evaluation errors. Both gotla builds stopped at the existing limit of 256 recursive frames on the ninth case. TLC completed that case. The [CLI cases](../../cmd/gotla/finite_test.go) cover changes in state, captured arguments, mapping results, key collisions, nested calls, output order, invalid keys and division by zero.
+
+On a separate copy, we negated the ancestor property once every node had finished. TLC and both gotla builds reported the violation with a 16-state trace. Both gotla traces were identical.
+
+The [isolated benchmark](../../internal/eval/indexed_test.go) evaluates two calls to the same preceding key at each of ten levels. The median fell from 109,780 ns to 1,048 ns across five samples. Both paths made zero heap allocations after warm-up.
+
+```sh
+go test ./internal/eval -run '^$' -bench '^(BenchmarkRecursiveMemo|BenchmarkIndexedFunction)$' -count=5 -benchmem -benchtime=200ms
+```
 
 ## Evidence and reproduction
 
