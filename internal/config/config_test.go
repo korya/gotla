@@ -59,8 +59,8 @@ func BenchmarkConfig(b *testing.B) {
 	b.SetBytes(int64(len(sample)))
 	for b.Loop() {
 		c, e := Parse(b.Context(), f)
-		if e != nil || len(c.Entries) != 8 {
-			b.Fatal(e)
+		if e != nil || len(c.Entries) != 9 {
+			b.Fatal(c, e)
 		}
 	}
 }
