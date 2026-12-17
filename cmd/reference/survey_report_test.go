@@ -98,9 +98,22 @@ func confirm(v surveyReview, ref, got observation, o compat.Output) string {
 	return "verified"
 }
 
-// Only the pinned bad.cfg selects Mapping!Spec as its sole property.
-// The TLC range covers the boxed action. The candidate points inside it.
-func mapAction(cat compat.Catalog, p compat.Pair, v compat.Verdict) compat.Verdict {
+// Interpret TLC diagnostics only for reviewed, byte-identical inputs.
+// The candidate verdict is never used to infer a property.
+func mapReferenceProperty(cat compat.Catalog, p compat.Pair, v compat.Verdict) compat.Verdict {
+	// TLC reports an unnamed temporal failure. This configuration has
+	// exactly one active property. Fairness and the other two goals
+	// are inside block comments.
+	const clock = "specifications/SpecifyingSystems/RealTime/"
+	if p.Module == clock+"MCRealTimeHourClock.tla" && p.Config == clock+"MCRealTimeHourClock.cfg" &&
+		cat.Files[p.Module] == "1228de54f974e17a0f9ce400ecc45464f7183eec8539f416a65cf60e8a4b61fd" &&
+		cat.Files[p.Config] == "b26012ee5ada7f610272add600fcc72d536df7136937428a38d5a3587a4230d8" &&
+		cat.Files[clock+"HourClock.tla"] == "985903176db4725f9cf25df84ad84dcd53ba94be80d26298b87ec86fbc9b08b3" &&
+		v == (compat.Verdict{Kind: "temporal"}) {
+		v.Property = "ErrorTemporal"
+	}
+	// Only the pinned bad.cfg selects Mapping!Spec as its sole property.
+	// The TLC range covers the boxed action. The candidate points inside it.
 	const dir = "specifications/SpecificationRefinement/"
 	if p.Module == dir+"bad.tla" && p.Config == dir+"bad.cfg" &&
 		cat.Files[p.Module] == "2b2a04194adb60126c3f0c58a03fd604190c9e1da33c969fa652d73686b1fd73" &&
@@ -116,7 +129,7 @@ func scoreSurvey(cat compat.Catalog, p compat.Pair, ref, got survey, v surveyRev
 	root := filepath.Base(p.Module)
 	a, b, c, d := ref.Trials[i], ref.Trials[i+1], got.Trials[i], got.Trials[i+1]
 	native, out := compat.Candidate(d.Raw, v.Case.Checks)
-	trial := compat.Trial{SANY: sany.Check(strings.TrimSuffix(root, ".tla"), a.Raw, "") == nil, Validated: compat.Validated(c.Raw, root), TLC: mapAction(cat, p, compat.Reference(b.Raw)), Gotla: native, Completed: out.Completed, Pending: out.Pending, Values: out.Values}
+	trial := compat.Trial{SANY: sany.Check(strings.TrimSuffix(root, ".tla"), a.Raw, "") == nil, Validated: compat.Validated(c.Raw, root), TLC: mapReferenceProperty(cat, p, compat.Reference(b.Raw)), Gotla: native, Completed: out.Completed, Pending: out.Pending, Values: out.Values}
 	if native.Gap == "" {
 		trial.Review = confirm(v, b, d, out)
 	}

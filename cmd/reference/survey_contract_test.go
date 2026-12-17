@@ -79,12 +79,31 @@ func TestSurveyReviews(t *testing.T) {
 	}
 	p := compat.Pair{Module: "specifications/SpecificationRefinement/bad.tla", Config: "specifications/SpecificationRefinement/bad.cfg"}
 	v := compat.Verdict{Kind: "action", Property: "line 28, col 17 to line 28, col 29 of module abstract"}
-	if mapAction(cat, p, v).Property != "Refinement" {
+	if mapReferenceProperty(cat, p, v).Property != "Refinement" {
 		t.Fatal("missing mapping")
 	}
 	delete(cat.Files, p.Module)
-	if mapAction(cat, p, v) != v {
+	if mapReferenceProperty(cat, p, v) != v {
 		t.Fatal("mapped stale module")
+	}
+	const clock = "specifications/SpecifyingSystems/RealTime/"
+	p = compat.Pair{Module: clock + "MCRealTimeHourClock.tla", Config: clock + "MCRealTimeHourClock.cfg"}
+	v = compat.Verdict{Kind: "temporal"}
+	if mapReferenceProperty(cat, p, v).Property != "ErrorTemporal" {
+		t.Fatal("missing clock mapping")
+	}
+	for _, other := range []compat.Verdict{{Kind: "temporal", Property: "Other"}, {Kind: "action"}, {Gap: "timeout"}} {
+		if mapReferenceProperty(cat, p, other) != other {
+			t.Fatal("overwrote TLC evidence", other)
+		}
+	}
+	for _, path := range []string{p.Module, p.Config, clock + "HourClock.tla"} {
+		digest := cat.Files[path]
+		delete(cat.Files, path)
+		if mapReferenceProperty(cat, p, v) != v {
+			t.Fatal("mapped changed input", path)
+		}
+		cat.Files[path] = digest
 	}
 	for _, review := range r {
 		if review.Case.Root != "EWD840" {
