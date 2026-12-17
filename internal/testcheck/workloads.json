@@ -5,6 +5,8 @@
       "TestProofModels",
       "TestActorCLI",
       "TestSurveyContract",
+      "TestSurveyReviews",
+      "TestSurveyEvidence",
       "TestFocusedAcceptance",
       "TestRegenerateMeasurement",
       "TestCandidateMeasurement",
@@ -30,8 +32,9 @@
     "Benchmarks": {"BenchmarkEvents":"Two JSON event streams for one critical package"}
   },
   "internal/conformance/adapter": {
-    "Tests": ["TestContract","TestDiagnostics","TestConfiguredChecks","TestPhantomCheck","TestNative"],
+    "Tests": ["TestContract","TestDiagnostics","TestConfiguredChecks","TestPhantomCheck","TestNative","TestSurveyTrace","TestSurveyEvents"],
     "Benchmarks": {
+      "BenchmarkSurveyTrace": "Decode a 117-state puzzle trace",
       "BenchmarkDecode": "A four-state action counterexample",
       "BenchmarkNative": "A JSON pass with two checks and repeated model output",
       "BenchmarkConfiguredChecks": "A pinned configuration with one property and deadlock checking"
@@ -42,11 +45,15 @@
     "Benchmarks": {"BenchmarkResolve":"Public manifest with 36 cases and their module closures"}
   },
   "internal/conformance/replay": {
-    "Tests": ["TestWitnesses","TestActorReplay","TestFairness","TestDieHard"],
-    "Benchmarks": {"BenchmarkReplay":"A two-turn weak fairness loop"}
+    "Tests": ["TestWitnesses","TestActorReplay","TestFairness","TestDieHard","TestFiniteValues","TestSurveyReplay"],
+    "Benchmarks": {
+      "BenchmarkReplay":"A two-turn weak fairness loop",
+      "BenchmarkSurveyReplay":"A seven-state jug counterexample",
+      "BenchmarkSurveyValues":"A nested participant map with votes and messages"
+    }
   },
   "internal/conformance/compatibility": {
-    "Tests": ["TestCatalog","TestProtocols","TestDecisions"],
+    "Tests": ["TestCatalog","TestProtocols","TestDecisions","TestEvidence","TestReviewPriority"],
     "Benchmarks": {"BenchmarkScore":"Decode and classify a two-state result with two deadlock names"}
   },
   "internal/conformance/compare": {

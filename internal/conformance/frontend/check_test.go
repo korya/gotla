@@ -237,3 +237,31 @@ Spec == Init /\ [][Next]_x /\ SF_x(Next) /\ (\A i \in {1}: (WF_x(Next)))
 		}
 	}
 }
+
+func TestSurveyBindings(t *testing.T) {
+	const source = `---- MODULE M ----
+VARIABLE x
+Init == x = 0
+Next == x' = 1
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+====`
+	const cfg = "SPECIFICATION Spec\n"
+	d := t.TempDir()
+	c := record.Case{Root: "M", Config: "M.cfg", Checks: []string{"deadlock"}, Files: map[string]record.File{}}
+	for name, text := range map[string]string{"M.cfg": cfg, "M.tla": source} {
+		if err := os.WriteFile(filepath.Join(d, name), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+		c.Files[name] = record.File{SHA256: record.Digest([]byte(text))}
+	}
+	facts := SurveyFacts{Settings: []string{"SPECIFICATION Spec"}, Bindings: []string{"Spec initial M:5:9", "Spec next M:5:17", "Spec fairness:WF_ M:5:31 M.x M.Next"}}
+	if err := CheckSurvey(t.Context(), d, c, facts); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"Spec fairness:WF_ M:5:31 M.y M.Next", "Spec fairness:WF_ M:5:31 M.x M.Init", "Spec fairness:SF_ M:5:31 M.x M.Next"} {
+		facts.Bindings[2] = bad
+		if CheckSurvey(t.Context(), d, c, facts) == nil {
+			t.Fatal(bad)
+		}
+	}
+}

@@ -19,6 +19,7 @@ import (
 	"github.com/korya/gotla/internal/model"
 	"github.com/korya/gotla/internal/parser"
 	"github.com/korya/gotla/internal/resolve"
+	"github.com/korya/gotla/internal/source"
 	s "github.com/korya/gotla/internal/syntax"
 )
 
@@ -54,9 +55,7 @@ func Check(ctx context.Context, dir string, c record.Case, f record.FrontFacts) 
 	if f.Identity != c.Identity() {
 		return fmt.Errorf("wrong input identity")
 	}
-	l := load.Loader{Read: files.Read, Parse: parser.Parse, Standard: resolve.Standard}
-	op := project.Operations{Load: l.Load, Read: files.Read, Resolve: resolve.Project, ParseConfig: config.Parse, Bind: bind.Model}
-	m, e := op.Check(ctx, project.Request{Root: filepath.Join(dir, c.Root+".tla"), Config: filepath.Join(dir, c.Config), DisableDeadlock: c.DisableDeadlock})
+	m, e := loadProject(ctx, dir, c)
 	if e != nil {
 		if e.At.File != nil {
 			line, col := e.At.Position()
@@ -120,7 +119,27 @@ func Check(ctx context.Context, dir string, c record.Case, f record.FrontFacts) 
 			return fmt.Errorf("grouping mismatch")
 		}
 	}
-	var settings, behavior, checks []string
+	var behavior, checks []string
+	for _, b := range m.Behavior {
+		behavior = append(behavior, role(b))
+	}
+	for _, b := range m.Obligations {
+		checks = append(checks, b.Request.Name+"="+role(b))
+	}
+	if !slices.Equal(f.Behavior, behavior) {
+		return fmt.Errorf("different behavior %v", behavior)
+	}
+	if !slices.Equal(f.Obligations, checks) {
+		return fmt.Errorf("different obligations")
+	}
+	return checkSettings(m, c.Checks, f.Settings)
+}
+
+func checkSettings(m *model.Model, names, directives []string) error {
+	var settings []string
+	if !slices.Equal(m.Checks, names) {
+		return fmt.Errorf("different checks")
+	}
 	ai, ci := 0, 0
 	for _, v := range m.Settings.Entries {
 		name := v.Directive + " " + v.Name
@@ -159,20 +178,14 @@ func Check(ctx context.Context, dir string, c record.Case, f record.FrontFacts) 
 		}
 		settings = append(settings, name)
 	}
-	for _, b := range m.Behavior {
-		behavior = append(behavior, role(b))
-	}
-	for _, b := range m.Obligations {
-		checks = append(checks, b.Request.Name+"="+role(b))
-	}
-	if ai != len(m.Assignments) || ci != len(m.Constraints) || !slices.Equal(f.Settings, settings) {
+	if ai != len(m.Assignments) || ci != len(m.Constraints) || !slices.Equal(directives, settings) {
 		return fmt.Errorf("different settings")
 	}
-	if !slices.Equal(f.Behavior, behavior) {
-		return fmt.Errorf("different behavior %v", behavior)
-	}
-	if !slices.Equal(f.Obligations, checks) || !slices.Equal(m.Checks, c.Checks) {
-		return fmt.Errorf("different obligations")
-	}
 	return nil
+}
+
+func loadProject(ctx context.Context, dir string, c record.Case) (*model.Model, *source.Error) {
+	l := load.Loader{Read: files.Read, Parse: parser.Parse, Standard: resolve.Standard}
+	op := project.Operations{Load: l.Load, Read: files.Read, Resolve: resolve.Project, ParseConfig: config.Parse, Bind: bind.Model}
+	return op.Check(ctx, project.Request{Root: filepath.Join(dir, c.Root+".tla"), Config: filepath.Join(dir, c.Config), DisableDeadlock: c.DisableDeadlock})
 }

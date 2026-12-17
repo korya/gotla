@@ -41,7 +41,7 @@ func TestOutputLimit(t *testing.T) {
 	in := record.Invocation{Path: "/bin/dd", Args: []string{"if=/dev/zero", "bs=1048576", "count=17"}}
 	got := Run(t.Context(), in, dir, dir, nil)
 	info, err := os.Stat(filepath.Join(dir, "stdout"))
-	if !strings.Contains(got.Failure, "output limit") || err != nil || info.Size() != maxLog {
+	if !strings.Contains(got.Failure, "output limit") || err != nil || info.Size() != MaxLog {
 		t.Fatalf("expected capped output, got %v %v %q", info, err, got.Failure)
 	}
 }

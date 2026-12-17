@@ -15,7 +15,8 @@ import (
 	"github.com/korya/gotla/internal/conformance/record"
 )
 
-const maxLog = 16 << 20
+// MaxLog caps each stdout or stderr stream during capture and offline review.
+const MaxLog = 16 << 20
 
 func Run(ctx context.Context, in record.Invocation, dir, logs string, env []string) (result record.Capture) {
 	result.Exit = -1
@@ -48,7 +49,7 @@ func Run(ctx context.Context, in record.Invocation, dir, logs string, env []stri
 				return
 			case <-ticker.C:
 				for _, f := range []*os.File{out, stderr} {
-					if s, e := f.Stat(); e != nil || s.Size() > maxLog {
+					if s, e := f.Stat(); e != nil || s.Size() > MaxLog {
 						cancel(errors.New("output limit or stat failure"))
 						return
 					}
@@ -89,9 +90,9 @@ func Run(ctx context.Context, in record.Invocation, dir, logs string, env []stri
 	}
 	for _, f := range []*os.File{out, stderr} {
 		s, e := f.Stat()
-		if e != nil || s.Size() > maxLog {
+		if e != nil || s.Size() > MaxLog {
 			result.Failure = "output limit or stat failure"
-			_ = f.Truncate(maxLog)
+			_ = f.Truncate(MaxLog)
 			continue
 		}
 		b, e := os.ReadFile(f.Name())

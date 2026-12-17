@@ -12,16 +12,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/korya/gotla/internal/conformance/adapter"
 	compat "github.com/korya/gotla/internal/conformance/compatibility"
 	"github.com/korya/gotla/internal/conformance/corpus"
 	"github.com/korya/gotla/internal/conformance/record"
-	"github.com/korya/gotla/internal/conformance/replay"
+	"github.com/korya/gotla/internal/conformance/runner"
 	"github.com/korya/gotla/internal/conformance/sany"
 )
 
 func loadSurvey(pin runPin, side, profile, review string) (survey, error) {
 	var s survey
+	for _, name := range []string{surveyFile, "receipt.json"} {
+		info, err := os.Stat(filepath.Join(pin.Dir, name))
+		if err != nil || !info.Mode().IsRegular() || info.Size() > runner.MaxLog {
+			return s, fmt.Errorf("missing or oversized %s", name)
+		}
+	}
 	if err := corpus.Read(filepath.Join(pin.Dir, surveyFile), &s); err != nil {
 		return s, err
 	}
@@ -64,40 +69,6 @@ func loadSurvey(pin runPin, side, profile, review string) (survey, error) {
 	return s, nil
 }
 
-func confirm(v surveyReview, ref, got observation, o compat.Output) string {
-	if v.Case.ID == "" {
-		return ""
-	}
-	if got.Binding != "verified" {
-		return "binding mismatch"
-	}
-	if len(o.Values) != 0 {
-		return "unexpected output"
-	}
-	switch v.Case.ID {
-	case "DieHard":
-		c := v.Case
-		c.Directives = "SPECIFICATION Spec\nINVARIANTS TypeOK NotSolved\n"
-		r, err := adapter.Decode(c, "tlc", ref.Raw)
-		if err != nil || r.Kind != "invariant" || r.Property != "NotSolved" || !replay.DieHard(r.Trace) {
-			return "reference witness"
-		}
-		if o.Kind != "invariant" || o.Property != "NotSolved" || o.Trace == nil || o.Trace.Loop == nil || !replay.DieHard(record.Witness{States: o.Trace.States, Loop: *o.Trace.Loop}) {
-			return "candidate witness"
-		}
-	case "EWD840-EWD840", "MCPaxos-MCPaxosTiny":
-		if o.Outcome != "pass" || o.Count == nil || *o.Count <= 0 || len(v.Case.Checks) == 0 {
-			return "incomplete review"
-		}
-		if v.Case.Root == "EWD840" && !strings.Contains(ref.Raw.Stdout, "Finished checking temporal properties") {
-			return "missing temporal completion"
-		}
-	default:
-		return ""
-	}
-	return "verified"
-}
-
 // Interpret TLC diagnostics only for reviewed, byte-identical inputs.
 // The candidate verdict is never used to infer a property.
 func mapReferenceProperty(cat compat.Catalog, p compat.Pair, v compat.Verdict) compat.Verdict {
@@ -129,13 +100,18 @@ func scoreSurvey(cat compat.Catalog, p compat.Pair, ref, got survey, v surveyRev
 	root := filepath.Base(p.Module)
 	a, b, c, d := ref.Trials[i], ref.Trials[i+1], got.Trials[i], got.Trials[i+1]
 	native, out := compat.Candidate(d.Raw, v.Case.Checks)
-	trial := compat.Trial{SANY: sany.Check(strings.TrimSuffix(root, ".tla"), a.Raw, "") == nil, Validated: compat.Validated(c.Raw, root), TLC: mapReferenceProperty(cat, p, compat.Reference(b.Raw)), Gotla: native, Completed: out.Completed, Pending: out.Pending, Values: out.Values}
-	if native.Gap == "" {
-		trial.Review = confirm(v, b, d, out)
-	}
+	validation := compat.Validation(c.Raw, root)
+	trial := compat.Trial{
+		Validation: validation, SANY: sany.Check(strings.TrimSuffix(root, ".tla"), a.Raw, "") == nil,
+		TLC: mapReferenceProperty(cat, p, compat.Reference(b.Raw)), Gotla: native,
+		Completed: out.Completed, Pending: out.Pending, Values: out.Values}
+	reviewRound(p, ref, got, v.Spec, i, &trial, out)
 	detail := out.Cause
 	if detail == "" {
 		detail = out.Message
+	}
+	if native.Gap == "execution-error" {
+		trial.Blocker = "execution-error " + out.Cause
 	}
 	if native.Gap == "unsupported" && strings.HasPrefix(detail, "unsupported temporal component") {
 		trial.Blocker = "temporal component"
@@ -202,7 +178,7 @@ func reportSurvey(t *testing.T, base, profile string, cat compat.Catalog) {
 		}
 		last = p.Key()
 		a, detail := scoreSurvey(cat, p, ref, got, r[p.Key()], i*2)
-		b, _ := scoreSurvey(cat, p, ref, got, r[p.Key()], (i+n)*2)
+		b, other := scoreSurvey(cat, p, ref, got, r[p.Key()], (i+n)*2)
 		result := compat.Compare(a, b)
 		add("inventory", p)
 		add(result.Class, p)
@@ -218,11 +194,21 @@ func reportSurvey(t *testing.T, base, profile string, cat compat.Catalog) {
 		if a.Gotla.Gap == "" {
 			detail = ""
 		}
-		if strings.Contains(detail, base) || strings.Contains(detail, "/Users/") || strings.Contains(detail, "/private/") {
+		if b.Gotla.Gap != "" && other != "" && other != detail {
+			detail = strings.TrimSpace(detail + " " + other)
+		}
+		for _, trial := range []compat.Trial{a, b} {
+			for _, reason := range []string{trial.Review, trial.Missing} {
+				if reason != "" && reason != compat.Verified && reason != result.Reason {
+					detail = strings.TrimSpace(detail + " " + reason)
+				}
+			}
+		}
+		if strings.Contains(detail+result.Reason, base) || strings.Contains(detail+result.Reason, "/Users/") || strings.Contains(detail+result.Reason, "/private/") {
 			t.Fatal("local path in report")
 		}
 		yes := strconv.FormatBool
-		surveyRequire(t, w.Write([]string{p.Module, p.Config, p.Expected, yes(a.SANY), yes(b.SANY), yes(a.Validated), yes(b.Validated), display(a.TLC), display(b.TLC), display(a.Gotla), display(b.Gotla), result.Class, result.Reason, detail}))
+		surveyRequire(t, w.Write([]string{p.Module, p.Config, p.Expected, yes(a.SANY), yes(b.SANY), yes(a.Validation.Kind == "validated"), yes(b.Validation.Kind == "validated"), display(a.TLC), display(b.TLC), display(a.Gotla), display(b.Gotla), result.Class, result.Reason, detail}))
 	}
 	w.Flush()
 	surveyRequire(t, w.Error())

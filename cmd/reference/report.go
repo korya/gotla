@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,6 +14,7 @@ import (
 	"github.com/korya/gotla/internal/conformance/corpus"
 	"github.com/korya/gotla/internal/conformance/record"
 	"github.com/korya/gotla/internal/conformance/replay"
+	"github.com/korya/gotla/internal/conformance/runner"
 )
 
 func trialName(round int, id, tool string) string { return fmt.Sprintf("%02d-%s-%s", round, id, tool) }
@@ -55,11 +57,11 @@ func analyze(dir string, r record.Run, c record.Case, t *record.Trial) error {
 
 func readCapture(dir, name string, raw record.Capture) (record.Capture, error) {
 	path := filepath.Join(dir, name)
-	out, err := os.ReadFile(filepath.Join(path, "stdout"))
+	out, err := readLog(filepath.Join(path, "stdout"))
 	if err != nil {
 		return raw, err
 	}
-	stderr, err := os.ReadFile(filepath.Join(path, "stderr"))
+	stderr, err := readLog(filepath.Join(path, "stderr"))
 	if err != nil {
 		return raw, err
 	}
@@ -262,4 +264,17 @@ func status(r record.Run, id, tool string) string {
 		s += " (reviewed difference)"
 	}
 	return s
+}
+
+func readLog(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, runner.MaxLog+1))
+	if len(data) > runner.MaxLog {
+		return nil, errors.New("oversized capture")
+	}
+	return data, err
 }
