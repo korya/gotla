@@ -36,6 +36,8 @@
 
 ### Changed
 
+- Reduce repeated instruction reads while checking predicates during exploration.
+
 - Test membership in pure filtered powersets directly without enumerating every subset.
 
 - Pure filters can scan finite function spaces and unions of such spaces without storing every rejected function. This allows larger bounded sequence models to run.

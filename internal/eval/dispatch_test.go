@@ -60,11 +60,30 @@ func TestRecordFilter(t *testing.T) {
 	}
 }
 
-func TestSourcePredicateCache(t *testing.T) {
+func sourcePredicateWorker() *Worker {
 	c := &p.Program{Variables: []string{"x"}, Locals: 1, Code: []p.Instr{
 		{Op: p.Local}, {Op: p.Current}, {Op: p.Equal, A: 0, B: 1, TestSlot: 1},
 	}, Flow: []p.Instr{{Op: p.Bind, A: 0, B: 1}, {Op: p.Emit}}}
-	w := NewPlanned(&p.Plan{Program: c, Tests: [][2]int{{0, -1}}})
+	return NewPlanned(&p.Plan{Program: c, Tests: [][2]int{{0, -1}}})
+}
+
+func BenchmarkSourcePredicate(b *testing.B) {
+	w := sourcePredicateWorker()
+	row := state.View{value.True}
+	w.after = row
+	w.exec.source = &row[0]
+	for b.Loop() {
+		for _, arg := range []value.Word{value.True, value.True, value.False} {
+			w.locals[0] = arg
+			if ok, err := w.test(2, row); err != nil || ok != (arg == value.True) {
+				b.Fatal(ok, err)
+			}
+		}
+	}
+}
+
+func TestSourcePredicateCache(t *testing.T) {
+	w := sourcePredicateWorker()
 	row := state.View{value.True}
 	for _, x := range []value.Word{value.True, value.False, value.True} {
 		// Reuse the same slice for a different source each time.
