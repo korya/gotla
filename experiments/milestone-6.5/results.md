@@ -528,9 +528,13 @@ The compiler benchmark lowers a prepared model with an inline predicate. The med
 go test -run '^$' -bench '^BenchmarkLambdaLower$' -count=5 -benchtime=200ms -benchmem ./internal/compile
 ```
 
+## Temporary storage during quantified checks
+
+The [TransitiveClosure investigation](transitive-closure.md) explains the high memory use above. Reusing temporary storage lowered median peak RSS from 716.47 to 12.88 MiB in paired trials. Elapsed time fell by 40.0% on TransitiveClosure and rose by 9.4% on SlidingPuzzles. The [follow-up survey](scratch-survey.md) preserved all 188 rows.
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All fifteen reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The fifteen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
@@ -538,7 +542,7 @@ The baseline binary came from `1a759c2`. The proof, fairness, set union and fini
 
 The LAMBDA build came from `5a85f36`.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the fifteen reports.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the main survey.
 
 ## Earlier five-second pilot
 
