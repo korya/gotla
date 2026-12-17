@@ -76,7 +76,7 @@ General higher-order level inference, user-defined operator syntax and proof for
 
 Define an infix operator in the module that supplies its behavior, for example `a \prec b == a < b`. The parser recognizes `\prec`, `\preceq`, `\succ`, `++`, `**`, `^^`, `&`, `|` and `(-)` in definitions and proof `DEF` lists. Undefined names still fail resolution. A binary operator parameter can receive `\intersect` or `\cap` for intersection and `\union` or `\cup` for union.
 
-`VIEW V` selects a state key. A variable or tuple of distinct variables such as `V == <<ledger, received>>` uses the selected slots directly. A computed view such as `V == [size |-> Len(queue)]` must be free of effects. The first concrete state for each key determines the successors and invariants checked. Action checks still inspect incoming transitions. Only use a projection when the discarded information cannot affect the behavior or properties you care about. Temporal checks stop as incomplete if two distinct admitted states share a view. Views with `SYMMETRY` or variable-free checks remain unsupported.
+`VIEW V` selects a state key. A variable or tuple of distinct variables such as `V == <<ledger, received>>` uses the selected slots directly. A computed view such as `V == [size |-> Len(queue)]` must be free of effects. The first concrete state for each key determines the successors and invariants checked. Action checks still inspect incoming transitions. Only use a projection when the discarded information cannot affect the behavior or properties you care about. By default, temporal checks stop as incomplete if two distinct admitted states share a view. See [temporal checks with VIEW](#temporal-checks-with-view) for the opt-in mode. Views with `SYMMETRY` or variable-free checks remain unsupported.
 
 `ALIAS Display` controls counterexample output. For example, `Display == [now |-> x, later |-> x']` shows each state alongside its successor. Choose a parameterless state or action expression. The checker retains concrete states for replay, including when a presentation operator such as an external SVG serializer is unavailable. See the [trace contract](acceptance.md#provisional-cli-contract).
 
@@ -209,6 +209,14 @@ An empty domain adds no assumption. The checker evaluates remaining components o
 Each clause supports up to 256 nested groups and 256 bound slots in total. Each run allows 65,535 quantified instances across actions and goals and 1,048,576 units of expansion work. Each group visit, assignment, slot copy and temporary composite item visited for retention costs one unit. Labels for quantified state predicates, enabledness and action occurrences share a 256 MiB limit across the graph. Crossing one stops the run as incomplete.
 
 The checker rejects other nested temporal formulas and effects inside temporal predicates, fair actions and projections. Ordinary model output from safety checks remains available. Unbounded enumeration, recursive actions and enabledness that needs an unsupported assignment search also return incomplete. The state limit counts distinct model states. Temporal analysis also needs memory for edges, labels and paths.
+
+### Temporal checks with VIEW
+
+Use `gotla check Model.tla --temporal-view` when the configuration defines a `VIEW` and you want to check the projected graph. The option has no effect without a view or a temporal goal. If distinct states merge, the result carries `"scope":"view"`. A pass covers the reachable representatives. A projected violation may require additional reasoning to show that it applies to the original model.
+
+For example, `VIEW` can discard a prefix common to three replicated logs. Lengths `(2,5,2)` then have the same view as `(0,3,0)`. The checker records the actual extension and shows where the view repeats. No log shrinks. The [replicated log example](../experiments/milestone-6.5/temporal-view.md) explains why this particular loop can repeat indefinitely.
+
+A projection can hide an enabled action or change a property. Check that the omitted information preserves the transitions, fairness conditions and properties you need. If that is uncertain, use the default mode. See the [JSON trace fields](acceptance.md#provisional-cli-contract).
 
 ### Test liveness and fairness
 

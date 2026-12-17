@@ -94,6 +94,7 @@ bin/gotla check testdata/models/Progress.tla --config testdata/models/StrongFALS
 | `--config FILE` | Select a configuration. The default is the adjacent file with the same stem. |
 | `--workers 1` | Use a single worker. This is currently the only supported count. |
 | `--no-deadlock` | Disable the built-in deadlock check for this run. |
+| `--temporal-view` | Check liveness on the configured `VIEW` graph. [Read the limitations](docs/development.md#temporal-checks-with-view) before relying on a projected verdict. |
 | `--max-states N` | Stop as incomplete before admitting more than N distinct states. |
 | `--output FILE` | Create a new result file. Existing destinations remain unchanged. |
 | `--json` | Produce a structured result. Also available on `validate`. |
@@ -137,7 +138,7 @@ The [compatibility survey](experiments/milestone-6.5/results.md) covers 188 modu
 
 Look up a specific model in the [per-model results](experiments/milestone-6.5/composition/pairs.csv). [v0.2.0](experiments/milestone-6.5/lambda/pairs.csv) matched 97 pairs. The development build adds 14 matches, including [five passes and one liveness counterexample](experiments/milestone-6.5/results.md#six-additional-agreements) in the frozen survey. One graph configuration uses random samples, so a matching verdict can cover different graphs.
 
-[Separate retries](experiments/milestone-6.5/composition/retries/summary.md) with longer deadlines, extra modules or a different TLC version produced 31 repeatable results among the other 77 pairs. The development build matched 29, including MCCRDT and MCReplicatedLog. Both tools passed one more model, MCKVsnap, with different state counts. MCDistributedReplicatedLog remains incomplete because its `VIEW` merges distinct states during liveness checking.
+[Separate retries](experiments/milestone-6.5/composition/retries/summary.md) with longer deadlines, extra modules or a different TLC version produced 31 repeatable results among the other 77 pairs. The development build matched 29, including MCCRDT and MCReplicatedLog. Both tools passed one more model, MCKVsnap, with different state counts. MCDistributedReplicatedLog remains incomplete by default. An [opt-in check](experiments/milestone-6.5/temporal-view.md) reproduced TLC’s liveness violation on the projected graph.
 
 ### What v0.2.0 can check
 
