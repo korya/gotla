@@ -49,7 +49,8 @@
     "Tests": ["TestWitnesses","TestActorReplay","TestFairness","TestDieHard","TestFiniteValues","TestSurveyReplay","TestInvariantPaths","TestShrinkWait"],
     "Benchmarks": {
       "BenchmarkReplay":"A two-turn weak fairness loop",
-      "BenchmarkInvariantPaths":"Replay the full puzzle and two-participant commit violations",
+      "BenchmarkKlotskiReplay":"Replay all 117 states of the sliding puzzle",
+      "BenchmarkCommitReplay":"Replay the two-participant atomic commit violation",
       "BenchmarkSurveyReplay":"A seven-state jug counterexample",
       "BenchmarkSurveyValues":"A nested participant map with votes and messages"
     }

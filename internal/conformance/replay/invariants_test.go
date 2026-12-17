@@ -191,15 +191,23 @@ func TestShrinkWait(t *testing.T) {
 		t.Fatal("wrong wait policy")
 	}
 }
-func BenchmarkInvariantPaths(b *testing.B) {
-	for rule, w := range map[string]record.Witness{"klotski-v1": puzzlePath(), "commit-v1": commitPath()} {
-		b.Run(rule, func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				if err := Review(rule, w); err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
+
+func BenchmarkKlotskiReplay(b *testing.B) {
+	w := puzzlePath()
+	b.ReportAllocs()
+	for b.Loop() {
+		if err := Review("klotski-v1", w); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkCommitReplay(b *testing.B) {
+	w := commitPath()
+	b.ReportAllocs()
+	for b.Loop() {
+		if err := Review("commit-v1", w); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
