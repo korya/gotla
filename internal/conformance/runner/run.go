@@ -75,6 +75,7 @@ func Run(ctx context.Context, in record.Invocation, dir, logs string, env []stri
 	<-done
 	if state := cmd.ProcessState; state != nil {
 		result.Exit = state.ExitCode()
+		result.CPUNS = (state.UserTime() + state.SystemTime()).Nanoseconds()
 		if u, ok := state.SysUsage().(*syscall.Rusage); ok {
 			result.PeakBytes = int64(u.Maxrss)
 			if runtime.GOOS == "linux" {
