@@ -125,7 +125,7 @@ func (w *Worker) expandDomain(d *p.TemporalDomain, b *temporalBudget, emit func(
 		if i < len(d.Groups) {
 			b.charge(1)
 			defer w.Pool.Reset(w.Pool.Mark())
-			w.iterate(d.Groups[i], nil, b, func(value.Word) bool { walk(i + 1); return true })
+			w.iterate(d.Groups[i], nil, b, false, func(value.Word) bool { walk(i + 1); return true })
 			return
 		}
 		if b.instances == 0 {

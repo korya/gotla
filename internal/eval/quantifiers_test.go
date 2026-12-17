@@ -186,3 +186,76 @@ func BenchmarkQuantifiers(b *testing.B) {
 		})
 	}
 }
+
+// Every visit constructs a temporary pair. The input and any values saved
+// by an outer scope must remain valid throughout the scan.
+func TestQuantifierScratch(t *testing.T) {
+	for _, shared := range []bool{false, true} {
+		code := pairTest(p.ForAll)
+		code.Code[5] = p.Instr{Op: p.Literal, Value: value.True}
+		if shared {
+			code.Bounds[0].Slots = []int{0, 1}
+			code.Args[5] = 0
+			code.Code[7].A = 5
+		}
+		for _, w := range []*Worker{New(code), NewPlanned(&p.Plan{Program: code})} {
+			domain, items := w.Pool.Alloc(value.Set, 32)
+			for j := range items {
+				items[j] = value.Int(j)
+			}
+			start := w.Pool.Mark()
+			count := 0
+			w.Print = func(x value.Word) error {
+				a := w.Pool.Items(x)
+				if w.Pool.Mark() != start+1 || a[1] != items[count/32] || a[3] != items[count%32] {
+					t.Fatalf("shared=%v visit=%d mark=%d pair=%v", shared, count, w.Pool.Mark(), a)
+				}
+				count++
+				return nil
+			}
+			if ok, err := w.Predicate(7, state.View{domain}); err != nil || !ok || count != 1024 || w.Pool.Mark() != start {
+				t.Fatal(ok, err, count, w.Pool.Mark())
+			}
+		}
+	}
+}
+
+func TestQuantifierBorrow(t *testing.T) {
+	// A planned function constructed by the first visit belongs to the entire predicate.
+	plan := functionPlan()
+	w := NewPlanned(plan)
+	w.exec.active = true
+	row := state.View{value.Int(5)}
+	mark := w.Pool.Mark()
+	x := w.get(3, row)
+	w.recycle(mark, 0)
+	w.Pool.Set(nil)
+	if y := w.get(3, row); y != x || !slices.Equal(w.Pool.Items(y), []value.Word{value.Int(1), value.Int(5)}) {
+		t.Fatal("recycled borrowed function", x, y)
+	}
+	// Once the borrowed function predates the mark, reuse later scratch.
+	mark = w.Pool.Mark()
+	w.Pool.Set(nil)
+	w.recycle(mark, 0)
+	if w.Pool.Mark() != mark {
+		t.Fatal("pinned unrelated results")
+	}
+}
+
+func BenchmarkQuantifierScratch(b *testing.B) {
+	code := pairTest(p.ForAll)
+	code.Code[5] = p.Instr{Op: p.Literal, Value: value.True}
+	w := NewPlanned(&p.Plan{Program: code})
+	domain, items := w.Pool.Alloc(value.Set, 32)
+	for j := range items {
+		items[j] = value.Int(j)
+	}
+	row := state.View{domain}
+	w.Print = func(value.Word) error { return nil }
+	b.ReportAllocs()
+	for b.Loop() {
+		if ok, err := w.Predicate(7, row); err != nil || !ok {
+			b.Fatal(ok, err)
+		}
+	}
+}

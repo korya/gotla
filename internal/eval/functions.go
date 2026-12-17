@@ -10,13 +10,8 @@ import (
 
 // Bound values are local slots, never state variables. Returning false
 // short-circuits every outer domain without generating additional choices.
-func (w *Worker) each(g int, from state.View, visit func(value.Word) bool) bool {
-	return w.iterate(g, from, nil, visit)
-}
-
-// Expansion charges partial assignments too, before recursing into shared
-// variables. Only regular expressions need a tuple key for each combination.
-func (w *Worker) iterate(g int, from state.View, budget *temporalBudget, visit func(value.Word) bool) bool {
+// Only a constructor or a selector needs a tuple key for shared variables.
+func (w *Worker) iterate(g int, from state.View, budget *temporalBudget, needKey bool, visit func(value.Word) bool) bool {
 	b := w.code.Bounds[g]
 	// Iterate a range directly so a witness or state limit can stop an
 	// otherwise very large finite enumeration at its first few elements.
@@ -62,13 +57,13 @@ func (w *Worker) iterate(g int, from state.View, budget *temporalBudget, visit f
 		return true
 	}
 	var tuple []value.Word
-	if budget == nil {
+	if needKey {
 		tuple = make([]value.Word, len(b.Slots))
 	}
 	var next func(int) bool
 	next = func(j int) bool {
 		if j == len(b.Slots) {
-			if budget != nil {
+			if tuple == nil {
 				return visit(0)
 			}
 			return visit(w.Pool.Tuple(tuple))
@@ -77,7 +72,8 @@ func (w *Worker) iterate(g int, from state.View, budget *temporalBudget, visit f
 			w.poll()
 			if budget != nil {
 				budget.charge(1)
-			} else {
+			}
+			if tuple != nil {
 				tuple[j] = v
 			}
 			w.locals[b.Slots[j]] = v
@@ -115,14 +111,28 @@ func (w *Worker) quantify(id int, i p.Instr, from state.View) value.Word {
 		keys = make([]value.Word, len(groups))
 	}
 	var chosen value.Word
+	needKey := i.Op == p.Function || i.Op == p.Choose || i.Op == p.Filter
+	test := i.Op == p.ForAll || i.Op == p.Exists
 	var visit func(int, value.Word) bool
 	visit = func(j int, key value.Word) bool {
 		if j < len(groups) {
-			return w.each(groups[j], from, func(k value.Word) bool {
+			group := groups[j]
+			slots := w.code.Bounds[group].Slots
+			// Only the innermost selector returns a key from its input.
+			// An outer iteration must keep any nested domain that owns it.
+			selector := j+1 == len(groups) && (i.Op == p.Choose || i.Op == p.Filter)
+			recycle := (test || selector) && len(slots) > 0
+			return w.iterate(group, from, nil, needKey, func(k value.Word) bool {
 				if keys != nil {
 					keys[j] = k
 				}
-				return visit(j+1, k)
+				if !recycle {
+					return visit(j+1, k)
+				}
+				mark := w.Pool.Mark()
+				more := visit(j+1, k)
+				w.recycle(mark, slots[0])
+				return more
 			})
 		}
 		if len(out) >= maxElements {

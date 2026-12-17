@@ -323,7 +323,7 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 		case p.Each:
 			undo := len(w.undo)
 			var stop error
-			w.each(i.A, from, func(key value.Word) bool {
+			w.iterate(i.A, from, nil, false, func(_ value.Word) bool {
 				if stop = w.walk(pc, action, from, emit); stop != nil {
 					return false
 				}
