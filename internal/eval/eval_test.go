@@ -230,9 +230,15 @@ func TestEnabled(t *testing.T) {
 	if ok, err := w.Enabled(a, state.View{4}); err != nil || ok {
 		t.Fatal(ok, err)
 	}
+	a.Entry = 0
+	a.Changed = nil
+	if ok, err := w.Enabled(a, state.View{4}); err != nil || ok || w.fair.from != nil {
+		t.Fatal("retained previous change test", ok, err)
+	}
+	a.Entry = 3
 	a.Projection = []int{0, 1}
 	a.Changed = []int{1}
-	if _, err := w.Enabled(a, state.View{4}); err == nil || len(w.row) != 1 || w.enabling {
+	if _, err := w.Enabled(a, state.View{4}); err == nil || len(w.row) != 1 || w.enabling || w.fair.from != nil || w.fair.changed != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(t.Context())

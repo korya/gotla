@@ -39,23 +39,43 @@ func (w *Worker) Enabled(a p.FairAction, from state.View) (ok bool, err error) {
 		defer func() { w.row, w.set = oldRow, oldSet }()
 		w.row, w.set = make(state.View, len(row)), make([]bool, len(row))
 	}
+	if w.fair == nil {
+		w.fair = &changeProbe{worker: w}
+		w.fair.emit = w.fair.check
+	}
+	w.fair.from, w.fair.changed, w.fair.occurs = from, a.Changed, a.Occurs
 	w.enabling = true
-	defer func() { w.enabling = false }()
-	err = w.run(w.Context, a.Entry, state.Initial, from, func(_ state.ActionID, row state.View) error {
-		for _, slot := range a.Changed {
-			if !w.set[slot] {
-				return w.unknown(a.Occurs)
-			}
-			if !w.equal(from[slot], row[slot]) {
-				return changing
-			}
-		}
-		return nil
-	})
+	defer func() {
+		w.enabling = false
+		w.fair.from, w.fair.changed = nil, nil
+	}()
+	err = w.run(w.Context, a.Entry, state.Initial, from, w.fair.emit)
 	if err == changing {
 		return true, nil
 	}
 	return false, err
+}
+
+// Enabled runs once per vertex and fairness action. Reuse the callback
+// across those calls, releasing all borrowed rows on every exit path.
+type changeProbe struct {
+	worker  *Worker
+	emit    state.Emit
+	from    state.View
+	changed []int
+	occurs  int
+}
+
+func (p *changeProbe) check(_ state.ActionID, row state.View) error {
+	for _, slot := range p.changed {
+		if !p.worker.set[slot] {
+			return p.worker.unknown(p.occurs)
+		}
+		if !p.worker.equal(p.from[slot], row[slot]) {
+			return changing
+		}
+	}
+	return nil
 }
 
 func (w *Worker) unknown(id int) error {

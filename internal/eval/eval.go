@@ -37,6 +37,7 @@ type Worker struct {
 	postSaved  []int // assignment depth plus one, zero when uncached
 	postValues []value.Word
 	probe      *Worker
+	fair       *changeProbe
 	probing    bool
 	enabling   bool
 	untilPoll  uint8
