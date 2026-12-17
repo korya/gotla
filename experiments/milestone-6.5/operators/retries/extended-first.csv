@@ -1,0 +1,53 @@
+module,config,declared,sany1,sany2,validate1,validate2,tlc1,tlc2,gotla1,gotla2,class,reason,diagnostic
+specifications/Bakery-Boulangerie/MCBakery.tla,specifications/Bakery-Boulangerie/MCBakery.cfg,success,true,true,true,true,pass 655200,pass 655200,pass 655200,pass 655200,unverified,missing independent review,
+specifications/Bakery-Boulangerie/MCBoulanger.tla,specifications/Bakery-Boulangerie/MCBoulanger.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.tla,specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.cfg,unknown,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:function space size
+specifications/CheckpointCoordination/MCCheckpointCoordination.tla,specifications/CheckpointCoordination/MCCheckpointCoordination.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/CheckpointCoordination/MCCheckpointCoordination.tla,specifications/CheckpointCoordination/MCCheckpointCoordinationFailure.cfg,safety failure,true,true,true,true,invariant SafetyInvariant,invariant SafetyInvariant,invariant SafetyInvariant,invariant SafetyInvariant,unverified,missing independent review,
+specifications/CoffeeCan/CoffeeCan.tla,specifications/CoffeeCan/CoffeeCan1000Beans.cfg,success,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:function space size
+specifications/CoffeeCan/CoffeeCan.tla,specifications/CoffeeCan/CoffeeCan3000Beans.cfg,success,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:function space size
+specifications/DiningPhilosophers/DiningPhilosophers_anim.tla,specifications/DiningPhilosophers/DiningPhilosophers_anim.cfg,success,false,false,false,false,TLC exit 255,TLC exit 255,semantic-error,semantic-error,reference-gap,TLC exit 255,DiningPhilosophers_anim.tla:2:35: cannot find module SVG
+specifications/FlashProtocol/MCFlashWithMutexLive.tla,specifications/FlashProtocol/MCFlashWithMutexLive.cfg,success,true,true,true,true,pass 8096,pass 8096,pass 8096,pass 8096,unverified,missing independent review,
+specifications/GameOfLife/GameOfLife.tla,specifications/GameOfLife/GameOfLife.cfg,success,true,true,true,true,pass 65536,pass 65536,timeout,pass 65536,discrepancy,candidate disagreement,
+specifications/KeyValueStore/MCKVS.tla,specifications/KeyValueStore/MCKVSSafetyLarge.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/KeyValueStore/MCKVS.tla,specifications/KeyValueStore/MCKVSSafetyMedium.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/KeyValueStore/MCKVS.tla,specifications/KeyValueStore/MCKVSSafetySmall.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/KeyValueStore/MCKVsnap.tla,specifications/KeyValueStore/MCKVsnap.cfg,success,true,true,true,true,pass 32293,pass 32293,timeout,pass 189664,discrepancy,candidate disagreement,
+specifications/LeastCircularSubstring/MCLeastCircularSubstring.tla,specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/MisraReachability/MCParReach.tla,specifications/MisraReachability/MCParReach.cfg,success,true,true,true,true,pass 393,pass 393,pass 393,pass 393,unverified,missing independent review,
+specifications/MisraReachability/MCReachable.tla,specifications/MisraReachability/MCReachable.cfg,success,true,true,true,true,timeout,timeout,pass 8,pass 8,reference-gap,timeout,
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorLivenessLarge.cfg,success,true,true,true,true,timeout,timeout,pass 50653,pass 50653,reference-gap,timeout,
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorLivenessMedium.cfg,success,true,true,true,true,pass 4122,pass 4122,pass 4122,pass 4122,unverified,missing independent review,
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorSafetyLarge.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorSafetyMedium.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/MultiPaxos-SMR/MultiPaxos_MC.tla,specifications/MultiPaxos-SMR/MultiPaxos_MC.cfg,success,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:symmetry expression
+specifications/MultiPaxos-SMR/MultiPaxos_MC.tla,specifications/MultiPaxos-SMR/MultiPaxos_MC_small.cfg,success,true,true,true,true,pass 343796,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:symmetry expression
+specifications/NanoBlockchain/MCNano.tla,specifications/NanoBlockchain/MCNanoLarge.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/NanoBlockchain/MCNano.tla,specifications/NanoBlockchain/MCNanoMedium.cfg,success,true,true,true,true,pass 530587,pass 530587,pass 530587,pass 530587,unverified,missing independent review,
+specifications/PaxosHowToWinATuringAward/MCPaxos.tla,specifications/PaxosHowToWinATuringAward/MCPaxosSmall.cfg,success,true,true,true,true,timeout,timeout,timeout,pass 185369,reference-gap,timeout,
+specifications/SimplifiedFastPaxos/FastPaxos.tla,specifications/SimplifiedFastPaxos/FastPaxos.cfg,success,true,true,true,true,pass 25617,timeout,pass 25617,pass 25617,reference-gap,timeout,
+specifications/SlushProtocol/Slush.tla,specifications/SlushProtocol/SlushLarge.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/SlushProtocol/Slush.tla,specifications/SlushProtocol/SlushMedium.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/SpanningTree/SpanTreeRandom.tla,specifications/SpanningTree/SpanTreeRandom.cfg,success,true,true,true,true,pass 6473,pass 6312,unsupported,unsupported,reference-gap,reference disagreement,unsupported:fairness effect
+specifications/SpanningTree/SpanTreeTest.tla,specifications/SpanningTree/SpanTreeTest5Nodes.cfg,unknown,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:powerset size
+specifications/SpecifyingSystems/AdvancedExamples/MCInnerSerial.tla,specifications/SpecifyingSystems/AdvancedExamples/MCInnerSerial.cfg,success,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported temporal component in Spec: quantified formula (\A)
+specifications/aba-asyn-byz/aba_asyn_byz.tla,specifications/aba-asyn-byz/aba_asyn_byz.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/bcastFolklore/bcastFolklore.tla,specifications/bcastFolklore/bcastFolklore.cfg,success,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:temporal formula
+specifications/bosco/bosco.tla,specifications/bosco/bosco.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/braf/BufferedRandomAccessFile.tla,specifications/braf/BufferedRandomAccessFile.cfg,success,false,false,false,false,TLC exit 255,TLC exit 255,semantic-error,semantic-error,reference-gap,TLC exit 255,BufferedRandomAccessFile.tla:17:35: cannot find module Common
+specifications/byzpaxos/BPConProof.tla,specifications/byzpaxos/BPConProof.cfg,unknown,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/byzpaxos/PConProof.tla,specifications/byzpaxos/PConProof.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/c1cs/c1cs.tla,specifications/c1cs/c1cs.cfg,unknown,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/cf1s-folklore/cf1s_folklore.tla,specifications/cf1s-folklore/cf1s_folklore.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/dag-consensus/TLCSailfish1.tla,specifications/dag-consensus/TLCSailfish1.cfg,success,true,true,false,false,timeout,timeout,semantic-error,semantic-error,reference-gap,timeout,TLCSailfish1.tla:62:22: unknown operator Len
+specifications/dag-consensus/TLCSailfish2.tla,specifications/dag-consensus/TLCSailfish2.cfg,success,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:R
+specifications/detector_chan96/EnvironmentController.tla,specifications/detector_chan96/EnvironmentController.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/LSpec-model/MC.tla,specifications/dijkstra-mutex/DijkstraMutex.toolbox/LSpec-model/MC.cfg,success,true,true,true,true,pass 90882,pass 90882,pass 90882,pass 90882,unverified,missing independent review,
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.tla,specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/diskpaxos/MC_HDiskSynod.tla,specifications/diskpaxos/MC_HDiskSynod.cfg,unknown,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,
+specifications/ewd426/TokenRing.tla,specifications/ewd426/TokenRing.cfg,success,true,true,true,true,TLC exit 151,TLC exit 151,pass 46656,pass 46656,reference-gap,TLC exit 151,
+specifications/ewd998/EWD998.tla,specifications/ewd998/EWD998.cfg,success,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:+
+specifications/ewd998/EWD998.tla,specifications/ewd998/EWD998Small.cfg,success,true,true,true,true,timeout,timeout,unsupported,unsupported,reference-gap,timeout,unsupported:+
+specifications/lamport_mutex/MCLamportMutex.tla,specifications/lamport_mutex/MCLamportMutex.cfg,success,true,true,true,true,pass 724274,pass 724274,pass 724274,pass 724274,unverified,missing independent review,
+specifications/tower_of_hanoi/Hanoi_anim.tla,specifications/tower_of_hanoi/Hanoi_anim.cfg,safety failure,false,false,false,false,TLC exit 255,TLC exit 255,semantic-error,semantic-error,reference-gap,TLC exit 255,Hanoi_anim.tla:2:14: cannot find module SVG
+specifications/transaction_commit/PaxosCommit.tla,specifications/transaction_commit/PaxosCommit.cfg,success,true,true,true,true,timeout,timeout,timeout,timeout,reference-gap,timeout,

@@ -101,6 +101,8 @@ A safety trace contains ordered `states`, aligned `steps` and `loop` set to zero
 
 For a temporal violation, `loop` gives the one-based destination of the transition from the last state. The trace omits a duplicate closing state. A target equal to the last index means the final state repeats forever. The `steps` array still has one entry per state.
 
+With `ALIAS`, `trace.aliases` contains one display map per state. Keys are record fields and values are TLA+ spellings. The text report prints each projection below its concrete state. The last state's successor is itself for a finite trace and the loop target for a temporal trace. A non-record result falls back to the concrete state. An evaluation error, unsupported display operation, effect or projection exceeding 8 MiB of field names and values for one state adds `_ALIASEvalError` to that fallback. Replay uses only `states`, `steps` and `loop`. Without `ALIAS` the extra field is absent.
+
 The checker resolves each requested name when all its components pass or one fails. A violation leaves later unresolved names in `pending`. A partial exploration cannot establish a temporal pass.
 
 A check accepts `--max-states N` with a positive 32-bit unsigned decimal limit. A new `--output FILE` receives the same result as the normal stream. Existing paths fail with cause `write` and exit 4. JSON errors then go to stdout and text errors to stderr.
