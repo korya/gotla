@@ -68,6 +68,14 @@ export GOMEMLIMIT=512MiB
 java -XX:+UseParallelGC -Xmx512m -cp "$JAR" tlc2.TLC -workers 1 -config MCKVsnap.cfg MCKVsnap
 ```
 
+### Reusing the callback
+
+Gotla `9f86294` reuses a single image visitor for the proof. In `BenchmarkProgress`, checking six images at each of 512 orbits went from 512 allocations and 40,960 bytes to two allocations and 81 bytes. Median time fell from 24.38 µs to 19.22 µs across three 250 ms samples per build.
+
+Five further MCKVsnap runs of this checker (`reuse` in the CSV) returned the same JSON with medians of 2.42 s CPU, 2.41 s elapsed and 21.58 MiB peak RSS. This was a separate series. The small timing difference from the earlier candidate could reflect run variation.
+
+The final checker passed all 90 native acceptance trials. We repeated both validation and checking twice on the eight survey configurations declaring both `SYMMETRY` and `PROPERTY` or `PROPERTIES`. All 32 exit codes and output streams matched the earlier candidate byte for byte.
+
 ## Survey and separate retries
 
 The [frozen comparison](summary.md) kept all 111 agreements, including three independently verified results. MCKVsnap finished within six seconds in both candidate rounds. The frozen TLC captures timed out, so this pair stays outside that denominator.
