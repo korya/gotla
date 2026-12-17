@@ -147,13 +147,12 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.Update:
 		return w.update(id, w.code.Args[i.A:i.B], from)
 	case p.Apply:
-		x := w.get(i.A, from)
-		key := w.get(i.B, from)
-		y, ok := pool.Lookup(x, key)
-		if !ok {
-			w.bad(id, "key outside function domain")
+		return w.lookup(id, w.get(i.A, from), w.get(i.B, from))
+	case p.LocalDomain:
+		if !w.post && w.saved[i.Value] {
+			return w.get(i.B, from)
 		}
-		return y
+		fallthrough
 	case p.Domain:
 		pairs := w.items(id, w.get(i.A, from), value.Mapping)
 		keys := make([]value.Word, len(pairs)/2)

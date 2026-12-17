@@ -20,6 +20,7 @@ type binding struct {
 	phase      mode
 	target     int
 	domain     *p.DomainTest
+	function   *node
 	effect     bool
 }
 
@@ -112,6 +113,16 @@ func (c *compiler) resolve(n node, depth int) node {
 // Allocate distinct slots for each inlined call. Reset the lazy values on
 // entry, including on repeated evaluation within a quantifier.
 func (c *compiler) scope(n node, phase mode, d int, action bool) int {
+	return c.scoped(n, phase, d, action, nil)
+}
+
+type application struct {
+	site node
+	key  int
+}
+
+// Keep the operator's arguments in scope when indexing its result.
+func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *application) int {
 	if c.bindings == nil {
 		c.bindings = map[key]binding{}
 	}
@@ -130,19 +141,19 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 	body := n.last()
 	var call *r.Symbol
 	var args []int
+	var functions map[int]node
 	if n.kind() == s.Let {
 		for def := n.first(); def.i != body.i; def = def.next() {
-			if def.kind() == s.Function && def.m.RecursiveFunctions[def.i] {
-				// Give each LET domain a slot shared by multiple demands.
-				for b := def.first(); b.i != def.last().i; b = b.next() {
-					bind(b.key(), -1)
-				}
+			if def.kind() == s.Function {
+				bind(def.key(), -1)
+				c.bindFunction(def.key(), def)
+				continue
 			}
 			if def.kind() == s.Definition && def.first().i == def.last().i && def.m.Levels[def.i] < r.Action {
-				rhs := c.resolve(def.last(), d+1)
-				if rhs.kind() == s.Function && rhs.m.RecursiveFunctions[rhs.i] {
-					// Resolve a function alias at the use site so indexing
-					// it does not require enumerating the full domain.
+				rhs := c.functionTarget(def.last(), phase, d+1).node
+				if rhs.kind() == s.Function {
+					bind(def.key(), -1)
+					c.bindFunction(def.key(), rhs)
 					continue
 				}
 				if shape := c.domainShape(rhs, d+1); shape.symbolic {
@@ -194,12 +205,26 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 			n.unsupported("operator call")
 		}
 		for a := firstArg; a.i != 0; a = a.next() {
+			// Recursive operator frames still pass their arguments as values.
+			if !x.Recursive {
+				if f := c.functionTarget(a, phase, d+1); f.kind() == s.Function {
+					if functions == nil {
+						functions = make(map[int]node)
+					}
+					functions[len(args)] = f.node
+					args = append(args, -1)
+					continue
+				}
+			}
 			args = append(args, c.expr(a, phase, d+1))
 		}
 		if len(args) != len(x.Formals) {
 			n.unsupported("operator arity")
 		}
 		if frame, ok := c.active[x]; ok {
+			if functions != nil || lookup != nil {
+				n.unsupported("recursive operator with function argument or result")
+			}
 			if action || c.out.Frames[frame].First < 0 {
 				n.unsupported("recursive action")
 			}
@@ -218,6 +243,10 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 		for i, f := range x.Formals {
 			k := key{f.Module, f.ID}
 			bind(k, args[i])
+			if target, ok := functions[i]; ok {
+				c.bindFunction(k, target)
+				continue
+			}
 			arg := c.out.Code[args[i]]
 			if arg.Op == p.Current || arg.Op == p.Candidate {
 				b := c.bindings[k]
@@ -236,10 +265,18 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 		c.action(body, phase, d+1)
 	} else {
 		startCode := len(c.out.Code)
-		id = c.expr(body, phase, d+1)
+		if lookup != nil {
+			f := c.functionTarget(body, phase, d+1)
+			if f.kind() != s.Function {
+				n.unsupported("function result")
+			}
+			id = c.indexed(f, lookup.site, lookup.key, phase, d+1)
+		} else {
+			id = c.expr(body, phase, d+1)
+		}
 		if start < end {
 			id = c.add(n, p.Instr{Op: p.Scope, A: start, B: end, Value: value.Word(id)})
-			if call != nil && call.Level == r.Constant && len(args) <= 4 {
+			if call != nil && lookup == nil && functions == nil && call.Level == r.Constant && len(args) <= 4 {
 				def := 0
 				if body.env == nil && call.Context == nil {
 					if c.definitions == nil {
@@ -281,7 +318,7 @@ func (c *compiler) group(domain int, slots []int, tuple bool) int {
 
 // bindGroups compiles each domain before opening its scope. A fairness
 // clause uses the same slots as a quantifier, without emitting an Each step.
-func (c *compiler) bindGroups(n, first, body node, phase mode, d int, indexed bool) ([]int, func()) {
+func (c *compiler) bindGroups(n, first, body node, phase mode, d int, lookup *functionUse) ([]int, func()) {
 	if c.bindings == nil {
 		c.bindings = map[key]binding{}
 	}
@@ -295,8 +332,8 @@ func (c *compiler) bindGroups(n, first, body node, phase mode, d int, indexed bo
 			n.unsupported("unbounded quantifier")
 		}
 		var dom int
-		if indexed {
-			dom = c.keyDomain(n, b, phase, d+1)
+		if lookup != nil {
+			dom = c.keyDomain(*lookup, b, phase, d+1, len(groups))
 		} else {
 			if last.name() == "Nat" && c.infiniteDomain(c.resolve(last, d+1)) {
 				last.unsupported("Nat enumeration")
@@ -353,7 +390,7 @@ func (c *compiler) bound(n node, phase mode, d int, action bool) int {
 	if op == 0 {
 		n.unsupported("quantifier")
 	}
-	groups, restore := c.bindGroups(n, first, body, phase, d, false)
+	groups, restore := c.bindGroups(n, first, body, phase, d, nil)
 	var id int
 	if action {
 		for _, g := range groups {

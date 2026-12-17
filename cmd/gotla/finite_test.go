@@ -155,6 +155,48 @@ OK == ENABLED Next /\ ENABLED (x'=100)`, "CONSTRAINT Limit\nINVARIANT OK", 1, ""
 Init == x=0 /\ ENABLED (x'=x+1)
 A == x=0 /\ x'=1
 Next == x'=1-x /\ (ENABLED A)' = (x=1)`, "", 2, ""},
+		{"lazy unused division", cycle + `F[n \in 0..3] == (6+x) \div n
+OK == F[2]=(6+x) \div 2 /\ [i \in 0..3 |-> 6 \div i][2]=3`, "INVARIANT OK", 3, ""},
+		{"lazy infinite keys", cycle + `F[n \in Nat] == n+x
+OK == LET T == F IN T[x]=2*x /\ [i \in Int |-> x-i][-1]=x+1
+      /\ [s \in STRING |-> s]["abc"]="abc"`, "INVARIANT OK", 3, ""},
+		{"lazy large finite domain", cycle + `F[n \in 0..1000000000] == n+x
+OK == F[999999999]=999999999+x`, "INVARIANT OK", 3, ""},
+		{"lazy tuple argument", cycle + `F[<<i,j>> \in {<<1,2>>,<<2,1>>}] == (x+i) \div (j-1)
+OK == F[<<1,2>>]=x+1`, "INVARIANT OK", 3, ""},
+		{"lazy multiple bounds", cycle + `F[i,j \in Nat, k \in Int] == (i+j) \div k
+OK == F[x,1,1]=x+1 /\ F[<<x,1,1>>]=x+1`, "INVARIANT OK", 3, ""},
+		{"lazy passed and returned", cycle + `F[n \in Nat] == n+x
+Get(A,i) == A[i]
+Make(a) == [n \in Nat |-> a+n]
+OK == Get(F,1)=x+1 /\ Make(x)[1]=x+1 /\ Get([j \in 0..3 |-> 6 \div j],2)=3`, "INVARIANT OK", 3, ""},
+		{"lazy repeated state output", cycle + `F[n \in 0..2] == Print(n,n+x)
+OK == F[1]=x+1 /\ F[1]=x+1`, "INVARIANT OK", 3, "1  1;1  1;1  2;1  2;1  3;1  3"},
+		{"lazy local domain", cycle + `OK == LET F[n \in 0..Print(x,2)] == Print(n,n+x)
+      IN F[1]=x+1 /\ DOMAIN F=0..2`, "INVARIANT OK", 3, "0  2;1  1;1  2;1  2;2  2;1  3"},
+		{"lazy local whole first", cycle + `OK == LET F[n \in 0..1] == Print(n,n+x)
+      IN F=F /\ F[1]=x+1`, "INVARIANT OK", 3, "0  0;1  1;0  1;1  2;0  2;1  3"},
+		{"lazy domain before key", cycle + `OK == LET F == [n \in 0..Print(9,2) |-> Print(n,n)]
+      IN F[Print(7,2)]=2 /\ F[Print(8,2)]=2`, "INVARIANT OK", 3, "9  2;7  2;2  2;8  2;2  2"},
+		{"lazy finite constants", cycle + `F[n \in 0..1] == Print(n,n)
+G == [n \in 0..1 |-> Print(n+10,n)]
+OK == G[1]=1 /\ F[0]=0 /\ DOMAIN F=0..1`, "INVARIANT OK", 3, "0  0;1  1;10  0;11  1"},
+		{"lazy partial table fallback", cycle + `F[n \in 0..3] == Print(n,6 \div (2-n))
+OK == F[1]=6`, "INVARIANT OK", 3, "0  3;1  6;1  6"},
+		{"lazy unused function", cycle + `F[n \in 0..2] == PrintT(n)
+G[n \in Nat] == PrintT(n)
+OK == TRUE`, "INVARIANT OK", 3, "0;1;2"},
+		{"lazy infinite repeats", cycle + `F[n \in Nat] == Print(n,n)
+OK == F[2]=2 /\ F[2]=2`, "INVARIANT OK", 3, "2  2;2  2"},
+		{"lazy state change", `VARIABLE x
+F[n \in Nat] == (x+n)%3
+Init == x=0
+Next == x'=F[1]
+OK == F[0]=x`, "INVARIANT OK", 3, ""},
+		{"lazy recursive operator value", cycle + `RECURSIVE Get(_,_)
+Get(A,n) == IF n=0 THEN A[1] ELSE Get(A,n-1)
+F[n \in 0..2] == n+x
+OK == Get(F,2)=x+1`, "INVARIANT OK", 3, ""},
 		{"recursive set keys", cycle + `OK == LET Sum[S \in SUBSET (1..21)] ==
                 IF S = {} THEN 0 ELSE LET k == CHOOSE i \in S: TRUE
                                       IN k + Sum[S \ {k}]
@@ -417,6 +459,33 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 					t.Fatal(got)
 				}
 			})
+		}
+	})
+	t.Run("lazy lookup errors", func(t *testing.T) {
+		for _, tc := range []struct{ name, src, message string }{
+			{"requested division", `F[n \in 0..2] == 6 \div n
+OK == F[0]=0`, "positive divisor"},
+			{"whole value", `F[n \in 0..2] == 6 \div n
+OK == DOMAIN F=0..2`, "positive divisor"},
+			{"invalid key", `F[n \in Nat] == 1 \div 0
+OK == F[-1]=0`, "outside function domain"},
+			{"invalid cached key", `F[n \in 0..1] == Print(n,n)
+OK == F[2]=2`, "outside function domain"},
+			{"key before body", `OK == [n \in 0..3 |-> 0^0][1 \div 0]=1`, "positive divisor"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				got := check(t, project(t, cycle+tc.src, "INVARIANT OK"), 3)
+				if got.Kind != "evaluation" || !strings.Contains(got.Message, tc.message) || got.Line == 0 {
+					t.Fatal(got)
+				}
+			})
+		}
+	})
+	t.Run("lazy violation trace", func(t *testing.T) {
+		got := check(t, project(t, cycle+`F[n \in Nat] == x+n
+OK == F[1]<3`, "INVARIANT OK"), 1)
+		if got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 3 || got.Trace.States[2]["x"] != "2" {
+			t.Fatal(got)
 		}
 	})
 	t.Run("recursive errors", func(t *testing.T) {

@@ -22,6 +22,7 @@ type compiler struct {
 	active       map[*r.Symbol]int
 	functions    map[key]indexFrame
 	fixedDomains map[key]int
+	tables       map[key]int
 	ctx          context.Context
 	out          p.Program
 	slots        map[*r.Symbol]int
@@ -327,6 +328,7 @@ func (c *compiler) build(m *model.Model) {
 		}
 		c.assignments[a.Target] = a
 	}
+	c.prepareFunctions(m.Project.Root)
 	if m.Symmetry != nil {
 		c.symmetry(root(*m.Symmetry), 0)
 	}

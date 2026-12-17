@@ -96,6 +96,10 @@ Use `f \in [D -> Nat]` to check that a function has exactly the finite keys in `
 
 The checker evaluates finite operands once per test. It evaluates a filter only for candidates in its base set. Boolean and string values raise an error when tested against `Nat` or `Int`. Unconfigured integer domains cannot supply keys for enumeration. Creating all functions of type `[D -> Nat]` still gives an incomplete result.
 
+An ordinary function lookup checks the requested key and evaluates the body for that key. For example, `F[n \in 0..3] == 6 \div n` gives `F[2] = 3`. Requesting `F[0]` still fails. So does forcing the entire table. Direct applications support named functions, function constructors, local definitions, function arguments and simple operators that return a function constructor. Recursive operators still take materialized arguments.
+
+Before checking assumptions, the worker tries to build finite constant functions that can print in the root module. A completed table is shared by that worker. If a key fails, earlier output remains visible and later lookups evaluate the requested keys individually. Local functions and state-dependent functions can print on every application. A local function already evaluated as a whole can reuse that value. Requesting `DOMAIN` after a local lookup can reuse a single key domain.
+
 For a recursive function such as `F[n \in Nat] == IF n=0 THEN 0 ELSE n+F[n-1]`, `F[3]` checks each requested key and evaluates only those calls. The compiler shares the function body within a call site. Each call has its own parameter bindings and can produce model output. Calls share the existing limit of 256 active recursive frames. Exceeding the limit or requesting a whole function over an infinite domain gives an incomplete result. An out-of-domain key gives an input error.
 
 Use `q \in Seq(S)` or `q \notin Seq(S)` to check an existing sequence. The evaluator accepts tuples, functions with domain `1..n` and strings of characters. Element domains include finite sets, `Nat`, `Int`, `STRING` and nested sequence spaces. It also checks `qs \subseteq Seq(S)`, `qs \in SUBSET Seq(S)` and `f \in [D -> Seq(S)]` for finite `D`.
