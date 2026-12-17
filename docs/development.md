@@ -76,9 +76,15 @@ General higher-order level inference, user-defined operator syntax and proof for
 
 A variable-free module can omit behavior directives. In this case `check` evaluates assumptions and configured constant invariants and properties, then reports zero states. A variable or a partial `INIT`/`NEXT` pair still requires a complete behavior. Empty configuration lists and unused unqualified literal assignments are allowed. Unknown replacement operators and missing constant assignments are errors.
 
+Each use of a parameterized instance such as `P(graph)!Reachable` binds its own arguments. A module imported through `EXTENDS` contributes its assumptions. As in TLC, `INSTANCE` supplies definitions without automatically checking the imported assumptions. To check a named assumption explicitly, refer to it from the calling module.
+
+For variable-free checks, `RandomElement(S)` samples from a nonempty finite set that fits the collection limits. A pass covers the selected inputs only. The text output and JSON `message` identify sampled runs. An empty set is an evaluation error. Stateful checks that need a draw return incomplete.
+
 The parser accepts proof-local `DEFINE`, `TAKE` and `PICK` steps and preserves subexpression selectors. The resolver checks the names in these proofs. During execution `Inv!2` can select the second item of a bulleted list, and `T!:` can select the statement of a named theorem without local assumptions. Other executable selectors produce an incomplete result. The checker can evaluate recursive `LET` definitions and binary definitions of `**` and `\preceq`.
 
 The safety engine handles configured constants, model values, overrides and nested instances. It evaluates bounded quantifiers, finite sets, sequences, records, functions and successive `EXCEPT` updates. Binary set union accepts `\cup` and `\union` in the same chain. Unary `UNION` takes a set of sets. Intersection accepts `\cap` and `\intersect`.
+
+An ungrouped product such as `A \X B \times C` contains triples `<<a,b,c>>`. Grouping `(A \X B) \X C` creates nested pairs `<<<<a,b>>,c>>`. A product membership test can check each factor without building the whole product. For finite functions, `k :> v` maps just `k` to `v`. In `f @@ g`, the value from `f` wins when both functions contain the same key.
 
 Use `SYMMETRY Sym` in the configuration when every permitted renaming preserves the initial states, transition relation, constraints and checked properties. Gotla trusts this declaration. An invalid symmetry can hide a violation. See the [TLA+ guide to model values and symmetry](https://tla.msr-inria.inria.fr/tlatoolbox/doc/model/model-values.html).
 
@@ -261,7 +267,7 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
   go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [sequence operations report](../experiments/milestone-6.5/sequence-operations/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+For offline reporting use the two saved `directory:sha256` values. The [instance and product report](../experiments/milestone-6.5/instances/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'
