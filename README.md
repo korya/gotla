@@ -4,20 +4,15 @@ gotla is a TLA+ model checker written in Go. It runs as a single executable with
 
 When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it also identifies the loop that can repeat forever.
 
-[Download v0.1.0](https://github.com/korya/gotla/releases/tag/v0.1.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [CLI options](#check-options)
+[Download v0.2.0](https://github.com/korya/gotla/releases/tag/v0.2.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [CLI options](#check-options)
 
 ## Try it
 
-Choose a build based on the features your model uses.
-
-| Build | What it supports |
-| --- | --- |
-| [v0.1.0 prerelease](https://github.com/korya/gotla/releases/tag/v0.1.0) | Invariants, action properties, deadlocks, eventuality, leads-to, weak fairness and strong fairness |
-| [Current source](#build-from-source) | Adds quantified fairness, recurrence, eventual stability, `ENABLED`, symmetry reduction for safety checks, recursive functions and `LAMBDA` arguments. See [unreleased changes](CHANGELOG.md#unreleased). |
+[Version 0.2.0](CHANGELOG.md#020---2026-12-17) adds quantified fairness, recurrence, eventual stability, `ENABLED`, symmetry reduction for safety checks, recursive functions and `LAMBDA` arguments.
 
 ### Check your own model
 
-Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.1.0/SHA256SUMS-archives) before extracting it.
+Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.2.0/SHA256SUMS-archives) before extracting it.
 
 Run these commands from the directory containing the executable. Replace the example paths with yours. On Windows, use `.\gotla.exe` in place of `./gotla`.
 
@@ -131,7 +126,7 @@ See the [CLI contract](docs/acceptance.md#provisional-cli-contract) for result f
 
 gotla can run many existing TLC models unchanged. It supports a subset of TLA+ and uses its own command line. Check your model with both tools before replacing TLC in CI.
 
-The [development survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111. **gotla agreed on 97 of those 111 pairs.** Three agreements have independent verification so far.
+The [compatibility survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111. **gotla agreed on 97 of those 111 pairs.** Three agreements have independent verification so far.
 
 | Survey outcome | Pairs |
 | --- | ---: |
@@ -140,12 +135,12 @@ The [development survey](experiments/milestone-6.5/results.md) covers 188 module
 | Gaps in gotla | 14 |
 | No conclusive TLC result | 77 |
 
-Look up a specific model in the [per-model results](experiments/milestone-6.5/lambda/pairs.csv). These results describe the development build. The v0.1.0 binary predates these compatibility improvements.
+Look up a specific model in the [per-model results](experiments/milestone-6.5/lambda/pairs.csv). The v0.1.0 prerelease predates these compatibility improvements.
 
-### What the development build can check
+### What v0.2.0 can check
 
-- **Infinite domains.** The development build can test `x \in Nat` or look up `F[2]` for a function over `Nat`. It cannot enumerate all natural numbers to generate successors.
-- **Temporal properties.** For a finite set of workers, `\A p \in Workers : []<>ready[p]` requires every worker to become ready infinitely often. The development build supports this form of recurrence.
+- **Infinite domains.** gotla can test `x \in Nat` or look up `F[2]` for a function over `Nat`. It cannot enumerate all natural numbers to generate successors.
+- **Temporal properties.** For a finite set of workers, `\A p \in Workers : []<>ready[p]` requires every worker to become ready infinitely often. gotla supports this form of recurrence.
 - **Unsupported operations.** Evaluating `SelectSeq` or `SortSeq` still produces an incomplete result. Some valid TLA+ syntax can also produce input errors.
 - **Other tools.** gotla can check existing PlusCal translations. Proof verification, PlusCal translation and source formatting are outside the current CLI.
 
@@ -173,7 +168,7 @@ The [v0.1.0 prerelease comparison](experiments/milestone-6/results.md#four-tool-
 | Milestone | Status | Scope |
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
-| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Verify the binary on a clean Mac and repeat the comparison on an idle Mac. |
+| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.2.0 release checks](experiments/milestone-6/results.md#v020). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Close remaining gaps and independently verify more results. |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 

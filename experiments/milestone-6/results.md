@@ -80,3 +80,17 @@ The [limits](../../docs/product.md#tla-006-performance) use unrounded medians. T
 | MCPaxosTiny | 207.429 | 17.969 | Pass | Pass |
 | Private 1 | 10,400.855 | 15.742 | Pass | Pass |
 | Private 2 | 6,360.653 | 15.391 | Pass | Pass |
+
+## v0.2.0
+
+The [v0.2.0 release](https://github.com/korya/gotla/releases/tag/v0.2.0) targets Apple Silicon. Linux and Windows downloads for x86-64 and ARM64 remain experimental.
+
+- Use `gotla validate` to load modules and resolve names.
+- Use `gotla check` with a TLC configuration to check invariants, action properties, deadlocks and supported liveness and fairness properties.
+- Use `--json` to collect results in CI. Exit 2 indicates an incomplete check.
+
+The [compatibility survey](../milestone-6.5/results.md) distinguishes independently verified results from agreements awaiting review. The [release procedure](../../docs/release.md) covers the Linux build, native tests and comparison of the archives.
+
+The maintainer approved two exceptions for v0.2.0. No dedicated clean Mac runner was available. The release workflow compares the new files with its own manifest before upload. The comparison against the rehearsal files follows publication.
+
+The macOS executable has an ad hoc signature. It lacks Developer ID signing and Apple notarization.
