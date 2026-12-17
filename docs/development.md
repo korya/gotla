@@ -105,7 +105,11 @@ Selected == Find(1..3, LAMBDA n : n = x)
 
 The parameter `n` belongs to the lambda. It can read the state variable `x` at each call. Declare a two-argument parameter as `P(_, _)` and pass `LAMBDA a, b : a = b`. An operator argument may also be a named definition or a forwarded parameter. A lambda cannot serve as a standalone value or use a bounded parameter list. Recursive calls that pass operator arguments remain unsupported.
 
-The resolver checks the predicate arity for `SelectSeq` and `SortSeq`. Evaluating either standard operator still gives an incomplete result.
+For tuples and functions indexed by `1..n`, concatenate with `\circ` or `\o`. Both spellings can appear in one chain. `SubSeq(q, i, j)` extracts the inclusive range and renumbers the result from 1. It returns `<<>>` when `i > j` and reports an evaluation error for a nonempty range outside the sequence.
+
+`SelectSeq(q, LAMBDA item: item /= 0)` keeps matching elements in order, including duplicates. You can also supply a named unary predicate or forward an operator parameter. For a standard operator such as `IsFiniteSet`, use `LAMBDA s: IsFiniteSet(s)`. TLC 2.19 rejects a bare standard operator when it has to call it. String inputs to `SubSeq` or `SelectSeq` and evaluation of `SortSeq` remain unsupported.
+
+A `CASE` in an initial or next-state action can bind variables in the selected arm. The checker tries conditions in order and selects `OTHER` only if none hold. If no arm matches and there is no `OTHER`, evaluation fails.
 
 For `Piece == SUBSET Pos`, the test `board \in SUBSET Piece` checks each piece against `Pos` without generating all possible pieces. Requesting the entire powerset still requires enumeration.
 
@@ -257,7 +261,7 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
   go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [LAMBDA report](../experiments/milestone-6.5/lambda/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+For offline reporting use the two saved `directory:sha256` values. The [sequence operations report](../experiments/milestone-6.5/sequence-operations/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'
