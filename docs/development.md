@@ -105,6 +105,8 @@ Selected == Find(1..3, LAMBDA n : n = x)
 
 The parameter `n` belongs to the lambda. It can read the state variable `x` at each call. Declare a two-argument parameter as `P(_, _)` and pass `LAMBDA a, b : a = b`. An operator argument may also be a named definition or a forwarded parameter. A lambda cannot serve as a standalone value or use a bounded parameter list. Recursive calls that pass operator arguments remain unsupported.
 
+The resolver checks the predicate arity for `SelectSeq` and `SortSeq`. Evaluating either standard operator still gives an incomplete result.
+
 For `Piece == SUBSET Pos`, the test `board \in SUBSET Piece` checks each piece against `Pos` without generating all possible pieces. Requesting the entire powerset still requires enumeration.
 
 An ordinary function lookup checks the requested key and evaluates the body for that key. For example, `F[n \in 0..3] == 6 \div n` gives `F[2] = 3`. Requesting `F[0]` still fails. So does forcing the entire table. Direct applications support named functions, function constructors, local definitions, function arguments and simple operators that return a function constructor. Recursive operators still take materialized arguments.

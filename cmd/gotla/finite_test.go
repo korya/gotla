@@ -165,6 +165,9 @@ F == [n \in Keys |-> CASE n=0 -> 2 [] n=1 -> 1 [] n=2 -> 0]
 OK == F[x]=2-x /\ \A k \in Keys: F[F[k]]=k`, "INVARIANT OK", 3, ""},
 		{"lazy skip expensive branch", cycle + `F == [n \in {0,1} |-> IF n=0 THEN \A k \in 1..1000000000 : k>0 ELSE TRUE]
 OK == F[1]`, "INVARIANT OK", 3, ""},
+		{"lambda standard signatures", cycle + `Keep(s) == SelectSeq(s,LAMBDA v:v>0)
+Order(s) == SortSeq(s,LAMBDA u,v:u<v)
+OK == TRUE`, "INVARIANT OK", 3, ""},
 		{"lambda choice captures local", cycle + `Unique(S,P(_)) == CHOOSE k \in S : P(k) /\ \A j \in S : P(j) => k=j
 OK == LET n==x+1
           item==Unique({{1},{2},{3}},LAMBDA item : n \in item)
@@ -508,6 +511,8 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 	})
 	t.Run("lambda errors", func(t *testing.T) {
 		for _, tc := range []struct{ name, body, message string }{
+			{"wrong filter arity", `OK == SelectSeq(<<x>>,LAMBDA a,b:a=b) = <<x>>`, "expected operator of arity 1"},
+			{"wrong comparator arity", `OK == SortSeq(<<x>>,LAMBDA a:TRUE) = <<x>>`, "expected operator of arity 2"},
 			{"missing argument", `OK == Use(LAMBDA a,b:a,x)=x`, "expected operator of arity 1"},
 			{"not an operator", `OK == Use(x,x)=x`, "expected operator of arity 1"},
 			{"unbound name", `OK == Use(LAMBDA a:unknown,x)=x`, "unknown operator unknown"},
