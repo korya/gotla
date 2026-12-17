@@ -139,21 +139,7 @@ func (s survey) collect(ctx context.Context, dir string, i int, p compat.Pair, t
 		}
 	}
 	cwd := filepath.Join(root, filepath.Dir(p.Module))
-	mod := filepath.Base(p.Module)
-	c := record.Case{Root: strings.TrimSuffix(mod, ".tla"), Config: filepath.Base(p.Config)}
-	t.Env = []string{"HOME=" + work, "TMPDIR=" + work, "PATH=/usr/bin:/bin", "LANG=C", "LC_ALL=C", "TZ=UTC", "GOMEMLIMIT=512MiB"}
-	if s.Side == "reference" {
-		t.Command, err = adapter.Prepare(c, s.Tools["tlc"], s.Tools["java"].Path)
-		if t.Stage == "sany" {
-			t.Command.Args = []string{"-cp", s.Tools["tlc"].Path, "tla2sany.SANY", mod}
-		}
-		t.Command.Args = append([]string{"-Xmx512m", "-Djava.io.tmpdir=" + work}, t.Command.Args...)
-	} else {
-		t.Command, err = adapter.Prepare(c, s.Tools["gotla"], "")
-		if t.Stage == "validate" {
-			t.Command.Args = []string{"validate", mod, "--json"}
-		}
-	}
+	t.Command, t.Env, err = s.invocation(p, t.Stage, work)
 	if err != nil {
 		return err
 	}
@@ -279,4 +265,25 @@ func TestCompatibility(t *testing.T) {
 	}
 	surveyRequire(t, write(filepath.Join(dir, surveyFile), s))
 	surveyRequire(t, seal(dir, surveyFile, record.Digest([]byte(profile+s.Reviews)), s.streams()))
+}
+
+func (s survey) invocation(p compat.Pair, stage, work string) (record.Invocation, []string, error) {
+	var cmd record.Invocation
+	var err error
+	mod := filepath.Base(p.Module)
+	c := record.Case{Root: strings.TrimSuffix(mod, ".tla"), Config: filepath.Base(p.Config)}
+	env := []string{"HOME=" + work, "TMPDIR=" + work, "PATH=/usr/bin:/bin", "LANG=C", "LC_ALL=C", "TZ=UTC", "GOMEMLIMIT=512MiB"}
+	if s.Side == "reference" {
+		cmd, err = adapter.Prepare(c, s.Tools["tlc"], s.Tools["java"].Path)
+		if stage == "sany" {
+			cmd.Args = []string{"-cp", s.Tools["tlc"].Path, "tla2sany.SANY", mod}
+		}
+		cmd.Args = append([]string{"-Xmx512m", "-Djava.io.tmpdir=" + work}, cmd.Args...)
+	} else {
+		cmd, err = adapter.Prepare(c, s.Tools["gotla"], "")
+		if stage == "validate" {
+			cmd.Args = []string{"validate", mod, "--json"}
+		}
+	}
+	return cmd, env, err
 }

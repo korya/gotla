@@ -1,0 +1,397 @@
+{
+  "Revision": "e49bb98b42b19f73a9b9f449e6b6563a44156406",
+  "Catalog": "3f8b54aaedce514f0063ed8fc3376538ca42c27f5d4b0b3c7ee46e51d87af011",
+  "Reviews": [
+    {
+      "Project": "DieHard",
+      "Root": "DieHard",
+      "Config": "DieHard.cfg",
+      "Modules": [
+        "DieHard"
+      ],
+      "Builtins": [
+        "Naturals"
+      ],
+      "Facts": {
+        "Standard": [
+          "Naturals"
+        ],
+        "Settings": [
+          "SPECIFICATION Spec",
+          "INVARIANT TypeOK",
+          "INVARIANT NotSolved"
+        ],
+        "Bindings": [
+          "Spec initial DieHard:118:9",
+          "Spec next DieHard:118:17",
+          "TypeOK invariant DieHard:38:11",
+          "NotSolved invariant DieHard:127:18"
+        ]
+      },
+      "Checks": [
+        "TypeOK",
+        "NotSolved",
+        "deadlock"
+      ],
+      "Kind": "invariant",
+      "Property": "NotSolved",
+      "Count": "",
+      "Completed": [
+        "NotSolved"
+      ],
+      "Pending": [
+        "TypeOK",
+        "deadlock"
+      ],
+      "Temporal": false,
+      "Events": [],
+      "Rule": "jugs-v1",
+      "Location": "DieHard:127:18",
+      "Actions": [
+        "Init DieHard:47:9",
+        "FillSmallJug DieHard:65:18",
+        "FillBigJug DieHard:68:18",
+        "EmptySmallJug DieHard:71:18",
+        "EmptyBigJug DieHard:74:18",
+        "SmallToBig DieHard:94:15",
+        "BigToSmall DieHard:97:15"
+      ],
+      "Labels": [
+        "<FillSmallJug line 65, col 18 to line 66, col 30 of module DieHard>",
+        "<FillBigJug line 68, col 18 to line 69, col 34 of module DieHard>",
+        "<EmptySmallJug line 71, col 18 to line 72, col 30 of module DieHard>",
+        "<EmptyBigJug line 74, col 18 to line 75, col 34 of module DieHard>",
+        "<SmallToBig line 94, col 15 to line 95, col 46 of module DieHard>",
+        "<BigToSmall line 97, col 15 to line 98, col 48 of module DieHard>"
+      ]
+    },
+    {
+      "Project": "DieHard",
+      "Root": "MCDieHarder",
+      "Config": "MCDieHarder.cfg",
+      "Modules": [
+        "MCDieHarder",
+        "DieHarder"
+      ],
+      "Builtins": [
+        "Naturals"
+      ],
+      "Facts": {
+        "Standard": [
+          "Naturals"
+        ],
+        "Settings": [
+          "CONSTANT Goal=4",
+          "CONSTANT Jug<-MCJug",
+          "CONSTANT Capacity<-MCCapacity",
+          "SPECIFICATION Spec",
+          "INVARIANT TypeOK",
+          "INVARIANT NotSolved"
+        ],
+        "Bindings": [
+          "DieHarder.Goal",
+          "DieHarder.Jug<-MCDieHarder.MCJug",
+          "DieHarder.Capacity<-MCDieHarder.MCCapacity",
+          "assume DieHarder:19:8",
+          "Spec initial DieHarder:79:9",
+          "Spec next DieHarder:79:17",
+          "TypeOK invariant DieHarder:34:20",
+          "NotSolved invariant DieHarder:85:14"
+        ]
+      },
+      "Checks": [
+        "TypeOK",
+        "NotSolved",
+        "deadlock"
+      ],
+      "Kind": "invariant",
+      "Property": "NotSolved",
+      "Count": "",
+      "Completed": [
+        "NotSolved"
+      ],
+      "Pending": [
+        "TypeOK",
+        "deadlock"
+      ],
+      "Temporal": false,
+      "Events": [],
+      "Rule": "jug-map-v1",
+      "Location": "DieHarder:85:14",
+      "Actions": [
+        "Init DieHarder:36:18",
+        "Next DieHarder:70:10"
+      ],
+      "Labels": [
+        "<FillJug line 56, col 16 to line 56, col 63 of module DieHarder>",
+        "<EmptyJug line 58, col 16 to line 58, col 53 of module DieHarder>",
+        "<JugToJug line 62, col 7 to line 63, col 59 of module DieHarder>"
+      ]
+    },
+    {
+      "Project": "PaxosHowToWinATuringAward",
+      "Root": "MCPaxos",
+      "Config": "MCPaxosTiny.cfg",
+      "Modules": [
+        "MCPaxos",
+        "Paxos",
+        "Voting",
+        "Consensus",
+        "TLAPS",
+        "FiniteSetTheorems",
+        "Functions",
+        "WellFoundedInduction",
+        "Folds",
+        "NaturalsInduction"
+      ],
+      "Builtins": [
+        "FiniteSets",
+        "Integers",
+        "Naturals",
+        "Sequences",
+        "TLC"
+      ],
+      "Facts": {
+        "Standard": [
+          "FiniteSets",
+          "Integers",
+          "Naturals",
+          "TLC"
+        ],
+        "Settings": [
+          "CONSTANT MaxBallot=1",
+          "CONSTANT a1=a1",
+          "CONSTANT a2=a2",
+          "CONSTANT a3=a3",
+          "CONSTANT v1=v1",
+          "CONSTANT v2=v2",
+          "CONSTANT Acceptor<-const_1560336937634605000",
+          "CONSTANT Value<-const_1560336937634606000",
+          "CONSTANT Quorum<-const_1560336937634607000",
+          "CONSTANT None=None",
+          "CONSTANT Ballot<-def_ov_1560336937634609000",
+          "CONSTANT Ballot<-[Voting]def_ov_1560336937634610000",
+          "SPECIFICATION Spec",
+          "INVARIANT Inv",
+          "PROPERTY prop_1560336937635612000"
+        ],
+        "Bindings": [
+          "MCPaxos.MaxBallot",
+          "MCPaxos.a1",
+          "MCPaxos.a2",
+          "MCPaxos.a3",
+          "MCPaxos.v1",
+          "MCPaxos.v2",
+          "Paxos.Acceptor<-MCPaxos.const_1560336937634605000",
+          "Paxos.Value<-MCPaxos.const_1560336937634606000",
+          "Paxos.Quorum<-MCPaxos.const_1560336937634607000",
+          "Paxos.None",
+          "Paxos.Ballot<-MCPaxos.def_ov_1560336937634609000",
+          "Voting.Ballot<-MCPaxos.def_ov_1560336937634610000",
+          "assume Paxos:36:9",
+          "Spec initial Paxos:262:9",
+          "Spec next Paxos:262:17",
+          "Inv invariant Paxos:293:2",
+          "prop_1560336937635612000 initial Voting:234:9 [Voting.Acceptor=Paxos:34:18,Voting.Quorum=Paxos:34:28,Voting.Value=Paxos:34:11,Voting.maxBal=Paxos:105:11,Voting.votes=Paxos:274:1]",
+          "prop_1560336937635612000 action Voting:234:17 [Voting.Acceptor=Paxos:34:18,Voting.Quorum=Paxos:34:28,Voting.Value=Paxos:34:11,Voting.maxBal=Paxos:105:11,Voting.votes=Paxos:274:1]"
+        ]
+      },
+      "Checks": [
+        "Inv",
+        "prop_1560336937635612000",
+        "deadlock"
+      ],
+      "Kind": "pass",
+      "Property": "",
+      "Count": "3921",
+      "Completed": [
+        "Inv",
+        "prop_1560336937635612000",
+        "deadlock"
+      ],
+      "Pending": [],
+      "Temporal": false,
+      "Events": [],
+      "Rule": "",
+      "Location": "",
+      "Actions": [],
+      "Labels": []
+    },
+    {
+      "Project": "SpecificationRefinement",
+      "Root": "bad",
+      "Config": "bad.cfg",
+      "Modules": [
+        "bad",
+        "abstract"
+      ],
+      "Builtins": [
+        "Integers",
+        "Naturals",
+        "Sequences"
+      ],
+      "Facts": {
+        "Standard": [
+          "Integers",
+          "Sequences"
+        ],
+        "Settings": [
+          "SPECIFICATION Spec",
+          "PROPERTY Refinement",
+          "CHECK_DEADLOCK FALSE"
+        ],
+        "Bindings": [
+          "Spec initial bad:37:9",
+          "Spec next bad:37:17",
+          "Refinement initial abstract:28:9 [abstract.counter=bad:41:16,abstract.pc=bad:42:11]",
+          "Refinement action abstract:28:17 [abstract.counter=bad:41:16,abstract.pc=bad:42:11]"
+        ]
+      },
+      "Checks": [
+        "Refinement"
+      ],
+      "Kind": "action",
+      "Property": "Refinement",
+      "Count": "",
+      "Completed": [
+        "Refinement"
+      ],
+      "Pending": [],
+      "Temporal": false,
+      "Events": [],
+      "Rule": "refinement-v1",
+      "Location": "abstract:28:19",
+      "Actions": [
+        "Init bad:16:3",
+        "Next bad:29:3"
+      ],
+      "Labels": [
+        "<Next line 31, col 8 to line 32, col 23 of module bad>",
+        "<Next line 34, col 8 to line 35, col 23 of module bad>"
+      ]
+    },
+    {
+      "Project": "SpecifyingSystems/RealTime",
+      "Root": "MCRealTimeHourClock",
+      "Config": "MCRealTimeHourClock.cfg",
+      "Modules": [
+        "MCRealTimeHourClock",
+        "HourClock"
+      ],
+      "Builtins": [
+        "Naturals"
+      ],
+      "Facts": {
+        "Standard": [
+          "Naturals"
+        ],
+        "Settings": [
+          "CONSTANT Rho=1",
+          "CONSTANT MaxReal=5",
+          "CONSTANT SecondsPerHour=2",
+          "INIT BigInit",
+          "NEXT BigNext",
+          "PROPERTY ErrorTemporal"
+        ],
+        "Bindings": [
+          "MCRealTimeHourClock.Rho",
+          "MCRealTimeHourClock.MaxReal",
+          "MCRealTimeHourClock.SecondsPerHour",
+          "assume MCRealTimeHourClock:10:23",
+          "BigInit initial MCRealTimeHourClock:29:12",
+          "BigNext next MCRealTimeHourClock:23:12",
+          "ErrorTemporal temporal MCRealTimeHourClock:43:18"
+        ]
+      },
+      "Checks": [
+        "ErrorTemporal",
+        "deadlock"
+      ],
+      "Kind": "temporal",
+      "Property": "ErrorTemporal",
+      "Count": "",
+      "Completed": [
+        "ErrorTemporal",
+        "deadlock"
+      ],
+      "Pending": [],
+      "Temporal": true,
+      "Events": [],
+      "Rule": "clock-v1",
+      "Location": "MCRealTimeHourClock:43:18",
+      "Actions": [
+        "BigInit MCRealTimeHourClock:29:12",
+        "BigNext MCRealTimeHourClock:23:12"
+      ],
+      "Labels": [
+        "<BigNext line 23, col 12 to line 27, col 43 of module MCRealTimeHourClock>"
+      ]
+    },
+    {
+      "Project": "ewd840",
+      "Root": "EWD840",
+      "Config": "EWD840.cfg",
+      "Modules": [
+        "EWD840",
+        "TLAPS",
+        "SyncTerminationDetection"
+      ],
+      "Builtins": [
+        "Naturals"
+      ],
+      "Facts": {
+        "Standard": [
+          "Naturals"
+        ],
+        "Settings": [
+          "CONSTANT N=3",
+          "SPECIFICATION Spec",
+          "CHECK_DEADLOCK FALSE",
+          "INVARIANT TypeOK",
+          "INVARIANT TerminationDetection",
+          "INVARIANT Inv",
+          "PROPERTY Liveness",
+          "PROPERTY TDSpec"
+        ],
+        "Bindings": [
+          "EWD840.N",
+          "assume EWD840:12:25",
+          "Spec initial EWD840:103:9",
+          "Spec next EWD840:103:17",
+          "Spec fairness:WF_ EWD840:103:34 EWD840.vars EWD840.System",
+          "TypeOK invariant EWD840:20:3",
+          "TerminationDetection invariant EWD840:124:45",
+          "Inv invariant EWD840:155:3",
+          "Liveness temporal EWD840:129:24",
+          "TDSpec initial SyncTerminationDetection:54:9 [SyncTerminationDetection.N=EWD840:11:10,SyncTerminationDetection.active=EWD840:14:11,SyncTerminationDetection.terminationDetected=EWD840:120:1]",
+          "TDSpec action SyncTerminationDetection:54:17 [SyncTerminationDetection.N=EWD840:11:10,SyncTerminationDetection.active=EWD840:14:11,SyncTerminationDetection.terminationDetected=EWD840:120:1]",
+          "TDSpec fairness:WF_ SyncTerminationDetection:53:9 SyncTerminationDetection.vars SyncTerminationDetection.DetectTermination [SyncTerminationDetection.N=EWD840:11:10,SyncTerminationDetection.active=EWD840:14:11,SyncTerminationDetection.terminationDetected=EWD840:120:1]"
+        ]
+      },
+      "Checks": [
+        "TypeOK",
+        "TerminationDetection",
+        "Inv",
+        "Liveness",
+        "TDSpec"
+      ],
+      "Kind": "pass",
+      "Property": "",
+      "Count": "302",
+      "Completed": [
+        "TypeOK",
+        "TerminationDetection",
+        "Inv",
+        "Liveness",
+        "TDSpec"
+      ],
+      "Pending": [],
+      "Temporal": true,
+      "Events": [],
+      "Rule": "",
+      "Location": "",
+      "Actions": [],
+      "Labels": []
+    }
+  ]
+}

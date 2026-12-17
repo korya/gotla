@@ -20,7 +20,7 @@ const (
 )
 
 type Verdict struct {
-	Kind, Property, Count, Gap string
+	Kind, Property, Count, Gap, Cause string
 }
 
 var (
@@ -99,6 +99,7 @@ func Reference(raw record.Capture) Verdict {
 }
 
 type Output struct {
+	Scope                                         string
 	Version, Line, Column                         int
 	Outcome, Kind, Property, File, Cause, Message string
 	Pending, Completed, Values                    []string
@@ -114,15 +115,60 @@ type Output struct {
 	}
 }
 
-func decode(raw record.Capture) (Output, bool) {
+func decode(raw record.Capture, review bool) (Output, bool) {
 	var o Output
-	ok := raw.Failure == "" && json.Unmarshal([]byte(raw.Stdout), &o) == nil && o.Version == 1 && o.Completed != nil && o.Pending != nil
-	return o, ok
+	data := []byte(raw.Stdout)
+	var err error
+	if review {
+		err = StrictJSON(data, &o)
+	} else {
+		err = json.Unmarshal(data, &o)
+	}
+	return o, err == nil && strings.TrimSpace(raw.Stderr) == "" && o.Version == 1 && o.Completed != nil && o.Pending != nil
 }
 
-func Validated(raw record.Capture, root string) bool {
-	o, ok := decode(raw)
-	return ok && raw.Exit == 0 && o.Outcome == "validated" && o.File == root && len(o.Completed)+len(o.Pending) == 0
+const malformed = "invalid evidence"
+
+func diagnostic(o Output, exit int) Verdict {
+	if o.Exhaustive || o.Trace != nil || o.Count != nil || !o.partition(nil) {
+		return Verdict{Gap: malformed}
+	}
+	switch o.Outcome {
+	case "incomplete":
+		if exit == 2 && strings.TrimSpace(o.Cause) != "" {
+			if o.Kind != "" {
+				return Verdict{Gap: o.Kind, Kind: o.Outcome, Property: o.Property, Cause: o.Cause}
+			}
+			return Verdict{Gap: o.Cause, Kind: o.Outcome}
+		}
+	case "input-error":
+		if exit == 3 && o.Kind != "" && o.Message != "" && o.Line > 0 && o.Column > 0 && o.File != "" {
+			return Verdict{Gap: o.Kind, Kind: o.Outcome, Property: o.Property, Cause: o.Cause}
+		}
+	case "execution-error":
+		if exit == 4 && slices.Contains([]string{"read", "write", "explore"}, o.Cause) {
+			return Verdict{Gap: "execution-error", Kind: o.Outcome, Cause: o.Cause}
+		}
+	}
+	return Verdict{Gap: malformed}
+}
+
+// Validation classifies the standalone load separately from model checking.
+func Validation(raw record.Capture, root string) Verdict {
+	if gap := failure(raw); gap != "" {
+		return Verdict{Gap: gap}
+	}
+	o, ok := decode(raw, true)
+	if !ok {
+		return Verdict{Gap: malformed}
+	}
+	if raw.Exit == 0 && o.Outcome == "validated" && o.File == root && len(o.Completed)+len(o.Pending) == 0 &&
+		o.Kind == "" && o.Cause == "" && o.Message == "" &&
+		o.Trace == nil && o.Count == nil && o.Property == "" && o.Scope == "" &&
+		!o.Exhaustive && len(o.Values) == 0 && o.Line == 0 && o.Column == 0 {
+		return Verdict{Kind: "validated"}
+	}
+	return diagnostic(o, raw.Exit)
 }
 
 func (o Output) partition(checks []string) bool {
@@ -141,7 +187,7 @@ func (o Output) partition(checks []string) bool {
 
 func (o Output) traceValid() bool {
 	w := o.Trace
-	if w == nil || w.Loop == nil || len(w.States) == 0 || len(w.Steps) != len(w.States) {
+	if w == nil || w.Loop == nil || len(w.States) == 0 || len(w.States) > 1<<16 || len(w.Steps) != len(w.States) {
 		return false
 	}
 	if o.Kind == "temporal" {
@@ -163,24 +209,25 @@ func Candidate(raw record.Capture, checks []string) (Verdict, Output) {
 	if gap := failure(raw); gap != "" {
 		return Verdict{Gap: gap}, Output{}
 	}
-	o, ok := decode(raw)
-	invalid := Verdict{Gap: "invalid evidence"}
-	if !ok || strings.TrimSpace(raw.Stderr) != "" {
+	o, ok := decode(raw, checks != nil)
+	invalid := Verdict{Gap: malformed}
+	if !ok || checks != nil && o.Scope != "" {
 		return invalid, o
 	}
 	switch o.Outcome {
-	case "input-error", "incomplete":
-		if o.Outcome == "input-error" && raw.Exit != 3 || o.Outcome == "incomplete" && raw.Exit != 2 || o.Kind == "" {
-			return invalid, o
-		}
-		return Verdict{Gap: o.Kind}, o
+	case "input-error", "incomplete", "execution-error":
+		return diagnostic(o, raw.Exit), o
 	case "pass":
-		if raw.Exit != 0 || !o.Exhaustive || o.Count == nil || *o.Count < 0 || len(o.Pending) != 0 || o.Trace != nil || o.Property != "" || o.Kind != "" || !o.partition(checks) {
+		if o.Cause != "" || checks != nil && o.Message != "" || o.Line != 0 || o.Column != 0 || o.File != "" ||
+			raw.Exit != 0 || !o.Exhaustive || o.Count == nil || *o.Count < 0 || len(o.Pending) != 0 ||
+			o.Trace != nil || o.Property != "" || o.Kind != "" || !o.partition(checks) {
 			return invalid, o
 		}
 		return Verdict{Kind: "pass", Count: strconv.Itoa(*o.Count)}, o
 	case "violation":
-		if raw.Exit != 1 || o.Exhaustive || !slices.Contains([]string{"initial", "action", "invariant", "deadlock", "temporal"}, o.Kind) || !slices.Contains(o.Completed, o.Property) || !o.partition(checks) || !o.traceValid() {
+		if o.Cause != "" || o.Message != "" || o.Count != nil || raw.Exit != 1 || o.Exhaustive ||
+			!slices.Contains([]string{"initial", "action", "invariant", "deadlock", "temporal"}, o.Kind) ||
+			!slices.Contains(o.Completed, o.Property) || !o.partition(checks) || !o.traceValid() {
 			return invalid, o
 		}
 		return Verdict{Kind: o.Kind, Property: o.Property}, o
@@ -189,8 +236,10 @@ func Candidate(raw record.Capture, checks []string) (Verdict, Output) {
 }
 
 type Trial struct {
+	Validation                 Verdict
+	Missing                    string
 	TLC, Gotla                 Verdict
-	SANY, Validated            bool
+	SANY                       bool
 	Blocker                    string
 	Completed, Pending, Values []string
 	// Review is empty without a reviewed model-specific proof of coverage.
@@ -208,12 +257,20 @@ func Compare(a, b Trial) Result {
 	if a.TLC != b.TLC || a.TLC.Kind == "" || a.TLC.Kind == "pass" && a.TLC.Count == "" {
 		return Result{ReferenceGap, "reference disagreement"}
 	}
-	if a.Gotla != b.Gotla || a.Validated != b.Validated || a.Blocker != b.Blocker ||
+	for _, v := range []Trial{a, b} {
+		if v.Review != "" && v.Review != Verified {
+			return Result{Discrepancy, v.Review}
+		}
+		if v.Validation.Gap == malformed {
+			return Result{Discrepancy, "invalid validation evidence"}
+		}
+		if v.Gotla.Gap == malformed {
+			return Result{Discrepancy, "invalid check evidence"}
+		}
+	}
+	if a.Validation != b.Validation || a.Gotla != b.Gotla || a.Blocker != b.Blocker ||
 		!slices.Equal(a.Completed, b.Completed) || !slices.Equal(a.Pending, b.Pending) || !slices.Equal(a.Values, b.Values) {
 		return Result{Discrepancy, "candidate disagreement"}
-	}
-	if a.Gotla.Gap == "invalid evidence" {
-		return Result{Discrepancy, a.Gotla.Gap}
 	}
 	if a.Gotla.Gap != "" {
 		if a.Blocker != "" {
@@ -230,16 +287,21 @@ func Compare(a, b Trial) Result {
 	if a.Gotla.Property != a.TLC.Property || a.TLC.Kind != "pass" && a.TLC.Property == "" {
 		return Result{Discrepancy, "property mapping needs review"}
 	}
-	if !a.SANY || !b.SANY || !a.Validated {
+	if a.Validation.Gap != "" {
+		return Result{CandidateGap, strings.TrimSpace("validation " + a.Validation.Gap + " " + a.Validation.Cause)}
+	}
+	if a.Validation.Kind != "validated" {
 		return Result{CandidateGap, "load"}
 	}
+	if !a.SANY || !b.SANY {
+		return Result{Agreement, "missing SANY evidence"}
+	}
 	for _, v := range []Trial{a, b} {
-		switch v.Review {
-		case "verified":
-		case "":
+		if v.Missing != "" {
+			return Result{Agreement, v.Missing}
+		}
+		if v.Review == "" {
 			return Result{Agreement, "missing independent review"}
-		default:
-			return Result{Discrepancy, v.Review}
 		}
 	}
 	return Result{Verified, ""}

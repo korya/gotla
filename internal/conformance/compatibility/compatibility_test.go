@@ -80,7 +80,7 @@ func TestProtocols(t *testing.T) {
 
 func TestDecisions(t *testing.T) {
 	pass := Verdict{Kind: "pass", Count: "2"}
-	a := Trial{TLC: pass, Gotla: pass, SANY: true, Validated: true, Review: "verified"}
+	a := Trial{TLC: pass, Gotla: pass, SANY: true, Validation: Verdict{Kind: "validated"}, Review: "verified"}
 	for _, tc := range []struct {
 		edit func(*Trial)
 		want string
@@ -91,7 +91,7 @@ func TestDecisions(t *testing.T) {
 		{func(b *Trial) { b.Values = []string{"a", "a"} }, Discrepancy},
 		{func(b *Trial) { b.Gotla.Count = "3" }, Discrepancy},
 		{func(b *Trial) { b.Review = "" }, Agreement},
-		{func(b *Trial) { b.SANY = false }, CandidateGap},
+		{func(b *Trial) { b.SANY = false }, Agreement},
 	} {
 		b := a
 		tc.edit(&b)
@@ -111,7 +111,7 @@ func TestDecisions(t *testing.T) {
 func BenchmarkScore(b *testing.B) {
 	for b.Loop() {
 		v, _ := Candidate(record.Capture{Stdout: pass}, []string{"deadlock", "@deadlock"})
-		a := Trial{TLC: Reference(record.Capture{Stdout: success}), Gotla: v, SANY: true, Validated: true}
+		a := Trial{TLC: Reference(record.Capture{Stdout: success}), Gotla: v, SANY: true, Validation: Verdict{Kind: "validated"}}
 		if Compare(a, a).Class != Agreement {
 			b.Fatal(a)
 		}
