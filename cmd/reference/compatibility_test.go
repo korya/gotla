@@ -109,6 +109,10 @@ func surveyTree(root string, tree map[string][]byte, strict bool) error {
 type inspector func(dir string, p compat.Pair) string
 
 func (s survey) collect(ctx context.Context, dir string, i int, p compat.Pair, tree map[string][]byte, start process, inspect inspector) error {
+	return s.collectWithin(ctx, dir, i, p, tree, start, inspect, surveyBudget)
+}
+
+func (s survey) collectWithin(ctx context.Context, dir string, i int, p compat.Pair, tree map[string][]byte, start process, inspect inspector, budget time.Duration) error {
 	t := &s.Trials[i]
 	logs := filepath.Join(dir, t.Name)
 	if err := os.Mkdir(logs, 0700); err != nil {
@@ -146,7 +150,7 @@ func (s survey) collect(ctx context.Context, dir string, i int, p compat.Pair, t
 	if err = surveyTree(root, tree, true); err != nil {
 		return err
 	}
-	child, cancel := context.WithTimeout(ctx, surveyBudget)
+	child, cancel := context.WithTimeout(ctx, budget)
 	t.Raw = start(child, t.Command, cwd, logs, t.Env)
 	cancel()
 	if t.Stage == "check" && inspect != nil {
@@ -219,6 +223,10 @@ func TestCompatibility(t *testing.T) {
 		return files, libs
 	}
 	files, libs := inputs()
+	if side == "graphs" {
+		graphControl(t, cache, files, libs)
+		return
+	}
 	inv, err := compat.Discover(files)
 	surveyRequire(t, err)
 	s := survey{Side: side, Profile: profile, Started: time.Now().UTC().Format(time.RFC3339), Platform: runtime.GOOS + "/" + runtime.GOARCH, Inventory: inv, Trials: schedule(inv, side)}
