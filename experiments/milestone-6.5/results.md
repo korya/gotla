@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **97 of 111 conclusive pairs**. Three matches have independent verification. The other 94 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **100 of 111 conclusive pairs**. Three matches have independent verification. The other 97 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 | 97 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 | 11 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -30,7 +30,7 @@ At that stage, four other proof cases still failed. SimpleRegular reached name r
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the 94 agreements awaiting review, 84 were passes with matching counts and ten were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 97 agreements awaiting review, 87 were passes with matching counts and ten were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -508,7 +508,7 @@ Three more configurations now pass validation. ReadersWriters stops at `SelectSe
 
 In 87 separate comparisons, gotla matched TLC on 64 passes, 19 input errors and four violations. Passing state counts and printed values agreed. The violations covered two invariants, one action property and one temporal property. The previous build matched 11 of these cases.
 
-A separate import probe exposed an existing difference. Gotla accepts `SelectSeq` through `TLC` without explicitly importing `Sequences`. The pinned reference rejects that use. Gotla checks the predicate arity of `SelectSeq` and `SortSeq` but cannot evaluate them yet.
+A separate import probe exposed an existing difference. Gotla accepts `SelectSeq` through `TLC` without explicitly importing `Sequences`. The pinned reference rejects that use. At the LAMBDA stage, gotla checked the predicate arity of both `SelectSeq` and `SortSeq` but could not evaluate either one.
 
 ### Cost of the three new cases
 
@@ -536,15 +536,53 @@ The [TransitiveClosure investigation](transitive-closure.md) explains the high m
 
 The [SlidingPuzzles investigation](sliding-puzzles.md) resolved the slowdown observed after scratch reuse. Median elapsed time fell from 642.95 to 496.04 milliseconds. The original baseline was 595.17 milliseconds. TransitiveClosure took 668.07 ms and peaked at 12.84 MiB. The [new survey](comparison-survey.md) preserved all 188 results.
 
+## Sequence operations and CASE actions
+
+The [sequence operations survey](sequence-operations/summary.md) changes exactly three of the [previous 188 rows](lambda/pairs.csv). We also ran the released v0.2.0 executable against the frozen reference and reproduced the previous rows exactly. Both trials for each new match completed all configured checks with no pending checks. These matches await independent review.
+
+| Configuration | First blocker in v0.2.0 | Distinct states in TLC and gotla | Checks completed by gotla |
+| --- | --- | ---: | --- |
+| SchedulingAllocator | `\circ` | 1,690 | TypeInvariant, ResourceMutex, AllocatorInvariant, ClientsWillReturn, InfOftenSatisfied, ClientsWillObtain, deadlock |
+| AllocatorRefinement | `\circ` | 1,690 | SimpleAllocator, deadlock |
+| ReadersWriters/MC | `SelectSeq` | 21,527 | TypeOK, Safety, Liveness, deadlock |
+
+The allocator removes a queue entry by concatenating two slices. Removing the first or last item requires one empty slice. ReadersWriters filters a queue by request type. Once that worked, its `ReadOrWrite` action exposed another problem. The compiler had treated an entire `CASE` as a Boolean test. It now generates the selected arm's assignments, including `UNCHANGED`, as it does for `IF`. A disabled arm cannot fall through to another arm.
+
+### Sequence controls
+
+In 20 separate comparisons with TLC 2.19, 18 had matching values or evaluation errors. The other two used string inputs. TLC returned `"ab"` for `SubSeq("abc",1,2)` and `<<"a","b","c">>` for `SelectSeq("abc", LAMBDA a: TRUE)`. Gotla reported both as incomplete. The [CLI tests](../../cmd/gotla/finite_test.go) also cover state capture, nested predicates, counterexamples and action branches. A bare standard operator such as `PrintT` fails as a predicate on a nonempty sequence in TLC 2.19. The lambda form works.
+
+Four additional action controls matched TLC on initial assignments, multiple successors, overlapping conditions and fallback selection. The full acceptance suite passed all 90 trials.
+
+### Sequence performance
+
+Medians of five separate processes per completed combination on an Apple M4 Max, one worker, with `GOMEMLIMIT=512MiB` for gotla. Each run used a fresh copy of the inputs. We rotated the tool order and checked successful completion and distinct-state counts. The three values in each cell are **CPU milliseconds / elapsed milliseconds / peak RSS MiB**. CPU includes user and system time. We excluded incomplete v0.2.0 runs from timing.
+
+| Model | v0.2.0 | gotla cfb9aa7 | Manyan 0.23.0 |
+| --- | ---: | ---: | ---: |
+| EWD840 | 6.890 / 8.188 / 6.641 | 6.887 / 7.993 / 6.688 | 5.345 / 7.106 / 4.453 |
+| MCPaxosTiny | 153.541 / 154.104 / 11.078 | 152.997 / 154.057 / 10.969 | 162.558 / 164.970 / 7.234 |
+| SchedulingAllocator | Incomplete | 64.880 / 65.874 / 10.109 | 31.409 / 33.576 / 5.734 |
+| AllocatorRefinement | Incomplete | 100.243 / 101.121 / 11.000 | 46.124 / 48.077 / 5.484 |
+| ReadersWriters | Incomplete | 411.030 / 407.209 / 22.344 | 185.675 / 188.300 / 14.656 |
+
+On the three newly supported models, gotla took 1.96–2.16 times Manyan's elapsed time and used 1.52–2.01 times its peak memory. Manyan reports aggregate completion. These observations do not establish independent property coverage or qualify a release.
+
+With Go 1.27.5 the median of five samples was 1,532 ns, 5,376 bytes and 34 allocations to compile the selection fixture. Slicing 64 elements and retaining 48 in order took 995.1 ns with zero heap allocations per operation after warm-up.
+
+```sh
+go test -run '^$' -bench '^BenchmarkSequence(Lower|Operations)$' -count=5 -benchtime=200ms -benchmem ./internal/{compile,eval}
+```
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The fifteen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The sixteen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
 The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd` and the integer domain build from `27b63e6`. The enabled action build came from `70fce9e` and the stability build from `a2bf52c`. The recursive function build came from `75b4201` and the ordinary lookup build from `bb95d6a`.
 
-The LAMBDA build came from `5a85f36`.
+The LAMBDA build came from `5a85f36`. The sequence operations build came from `cfb9aa7`.
 
 The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the main survey.
 

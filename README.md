@@ -126,16 +126,16 @@ See the [CLI contract](docs/acceptance.md#provisional-cli-contract) for result f
 
 gotla can run many existing TLC models unchanged. It supports a subset of TLA+ and uses its own command line. Check your model with both tools before replacing TLC in CI.
 
-The [compatibility survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111. **gotla agreed on 97 of those 111 pairs.** Three agreements have independent verification so far.
+The [compatibility survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111. **The development build agreed on 100 of those 111 pairs.** Three agreements have independent verification so far.
 
 | Survey outcome | Pairs |
 | --- | ---: |
 | Independently verified agreement | 3 |
-| Agreement awaiting review | 94 |
-| Gaps in gotla | 14 |
+| Agreement awaiting review | 97 |
+| Gaps in gotla | 11 |
 | No conclusive TLC result | 77 |
 
-Look up a specific model in the [per-model results](experiments/milestone-6.5/lambda/pairs.csv). The v0.1.0 prerelease predates these compatibility improvements.
+Look up a specific model in the [per-model results](experiments/milestone-6.5/sequence-operations/pairs.csv). [v0.2.0](experiments/milestone-6.5/lambda/pairs.csv) matched 97 pairs. The development build adds ReadersWriters and two allocator configurations through support for `SelectSeq`, `SubSeq`, `\circ` and assignments in `CASE` arms.
 
 ### What v0.2.0 can check
 
