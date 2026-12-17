@@ -58,36 +58,39 @@ func (r *Progress) Record(from, to state.ID, _ state.ActionID, fresh bool) error
 // can stay here forever. Both WF and SF exclude that suffix if any assumed
 // changing action is enabled. Otherwise require all targets right here.
 func (r *Progress) Prove(ctx context.Context, t *p.Temporal, images func(state.ID, func(state.View) error) error, e Evaluator) error {
-	for i, internal := range r.internal {
-		err := images(state.ID(i+1), func(row state.View) error {
-			if err := ctx.Err(); err != nil {
+	// Images visits synchronously. Reuse one callback for all orbits.
+	var internal bool
+	visit := func(row state.View) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		satisfied := true
+		for _, g := range t.Goals {
+			ok, err := e.Predicate(t.Predicates[g.Target], row)
+			if err != nil {
 				return err
 			}
-			satisfied := true
-			for _, g := range t.Goals {
-				ok, err := e.Predicate(t.Predicates[g.Target], row)
+			satisfied = satisfied && ok
+		}
+		if satisfied {
+			return nil
+		}
+		if !internal {
+			for _, f := range t.Assumptions {
+				enabled, err := e.Enabled(t.Actions[f.Action], row)
 				if err != nil {
 					return err
 				}
-				satisfied = satisfied && ok
-			}
-			if satisfied {
-				return nil
-			}
-			if !internal {
-				for _, f := range t.Assumptions {
-					enabled, err := e.Enabled(t.Actions[f.Action], row)
-					if err != nil {
-						return err
-					}
-					if enabled {
-						return nil
-					}
+				if enabled {
+					return nil
 				}
 			}
-			return ErrConcrete
-		})
-		if err != nil {
+		}
+		return ErrConcrete
+	}
+	for i := range r.internal {
+		internal = r.internal[i]
+		if err := images(state.ID(i+1), visit); err != nil {
 			return err
 		}
 	}
