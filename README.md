@@ -2,13 +2,15 @@
 
 gotla is a TLA+ model checker written in Go. It runs as a single executable without Java or Docker. Give it a `.tla` module and a TLC `.cfg` file to check a finite model for invariant violations, deadlocks and progress failures.
 
-When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it also identifies the loop that can repeat forever.
+When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it identifies where the loop starts. If you opt into [checking a projected model](#check-liveness-with-view), the loop may repeat only in that view.
 
 [Download v0.2.0](https://github.com/korya/gotla/releases/tag/v0.2.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [CLI options](#check-options)
 
 ## Try it
 
 [Version 0.2.0](CHANGELOG.md#020---2026-12-17) adds quantified fairness, recurrence, eventual stability, `ENABLED`, symmetry reduction for safety checks, recursive functions and `LAMBDA` arguments.
+
+[Build from `master`](#build-from-source) for the [unreleased changes](CHANGELOG.md#unreleased), including action composition, `ALIAS` and `--temporal-view`. These features are unavailable in the v0.2.0 download.
 
 ### Check your own model
 
@@ -94,14 +96,35 @@ bin/gotla check testdata/models/Progress.tla --config testdata/models/StrongFALS
 | `--config FILE` | Select a configuration. The default is the adjacent file with the same stem. |
 | `--workers 1` | Use a single worker. This is currently the only supported count. |
 | `--no-deadlock` | Disable the built-in deadlock check for this run. |
-| `--temporal-view` | Check liveness on the configured `VIEW` graph. [Read the limitations](docs/development.md#temporal-checks-with-view) before relying on a projected verdict. |
+| `--temporal-view` | On `master`, allow [liveness checks on a projected graph](#check-liveness-with-view) when `VIEW` merges states. |
 | `--max-states N` | Stop as incomplete before admitting more than N distinct states. |
 | `--output FILE` | Create a new result file. Existing destinations remain unchanged. |
 | `--json` | Produce a structured result. Also available on `validate`. |
 
+### Check liveness with `VIEW`
+
+A TLC configuration can use `VIEW` to group states that differ only in details you want to ignore. By default, gotla stops a liveness check with exit 2 if two distinct states share a view. If every state has a unique view, no extra flag is needed.
+
+Use `--temporal-view` when you want a verdict for the projected graph. [Build from source](#build-from-source) and substitute your own module and configuration paths.
+
+```sh
+bin/gotla check MyModel.tla --config MyModel.cfg --temporal-view --json
+```
+
+For example, a counter that keeps increasing can revisit the same parity without repeating a value.
+
+```text
+Counter    0   →   1   →   2   →   3   →  …
+VIEW      even →  odd  →  even →  odd  →  …
+```
+
+**A projected pass can hide a real violation.** When states merge, JSON marks the verdict with `"scope":"view"`. A trace that crosses a merge shows each actual successor in `trace.successors` and the one-based loop entry in `trace.viewLoop`. The ordinary `trace.loop` stays zero.
+
+See [when to use this option](docs/development.md#temporal-checks-with-view) and [a model where projection changes the verdict](experiments/milestone-6.5/temporal-view.md#why-the-default-is-strict).
+
 ### Use gotla in CI
 
-Use the exit status to decide whether a check passed. Exit 2 means the check remains incomplete, even if gotla found no violation.
+Use the exit status to decide whether a check passed. If CI requires a verdict on concrete states, leave `--temporal-view` off. Treat exit 2 as incomplete even if gotla found no violation.
 
 | Exit | Meaning |
 | ---: | --- |
@@ -127,40 +150,46 @@ See the [CLI contract](docs/acceptance.md#provisional-cli-contract) for result f
 
 gotla can run many existing TLC models unchanged. It supports a subset of TLA+ and uses its own command line. Check your model with both tools before replacing TLC in CI.
 
-The [compatibility survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111. **The development build agreed on all 111 conclusive pairs.** Three agreements have independent verification. The other 108 still need review of the checks and evidence.
+### Supported features
 
-| Survey outcome | Pairs |
+| Area | v0.2.0 | Additions on `master` |
+| --- | --- | --- |
+| State exploration | Finite models, invariant and action checks, deadlocks, symmetry reduction for safety | Compose two complete actions with `A \cdot B`. Only the final state enters the search. |
+| Liveness | Weak and strong fairness, recurrence and eventual stability | Assume `<>[][A]_v`, including under finite universal quantifiers. After a finite prefix, every step must satisfy `A` or leave `v` unchanged. |
+| Configuration and traces | TLC configuration files and step-by-step counterexamples | Use `ALIAS` for display fields, computed `VIEW` expressions for state identity and [`--temporal-view`](#check-liveness-with-view) for projected checks. |
+| Expressions | Recursive functions, `LAMBDA` and membership tests such as `x \in Nat` | Use `SelectSeq` on sequences and define infix operators such as `\prec`. |
+
+Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. It can check existing PlusCal translations. PlusCal translation, source formatting and proof verification remain outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
+
+### Compatibility results
+
+The [original survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111 of them.
+
+| Comparison | Agreements with TLC |
 | --- | ---: |
-| Independently verified agreement | 3 |
-| Agreement awaiting review | 108 |
-| Gaps among conclusive pairs | 0 |
-| No conclusive TLC result | 77 |
+| [v0.2.0, original survey](experiments/milestone-6.5/lambda/pairs.csv) | 97/111 |
+| [Development build, same survey](experiments/milestone-6.5/temporal-view/pairs.csv) | **111/111** |
+| [Development build, separate retries](experiments/milestone-6.5/composition/retries/summary.md) | **29/31** by default |
 
-Look up a specific model in the [per-model results](experiments/milestone-6.5/composition/pairs.csv). [v0.2.0](experiments/milestone-6.5/lambda/pairs.csv) matched 97 pairs. The development build adds 14 matches, including [five passes and one liveness counterexample](experiments/milestone-6.5/results.md#six-additional-agreements) in the frozen survey. One graph configuration uses random samples, so a matching verdict can cover different graphs.
+Three of the 111 agreements have independent verification. The other 108 still need review of the checks and evidence. One configuration uses random samples, so matching verdicts can cover different graphs.
 
-[Separate retries](experiments/milestone-6.5/composition/retries/summary.md) with longer deadlines, extra modules or a different TLC version produced 31 repeatable results among the other 77 pairs. The development build matched 29, including MCCRDT and MCReplicatedLog. Both tools passed one more model, MCKVsnap, with different state counts. MCDistributedReplicatedLog remains incomplete by default. An [opt-in check](experiments/milestone-6.5/temporal-view.md) reproduced TLC’s liveness violation on the projected graph.
+Of the 77 inconclusive pairs, 31 yielded repeatable TLC results with longer deadlines, additional modules or a different TLC version. The other 46 remain inconclusive. Two of the 31 repeatable results differ from gotla’s default behavior.
 
-### What v0.2.0 can check
-
-- **Infinite domains.** gotla can test `x \in Nat` or look up `F[2]` for a function over `Nat`. It cannot enumerate all natural numbers to generate successors.
-- **Temporal properties.** For a finite set of workers, `\A p \in Workers : []<>ready[p]` requires every worker to become ready infinitely often. gotla supports this form of recurrence.
-- **Unsupported operations.** Evaluating `SelectSeq` or `SortSeq` still produces an incomplete result. Some valid TLA+ syntax can also produce input errors.
-- **Other tools.** gotla can check existing PlusCal translations. Proof verification, PlusCal translation and source formatting are outside the current CLI.
-
-See the [supported language and configuration features](docs/development.md#compatibility-limits) for more examples and restrictions.
+- **MCDistributedReplicatedLog** stops as incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation. Counting that opt-in result brings the retry total to 30/31.
+- **MCKVsnap** passes in both tools. Gotla keeps the full graph for liveness and visits 189,664 states. TLC uses symmetry and visits [32,293 states](experiments/milestone-6.5/operators/retries/summary.md#state-count-discrepancy).
 
 ## Performance against Manyan
 
-The [development build in PR #20](https://github.com/korya/gotla/pull/20) met the elapsed time and memory targets on all four workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload.
+The [build in PR #33](https://github.com/korya/gotla/pull/33) met the time and memory targets on all four safety workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload. Private 1 finished just 70 ms inside the elapsed time limit.
 
-Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0.
+Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0. These runs do not measure the cost of liveness checks or `--temporal-view`.
 
 | Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| MCPaxosTiny | 144.599 | 156.242 | 145.567 | 158.134 | 10.812 | 7.188 |
-| EWD840 | 6.510 | 5.237 | 7.810 | 6.807 | 6.469 | 4.406 |
-| Private 1 | 9,963.546 | 8,145.501 | 9,974.242 | 8,167.502 | 13.859 | 6.266 |
-| Private 2 | 5,516.723 | 5,023.603 | 5,525.038 | 5,033.952 | 13.750 | 6.109 |
+| MCPaxosTiny | 155.145 | 160.064 | 156.036 | 162.241 | 10.984 | 7.219 |
+| EWD840 | 6.444 | 4.969 | 7.411 | 6.564 | 6.734 | 4.375 |
+| Private 1 | 10,145.402 | 8,208.576 | 10,159.188 | 8,229.218 | 14.078 | 6.266 |
+| Private 2 | 5,632.903 | 5,014.655 | 5,631.087 | 5,021.471 | 13.953 | 6.141 |
 
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 
@@ -172,7 +201,7 @@ The [v0.1.0 prerelease comparison](experiments/milestone-6/results.md#four-tool-
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
 | [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.2.0 release checks](experiments/milestone-6/results.md#v020). |
-| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Close remaining gaps and independently verify more results. |
+| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Investigate [symmetry reduction in liveness checks](experiments/milestone-6.5/operators/retries/summary.md#state-count-discrepancy) and independently verify more results. |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Run the package checks
