@@ -138,3 +138,44 @@ func BenchmarkSymmetricHit(b *testing.B) {
 		}
 	}
 }
+
+func TestOrbitImages(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	s, a := symmetryFixture(ctx, 0)
+	id, _, err := s.Intern(state.View{a[2], s.pool.Tuple([]value.Word{a[1], a[4], a[2], a[5]})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.pool.Reset(0)
+	kept := s.pool.Retained()
+	seen := map[[3]value.Word]bool{}
+	err = s.Images(id, func(row state.View) error {
+		items := s.pool.Items(row[1])
+		if row[0] != items[5] || items[7] != a[5] || items[1] == row[0] {
+			t.Fatal(row, items)
+		}
+		seen[[3]value.Word{row[0], items[1], items[3]}] = true
+		return nil
+	})
+	if err != nil || len(seen) != 12 || s.pool.Mark() != 0 || s.pool.Retained() != kept {
+		t.Fatal(err, seen)
+	}
+	if err := s.Images(0, nil); err == nil {
+		t.Fatal("invalid id")
+	}
+	stop := errors.New("stop")
+	err = s.Images(id, func(row state.View) error {
+		if row[1].Temporary() {
+			return stop
+		}
+		return nil
+	})
+	if !errors.Is(err, stop) || s.pool.Mark() != 0 {
+		t.Fatal(err)
+	}
+	cancel()
+	if err := s.Images(id, nil); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+}

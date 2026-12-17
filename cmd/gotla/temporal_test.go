@@ -52,6 +52,24 @@ Weak == Spec /\ WF_x(Exit)
 Strong == Spec /\ SF_x(Exit)
 P == <>[](x#1)
 `
+	const nodes = `CONSTANT Proc
+VARIABLE x
+Sym == Permutations(Proc)
+`
+	const finish = nodes + `Init == x = Proc
+Step(i) == i \in x /\ x' = x \ {i}
+Next == (\E i \in Proc: Step(i)) \/ (x={} /\ UNCHANGED x)
+Spec == Init /\ [][Next]_x
+Fair == Spec /\ \A i \in Proc: WF_x(Step(i))
+P == <>(x={})
+`
+	const rotate = nodes + `Init == x \in Proc
+Next == x' \in Proc \ {x}
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+P == \A i \in Proc: <>(x=i)
+`
+	const two = "CONSTANT Proc = {a,b}\nSYMMETRY Sym\n"
+	const three = "CONSTANT Proc = {a,b,c}\nSYMMETRY Sym\n"
 	type scenario struct {
 		name, src, cfg string
 		code, count    int
@@ -59,6 +77,28 @@ P == <>[](x#1)
 		path           string // x values, followed by the one-based loop index
 	}
 	cases := []scenario{
+		{"symmetric termination", finish, three + fair + "P", 0, 4, "", ""},
+		{"concrete termination", finish, "CONSTANT Proc = {a,b,c}\n" + fair + "P", 0, 8, "", ""},
+		{"symmetric strong fairness", finish + `S == Spec /\ \A i \in Proc: SF_x(Step(i))
+Q == []<>(x={}) /\ <>[](x={})`, two + "SPECIFICATION S\nPROPERTY P Q", 0, 3, "", ""},
+		{"symmetric unfair stutter", finish, two + bare + "P", 1, 0, "P", "{a, b} {b}:2"},
+		{"symmetric alternation", rotate, two + bare + "P", 0, 2, "", ""},
+		{"symmetric starvation", rotate, three + bare + "P", 1, 0, "P", "b c:1"},
+		{"symmetric prefix suffices", finish + "Q == <>(x=Proc)", two + fair + "Q", 0, 4, "", ""},
+		{"symmetric response", finish + "Q == TRUE ~> (x={})", two + fair + "Q", 0, 4, "", ""},
+		{"symmetric output stays concrete", "ASSUME PrintT(42)\n" + finish, two + fair + "P", 0, 4, "", ""},
+		{"symmetric sampling rejected", "ASSUME RandomElement({TRUE})\n" + finish, two + fair + "P", 2, 0, "RandomElement", ""},
+		{"renamed goal fails", nodes + `CONSTANT First
+Init == x \in Proc
+Next == UNCHANGED x
+Spec == Init /\ [][Next]_x
+P == <>(x=First)`, two + "CONSTANT First = a\n" + bare + "P", 1, 0, "P", "b:1"},
+		{"renamed fairness disabled", finish + `CONSTANT First
+S == Spec /\ WF_x(Step(First))`, two + "CONSTANT First = b\nSPECIFICATION S\nPROPERTY P", 1, 0, "P", "{a, b} {a}:2"},
+		{"symmetric earlier orbit", nodes + `Init == x={}
+Next == IF x={} THEN x' \in {{i}: i \in Proc} ELSE x'={}
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+P == <>(x#{})`, two + bare + "P", 0, 3, "", ""},
 		{"suffix property remains unsupported", base + `P == <>[][FALSE]_x`, bare + "P", 2, 0, "temporal operand", ""},
 		{"suffix on projection", toggle + `S == Fair /\ <>[][FALSE]_TRUE
 P == <>[]x`, "SPECIFICATION S\nPROPERTY P", 1, 0, "P", "FALSE TRUE:1"},
@@ -280,6 +320,9 @@ P == <>(x=3)`, bare + "P", 1, 0, "P", "both"},
 			var r observation
 			if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != tc.code || stderr.Len() > 0 || json.Unmarshal(stdout.Bytes(), &r) != nil || r.Exhaustive != (tc.code == 0) || r.Count != tc.count {
 				t.Fatalf("%v want exit %d count %d: %s%s", err, tc.code, tc.count, stdout.String(), stderr.String())
+			}
+			if tc.name == "symmetric output stays concrete" && !slices.Equal(r.Values, []string{"42"}) {
+				t.Fatal(stdout.String())
 			}
 			if tc.code == 2 {
 				if r.Outcome != "incomplete" || !strings.Contains(r.Cause, tc.property) || r.Trace != nil || len(r.Completed) > 0 || len(r.Pending) == 0 || r.Values != nil || r.Line == 0 {
@@ -508,5 +551,34 @@ AlwaysMoves == []<><<Next>>_x
 				t.Fatal(out)
 			}
 		})
+	}
+}
+
+func TestTemporalSymmetryLimits(t *testing.T) {
+	c := stage(t, testbinary.Candidate(t, "."))
+	c.write("Probe.tla", `---- MODULE Probe ----
+EXTENDS TLC
+CONSTANT Proc
+VARIABLE x
+Sym == Permutations(Proc)
+Init == x \in Proc
+Next == x' \in Proc \ {x}
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+Always == <>(x \in Proc)
+Alternate == \A i \in Proc: <>(x=i)
+====`)
+	for _, tc := range []struct {
+		goal, limit string
+		exit, count int
+	}{
+		{"Always", "1", 0, 1},
+		{"Alternate", "1", 2, 0},
+		{"Alternate", "2", 0, 2},
+	} {
+		c.write("Probe.cfg", "CONSTANT Proc = {a,b}\nSYMMETRY Sym\nSPECIFICATION Spec\nPROPERTY "+tc.goal+"\n")
+		r := c.run(tc.exit, "check", c.path("Probe.tla"), "--max-states", tc.limit)
+		if r.Count != tc.count || r.Exhaustive != (tc.exit == 0) || r.Trace != nil || tc.exit == 2 && (r.Cause != "state-limit" || len(r.Completed) > 0) {
+			t.Fatal(r)
+		}
 	}
 }

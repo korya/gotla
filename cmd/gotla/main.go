@@ -114,8 +114,6 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 			}
 			storage = projected
 		}
-		// Collapsing symmetric states can invent or hide temporal cycles.
-		// Keep the full graph whenever a temporal monitor will run.
 		if len(groups) != 0 && p.Temporal == nil {
 			storage = store.WithSymmetry(composite, groups)
 		}
@@ -131,6 +129,7 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		checks.Edge = predicates.Edge
 	}
 	if t := p.Temporal; t != nil {
+		facts := temporal.Evaluator{Lookup: storage.Lookup, Predicate: worker.TemporalPredicate, Occurs: worker.Occurs, Enabled: worker.Enabled}
 		graph := new(temporal.Graph)
 		checks.Record = graph.Record
 		if projected != nil && p.TemporalView {
@@ -139,7 +138,6 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 			}
 		}
 		checks.Complete = func(ctx context.Context, count int) (result.Result, error) {
-			facts := temporal.Evaluator{Lookup: storage.Lookup, Predicate: worker.TemporalPredicate, Occurs: worker.Occurs, Enabled: worker.Enabled}
 			if err := graph.Label(ctx, t, facts); err != nil {
 				return result.Result{}, err
 			}
@@ -153,7 +151,15 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 			})
 		}
 	}
-	out, err := search.Explore(ctx, p, worker, storage, checks)
+	var out result.Result
+	trial := len(groups) > 0 && temporal.CanProveProgress(p)
+	if trial {
+		reduced := store.WithSymmetry(store.WithPool(store.New(ctx, len(p.Variables), limit), worker.Pool), groups)
+		out, err = proveProgress(ctx, p, worker, reduced, checks)
+	}
+	if !trial || errors.Is(err, temporal.ErrConcrete) {
+		out, err = search.Explore(ctx, p, worker, storage, checks)
+	}
 	if err == nil && projected != nil && projected.Merged {
 		out.Scope = "view"
 		out.Message = "VIEW merged distinct states. This result applies only to the projected graph."
@@ -174,4 +180,19 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		out.Events = events
 	}
 	return out, err
+}
+
+// Only the reduced pass uses a rank instead of a graph. Keep its visited
+// IDs, parent table and callbacks separate from any subsequent full search.
+func proveProgress(ctx context.Context, p *program.Program, worker *eval.Worker, reduced *store.Symmetric, checks search.Checks) (result.Result, error) {
+	var progress temporal.Progress
+	checks.Record = progress.Record
+	checks.Complete = func(ctx context.Context, count int) (result.Result, error) {
+		facts := temporal.Evaluator{Predicate: worker.TemporalPredicate, Enabled: worker.Enabled}
+		if err := progress.Prove(ctx, p.Temporal, reduced.Images, facts); err != nil {
+			return result.Result{}, err
+		}
+		return result.Result{Outcome: "pass", Count: count, Completed: p.Checks, Exhaustive: true}, nil
+	}
+	return search.Explore(ctx, p, worker, reduced, checks)
 }

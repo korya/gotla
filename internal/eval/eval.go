@@ -290,7 +290,8 @@ func (w *Worker) run(ctx context.Context, pc int, action state.ActionID, from st
 	w.untilPoll = 0
 	defer catch(&err)
 	if w.Pool != nil {
-		defer w.Pool.Reset(0)
+		// An enabledness probe can borrow an orbit image from the caller.
+		defer w.Pool.Reset(w.Pool.Mark())
 	}
 
 	defer w.rollback(0)

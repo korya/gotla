@@ -4,6 +4,8 @@
 
 ### Added
 
+- Use declared `SYMMETRY` to prove eventuality, recurrence and stabilization when the search can rule out a failing infinite behavior. Inconclusive proofs fall back to the full graph for concrete counterexamples.
+
 - Check liveness on the graph defined by `VIEW` with `gotla check --temporal-view`. Projected traces show each concrete successor and identify the view where the loop repeats.
 - Compose two complete next-state actions with `A \cdot B`. Only the final state enters the search and the counterexample.
 - Check progress under `<>[][A]_v` assumptions, including finite universal quantifiers. The restriction applies to the repeating loop of a counterexample.

@@ -235,3 +235,37 @@ func (o *keyOrder) Swap(i, j int) {
 	a[i], a[j] = a[j], a[i]
 	a[i+1], a[j+1] = a[j+1], a[i+1]
 }
+
+// Images visits all renamings of the representative, including the identity.
+// Each row and its nested values are borrowed for the duration of visit.
+func (s *Symmetric) Images(id state.ID, visit func(state.View) error) error {
+	row, err := s.Lookup(id)
+	if err != nil {
+		return err
+	}
+	mark := s.pool.Mark()
+	defer s.pool.Reset(mark)
+	for i, perm := range s.permutations {
+		if err := s.ctx.Err(); err != nil {
+			return err
+		}
+		if i == 0 {
+			if err := visit(row); err != nil {
+				return err
+			}
+			continue
+		}
+		s.pool.Reset(mark)
+		clear(s.memo)
+		for dst, src := range perm {
+			s.image[src] = s.symbols[dst]
+		}
+		for j, x := range row {
+			s.best[j] = s.rename(x)
+		}
+		if err := visit(s.best); err != nil {
+			return err
+		}
+	}
+	return nil
+}
