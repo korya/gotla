@@ -64,7 +64,7 @@
   },
   "internal/config": {
     "Tests": ["TestConfig"],
-    "Benchmarks": {"BenchmarkConfig":"Eight settings including sets and scoped overrides"}
+    "Benchmarks": {"BenchmarkConfig":"Nine settings including ALIAS, sets and scoped overrides"}
   },
   "internal/app/load": {
     "Tests": ["TestDiscovery"],
