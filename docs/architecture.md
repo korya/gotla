@@ -219,9 +219,11 @@ An existential search can reuse work across several bindings. The optimizer mark
 | --- | --- | --- |
 | Derived function | Ordered expression tree, state direction, fixed slots and local binding order | One predicate on one worker. Skip generation, post-state interpretation, free locals, effects and unknown forms. Clear borrowed handles before scratch reset. |
 | Constant operator result | Instruction site and up to four available scalar arguments. Closed single-argument operators can share a compiler-assigned definition ID. | One worker, up to 512 direct entries and 2,048 entries in the fallback map. Skip recursive entry and post-state interpretation. Retain scalars or flat collections of at most twelve words. |
-| Record or function result | Instruction ID and up to three complete stable inputs, distinguishing current, successor and local slots | One worker, 16,384 buckets and up to 32,768 admissions. Skip borrowed keys and bound the newly retained tree to 96 words per admission. |
+| Record, function or collection from a function lookup | Instruction ID and up to three complete stable inputs, distinguishing current, successor and local slots | One worker, 16,384 buckets and up to 32,768 results that grow the pool. Skip borrowed keys and bound each new tree to 96 words. |
 | Source predicate | Instruction slot and up to two free scalar locals | One source expansion. Only predicates independent of the successor qualify. Clear the 256 entries at the next expansion. |
 | Field position | Instruction or scalar key and domain size | One worker. Check the actual key after a hint hit. A mismatch falls back to checked lookup. |
+
+For an ordinary function lookup, track the key expression, all domains and the body. Only the body binds the key variables. Recursive calls, local functions and prepared tables follow their own evaluation rules.
 
 A cache key must never force an unused argument. A hash selects a bucket and the complete key decides equality. Only successful evaluations can populate slots. Closed literal sets can use bit masks. Membership with dynamic elements preserves errors and events in source order. Direct constructors can fill canonical scratch storage without sorting again when the domain already establishes that order.
 

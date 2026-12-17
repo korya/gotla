@@ -225,6 +225,15 @@ OK == ENABLED Use(LAMBDA v: v'=x+1)`, "INVARIANT OK", 3, ""},
 OK == [][Use(LAMBDA v: v'=(v+1)%3)]_x`, "PROPERTY OK", 3, ""},
 		{"lambda nested powerset", cycle + `Piece == SUBSET (0..20)
 OK == {{x},{1,2}} \in SUBSET Piece /\ {{21}} \notin SUBSET Piece /\ {} \in SUBSET Piece`, "INVARIANT OK", 3, ""},
+		{"repeated filtered lookups", cycle + `F[n \in 0..3] == {i \in 0..x : i <= 6 \div n}
+OK == \A repeat \in 1..3 : \A k \in 1..3 : F[k] = 0..x`, "INVARIANT OK", 3, ""},
+		{"lookup in action property", `VARIABLE x
+Init == x=0
+Next == x' \in 0..2
+F[n \in Nat] == {i \in 0..2 : i=x \/ i=n}
+OK == [][\A k \in 0..2 : F[k]={x,k} /\ (F[k])'={x',k}]_x`, "PROPERTY OK", 3, ""},
+		{"repeated effectful lookup", cycle + `F[n \in Nat] == {Print(n,x+n), x, x+2}
+OK == \A k \in 1..2 : F[1]=x..(x+2)`, "INVARIANT OK", 3, "1  1;1  1;1  2;1  2;1  3;1  3"},
 		{"lazy unused division", cycle + `F[n \in 0..3] == (6+x) \div n
 OK == F[2]=(6+x) \div 2 /\ [i \in 0..3 |-> 6 \div i][2]=3`, "INVARIANT OK", 3, ""},
 		{"lazy infinite keys", cycle + `F[n \in Nat] == n+x
