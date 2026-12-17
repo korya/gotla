@@ -1,6 +1,7 @@
 package value
 
 import (
+	"cmp"
 	"slices"
 	"testing"
 )
@@ -79,6 +80,49 @@ func TestPool(t *testing.T) {
 	}
 	if text, ok := p.BoundedText(f, 1024); ok || text != "" {
 		t.Fatal("unbounded expansion")
+	}
+}
+
+func TestCompositeOrder(t *testing.T) {
+	p := Pool{Strings: []string{"z", "a"}}
+	lo, _ := Integer(MinInt)
+	hi, _ := Integer(MaxInt)
+	// The expected order is independent of handle allocation and string IDs.
+	ordered := []Word{
+		lo, Int(-1), Int(0), Int(1), hi, False, True, String(1), String(0), Model(1), Model(0),
+		p.Set(nil), p.Set([]Word{Int(-1)}), p.Set([]Word{Int(0)}),
+		p.Tuple(nil), p.Tuple([]Word{Int(-1)}), p.Tuple([]Word{Int(0)}),
+	}
+	prefix := p.Keep(p.Set([]Word{True}))
+	for i, a := range ordered {
+		left := p.Keep(p.Tuple([]Word{prefix, a, Int(1)}))
+		for j, b := range ordered {
+			// Test both equal handles and structurally equal nested values.
+			for _, first := range []Word{prefix, p.Set([]Word{True})} {
+				right := p.Tuple([]Word{first, b, Int(1)})
+				if got := p.Compare(left, right); got != cmp.Compare(i, j) || p.Equal(left, right) != (i == j) {
+					t.Fatalf("pair (%d, %d) compared as %d", i, j, got)
+				}
+			}
+		}
+	}
+	// Equal nested values with different handles must not hide a later difference.
+	a := p.Set([]Word{p.Tuple([]Word{Int(-1)}), p.Tuple([]Word{hi})})
+	b := p.Set([]Word{p.Tuple([]Word{Int(0)}), p.Tuple([]Word{Int(-1)})})
+	if p.Compare(a, b) != 1 || p.Compare(b, a) != -1 {
+		t.Fatal("wrong order after equal prefix")
+	}
+}
+
+func BenchmarkTupleCompare(b *testing.B) {
+	var p Pool
+	x := p.Keep(p.Tuple([]Word{Int(1), Int(-1)}))
+	y := p.Tuple([]Word{Int(1), Int(0)})
+	b.ReportAllocs()
+	for b.Loop() {
+		if p.Compare(x, y) != -1 {
+			b.Fatal("wrong tuple order")
+		}
 	}
 }
 

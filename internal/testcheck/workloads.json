@@ -91,8 +91,8 @@
     "Benchmarks": {"BenchmarkSANY":"Decode an offline SANY XML document with one declaration"}
   },
   "internal/value": {
-    "Tests": ["TestWords","TestPool","TestLookupHints"],
-    "Benchmarks": {"BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
+    "Tests": ["TestWords","TestPool","TestCompositeOrder","TestLookupHints"],
+    "Benchmarks": {"BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
     "Tests": ["TestLower","TestLambdaLower","TestFairTemplates","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],

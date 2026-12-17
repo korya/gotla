@@ -130,8 +130,17 @@ func (p *Pool) Compare(a, b Word) int {
 	if len(x) != len(y) {
 		return cmp.Compare(len(x), len(y))
 	}
-	for i := range x {
-		if d := p.Compare(x[i], y[i]); d != 0 {
+	// Skip identical keys and shared values before recursing. Integers
+	// have two zero tag bits and preserve signed order in their encoding.
+	for i, left := range x {
+		right := y[i]
+		if left == right {
+			continue
+		}
+		if (left|right)&3 == 0 {
+			return cmp.Compare(int64(left), int64(right))
+		}
+		if d := p.Compare(left, right); d != 0 {
 			return d
 		}
 	}
