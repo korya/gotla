@@ -1,8 +1,12 @@
-# gotla v0.1.0 prerelease checks
+# gotla release checks
+
+See [v0.2.0](#v020) for the current release results.
+
+## v0.1.0 prerelease
 
 [gotla v0.1.0](https://github.com/korya/gotla/releases/tag/v0.1.0) is a prerelease. It lets macOS, Linux and Windows users try the CLI while [Milestone 6](../../docs/milestones/milestone-6.md) qualification continues.
 
-## Apple Silicon artifact
+### Apple Silicon artifact
 
 Built from a clean checkout of [cfea2d5](https://github.com/korya/gotla/commit/cfea2d5706bed700bffe723e93ac1e2d4877e6e7) on December 15, 2026. The command was `go build -trimpath -o "$out/gotla" ./cmd/gotla` with Go 1.27.5 on macOS arm64. The prerelease retains the toolchain’s ad hoc signature. Developer ID signing and notarization are deferred for v0.
 
@@ -13,7 +17,7 @@ Built from a clean checkout of [cfea2d5](https://github.com/korya/gotla/commit/c
 
 The [published checksums](https://github.com/korya/gotla/releases/download/v0.1.0/SHA256SUMS) and downloaded archive matched the local files byte for byte. The executable retained its permissions after extraction into a directory with spaces.
 
-## Apple Silicon correctness
+### Apple Silicon correctness
 
 The test driver used the extracted executable. It ran on a reference Mac with Java and Docker available. The [clean Mac checks](../../docs/development.md#verify-a-packaged-mac-build) remain open locally and in CI. No dedicated clean runner was registered at publication.
 
@@ -27,7 +31,7 @@ The test driver used the extracted executable. It ran on a reference Mac with Ja
 
 After publishing, the downloaded CLI passed Counter with Bounded in three states. BelowTwo failed on the third state with exit 1. Progress with WeakFALSE failed on ProgressMade with exit 1 and a loop to state 1.
 
-## Experimental cross-builds
+### Experimental cross-builds
 
 The [archive checksums](https://github.com/korya/gotla/releases/download/v0.1.0/SHA256SUMS-archives) cover all five downloads. Each ZIP contains one executable. All five downloads matched the locally tested files and contained the expected revision and architecture.
 
@@ -45,7 +49,7 @@ Reproduce each cross-build from the clean tag. Choose `linux` or `windows` and `
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=true -o "$out/gotla" ./cmd/gotla
 ```
 
-## Four-tool comparison on the reference Mac
+### Four-tool comparison on the reference Mac
 
 All 80 scheduled launches produced valid results. The packaged macOS executable met the wall and peak RSS limits on each model. Offline replay matched all three receipts and reproduced the eight decisions.
 
@@ -91,6 +95,53 @@ The [v0.2.0 release](https://github.com/korya/gotla/releases/tag/v0.2.0) targets
 
 The [compatibility survey](../milestone-6.5/results.md) distinguishes independently verified results from agreements awaiting review. The [release procedure](../../docs/release.md) covers the Linux build, native tests and comparison of the archives.
 
-The maintainer approved two exceptions for v0.2.0. No dedicated clean Mac runner was available. The release workflow compares the new files with its own manifest before upload. The comparison against the rehearsal files follows publication.
+The maintainer approved two exceptions for v0.2.0. No dedicated clean Mac runner was available. The publisher verified its own manifest before upload. We compared the public files with the rehearsal files after publication.
 
 The macOS executable has an ad hoc signature. It lacks Developer ID signing and Apple notarization.
+
+### Release evidence
+
+The [rehearsal](https://github.com/korya/gotla/actions/runs/49980909281) tested [677d8a5](https://github.com/korya/gotla/commit/677d8a5a642368f44e123ef5b024ca4bb18df7ed) on all five targets. Ubuntu cross-compiled the binaries with Go 1.27.5. Each platform ran four smoke tests. Apple Silicon and Linux x86-64 also ran the offline acceptance suite.
+
+| Local check on Apple Silicon | Result |
+| --- | --- |
+| Signature and build metadata | Ad hoc signature verified. The executable identified the clean tagged revision. |
+| Front end | 88 trials, zero gaps |
+| Reference correctness | 228 trials, zero gaps |
+| Full acceptance | 90 of 90 trials passed |
+| Performance | 80 valid measurements. Offline replay confirmed all eight decisions. |
+
+### Performance of the packaged Mac executable
+
+gotla met both [performance limits](../../docs/product.md#tla-006-performance) on all four workloads. It finished MCPaxosTiny faster than Manyan. Manyan used less peak memory on every workload.
+
+Each row shows the median of five launches on an Apple M4 Max with one worker per process. The harness rotated tool order and included startup time. The comparison used Manyan 0.23.0, everystate 0.4.6 and TLC 2.19.
+
+| Workload | Tool | Elapsed (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: |
+| EWD840 | gotla | 8.474 | 6.531 |
+| EWD840 | Manyan | 7.745 | 4.375 |
+| EWD840 | everystate | 9.061 | 12.484 |
+| EWD840 | TLC | 715.215 | 271.125 |
+| MCPaxosTiny | gotla | 148.255 | 11.141 |
+| MCPaxosTiny | Manyan | 163.741 | 7.188 |
+| MCPaxosTiny | everystate | 347.110 | 14.703 |
+| MCPaxosTiny | TLC | 1,696.800 | 910.328 |
+| Private 1 | gotla | 10,020.124 | 13.797 |
+| Private 1 | Manyan | 8,258.970 | 6.297 |
+| Private 1 | everystate | 29,606.571 | 17.172 |
+| Private 1 | TLC | 75,261.668 | 10,156.703 |
+| Private 2 | gotla | 5,552.330 | 13.906 |
+| Private 2 | Manyan | 5,048.974 | 6.125 |
+| Private 2 | everystate | 16,802.477 | 17.156 |
+| Private 2 | TLC | 29,409.011 | 10,170.297 |
+
+### Published files
+
+The [publication run](https://github.com/korya/gotla/actions/runs/49984157857) rebuilt all five ZIPs from the annotated tag. All five public ZIPs and both checksum files matched the rehearsal byte for byte. The downloaded Mac binary passed the ten README commands.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `gotla_0.2.0_darwin_arm64.zip` | `16a412b6c085cbfbb5be62bb3fda79da45285ecfc67f8dfd0d80f94029540e6a` |
+| `gotla` | `5074b32b9899a9755a770790d04fe78e7837502cfa2c22a23f476128e01861a0` |
+| `SHA256SUMS-archives` | `65f83dc5d82cca5520a6e86a8790af364214fb41d27b4e4cc9a9c1b8af3f8a5f` |
