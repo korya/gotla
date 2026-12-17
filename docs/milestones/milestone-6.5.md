@@ -117,7 +117,7 @@ The approach would fail if the manifests could not identify stable pairs or if i
 - `cmd/reference/comparison_test.go:16–24` and `cmd/reference/frontend.go:223–247` provide the opt-in pattern and SANY invocation. Reuse `internal/conformance/adapter/prepare.go:12–33` and `internal/conformance/runner/run.go:18–106` for invocation and capture in step 2.
 - `internal/conformance/adapter/config.go:12–14,40–94`, `decode.go:43–72,139–141` and `internal/conformance/replay/replay.go:28–45` limit fixture decoding. Step 3 must avoid hardcoded root names and new unchecked defaults.
 - `go.mod:1–3`, `docs/development.md:5–13` and `.github/workflows/ci.yml:25–51` define Go checks, formatting and the separate reference job. Steps 1–5 use ordinary Go tests and deterministic doubles locally. Keep downloads and Java outside package checks.
-- `internal/archtest/packages.json:3–18` and `internal/testcheck/workloads.json:2–19` require explicit package boundaries and workloads. Register the new critical package and benchmarks in steps 1 and 3. Limit its project imports to the record package. Let `cmd/reference` orchestrate the adapters, front end and replay. Follow `AGENTS.md:3–12` for each fix.
+- `internal/archtest/packages.json:3–18` and `internal/testcheck/workloads.json:2–19` require explicit package boundaries and workloads. Register the new critical package and benchmarks in steps 1 and 3. Limit its project imports to the record package. Let `cmd/reference` orchestrate the adapters, front end and replay. Follow [AGENTS.md](../../AGENTS.md#changelog-for-every-pull-request) for each fix.
 - No service, port, database migration or background worker changes. The repository sweep found no competing open PR or existing general survey.
 
 ## Test plan

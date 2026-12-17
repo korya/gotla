@@ -115,7 +115,7 @@ The sweep at `1f5f221` found no open PR covering this change. The earlier tempor
 - `docs/architecture.md:141–149` and `internal/archtest/packages.json` keep compilation independent of evaluation. Steps 2–4 pass program data and inject callbacks at the composition root.
 - `go.mod:1–3` and `docs/development.md:5–19,28–35` specify Go, package tests, formatting, vet, benchmark workloads and the CI driver. Steps 1–5 register tests and benchmarks in `internal/testcheck/workloads.json`.
 - `docs/milestones/milestone-5.md:47–53` requires validation before output and a graph-free safety path. Steps 2–4 preserve both invariants.
-- `docs/development.md:94–99,159–193,251–255` and `docs/acceptance.md:35–41` supply the integration, survey and measurement commands for step 6. `AGENTS.md:3–9` governs changelog updates.
+- `docs/development.md:94–99,159–193,251–255` and `docs/acceptance.md:35–41` supply the integration, survey and measurement commands for step 6. [AGENTS.md](../../AGENTS.md#changelog-for-every-pull-request) governs changelog updates.
 - This is a local checker change. It adds no service, port, migration, background job, dependency, CLI flag or public schema.
 
 ## Test plan
