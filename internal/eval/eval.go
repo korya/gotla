@@ -32,6 +32,7 @@ type bindings struct {
 	saved           []bool
 }
 type Worker struct {
+	stages     map[int]*Worker
 	registers  map[int64]value.Word
 	postSaved  []int // assignment depth plus one, zero when uncached
 	postValues []value.Word
@@ -322,6 +323,11 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			if !ok {
 				pc = i.A
 			}
+		case p.Compose:
+			if err := w.compose(pc, i, action, from, emit); err != nil {
+				return err
+			}
+			goto resume
 		case p.Each:
 			undo := len(w.undo)
 			var stop error

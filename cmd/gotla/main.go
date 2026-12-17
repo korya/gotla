@@ -133,7 +133,7 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 				return result.Result{}, err
 			}
 			return check.Complete(ctx, p, count, func(goal program.Goal) (*result.Trace, error) {
-				w, err := temporal.Check(ctx, graph, temporal.Monitor{Goal: goal, Assumptions: t.Assumptions})
+				w, err := temporal.Check(ctx, graph, temporal.Monitor{Goal: goal, Assumptions: t.Assumptions, RequiredOnLoop: t.RequiredOnLoop})
 				if err != nil || w == nil {
 					return nil, err
 				}

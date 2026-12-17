@@ -403,3 +403,26 @@ func TestInterruptedAnalysis(t *testing.T) {
 		t.Fatal(w, err)
 	}
 }
+
+func TestSuffixAction(t *testing.T) {
+	f := Facts{True: []bool{false}}
+	g := fixture{roots: []state.ID{1}, facts: []Facts{f, f},
+		edges: [][]Edge{
+			{{To: 2, Via: 1, Taken: []bool{false}}},
+			{{To: 1, Via: 2, Taken: []bool{false}}, {To: 2, Taken: []bool{true}}},
+		}}
+	m := Monitor{RequiredOnLoop: []int{0}}
+	w, err := Check(t.Context(), g, m)
+	if err != nil || w == nil || w.Loop != 2 || !slices.Equal(w.States, []state.ID{1, 2}) {
+		t.Fatal(w, err)
+	}
+	w.Loop = 1
+	w.Actions[1] = 2
+	if !errors.Is(validate(t.Context(), g, m, w), invalid) {
+		t.Fatal("accepted a forbidden closing edge")
+	}
+	g.edges[1] = g.edges[1][:1]
+	if w, err = Check(t.Context(), g, m); err != nil || w != nil {
+		t.Fatal(w, err)
+	}
+}
