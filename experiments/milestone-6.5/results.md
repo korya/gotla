@@ -2,15 +2,15 @@
 
 Gotla and TLC agree on **94 of 111 conclusive pairs**. Three matches have independent verification. The other 91 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -432,15 +432,75 @@ The [isolated benchmark](../../internal/eval/indexed_test.go) sums 32 natural nu
 go test -run '^$' -bench '^BenchmarkIndexedFunction$' -count=5 -benchtime=200ms -benchmem ./internal/eval
 ```
 
+## Ordinary function lookups
+
+The [lookup survey](lookups/summary.md) uses the original 188 configurations. Every row matched the previous report. Agreement remains at 94 of 111 conclusive pairs, including three independently verified matches.
+
+TLC can evaluate `F[2]` for `F[n \in 0..3] == 6 \div n`. The previous checker evaluated `F[0]` while building the table and reported division by zero. The new evaluator checks the requested key and binds it directly. Direct applications can also use `Nat`, `Int` and `STRING` without enumerating them.
+
+### Focused comparisons
+
+We compared 112 small cases with the pinned TLC build, including the previous 48 recursive cases. These development runs are separate from the survey. We compared pass or rejection, distinct states on passes and printed values in order.
+
+| Agreement with TLC | Previous build | Lookup build |
+| --- | ---: | ---: |
+| Outcome and passing state count | 94/112 | 112/112 |
+| Also matched model output | 61/112 | 111/112 |
+
+The new build matched 97 passes and 15 rejected inputs. One output difference remains. Given an unused scalar `G == Print(99,0)` followed by a constant function that prints, TLC also prints `99  0`. Gotla leaves the unrelated scalar unevaluated.
+
+The [CLI tests](../../cmd/gotla/finite_test.go) cover named and anonymous functions, local aliases and functions passed to or returned by operators. They also check invalid keys, model output and a violation trace. Repeated state-dependent calls can print the body twice. TLC tries to evaluate finite constant functions before checking assumptions. For functions that can print in the root module, gotla keeps only a completed table. If a later key fails, the earlier output remains visible and direct applications can still succeed.
+
+### Repeated lookups in small constant tables
+
+Applying every function by key slowed down models that repeatedly read the same small constant tables. It also prevented the optimizer from recognizing fixed lookups inside other expressions. The compiler preserves fixed lookups for simple, pure functions with at most 32 listed keys. The domain must be a literal set or a union of literal sets.
+
+The first demand can build a table. If a key fails, the worker discards the partial table and returns to evaluating the requested keys individually. The [regression cases](../../cmd/gotla/finite_test.go) include an incomplete `CASE`, an invalid key after fallback and a whole table with a division by zero.
+
+### Cost of a single requested key
+
+We used a synthetic model to isolate the cost of building a table once per state. Save this as `Lookup.tla`.
+
+```tla
+---- MODULE Lookup ----
+EXTENDS Naturals
+VARIABLE x
+Init == x=0
+Next == x'=(x+1)%1024
+F[n \in 0..2047] == n+x
+OK == F[x]=2*x
+====
+```
+
+```sh
+printf 'INIT Init\nNEXT Next\nINVARIANT OK\n' > Lookup.cfg
+GOMEMLIMIT=512MiB gotla check Lookup.tla --config Lookup.cfg --json --workers 1
+```
+
+Both builds and TLC passed with 1,024 distinct states. The table shows medians of seven processes per build on an Apple M4 Max. We alternated which build ran first. CPU includes user and system time. Elapsed time includes startup.
+
+| Build | CPU (ms) | Elapsed (ms) | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: |
+| Previous (`75b4201`) | 45.75 | 40.10 | 11.77 |
+| Lookup (`bb95d6a`) | 3.16 | 4.31 | 5.61 |
+
+The first batch ran during heavy system load. Its median elapsed times were 87.73 ms and 10.40 ms. The table shows the repeat batch, including the first run of each binary. The previous build took 38.67–44.88 ms. The lookup build took 4.09–8.96 ms. The 9.3× speedup applies to this workload.
+
+The [isolated benchmarks](../../internal/eval/indexed_test.go) test a lookup in `0..3` and `0..1000000000`. Median times across five samples were 43.83 ns and 43.88 ns respectively. Both reported zero heap allocations per operation after warmup.
+
+```sh
+go test -run '^$' -bench '^BenchmarkFunctionLookup' -count=5 -benchtime=200ms -benchmem ./internal/eval
+```
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All thirteen reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). All fourteen reports use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
-The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd` and the integer domain build from `27b63e6`. The enabled action build came from `70fce9e` and the stability build from `a2bf52c`. The recursive function build came from `75b4201`.
+The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd` and the integer domain build from `27b63e6`. The enabled action build came from `70fce9e` and the stability build from `a2bf52c`. The recursive function build came from `75b4201` and the ordinary lookup build from `bb95d6a`.
 
-The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the thirteen reports.
+The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the fourteen reports.
 
 ## Earlier five-second pilot
 
