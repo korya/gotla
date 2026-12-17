@@ -117,6 +117,8 @@ func (c tiny) fails(path []state.ID, loop int) bool {
 		return seen&c.target == 0
 	case p.Recurs:
 		return repeating&c.target == 0
+	case p.StabilizesAfter:
+		return seen&c.trigger != 0 && repeating&^c.target != 0
 	case p.Stabilizes:
 		return repeating&^c.target != 0
 	case p.RecurringAction:
@@ -282,7 +284,7 @@ func TestTemporalPatterns(t *testing.T) {
 				c.kind = p.RecurringAction
 				c.checked = action{taken: q}
 				c.check(t)
-				for _, kind := range []p.GoalKind{p.InitialAlways, p.InitialEventually, p.AlwaysAfter} {
+				for _, kind := range []p.GoalKind{p.InitialAlways, p.InitialEventually, p.AlwaysAfter, p.StabilizesAfter} {
 					c.kind = kind
 					for trigger := range 4 {
 						c.trigger = trigger

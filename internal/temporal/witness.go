@@ -136,6 +136,9 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 			if i >= w.Loop-1 && f.True[goal.Target] {
 				return invalid
 			}
+		case p.StabilizesAfter:
+			triggered = triggered || f.True[goal.Trigger]
+			failed = failed || i >= w.Loop-1 && !f.True[goal.Target]
 		case p.Stabilizes:
 			failed = failed || i >= w.Loop-1 && !f.True[goal.Target]
 		case p.RecurringAction:
@@ -181,6 +184,9 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 		return invalid
 	}
 	if (goal.Kind == p.InitialAlways || goal.Kind == p.AlwaysAfter || goal.Kind == p.Stabilizes) && !failed {
+		return invalid
+	}
+	if goal.Kind == p.StabilizesAfter && (!triggered || !failed) {
 		return invalid
 	}
 	if goal.Kind == p.LeadsTo && (!pending || loopTarget) {

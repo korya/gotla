@@ -48,7 +48,7 @@ func prepare(ctx context.Context, g Reader, m Monitor) (*product, error) {
 			}
 		}
 		roots = selected
-	case p.LeadsTo, p.AlwaysAfter:
+	case p.LeadsTo, p.AlwaysAfter, p.StabilizesAfter:
 		x.prefix, roots, err = x.until(ctx, roots, goal.Trigger, true)
 		if err != nil {
 			return nil, err
@@ -255,7 +255,7 @@ func (x *product) accept(ctx context.Context, component []state.ID, member []boo
 	needEnabled := x.Goal.Kind == p.Fair && x.Goal.Fairness.Strong
 	// A counterexample to <>[]Q visits a state violating Q infinitely
 	// often. Keep the rest of the component available to meet fairness.
-	needFalse := x.Goal.Kind == p.Stabilizes
+	needFalse := x.Goal.Kind == p.Stabilizes || x.Goal.Kind == p.StabilizesAfter
 	for _, v := range component {
 		if err := ctx.Err(); err != nil {
 			return nil, err

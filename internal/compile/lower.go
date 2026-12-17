@@ -170,6 +170,18 @@ func (c *compiler) action(n node, phase mode, depth int) {
 			c.scope(n, phase, depth, true)
 			return
 		}
+	case s.Action:
+		if phase == transition && n.name() == "[" {
+			// [A]_v generates both A and UNCHANGED v, including any
+			// bindings needed by subsequent conjuncts.
+			split := c.emit(p.Instr{Op: p.Split})
+			c.action(a, phase, depth+1)
+			end := c.emit(p.Instr{Op: p.Jump})
+			c.out.Flow[split].A = len(c.out.Flow)
+			c.unchanged(n, n.last(), depth+1)
+			c.out.Flow[end].A = len(c.out.Flow)
+			return
+		}
 	case s.Quantifier:
 		if n.name() == `\E` {
 			c.bound(n, phase, depth, true)
@@ -251,6 +263,9 @@ func (c *compiler) action(n node, phase mode, depth int) {
 						// Testing it needs no enumeration. An unbound read stops the run.
 						c.emit(p.Instr{Op: p.Guard, B: c.expr(n, phase, depth+1)})
 					} else {
+						if rhs.kind() == s.Filter {
+							rhs = a.next() // retain the cache key of a named constant filter
+						}
 						c.choices(slot, rhs, phase, depth)
 					}
 				}
@@ -384,6 +399,17 @@ func (c *compiler) build(m *model.Model) {
 		}
 		c.assignments[a.Target] = a
 	}
+	if m.View != nil {
+		view := root(*m.View)
+		if m.Symmetry != nil || m.ConstantsOnly {
+			view.unsupported("VIEW combination")
+		}
+		c.out.View = c.variables(view, 0)
+		if len(c.out.View) == 0 {
+			view.unsupported("empty VIEW")
+		}
+		c.out.Composite = true
+	}
 	c.prepareFunctions(m.Project.Root)
 	if m.Symmetry != nil {
 		c.symmetry(root(*m.Symmetry), 0)
@@ -479,6 +505,9 @@ func (c *compiler) build(m *model.Model) {
 	c.out.Init = c.behavior(*init, seed, initial)
 	c.out.Next = c.behavior(*next, transition, nil)
 	c.temporal(m)
+	if m.View != nil && c.out.Temporal != nil {
+		root(*m.View).unsupported("VIEW with temporal properties")
+	}
 }
 
 // Lower reports only expected compilation failures. Programmer errors propagate.

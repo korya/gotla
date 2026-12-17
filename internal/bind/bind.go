@@ -42,6 +42,12 @@ func find(m *r.Module, n string) *r.Symbol {
 	}
 }
 
+// TLC permits a configured action to implement an operator constant.
+// The compiler checks the body in the calling context, including primes.
+func compatibleLevel(x, y *r.Symbol) bool {
+	return y.Level <= x.Level || x.Kind == s.Constant && x.Arity > 0 && y.Level == r.Action
+}
+
 func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadlock bool) (*model.Model, *source.Error) {
 	m := &model.Model{Project: p, Settings: c, Deadlock: true, Assumptions: p.Root.Assumptions}
 	seen := map[string]bool{}
@@ -123,7 +129,7 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 			a := model.Assignment{Setting: e, Target: x}
 			if e.Override {
 				y := find(p.Root, e.Value)
-				if y == nil || y.Instance != nil || x.Arity != y.Arity || y.Level > x.Level || x == y {
+				if y == nil || y.Instance != nil || x.Arity != y.Arity || !compatibleLevel(x, y) || x == y {
 					return nil, e.ValueAt.Error("config-error", "incompatible replacement %s", e.Value)
 				}
 				a.Replacement = y
@@ -150,6 +156,11 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		expr := r.Expr{Module: x.Module, ID: t.Last(x.ID), Env: x.Context}
 		ob := model.Obligation{Request: e, Expr: expr, Kind: e.Directive}
 		switch e.Directive {
+		case "VIEW":
+			if x.Level > r.State {
+				return nil, problem(e, "view must be a state expression")
+			}
+			m.View = &expr
 		case "SYMMETRY":
 			if x.Level != r.Constant {
 				return nil, problem(e, "symmetry must be constant")
@@ -247,7 +258,26 @@ func quantifiedFairness(t *s.Tree, i s.ID) bool {
 			i = t.First(i)
 		}
 	}
-	return t.Nodes[i].Kind == s.Fair
+	return fairnessBody(t, i)
+}
+
+func fairnessBody(t *s.Tree, i s.ID) bool {
+	switch t.Nodes[i].Kind {
+	case s.Group:
+		return fairnessBody(t, t.First(i))
+	case s.List, s.Binary:
+		if t.Name(i) != `/\` {
+			return false
+		}
+		for j := t.First(i); j != 0; j = t.Next(j) {
+			if !fairnessBody(t, j) {
+				return false
+			}
+		}
+		return true
+	default:
+		return t.Nodes[i].Kind == s.Fair
+	}
 }
 
 func split(replace map[*r.Symbol]*r.Symbol, out *[]model.Obligation, x r.Expr, e settings.Entry, behavior bool, depth int) *source.Error {

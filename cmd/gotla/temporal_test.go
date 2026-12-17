@@ -59,6 +59,24 @@ P == <>[](x#1)
 		path           string // x values, followed by the one-based loop index
 	}
 	cases := []scenario{
+		{"quantified mixed fairness", escape + `S == Spec /\ (\A i \in {0,1}: WF_x(Next) /\ SF_x(i=1 /\ Exit))`, "SPECIFICATION S\nPROPERTY P", 0, 3, "", ""},
+		{"quantified weak remains weak", escape + `S == Spec /\ (\A i \in {0,1}: WF_x(i=0 /\ Exit) /\ SF_x(Next))`, "SPECIFICATION S\nPROPERTY P", 1, 0, "P", "0 1:1"},
+		{"each quantified conjunct required", toggle + `S == Spec /\ (\A b \in BOOLEAN:
+    /\ WF_x(b /\ ~x /\ Next)
+    /\ WF_x(~b /\ x /\ Next))
+P == []<>x /\ []<>~x`, "SPECIFICATION S\nPROPERTY P", 0, 2, "", ""},
+		{"explicit fairness on stutter", frozen + `P == []<>(x=0) \/ []<><<Next>>_x`, bare + "P", 0, 1, "", ""},
+		{"explicit fairness requires change", frozen + `P == []<><<Next>>_x \/ []<>(x=1)`, bare + "P", 1, 0, "P", "0:1"},
+		{"explicit fairness needs second binding", base + `P == \A b \in BOOLEAN:
+    \/ []<>(x=b)
+    \/ []<><<A>>_x`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"explicit fairness recurring edge", toggle + `P == []<>FALSE \/ []<><<Next>>_x`, fair + "P", 0, 2, "", ""},
+		{"explicit fairness malformed disjunct", toggle + `P == <>x \/ []<><<Next>>_x`, fair + "P", 2, 0, "temporal formula", ""},
+		{"stabilizes after missed trigger", frozen + `P == []((x=1) => <>[](x=1))`, bare + "P", 0, 1, "", ""},
+		{"stabilizes after transient delay", base + `P == [](~x => <>[]x)`, fair + "P", 0, 2, "", ""},
+		{"trigger in prefix", base + `P == [](~x => <>[]~x)`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"trigger on loop", toggle + `P == \A b \in BOOLEAN: []((x=b) => <>[](x=b))`, fair + "P", 1, 0, "P", "FALSE TRUE:1"},
+		{"view with temporal goal", base + `V == <<x>>`, bare + "Future\nVIEW V", 2, 0, "VIEW with temporal", ""},
 		{"enabled termination", base + `Done == x /\ UNCHANGED x
 P == <>(ENABLED Done)`, fair + "P", 0, 2, "", ""},
 		{"enabled termination without fairness", base + `P == <>(~ENABLED A)`, bare + "P", 1, 0, "P", "FALSE:1"},
