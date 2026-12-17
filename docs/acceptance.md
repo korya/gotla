@@ -2,7 +2,7 @@
 
 The local suite covers 34 model cases and seven CLI scenarios. The [safety suite](milestones/milestone-4.md#completion-gates) and [temporal suite](milestones/milestone-5.md) run each twice. The [front-end suite](development.md#test-the-native-front-end) separately checks binding facts, verdicts and incomplete results.
 
-The [finite CLI cases](../cmd/gotla/finite_test.go) also cover projected safety searches, bracketed next actions, action overrides and filtered function spaces. The [temporal cases](../cmd/gotla/temporal_test.go) exercise quantified fairness conjunctions, recurring state or action alternatives, and stabilization after a trigger. Run these separately from the counted acceptance trials with `go test -count=1 -run 'TestFiniteCLI|TestTemporalScenarios' ./cmd/gotla`.
+The [finite CLI cases](../cmd/gotla/finite_test.go) also cover projected safety searches, bracketed next actions, action overrides, filtered function spaces, nested sequence membership and calls to the original operator from configuration replacements. The [temporal cases](../cmd/gotla/temporal_test.go) exercise qualified and quantified fairness, recurring state or action alternatives, responses and stabilization after a trigger. Run these separately from the counted acceptance trials with `go test -count=1 -run 'TestFiniteCLI|TestTemporalScenarios' ./cmd/gotla`.
 
 Run both focused suites and reproduce the two located input errors from the repository root.
 
