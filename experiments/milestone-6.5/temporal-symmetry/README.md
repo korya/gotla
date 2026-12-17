@@ -83,3 +83,14 @@ The [frozen comparison](summary.md) kept all 111 agreements, including three ind
 For the [separate retries](retries.csv), we selected the 31 rows with `selected=yes` and a conclusive TLC result from the [prior comparison](../composition/retries/pairs.csv). We used the same [profile inputs and deadlines](../reference-gaps/summary.md#reproduction-details) and filtered the candidate schedule to those pairs before launching each profile. Two validation and checking rounds used the clean `01f6e7f` binary. We compared complete passes by state count and violations by kind and property against the original two TLC captures. These comparisons do not independently certify traces or completeness. We did not retry the other 46 inconclusive pairs.
 
 The default now matches **30 of 31** pairs. MCDistributedReplicatedLog still stops as incomplete. Two extra runs with `--temporal-view` returned identical JSON reporting the [projected InSync violation](../temporal-view.md). This yields 31 matching verdicts when that explicit choice is included. The projected trace has a different guarantee from a concrete loop.
+
+## Reproducing the measured revisions
+
+The reports retain the original revision IDs from the local runs. Rewording commit messages before publication changed the IDs. Each published commit below has the same Git tree as its measured counterpart.
+
+| Run | Original revision | Published revision | Git tree |
+| --- | --- | --- | --- |
+| Reduced search and survey | `01f6e7f` | `0c1f314` | `c2c9bdbe605c31c37ec4c498ac60c2d2380d254b` |
+| Callback reuse and final checks | `9f86294` | `f022144` | `544b4c0779f2487e70d5b8f2c2e077e0ed3bd5e6` |
+
+Use the published revisions to rebuild the same source. The embedded revision changes the binary checksum.
