@@ -168,27 +168,27 @@ The [original survey](experiments/milestone-6.5/results.md) covers 188 module an
 | Comparison | Agreements with TLC |
 | --- | ---: |
 | [v0.2.0, original survey](experiments/milestone-6.5/lambda/pairs.csv) | 97/111 |
-| [Development build, same survey](experiments/milestone-6.5/deterministic/pairs.csv) | **111/111** |
-| [Development build, separate retries](experiments/milestone-6.5/temporal-symmetry/retries.csv) | **30/31** by default |
+| [Development build, same survey](experiments/milestone-6.5/qualification/pairs.csv) | **111/111** |
+| [Development build, separate retries](experiments/milestone-6.5/qualification/README.md#separate-retries) | **32/33** by default |
 
 We [independently verified 110 of the 111 agreements](experiments/milestone-6.5/results.md#deterministic-configurations). That includes 98 passes and all 12 violations. One model samples random graphs. Both tools reported a pass, but neither recorded which graphs it checked. Across all 188 pairs, verified coverage is **110/188 (58.5%)**.
 
-Of the 77 inconclusive pairs, 31 yielded repeatable TLC results with longer deadlines, additional modules or a different TLC version. The other 46 remain inconclusive. [MCKVsnap](experiments/milestone-6.5/temporal-symmetry/README.md) now passes with 32,293 states in both tools. The previous gotla build explored 189,664 states.
+Of the 77 pairs without a conclusive result in the original survey, [separate retries](experiments/milestone-6.5/qualification/README.md) recovered 33 repeatable TLC results. These include two new passes, BufferedRandomAccessFile with 3,316 states and TLCSailfish1 with 109,604. [44 pairs remain inconclusive](experiments/milestone-6.5/qualification/README.md#remaining-gaps-in-priority-order).
 
-**MCDistributedReplicatedLog** is the only remaining difference in the 31 retries. It stops as incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation on the projected graph, bringing the total to 31/31 with that opt-in.
+**MCDistributedReplicatedLog** returns incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation on the projected graph, bringing the separate comparison to 33/33. This verdict applies only to the projection.
 
 ## Performance against Manyan
 
-The [build in PR #33](https://github.com/korya/gotla/pull/33) met the time and memory targets on all four safety workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload. Private 1 finished just 70 ms inside the elapsed time limit.
+The [Milestone 6.5 build](experiments/milestone-6.5/qualification/README.md#performance) met both targets on all four safety workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload. The largest elapsed time difference was 17% on Private 1.
 
 Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0. These runs do not measure the cost of liveness checks or `--temporal-view`.
 
 | Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| MCPaxosTiny | 155.145 | 160.064 | 156.036 | 162.241 | 10.984 | 7.219 |
-| EWD840 | 6.444 | 4.969 | 7.411 | 6.564 | 6.734 | 4.375 |
-| Private 1 | 10,145.402 | 8,208.576 | 10,159.188 | 8,229.218 | 14.078 | 6.266 |
-| Private 2 | 5,632.903 | 5,014.655 | 5,631.087 | 5,021.471 | 13.953 | 6.141 |
+| EWD840 | 6.691 | 5.592 | 8.533 | 8.419 | 6.609 | 4.391 |
+| MCPaxosTiny | 148.892 | 160.063 | 149.927 | 162.476 | 10.875 | 7.172 |
+| Private 1 | 9,548.888 | 8,135.970 | 9,555.777 | 8,170.444 | 13.922 | 6.266 |
+| Private 2 | 5,408.088 | 4,988.374 | 5,415.029 | 4,999.450 | 14.188 | 6.125 |
 
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 
@@ -200,7 +200,7 @@ The [v0.1.0 prerelease comparison](experiments/milestone-6/results.md#four-tool-
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
 | [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.2.0 release checks](experiments/milestone-6/results.md#v020). |
-| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Investigate [inconclusive models](experiments/milestone-6.5/reference-gaps/summary.md) and the remaining sampled result. |
+| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results and remaining gaps](experiments/milestone-6.5/qualification/README.md). |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Run the package checks

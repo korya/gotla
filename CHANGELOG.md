@@ -5,13 +5,10 @@
 ### Added
 
 - Load companion modules directly after the main module in the same file. Check membership in parameterized record types with sequence fields.
-
 - Check sequences of records with infinite field domains, including unions of message types. Use `EmptyBag` and `SetToBag` in models with multisets.
 - Enumerate graphs from a powerset filtered by the cardinality of every edge, including all 1,024 simple graphs on five nodes.
 - Pass built-in arithmetic and comparison operators to higher-order definitions. Nested unnamed `INSTANCE` imports preserve substitutions and expose inherited standard operators.
-
 - Use declared `SYMMETRY` to prove eventuality, recurrence and stabilization when the search can rule out a failing infinite behavior. Inconclusive proofs fall back to the full graph for concrete counterexamples.
-
 - Check liveness on the graph defined by `VIEW` with `gotla check --temporal-view`. Projected traces show each concrete successor and identify the view where the loop repeats.
 - Compose two complete next-state actions with `A \cdot B`. Only the final state enters the search and the counterexample.
 - Check progress under `<>[][A]_v` assumptions, including finite universal quantifiers. The restriction applies to the repeating loop of a counterexample.
@@ -20,14 +17,13 @@
 - Define and use infix operators such as `\prec`, `++`, `^^`, `&` and `|`, cite them in proof definitions and pass set intersection or union as an operator argument.
 - Use `ALIAS` to display extra counterexample fields alongside replayable states. JSON includes `trace.aliases` when configured. A display error preserves the violation and reports `_ALIASEvalError`.
 - Use pure computed `VIEW` expressions. Temporal checks stop as incomplete if two distinct reachable states share a view.
-
 - Check response properties written as `[](P => <>Q)` and fairness with qualified subscripts such as `WF_R!vars(R!Next)`.
 - Check sequence membership inside nested function ranges and record fields without enumerating `Seq`.
 - Repeated parameter-free local imports can share a declaration. Configuration replacements can call the original definition through a named `LET` instance.
 - Checks support conjunctions of weak and strong fairness under finite universal quantifiers, explicit recurrence of a state or a changing action, and `[](P => <>[]Q)`.
 - Next-state actions can use `[A]_v` to generate both action and stuttering alternatives. Configurations can supply an action for an operator constant.
 - Safety checks support `VIEW` over variables and variable tuples. The first concrete state for each view supplies the values used in expansion and traces.
-- Modules that import `Bags` or `Randomization` can resolve their standard signatures. Checks that need to evaluate those operators still report an incomplete result.
+- Modules that import `Bags` or `Randomization` can resolve their standard signatures. Checks that need other operations from these modules beyond `EmptyBag` and `SetToBag` still report an incomplete result.
 - `SPECIFICATION` can combine several initial predicates. Action arguments can assign successor values through nested operators, including `UNCHANGED` clauses.
 - `gotla check` evaluates TLC's `Assert` operator. Failed assertions stop the check with a diagnostic at the call site.
 - `gotla check` concatenates sequences with `\circ` or `\o`, extracts ranges with `SubSeq` and filters sequences with `SelectSeq`. Tuples and functions indexed from 1 are supported. String inputs to `SubSeq` and `SelectSeq` report an incomplete check.
@@ -36,17 +32,14 @@
 
 ### Changed
 
-- Reduce repeated instruction reads while checking predicates during exploration.
-
+- Reduce repeated instruction reads during exploration and reuse the fairness callback to avoid an allocation per enabledness check.
 - Test membership in pure filtered powersets directly without enumerating every subset.
-
 - Pure filters can scan finite function spaces and unions of such spaces without storing every rejected function. This allows larger bounded sequence models to run.
 - `gotla check` reuses repeated recursive function results within a single call for eligible functions over `Nat` or `Int`. This speeds up transitive closure checks such as Echo.
 
 ### Fixed
 
 - Nested applications of the same recursive local function now use their own captured arguments.
-
 - Qualified references such as `P(graph)!Reachable` now bind each instance argument at its use. As in TLC, `INSTANCE` imports definitions without adding the module's assumptions to the caller. `EXTENDS` still inherits assumptions.
 - Chained Cartesian products now generate flat tuples. Use parentheses for nested pairs. Product membership evaluates every factor so an early mismatch cannot hide a later evaluation error.
 

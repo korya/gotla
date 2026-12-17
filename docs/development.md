@@ -70,7 +70,11 @@ Inspect [Milestone 2](milestones/milestone-2.md) for module boundaries and the [
 
 ### Compatibility limits
 
-The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences, TLC, Bags and Randomization. The last two support name and arity checks only. Evaluating their bag or sampling operations remains unsupported. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. It does not verify proofs, translate algorithms or format source.
+The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences, TLC, Bags and Randomization. The checker evaluates `EmptyBag` and `SetToBag`. Other Bags and Randomization operators have name and arity checks only. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. It does not verify proofs, translate algorithms or format source.
+
+A companion module can follow the main module in the same file when only whitespace separates its header from the terminator. Nested unnamed `INSTANCE` imports preserve substitutions. Higher-order definitions can accept built-in numeric infix operators.
+
+The checker can test membership in parameterized record types and sequences of records with infinite field domains, including unions of message types. It can enumerate a powerset of graphs filtered by a fixed edge cardinality by restricting the edge set first. General enumeration of infinite domains remains unsupported.
 
 General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a `SPECIFICATION` with a complete variable tuple.
 
