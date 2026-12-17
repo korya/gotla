@@ -2,7 +2,7 @@
 
 Gotla and TLC agree on **111 of 111 conclusive pairs**. TLC gave a conclusive result on 111 of 188 pairs. Three matches have independent verification. The other 108 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-A [separate investigation of the 77 reference gaps](reference-gaps/summary.md) recovered 31 repeatable TLC results across several profiles. The [latest retries](runtime/retries/summary.md) increased agreement from 25 to 27. One passing model has a different state count, three stop before a verdict and 46 lack a usable reference. These retries do not change the frozen comparison below.
+A [separate investigation of the 77 reference gaps](reference-gaps/summary.md) recovered 31 repeatable TLC results across several profiles. The [latest retries](composition/retries/summary.md) increased agreement from 27 to 29. One passing model has a different state count, one stops before a verdict and 46 lack a usable reference. These retries do not change the frozen comparison below.
 
 | Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) | [Initial predicates and action arguments](initial-actions/summary.md) | [Six additional agreements](conclusive/summary.md) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -937,3 +937,7 @@ PYTHON
 ```
 
 The pilot tables contain one attempt per pair per profile. Timing near a deadline can change individual outcomes.
+
+## Action composition and eventual restrictions
+
+The [frozen comparison](composition/summary.md) at `59b5782` retained all 111 agreements. The [separate retries](composition/retries/summary.md) added MCCRDT and MCReplicatedLog. Both completed their safety and convergence checks in two rounds with the same state counts as TLC. Seven extra ReplicatedLog variants exposed one limitation outside the survey. Fairness over a composed action still returns incomplete.

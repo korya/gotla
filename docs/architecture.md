@@ -307,6 +307,8 @@ flowchart LR
 
 The counter in [TLA-011](product.md#tla-011-state-and-action-violations) returns to zero. Its shortest path to zero contains no steps. The evidence for the violation is the path through two followed by the edge back to zero.
 
+The compiler lowers `A \cdot B` to two successor generators and a continuation. The [worker](../internal/eval/composition.go) gives each operand its own tentative assignments and backtracking stack. Each result of `A` supplies the input to `B`. Only complete results of `B` return to the enclosing action, which checks any other conjuncts against the original source and final candidate. The search engine sees a single transition, so [TLA-011](product.md#tla-011-state-and-action-violations) applies to its endpoints.
+
 For each generated successor, keep three decisions separate.
 
 1. **Does a successor exist?** Count generated steps for deadlock detection before filtering or deduplicating them. An implicit temporal stutter cannot mask a deadlock.
@@ -334,6 +336,8 @@ Search the reachable product graph for strongly connected components containing 
 The [monitor](../internal/temporal/monitor.go) stores separate predecessor tables before and after a leads-to trigger. The second search avoids the response predicate from the trigger onward. This allows the repeating part to start later. Eventuality checks avoid the target from the initial state.
 
 For recurrence (`[]<>Q`), a counterexample must avoid `Q` throughout its loop. For eventual stability (`<>[]Q`), a counterexample needs just one false state on the loop. The monitor requires an internal edge from such a state alongside the fairness requirements. The walk can cross states satisfying `Q` to meet them. Replay checks the loop independently and ignores any failures confined to the prefix.
+
+For each `<>[][A]_v` assumption, the compiler records an action label required on every loop edge. The evaluator expands finite bindings before labeling. Stutters satisfy every such label. The [monitor](../internal/temporal/monitor.go) permits any edge in the prefix, then requires every label during component search, loop construction and witness validation. This preserves transient steps in [TLA-015](product.md#tla-015-liveness-traces) counterexamples.
 
 For strong fairness, a component with no occurrence can only contain a fair loop where the action stays disabled. Exclude enabled vertices from that suffix and recompute components. They remain available to the prefix. This avoids enumerating every combination of strong fairness assumptions. [Witness replay](../internal/temporal/witness.go) checks the complete walk against the labels before rendering.
 
