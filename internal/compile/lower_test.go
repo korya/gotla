@@ -470,3 +470,52 @@ func BenchmarkSequenceLower(b *testing.B) {
 		}
 	}
 }
+
+// Cond(S) == IF S={} THEN {} ELSE Permutations(S)
+// Sym == Cond({})
+func conditionalSymmetry() *model.Model {
+	m := fixture()
+	mod := m.Project.Root
+	t := mod.Unit.Tree
+	t.Nodes = append(t.Nodes,
+		s.Node{Kind: s.Definition, Child: 10},
+		s.Node{Kind: s.Parameter, Next: 11},
+		s.Node{Kind: s.If, Child: 12},
+		s.Node{Kind: s.Binary, Head: 1, Child: 13, Next: 15},
+		s.Node{Kind: s.Ref, Next: 14},
+		s.Node{Kind: s.Set},
+		s.Node{Kind: s.Set, Next: 16},
+		s.Node{Kind: s.Call, Child: 17},
+		s.Node{Kind: s.Ref, Next: 18},
+		s.Node{Kind: s.Ref},
+		s.Node{Kind: s.Call, Child: 20},
+		s.Node{Kind: s.Ref, Next: 21},
+		s.Node{Kind: s.Set})
+	mod.Levels = append(mod.Levels, make([]r.Level, 13)...)
+	param := &r.Symbol{Module: mod, ID: 10, Kind: s.Parameter}
+	mod.Refs[13] = r.Reference{Target: param}
+	mod.Refs[17] = r.Reference{Target: &r.Symbol{Name: "Permutations", Kind: s.Definition, Arity: 1}}
+	mod.Refs[18] = r.Reference{Target: param}
+	mod.Refs[20] = r.Reference{Target: &r.Symbol{Module: mod, ID: 9, Kind: s.Definition, Arity: 1, Formals: []*r.Symbol{param}}}
+	m.Symmetry = &r.Expr{Module: mod, ID: 19}
+	return m
+}
+
+func TestConditionalSymmetry(t *testing.T) {
+	pgm, err := Lower(t.Context(), conditionalSymmetry())
+	if err != nil || len(pgm.Symmetry) != 1 || !pgm.Composite {
+		t.Fatal(err)
+	}
+	entry := pgm.Code[pgm.Symmetry[0]]
+	if entry.Op != p.Scope || pgm.Code[entry.Value].Op != p.Conditional {
+		t.Fatal(entry)
+	}
+}
+func BenchmarkConditionalSymmetry(b *testing.B) {
+	m := conditionalSymmetry()
+	for b.Loop() {
+		if pgm, err := Lower(b.Context(), m); err != nil || len(pgm.Symmetry) != 1 {
+			b.Fatal(err)
+		}
+	}
+}

@@ -74,7 +74,7 @@ func (c *compiler) expr(n node, phase mode, depth int) int {
 func independent(code []p.Instr, firstLocal int) bool {
 	for _, op := range code {
 		switch op.Op {
-		case p.Current, p.After, p.Candidate, p.Probe, p.Print, p.PrintValue:
+		case p.Current, p.After, p.Candidate, p.Probe, p.Print, p.PrintValue, p.GetRegister, p.SetRegister:
 			return false
 		case p.Save, p.Local:
 			if op.A < firstLocal {
@@ -422,6 +422,9 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		}
 		return c.bound(n, phase, depth, false)
 	case s.Select:
+		if id, ok := c.configField(c.resolve(a, depth+1), n.name(), depth+1); ok {
+			return id
+		}
 		c.out.Composite = true
 		return c.add(n, p.Instr{Op: p.Apply, A: sub(a), B: keyFor(n)})
 	case s.Index:

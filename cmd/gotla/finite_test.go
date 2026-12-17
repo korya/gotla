@@ -1183,6 +1183,71 @@ Fits(q) == q \in [1..2 -> Values \union {Missing}]
 			})
 		}
 	})
+	t.Run("runtime configuration", func(t *testing.T) {
+		const src = cycle + `Config == TLCGet("config")
+ASSUME /\ Config.mode = "bfs" /\ TLCGet("config").worker = 1
+       /\ Config["worker"] = 1 /\ Config.deadlock
+OK == x < 2
+Show == [mode |-> Config.mode, checked |-> Config.deadlock]`
+		c := project(t, src, "INVARIANT OK\nALIAS Show")
+		got := check(t, c, 1)
+		if got.Property != "OK" || got.Trace == nil || len(got.Trace.Aliases) != 3 || got.Trace.Aliases[2]["checked"] != "TRUE" || got.Trace.Aliases[0]["mode"] != `"bfs"` {
+			t.Fatal(got)
+		}
+		out, _ := run(t, c, 3, "--json", "--no-deadlock")
+		if !strings.Contains(out, `"kind":"assumption"`) {
+			t.Fatal(out)
+		}
+	})
+	t.Run("runtime deadlock override", func(t *testing.T) {
+		const src = cycle + `OK == ~TLCGet("config").deadlock`
+		c := project(t, src, "INVARIANT OK")
+		out, _ := run(t, c, 0, "--json", "--no-deadlock")
+		if !strings.Contains(out, `"count":3`) || strings.Contains(out, `"deadlock"`) {
+			t.Fatal(out)
+		}
+		got := check(t, project(t, src, "CHECK_DEADLOCK FALSE\nINVARIANT OK"), 0)
+		if got.Count != 3 || !slices.Equal(got.Completed, []string{"OK"}) {
+			t.Fatal(got)
+		}
+	})
+	t.Run("setup registers", func(t *testing.T) {
+		c := project(t, cycle+`Read == TLCGet(0)
+ASSUME TLCSet(0, [a |-> <<2,3>>]) /\ TLCSet(3, 999)
+ASSUME Read.a[1]=2 /\ TLCGet(3)=999
+ASSUME TLCSet(0, 0) /\ Read = 0 /\ TLCGet(3)=999
+ASSUME (FALSE /\ TLCSet(0, 8)) \/ Read = 0
+OK == x<3`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 3 || len(got.Values) > 0 {
+			t.Fatal(got)
+		}
+	})
+	for _, tc := range []struct {
+		name, body, reason string
+		exit               int
+	}{
+		{"unknown configuration field", `ASSUME TLCGet("config").install = ""`, "TLCGet config field install", 2},
+		{"whole configuration", `ASSUME DOMAIN TLCGet("config") = {}`, "TLCGet", 2},
+		{"unknown runtime query", `ASSUME TLCGet("level")=0`, "TLCGet", 2},
+		{"runtime control", `ASSUME TLCSet("exit", TRUE)`, "TLCSet", 2},
+		{"uninitialized register", `ASSUME TLCGet(4)=0`, "undefined TLCGet register", 3},
+		{"negative register", `ASSUME TLCSet(-1,0)`, "nonnegative register", 3},
+		{"invalid worker assumption", `ASSUME TLCGet("config").worker = 2`, "false assumption", 3},
+		{"search write", `Unsafe == TLCSet(0,x)`, "TLCSet", 2},
+		{"search read", `Unsafe == TLCGet(2)=1`, "TLCGet", 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := "INVARIANT OK"
+			if strings.HasPrefix(tc.body, "Unsafe") {
+				cfg = "INVARIANT Unsafe"
+			}
+			out, _ := run(t, project(t, cycle+"OK == TRUE\n"+tc.body, cfg), tc.exit, "--json")
+			var got observation
+			if json.Unmarshal([]byte(out), &got) != nil || got.Exhaustive || got.Trace != nil || !strings.Contains(got.Message, tc.reason) || tc.exit == 2 && (got.Outcome != "incomplete" || len(got.Pending) == 0) {
+				t.Fatal(out)
+			}
+		})
+	}
 	t.Run("symmetry", func(t *testing.T) {
 		const model = `CONSTANTS A, B
 VARIABLES x,y
@@ -1191,6 +1256,8 @@ Next == x' \in A /\ y' \in B
 OK == x \in A /\ y \in B
 Live == <>OK
 Bad == []<>(x = y)
+Conditional(S) == IF Cardinality(S)>1 THEN Permutations(S) ELSE {}
+Pick(S,T) == IF Cardinality(S)>Cardinality(T) THEN Conditional(S) ELSE Conditional(T)
 Both == Permutations(A) \union Permutations(B)
 `
 		const cfg = "CONSTANTS A = {a,b,c} B = {d,e}\nSYMMETRY Sym\nINVARIANT OK\n"
@@ -1198,6 +1265,12 @@ Both == Permutations(A) \union Permutations(B)
 			name, expression, extra string
 			count                   int
 		}{
+			{"conditional union", `Conditional(A) \cup Conditional(B) \cup Conditional({}) \cup Conditional({1})`, "", 1},
+			{"empty branch", "Conditional({1})", "", 6},
+			{"nested helper", "Pick(B,A)", "", 2},
+			{"false selects second group", "IF A={} THEN Permutations(A) ELSE Permutations(B)", "", 3},
+			{"unselected invalid domain", `IF TRUE THEN Permutations(A) ELSE Permutations({1 \div 0})`, "", 2},
+			{"conditional temporal graph", "Conditional(A)", "PROPERTY Live", 6},
 			{"single group", "Permutations(A)", "", 2},
 			{"two independent groups", `Permutations(A) \cup Permutations(B)`, "", 1},
 			{"alias and union", "Both", "", 1},
@@ -1257,6 +1330,11 @@ Stable == [][x' = x]_<<x,y>>`, cfg+"PROPERTY Stable")
 			name, expr, extra, diagnostic string
 			exit                          int
 		}{
+			{"conditional overlap", `Conditional(A) \cup Conditional(A)`, "", "overlapping symmetry sets", 2},
+			{"conditional effect", "IF PrintT(1) THEN Permutations(A) ELSE {}", "", "symmetry domain", 2},
+			{"conditional invalid values", "Conditional({1,2})", "", "model values", 3},
+			{"stateful selector", "IF x=y THEN Permutations(A) ELSE {}", "", "must be constant", 3},
+			{"conditional unsupported", "IF TRUE THEN A ELSE {}", "", "symmetry expression", 2},
 			{"non-model values", "Permutations({1,2})", "", "model values", 3},
 			{"state-dependent", "Permutations({x})", "", "must be constant", 3},
 			{"duplicate", "Both", "SYMMETRY Both", "duplicate SYMMETRY", 3},

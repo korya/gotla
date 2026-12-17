@@ -252,3 +252,41 @@ func BenchmarkEnabled(b *testing.B) {
 		}
 	}
 }
+
+// Store a temporary composite in one assumption and read it in another.
+func registerProgram() *p.Program {
+	return &p.Program{Composite: true, Args: []int{0}, Code: []p.Instr{
+		{Value: value.Int(1)}, {Op: p.Tuple, B: 1},
+		{Op: p.SetRegister, A: 0, B: 1, Effect: true},
+		{Op: p.GetRegister, A: 0, Effect: true},
+		{Op: p.Equal, A: 3, B: 1, Effect: true},
+	}, Locations: make([]source.Location, 5)}
+}
+
+func TestSetupRegisters(t *testing.T) {
+	code := registerProgram()
+	w := New(code)
+	if ok, err := w.Predicate(2, nil); err != nil || !ok || w.Pool.Mark() != 0 {
+		t.Fatal(ok, err)
+	}
+	w.Pool.Set([]value.Word{value.True})
+	if ok, err := w.Predicate(4, nil); err != nil || !ok {
+		t.Fatal(ok, err)
+	}
+	if _, err := New(code).Predicate(4, nil); err == nil || !strings.Contains(err.Error(), "undefined TLCGet") {
+		t.Fatal(err)
+	}
+}
+
+func BenchmarkSetupRegisters(b *testing.B) {
+	code := registerProgram()
+	for b.Loop() {
+		w := New(code)
+		if ok, err := w.Predicate(2, nil); err != nil || !ok {
+			b.Fatal(ok, err)
+		}
+		if ok, err := w.Predicate(4, nil); err != nil || !ok {
+			b.Fatal(ok, err)
+		}
+	}
+}
