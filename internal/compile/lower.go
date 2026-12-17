@@ -21,7 +21,7 @@ type compiler struct {
 	effects      int
 	fixed        map[*r.Symbol]int
 	active       map[*r.Symbol]int
-	functions    map[key]indexFrame
+	functions    map[indexKey]indexFrame
 	fixedDomains map[key]int
 	tables       map[key]int
 	ctx          context.Context
@@ -116,6 +116,11 @@ func children(n node) []node {
 }
 
 func (c *compiler) variables(n node, depth int) []int {
+	return c.slotsFor(n, depth, false)
+}
+
+func (c *compiler) slotsFor(n node, depth int, allowComputed bool) []int {
+	computed := false
 	seen := make(map[int]bool)
 	var out []int
 	var add func(node, int)
@@ -128,6 +133,10 @@ func (c *compiler) variables(n node, depth int) []int {
 			return
 		}
 		slot, ok := c.variable(x)
+		if !ok && allowComputed {
+			computed = true
+			return
+		}
 		if !ok || seen[slot] {
 			item.unsupported("variable tuple")
 		}
@@ -135,6 +144,12 @@ func (c *compiler) variables(n node, depth int) []int {
 		out = append(out, slot)
 	}
 	add(n, depth)
+	if !computed && allowComputed && len(out) == 0 {
+		n.unsupported("empty VIEW")
+	}
+	if computed {
+		return nil
+	}
 	return out
 }
 
@@ -399,18 +414,24 @@ func (c *compiler) build(m *model.Model) {
 		}
 		c.assignments[a.Target] = a
 	}
+	c.prepareFunctions(m.Project.Root)
 	if m.View != nil {
 		view := root(*m.View)
 		if m.Symmetry != nil || m.ConstantsOnly {
 			view.unsupported("VIEW combination")
 		}
-		c.out.View = c.variables(view, 0)
+		c.out.ViewAt = view.at().Location()
+		c.out.View = c.slotsFor(view, 0, true)
 		if len(c.out.View) == 0 {
-			view.unsupported("empty VIEW")
+			before := c.effects
+			id := c.expr(view, predicate, 0)
+			if c.effects != before {
+				view.unsupported("effects in VIEW")
+			}
+			c.out.ComputedView = &p.Rule{Expr: id}
 		}
 		c.out.Composite = true
 	}
-	c.prepareFunctions(m.Project.Root)
 	if m.Symmetry != nil {
 		c.symmetry(root(*m.Symmetry), 0)
 	}
@@ -505,9 +526,6 @@ func (c *compiler) build(m *model.Model) {
 	c.out.Init = c.behavior(*init, seed, initial)
 	c.out.Next = c.behavior(*next, transition, nil)
 	c.temporal(m)
-	if m.View != nil && c.out.Temporal != nil {
-		root(*m.View).unsupported("VIEW with temporal properties")
-	}
 }
 
 // Lower reports only expected compilation failures. Programmer errors propagate.
@@ -530,8 +548,34 @@ func Lower(ctx context.Context, m *model.Model) (out *p.Program, err error) {
 	}()
 	c := compiler{ctx: ctx, slots: make(map[*r.Symbol]int), budget: 1 << 18, prior: -1}
 	c.build(m)
+	if m.Alias != nil {
+		c.out.Alias = c.alias(*m.Alias)
+	}
 	// A pointer into c would keep its symbol table and the entire source
 	// graph alive for the duration of the search.
 	code := c.out
 	return &code, nil
+}
+
+// Keep ALIAS off the search instruction tape. It can share variable slots
+// and literal IDs, but never fixed values, effects or the lowering budget.
+func (c *compiler) alias(x r.Expr) (out *p.Alias) {
+	defer func() {
+		if v := recover(); v != nil {
+			e, ok := v.(*source.Error)
+			if !ok {
+				panic(v)
+			}
+			out = &p.Alias{Error: e.Message}
+		}
+	}()
+	a := compiler{ctx: c.ctx, slots: c.slots, assignments: c.assignments, literals: c.literals, budget: 1 << 18, prior: -1}
+	a.out.Variables, a.out.Strings, a.out.Composite = c.out.Variables, c.out.Strings, true
+	id := a.expr(root(x), pair, 0)
+	if a.effects != 0 {
+		root(x).unsupported("effects in ALIAS")
+	}
+	code := a.out
+	c.out.Strings = code.Strings
+	return &p.Alias{Code: &code, Expr: id}
 }

@@ -341,6 +341,11 @@ func (w *walker) lookup(q *scope, i s.ID) r.Reference {
 		return w.mod.Refs[w.First(i)]
 	} else {
 		ref.Target = q.get(name)
+		// A set operator can be passed as a binary operator argument.
+		switch name {
+		case "\\intersect", "\\cap", "\\union", "\\cup":
+			ref.Target = &r.Symbol{Name: name, Kind: s.Definition, Arity: 2}
+		}
 	}
 	if ref.Target == nil {
 		w.fail(i, "unknown operator %s", name)
@@ -621,16 +626,17 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 				}
 			}
 		}
-		switch name {
-		case "~>", "-+->":
-			return r.Temporal
-		case "**", `\preceq`, "(-)":
+		if s.DeclaredInfix(name) {
 			target := w.lookup(q, i).Target
 			if target.Arity != 2 {
 				w.fail(i, "expected binary operator %s", name)
 			}
 			return max(level, target.Level)
-		case "+", "-", "*", "%", "^", "..", "\\div", "<", ">", "=<", "<=", ">=", "\\geq", "\\leq", ":>", "@@", "\\o", "\\circ", "\\prec", "\\succ":
+		}
+		switch name {
+		case "~>", "-+->":
+			return r.Temporal
+		case "+", "-", "*", "%", "^", "..", "\\div", "<", ">", "=<", "<=", ">=", "\\geq", "\\leq", ":>", "@@", "\\o", "\\circ":
 			if q.get(name) == nil {
 				w.fail(i, "unknown operator %s", name)
 			}

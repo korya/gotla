@@ -133,3 +133,12 @@ func (t *Tree) Last(i ID) ID {
 	}
 	return j
 }
+
+// DeclaredInfix reports whether the module supplies this infix operator.
+func DeclaredInfix(op string) bool {
+	switch op {
+	case "**", "++", "^^", "&", "|", "(-)", "\\prec", "\\preceq", "\\succ":
+		return true
+	}
+	return false
+}

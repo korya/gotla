@@ -226,7 +226,7 @@ func (p *parser) definition() s.ID {
 	k := s.Definition
 	head := a
 	var kids []s.ID
-	if p.cur() == "**" || p.cur() == `\preceq` {
+	if s.DeclaredInfix(p.cur()) {
 		kids = append(kids, p.leaf(s.Parameter, a))
 		head = p.take()
 		kids = append(kids, p.leaf(s.Parameter, p.ident()))
@@ -418,7 +418,12 @@ func (p *parser) proofRefs() []s.ID {
 		}
 		if definitions {
 			a := p.pos
-			name := p.expr(0, 0)
+			var name s.ID
+			if s.DeclaredInfix(p.cur()) {
+				name = p.leaf(s.Ref, p.take())
+			} else {
+				name = p.expr(0, 0)
+			}
 			if k := p.Nodes[name].Kind; k != s.Ref && k != s.Qualified {
 				p.fail("expected definition name")
 			}

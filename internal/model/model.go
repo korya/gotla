@@ -18,7 +18,7 @@ type Assignment struct {
 }
 
 type Model struct {
-	View, Symmetry                     *r.Expr
+	View, Symmetry, Alias              *r.Expr
 	ConstantsOnly                      bool
 	Project                            *r.Project
 	Settings                           *settings.Config

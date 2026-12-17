@@ -53,3 +53,34 @@ func BenchmarkFilterSpaces(b *testing.B) {
 		w.Pool.Reset(0)
 	}
 }
+
+// Candidate membership in {s \in SUBSET SUBSET (1..8) : s = {{1}}}.
+func powerFilterWorker() *Worker {
+	code := &p.Program{Composite: true, Locals: 1, Bounds: []p.Bound{{Domain: 4, Slots: []int{0}}},
+		Args: []int{0, 5, 0, 8},
+		Code: []p.Instr{
+			{Value: value.Int(1)}, {Value: value.Int(8)}, {Op: p.Range, A: 0, B: 1},
+			{Op: p.Power, A: 2}, {Op: p.Power, A: 3}, {Op: p.Set, B: 1}, {Op: p.Set, A: 1, B: 2},
+			{Op: p.Local}, {Op: p.Equal, A: 7, B: 6}, {Op: p.Filter, A: 2, B: 4}, {Op: p.Contains, A: 6, B: 9},
+		}, Locations: make([]source.Location, 11)}
+	return New(code)
+}
+
+func TestPowerFilter(t *testing.T) {
+	w := powerFilterWorker()
+	if ok, e := w.Predicate(10, nil); e != nil || !ok {
+		t.Fatal(ok, e)
+	}
+	w.code.Code[8].Op = p.NotEqual
+	if ok, e := w.Predicate(10, nil); e != nil || ok {
+		t.Fatal(ok, e)
+	}
+}
+func BenchmarkPowerFilter(b *testing.B) {
+	w := powerFilterWorker()
+	for b.Loop() {
+		if ok, e := w.Predicate(10, nil); e != nil || !ok {
+			b.Fatal(ok, e)
+		}
+	}
+}

@@ -139,3 +139,9 @@ func (w *Worker) leave(f p.Frame, base int) {
 	w.frames, w.flags = w.frames[:base], w.flags[:base]
 	w.depth--
 }
+
+// ViewKey borrows scratch space until the store interns the projection.
+func (w *Worker) ViewKey(row state.View) (key value.Word, err error) {
+	defer catch(&err)
+	return w.get(w.code.ComputedView.Expr, row), nil
+}

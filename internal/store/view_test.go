@@ -53,3 +53,22 @@ func BenchmarkProjectedHit(b *testing.B) {
 		}
 	}
 }
+
+func TestComputedView(t *testing.T) {
+	var pool value.Pool
+	s := WithComputedView(WithPool(New(t.Context(), 2, 3), &pool), func(row state.View) (value.Word, error) {
+		return nested(&pool, int(row[0])), nil
+	})
+	s.RequireExact = true
+	for i := range 2 {
+		row := state.View{0, nested(&pool, 1)}
+		mark := pool.Mark()
+		if id, fresh, err := s.Intern(row); err != nil || id != 1 || fresh != (i == 0) || mark != pool.Mark() {
+			t.Fatal(id, fresh, err)
+		}
+		pool.Reset(0)
+	}
+	if _, _, err := s.Intern(state.View{0, nested(&pool, 2)}); err != ErrViewCollision {
+		t.Fatal(err)
+	}
+}

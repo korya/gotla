@@ -19,6 +19,7 @@ var binary = map[string]p.Op{
 	`\cap`: p.Intersect, `\intersect`: p.Intersect, `\cup`: p.Union, `\union`: p.Union, `\`: p.Difference, `\X`: p.Product, `\times`: p.Product, `\o`: p.Concat, `\circ`: p.Concat, "@@": p.Override,
 }
 var standard = map[string]p.Op{
+	"\\cap": p.Intersect, "\\intersect": p.Intersect, "\\cup": p.Union, "\\union": p.Union,
 	"Assert": p.Assert,
 	"PrintT": p.Print, "Print": p.PrintValue, "Cardinality": p.Size, "Append": p.Append, "Len": p.Length, "Head": p.Head, "Tail": p.Tail,
 }

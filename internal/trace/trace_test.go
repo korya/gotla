@@ -16,14 +16,14 @@ func TestTrace(t *testing.T) {
 	states := rows{{0}, {4}}
 	parents := Table{{}, {1, 1}}
 	last := state.View{8}
-	tr, e := parents.Build(t.Context(), p, states, 2, last, 1)
+	tr, e := parents.Build(t.Context(), p, states, 2, last, 1, nil)
 	states[0][0] = 8
 	last[0] = 0
 	if e != nil || len(tr.States) != 3 || tr.States[0]["x"] != "0" || tr.States[2]["x"] != "2" || tr.Steps[1].Action != "Advance" {
 		t.Fatal(tr, e)
 	}
 	parents[0].From = 2
-	if _, e = parents.Build(t.Context(), p, states, 2, nil, 0); e == nil {
+	if _, e = parents.Build(t.Context(), p, states, 2, nil, 0, nil); e == nil {
 		t.Fatal("cycle")
 	}
 }
@@ -38,7 +38,7 @@ func BenchmarkTrace(b *testing.B) {
 	}
 	ctx := b.Context()
 	for b.Loop() {
-		tr, e := parents.Build(ctx, p, states, 32, nil, 0)
+		tr, e := parents.Build(ctx, p, states, 32, nil, 0, nil)
 		if e != nil || len(tr.States) != 32 {
 			b.Fatal(e)
 		}
@@ -63,7 +63,7 @@ func BenchmarkCompositeTrace(b *testing.B) {
 	}
 	ctx := b.Context()
 	for b.Loop() {
-		tr, err := parents.Build(ctx, p, r, 32, nil, 0)
+		tr, err := parents.Build(ctx, p, r, 32, nil, 0, nil)
 		if err != nil || tr.States[31]["x"] != "<<31, TRUE>>" {
 			b.Fatal(err)
 		}
@@ -76,13 +76,13 @@ func TestLoop(t *testing.T) {
 	r := rows{{0}, {4}, {8}}
 	ids := []state.ID{1, 2, 3, 2}
 	actions := []state.ActionID{1, 1, 2, 1}
-	tr, err := Loop(t.Context(), p, r, ids, actions, 3)
+	tr, err := Loop(t.Context(), p, r, ids, actions, 3, nil)
 	r[1][0] = 0
 	if err != nil || tr.Loop != 3 || tr.Steps[3].Action != "Return" || tr.States[3]["x"] != "1" {
 		t.Fatal(tr, err)
 	}
 	for _, bad := range []int{0, 5} {
-		if _, err = Loop(t.Context(), p, r, ids, actions, bad); err == nil {
+		if _, err = Loop(t.Context(), p, r, ids, actions, bad, nil); err == nil {
 			t.Fatal(bad)
 		}
 	}
@@ -97,7 +97,7 @@ func BenchmarkLoop(b *testing.B) {
 		actions[j] = 1
 	}
 	for b.Loop() {
-		if tr, err := Loop(b.Context(), p, r, ids, actions, 3); err != nil || tr.Loop != 3 || len(tr.States) != 32 {
+		if tr, err := Loop(b.Context(), p, r, ids, actions, 3, nil); err != nil || tr.Loop != 3 || len(tr.States) != 32 {
 			b.Fatal(err)
 		}
 	}

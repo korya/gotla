@@ -4,6 +4,10 @@
 
 ### Added
 
+- Define and use infix operators such as `\prec`, `++`, `^^`, `&` and `|`, cite them in proof definitions and pass set intersection or union as an operator argument.
+- Use `ALIAS` to display extra counterexample fields alongside replayable states. JSON includes `trace.aliases` when configured. A display error preserves the violation and reports `_ALIASEvalError`.
+- Use pure computed `VIEW` expressions. Temporal checks stop as incomplete if two distinct reachable states share a view.
+
 - Check response properties written as `[](P => <>Q)` and fairness with qualified subscripts such as `WF_R!vars(R!Next)`.
 - Check sequence membership inside nested function ranges and record fields without enumerating `Seq`.
 - Repeated parameter-free local imports can share a declaration. Configuration replacements can call the original definition through a named `LET` instance.
@@ -19,10 +23,14 @@
 
 ### Changed
 
+- Test membership in pure filtered powersets directly without enumerating every subset.
+
 - Pure filters can scan finite function spaces and unions of such spaces without storing every rejected function. This allows larger bounded sequence models to run.
 - `gotla check` reuses repeated recursive function results within a single call for eligible functions over `Nat` or `Int`. This speeds up transitive closure checks such as Echo.
 
 ### Fixed
+
+- Nested applications of the same recursive local function now use their own captured arguments.
 
 - Qualified references such as `P(graph)!Reachable` now bind each instance argument at its use. As in TLC, `INSTANCE` imports definitions without adding the module's assumptions to the caller. `EXTENDS` still inherits assumptions.
 - Chained Cartesian products now generate flat tuples. Use parentheses for nested pairs. Product membership evaluates every factor so an early mismatch cannot hide a later evaluation error.
