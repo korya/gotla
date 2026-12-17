@@ -125,6 +125,6 @@ I used a separate local worktree and diagnostic builds for profiling, fault inje
 - The comment on `program.Bound` records the slot order required by the evaluator. A new cache holding borrowed values must protect them at each reset.
 - Run `go test -run '^$' -bench '^BenchmarkQuantifier' -count=5 -benchtime=200ms -benchmem ./internal/eval` for the isolated benchmarks.
 
-## Open question
+## Follow-up
 
-The remaining decision is whether the SlidingPuzzles slowdown is acceptable before merging. I recommend profiling that model before integrating the change. The compatibility data gives no evidence of a verdict regression.
+The [SlidingPuzzles investigation](sliding-puzzles.md) resolved the slowdown. Direct comparison of identical elements and integer pairs reduced median elapsed time below the original baseline. TransitiveClosure retained its memory savings.

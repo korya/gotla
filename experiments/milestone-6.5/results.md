@@ -532,6 +532,10 @@ go test -run '^$' -bench '^BenchmarkLambdaLower$' -count=5 -benchtime=200ms -ben
 
 The [TransitiveClosure investigation](transitive-closure.md) explains the high memory use above. Reusing temporary storage lowered median peak RSS from 716.47 to 12.88 MiB in paired trials. Elapsed time fell by 40.0% on TransitiveClosure and rose by 9.4% on SlidingPuzzles. The [follow-up survey](scratch-survey.md) preserved all 188 rows.
 
+## Comparison of nested values
+
+The [SlidingPuzzles investigation](sliding-puzzles.md) resolved the slowdown observed after scratch reuse. Median elapsed time fell from 642.95 to 496.04 milliseconds. The original baseline was 595.17 milliseconds. TransitiveClosure took 668.07 ms and peaked at 12.84 MiB. The [new survey](comparison-survey.md) preserved all 188 results.
+
 ## Evidence and reproduction
 
 Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The fifteen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
