@@ -151,7 +151,7 @@ The revised design fails if the hosted build cannot reproduce the approved bytes
 
 ## Project conventions to follow
 
-- `AGENTS.md:3–16` and `docs/release.md:7–28` guide steps 1 and 6. Use one changelog, explicit publication authority and a single release procedure.
+- [AGENTS.md](../../AGENTS.md#changelog-for-every-pull-request) and `docs/release.md:7–28` guide steps 1 and 6. Use one changelog, explicit publication authority and a single release procedure.
 - `go.mod:1–3`, `docs/development.md:3–18` and `.github/workflows/ci.yml:13–35` guide steps 1, 2 and 4. Retain the pinned Go version, formatting, vet, package checks and Intel CI.
 - `.github/workflows/changelog.yml:3–25`, `scripts/check_changelog.py:13–50` and `scripts/test_changelog.py:8–43` guide step 1. Run the PR check separately from release builds.
 - `Makefile:1–4` and `scripts/test_release.py:1–139` guide steps 1–5. Use Make, Python's standard library, temporary files and mocked writes. No new package manager or dependency is needed.
