@@ -7,6 +7,7 @@
       "TestSurveyContract",
       "TestSurveyReviews",
       "TestSurveyEvidence",
+      "TestSurveyPassReview",
       "TestFocusedAcceptance",
       "TestRegenerateMeasurement",
       "TestCandidateMeasurement",
@@ -32,7 +33,7 @@
     "Benchmarks": {"BenchmarkEvents":"Two JSON event streams for one critical package"}
   },
   "internal/conformance/adapter": {
-    "Tests": ["TestContract","TestDiagnostics","TestConfiguredChecks","TestPhantomCheck","TestNative","TestSurveyTrace","TestSurveyEvents"],
+    "Tests": ["TestContract","TestDiagnostics","TestConfiguredChecks","TestPhantomCheck","TestNative","TestSurveyTrace","TestSurveyEvents","TestOutputPhase"],
     "Benchmarks": {
       "BenchmarkSurveyTrace": "Decode a 117-state puzzle trace",
       "BenchmarkDecode": "A four-state action counterexample",
@@ -45,9 +46,10 @@
     "Benchmarks": {"BenchmarkResolve":"Public manifest with 36 cases and their module closures"}
   },
   "internal/conformance/replay": {
-    "Tests": ["TestWitnesses","TestActorReplay","TestFairness","TestDieHard","TestFiniteValues","TestSurveyReplay"],
+    "Tests": ["TestWitnesses","TestActorReplay","TestFairness","TestDieHard","TestFiniteValues","TestSurveyReplay","TestInvariantPaths","TestShrinkWait"],
     "Benchmarks": {
       "BenchmarkReplay":"A two-turn weak fairness loop",
+      "BenchmarkInvariantPaths":"Replay the full puzzle and two-participant commit violations",
       "BenchmarkSurveyReplay":"A seven-state jug counterexample",
       "BenchmarkSurveyValues":"A nested participant map with votes and messages"
     }

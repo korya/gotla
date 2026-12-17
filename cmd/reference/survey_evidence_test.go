@@ -83,10 +83,13 @@ func (f *findings) reference(v reviewSpec, b observation, result compat.Verdict)
 	if strings.Contains(text, "skipped") || strings.Contains(text, "not checked") {
 		f.add(b, false, "skipped work")
 	}
+	if v.Facts.ConstantsOnly && !strings.Contains(text, "\nFinished computing initial states: 0 distinct states generated at ") {
+		f.add(b, true, "missing constant-only completion")
+	}
 	if *v.Temporal && (!strings.Contains(text, "temporal properties for the complete state space") || !strings.Contains(text, "\nFinished checking temporal properties in ")) {
 		f.add(b, true, "missing temporal completion")
 	}
-	events, err := adapter.SurveyEvents(text)
+	events, err := adapter.SurveyEvents(text, v.EventPhase, v.Warning)
 	if err != nil {
 		f.add(b, true, err.Error())
 	} else if len(events) != len(v.Events) {
@@ -123,8 +126,12 @@ func (f *findings) candidate(v reviewSpec, d observation, o compat.Output, event
 	if !slices.Equal(v.Completed, o.Completed) || !slices.Equal(v.Pending, o.Pending) {
 		f.add(d, false, "wrong completed or pending checks")
 	}
-	if err := replay.CompareEvents(events, o.Values, v.Events); err != nil {
-		f.add(d, false, "output "+err.Error())
+	if len(o.Values) != len(v.Events) {
+		f.add(d, false, "unexpected model output")
+	} else if len(events) == len(v.Events) {
+		if err := replay.CompareEvents(events, o.Values, v.Events); err != nil {
+			f.add(d, false, "output "+err.Error())
+		}
 	}
 	if v.Kind == "pass" || o.Trace == nil {
 		return

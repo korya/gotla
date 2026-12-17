@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/csv"
 	"os"
 	"path/filepath"
 	"strings"
@@ -115,22 +116,25 @@ func TestSurveyReviews(t *testing.T) {
 		}
 		cat.Files[path] = digest
 	}
-	keys := []string{
-		"DieHard/DieHard.tla|DieHard/DieHard.cfg",
-		"DieHard/MCDieHarder.tla|DieHard/MCDieHarder.cfg",
-		"PaxosHowToWinATuringAward/MCPaxos.tla|PaxosHowToWinATuringAward/MCPaxosTiny.cfg",
-		"SpecificationRefinement/bad.tla|SpecificationRefinement/bad.cfg",
-		"SpecifyingSystems/RealTime/MCRealTimeHourClock.tla|SpecifyingSystems/RealTime/MCRealTimeHourClock.cfg",
-		"ewd840/EWD840.tla|ewd840/EWD840.cfg",
-	}
-	if len(r) != len(keys) {
-		t.Fatal("different review set")
-	}
-	for _, key := range keys {
-		x, y, _ := strings.Cut(key, "|")
-		if r["specifications/"+x+"|specifications/"+y].Case.ID == "" {
-			t.Fatal(key)
+	// Use the frozen inventory as an independent index, never as an
+	// expectation for a verdict or check count.
+	file, err := os.Open("experiments/milestone-6.5/independent-replay/pairs.csv")
+	surveyRequire(t, err)
+	defer file.Close()
+	rows, err := csv.NewReader(file).ReadAll()
+	surveyRequire(t, err)
+	for _, row := range rows[1:] {
+		if row[11] == compat.ReferenceGap || row[1] == sampledGraphs {
+			continue
 		}
+		key := row[0] + "|" + row[1]
+		if r[key].Case.ID == "" {
+			t.Fatal("missing review", key)
+		}
+		delete(r, key)
+	}
+	if len(r) != 0 {
+		t.Fatal("additional reviews", len(r))
 	}
 }
 
@@ -234,5 +238,81 @@ Finished in 00s`
 		if (len(f.problems) == 0) != (i == 0) {
 			t.Fatal(i, f)
 		}
+	}
+}
+
+func TestSurveyPassReview(t *testing.T) {
+	t.Chdir("../..")
+	cat, _, err := surveyInputs()
+	surveyRequire(t, err)
+	reviews := surveyReviews(t)
+	var empty, constant, reduced, projected reviewSpec
+	for _, v := range reviews {
+		switch v.Case.Config {
+		case "abstract.cfg":
+			empty = v.Spec
+		case "PrintValues.cfg":
+			constant = v.Spec
+		case "MCFlashWithMutex.cfg":
+			reduced = v.Spec
+		case "MCNanoSmall.cfg":
+			projected = v.Spec
+		}
+	}
+	if len(empty.Checks) != 0 || empty.Count != "4" || empty.Facts.ConstantsOnly || !constant.Facts.ConstantsOnly || reduced.Facts.Symmetry == "" || projected.Facts.View == "" {
+		t.Fatal("wrong count basis")
+	}
+	for _, v := range []reviewSpec{empty, constant, reduced, projected} {
+		if _, _, err := v.resolve(cat); err != nil {
+			t.Fatal(err)
+		}
+		if v.Count == "0" {
+			v.Count = "1"
+		} else {
+			v.Count = "0"
+		}
+		if _, _, err := v.resolve(cat); err == nil {
+			t.Fatal("accepted wrong count basis")
+		}
+	}
+	const text = `Starting... (time)
+<<"first", 4>>  TRUE
+<<"second",
+ [x |-> 1, y |-> 2]>>  TRUE
+Computing initial states...
+Finished computing initial states: 0 distinct states generated at time
+Model checking completed. No error has been found.
+0 states generated, 0 distinct states found, 0 states left on queue.
+Finished in 00s`
+	b := observation{Stage: "tlc", Round: 1, Raw: record.Capture{Stdout: text}}
+	v := compat.Reference(b.Raw)
+	var f findings
+	events := f.reference(constant, b, v)
+	if len(f.problems)+len(f.missing) != 0 || len(events) != 2 {
+		t.Fatal(f)
+	}
+	for i, values := range [][]string{
+		{events[0], `<<"second",[y |-> 2,x |-> 1]>>  TRUE`},
+		{events[1], events[0]}, {events[0], events[0]}, {events[0]}, {events[0], events[1], "TRUE"},
+	} {
+		f = findings{}
+		f.candidate(constant, observation{Stage: "check", Round: 1}, compat.Output{Values: values}, events)
+		if (len(f.problems) == 0) != (i == 0) {
+			t.Fatal(i, f)
+		}
+	}
+	for _, replace := range []string{"1 distinct state", "no states"} {
+		f = findings{}
+		b.Raw.Stdout = strings.Replace(text, "0 distinct states generated", replace, 1)
+		f.reference(constant, b, v)
+		if len(f.missing) == 0 {
+			t.Fatal("accepted missing constant initialization evidence")
+		}
+	}
+	p := compat.Pair{Config: sampledGraphs, Module: "specifications/MisraReachability/MCReachabilityTest.tla"}
+	obs := survey{Trials: make([]observation, 2)}
+	trial, _ := scoreSurvey(cat, p, obs, obs, surveyReview{}, 0)
+	if !strings.Contains(trial.Missing, "random graph samples") {
+		t.Fatal("no sample limitation")
 	}
 }

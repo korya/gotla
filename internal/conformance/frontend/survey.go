@@ -17,6 +17,10 @@ import (
 // declaration name these distinguish inherited and instantiated expressions.
 type SurveyFacts struct {
 	Standard, Settings, Bindings []string
+	Surplus                      []string `json:",omitempty"`
+	ConstantsOnly                bool     `json:",omitempty"`
+	View                         string   `json:",omitempty"`
+	Symmetry                     string   `json:",omitempty"`
 }
 
 func module(m *r.Module) string { return m.Unit.Tree.Name(m.Unit.Root) }
@@ -25,8 +29,8 @@ func location(e r.Expr) string {
 	return fmt.Sprintf("%s:%d:%d", module(e.Module), l, c)
 }
 func symbol(x *r.Symbol) string {
-	if x == nil || x.Module == nil {
-		return "?"
+	if x.Module == nil {
+		return "builtin." + x.Name
 	}
 	return module(x.Module) + "." + x.Name
 }
@@ -47,17 +51,21 @@ func bindingFacts(m *model.Model) []string {
 		for _, ob := range obs {
 			e := ob.Expr
 			item := ob.Request.Name + " " + role(ob) + " " + location(e)
-			t := e.Module.Unit.Tree
 			if strings.HasSuffix(ob.Kind, "fairness") {
-				i := e.ID
-				for t.Nodes[i].Kind == s.Quantifier || t.Nodes[i].Kind == s.Group {
-					if t.Nodes[i].Kind == s.Quantifier {
-						item += " domain=" + location(r.Expr{Module: e.Module, ID: t.First(i)})
+				// A quantified body can contain several clauses of different
+				// strengths. Keep its complete domain, subscripts and actions.
+				t := e.Module.Unit.Tree
+				node := t.Nodes[e.ID]
+				if node.Kind == s.Fair && e.Module.Refs[node.Child].Target != nil && e.Module.Refs[t.Last(e.ID)].Target != nil {
+					for j := node.Child; j != 0; j = t.Next(j) {
+						item += " " + symbol(e.Module.Refs[j].Target)
 					}
-					i = t.Last(i)
-				}
-				for j := t.First(i); j != 0; j = t.Next(j) {
-					item += " " + symbol(e.Module.Refs[j].Target)
+				} else {
+					var expr strings.Builder
+					for j := node.First; j < node.End; j++ {
+						expr.WriteString(t.Text(j))
+					}
+					item = ob.Request.Name + " " + ob.Kind + " " + location(e) + " " + expr.String()
 				}
 			}
 			for env := e.Env; env != nil; env = env.Parent {
@@ -71,17 +79,27 @@ func bindingFacts(m *model.Model) []string {
 			facts = append(facts, item)
 		}
 	}
+	for _, ob := range m.Constraints {
+		facts = append(facts, ob.Request.Name+" constraint "+location(ob.Expr))
+	}
 	return facts
 }
 
 // CheckSurvey inspects the loaded project, including configurations that
-// inherit every definition. No reduction or constraint is reviewed yet.
+// inherit every definition. Only reviewed reductions and constraints can pass.
 func CheckSurvey(ctx context.Context, dir string, c record.Case, w SurveyFacts) error {
 	m, e := loadProject(ctx, dir, c)
 	if e != nil {
 		return e
 	}
-	if m.ConstantsOnly || m.View != nil || m.Alias != nil || m.Symmetry != nil || len(m.Constraints) != 0 || m.Deadlock != slices.Contains(c.Checks, "deadlock") {
+	var view, symmetry string
+	if m.View != nil {
+		view = location(*m.View)
+	}
+	if m.Symmetry != nil {
+		symmetry = location(*m.Symmetry)
+	}
+	if m.ConstantsOnly != w.ConstantsOnly || view != w.View || m.Alias != nil || symmetry != w.Symmetry || m.Deadlock != slices.Contains(c.Checks, "deadlock") {
 		return fmt.Errorf("model policy mismatch")
 	}
 	g := m.Project.Graph
@@ -99,5 +117,5 @@ func CheckSurvey(ctx context.Context, dir string, c record.Case, w SurveyFacts) 
 	if !slices.Equal(bindingFacts(m), w.Bindings) {
 		return fmt.Errorf("binding mismatch")
 	}
-	return checkSettings(m, c.Checks, w.Settings)
+	return checkSettings(m, c.Checks, w.Settings, w.Surplus)
 }

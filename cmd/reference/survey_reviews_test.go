@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -27,6 +28,7 @@ type reviewSpec struct {
 	Kind, Property, Count, Rule, Location         string
 	Actions, Labels                               []string
 	Events                                        []int
+	EventPhase, Warning                           string
 }
 type reviewFile struct {
 	Revision, Catalog string
@@ -109,7 +111,7 @@ func (v reviewSpec) resolve(cat compat.Catalog) (string, record.Case, error) {
 	if path.Clean(dir) != strings.TrimSuffix(dir, "/") || path.Base(v.Config) != v.Config || !strings.HasSuffix(v.Config, ".cfg") || !slices.Contains(v.Modules, v.Root) ||
 		v.Temporal == nil || v.Builtins == nil || v.Facts.Standard == nil || v.Events == nil || v.Actions == nil || v.Labels == nil ||
 		v.Completed == nil || v.Pending == nil ||
-		len(v.Facts.Bindings) == 0 || len(v.Facts.Settings) == 0 || len(v.Checks) == 0 {
+		len(v.Facts.Bindings) == 0 || v.Facts.Settings == nil || v.Checks == nil {
 		return "", c, invalid
 	}
 	for _, name := range v.Modules {
@@ -135,12 +137,41 @@ func (v reviewSpec) resolve(cat compat.Catalog) (string, record.Case, error) {
 	if !slices.Equal(names, checks) || len(slices.Compact(names)) != len(checks) || slices.Contains(checks, "") {
 		return "", c, invalid
 	}
+	if v.Warning != "" && v.Warning != "singleton" && v.Warning != "constraints" ||
+		v.Warning == "singleton" && v.Facts.Symmetry == "" || v.Warning == "constraints" && !*v.Temporal {
+		return "", c, invalid
+	}
+	if len(v.Events) == 0 && v.EventPhase != "" || len(v.Events) > 0 && v.EventPhase != "startup" && v.EventPhase != "initial" {
+		return "", c, invalid
+	}
+	for _, arity := range v.Events {
+		if arity != 1 && arity != 2 {
+			return "", c, invalid
+		}
+	}
 	if v.Kind == "pass" {
+		count, err := strconv.Atoi(v.Count)
+		if err != nil || count < 0 || (count == 0) != v.Facts.ConstantsOnly || (v.Facts.ConstantsOnly && (len(v.Checks) > 0 || v.Facts.View != "" || v.Facts.Symmetry != "" || *v.Temporal)) {
+			return "", c, invalid
+		}
+		if v.Facts.View != "" && (*v.Temporal || v.Facts.Symmetry != "") {
+			return "", c, invalid
+		}
 		if v.Rule != "" || v.Property != "" || v.Count == "" || len(v.Pending)+len(v.Actions)+len(v.Labels) != 0 || v.Location != "" {
 			return "", c, invalid
 		}
 	} else {
-		rules := map[string]string{"jugs-v1": "invariant NotSolved", "jug-map-v1": "invariant NotSolved", "refinement-v1": "action Refinement", "clock-v1": "temporal ErrorTemporal"}
+		rules := map[string]string{
+			"jugs-v1": "invariant NotSolved", "jug-map-v1": "invariant NotSolved",
+			"refinement-v1": "action Refinement", "clock-v1": "temporal ErrorTemporal",
+			"crossing-v1": "invariant Solution", "queens-v1": "invariant NoSolutions",
+			"queens-pluscal-v1": "invariant NoSolutions", "klotski-v1": "invariant KlotskiGoal",
+			"cascade-v1": "invariant Safety", "patient-v1": "invariant Safety",
+			"commit-v1": "invariant AC1", "spanning-v1": "invariant TypeOK",
+		}
+		if v.Facts.ConstantsOnly || v.Facts.View != "" || v.Facts.Symmetry != "" {
+			return "", c, invalid
+		}
 		if rules[v.Rule] != v.Kind+" "+v.Property || !slices.Contains(v.Completed, v.Property) ||
 			v.Count != "" || v.Location == "" || len(v.Actions) < 2 || len(v.Labels) == 0 || *v.Temporal != (v.Kind == "temporal") {
 			return "", c, invalid

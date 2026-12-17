@@ -265,3 +265,35 @@ Spec == Init /\ [][Next]_x /\ WF_x(Next)
 		}
 	}
 }
+
+func TestSurveyPolicies(t *testing.T) {
+	const source = `---- MODULE M ----
+VARIABLE x
+Init == x = 0
+Next == x' = 1
+Key == <<x>>
+Limit == x = 0
+====`
+	const cfg = "CONSTANT unused = unused\nINIT Init\nNEXT Next\nVIEW Key\nCONSTRAINT Limit\nCHECK_DEADLOCK FALSE\n"
+	d := t.TempDir()
+	c := record.Case{Root: "M", Config: "M.cfg", Checks: []string{}, Files: map[string]record.File{}}
+	for name, text := range map[string]string{"M.cfg": cfg, "M.tla": source} {
+		if err := os.WriteFile(filepath.Join(d, name), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+		c.Files[name] = record.File{SHA256: record.Digest([]byte(text))}
+	}
+	facts := SurveyFacts{View: "M:5:8", Surplus: []string{"unused"}, Settings: []string{"CONSTANT unused=unused", "INIT Init", "NEXT Next", "VIEW Key", "CONSTRAINT Limit", "CHECK_DEADLOCK FALSE"}, Bindings: []string{"Init initial M:3:11", "Next next M:4:12", "Limit constraint M:6:12"}}
+	if err := CheckSurvey(t.Context(), d, c, facts); err != nil {
+		t.Fatal(err)
+	}
+	for _, edit := range []func(*SurveyFacts){
+		func(v *SurveyFacts) { v.View = "" }, func(v *SurveyFacts) { v.Symmetry = v.View }, func(v *SurveyFacts) { v.ConstantsOnly = true }, func(v *SurveyFacts) { v.Bindings = v.Bindings[:2] }, func(v *SurveyFacts) { v.Surplus = nil },
+	} {
+		bad := facts
+		edit(&bad)
+		if CheckSurvey(t.Context(), d, c, bad) == nil {
+			t.Fatal("accepted different policy", bad)
+		}
+	}
+}

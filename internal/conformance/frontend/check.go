@@ -19,6 +19,7 @@ import (
 	"github.com/korya/gotla/internal/model"
 	"github.com/korya/gotla/internal/parser"
 	"github.com/korya/gotla/internal/resolve"
+	r "github.com/korya/gotla/internal/resolved"
 	"github.com/korya/gotla/internal/source"
 	s "github.com/korya/gotla/internal/syntax"
 )
@@ -132,19 +133,27 @@ func Check(ctx context.Context, dir string, c record.Case, f record.FrontFacts) 
 	if !slices.Equal(f.Obligations, checks) {
 		return fmt.Errorf("different obligations")
 	}
-	return checkSettings(m, c.Checks, f.Settings)
+	return checkSettings(m, c.Checks, f.Settings, nil)
 }
 
-func checkSettings(m *model.Model, names, directives []string) error {
+func checkSettings(m *model.Model, names, directives, surplus []string) error {
 	var settings []string
 	if !slices.Equal(m.Checks, names) {
 		return fmt.Errorf("different checks")
 	}
-	ai, ci := 0, 0
+	ai, ci, unused := 0, 0, 0
 	for _, v := range m.Settings.Entries {
 		name := v.Directive + " " + v.Name
 		switch v.Directive {
 		case "CONSTANT":
+			// TLC permits unused literal assignments. Only skip those explicitly
+			// reviewed as surplus, and never skip a replacement.
+			if unused < len(surplus) && surplus[unused] == v.Name && !v.Override && v.Module == "" && v.Literal != nil && m.Project.Root.Exports[v.Name] == nil {
+				unused++
+				name += "=" + v.Value
+				settings = append(settings, name)
+				continue
+			}
 			if ai >= len(m.Assignments) {
 				return fmt.Errorf("missing assignment")
 			}
@@ -153,7 +162,7 @@ func checkSettings(m *model.Model, names, directives []string) error {
 			if a.Target == nil || a.Target.Name != v.Name || a.Setting != v {
 				return fmt.Errorf("incorrect assignment for %s", v.Name)
 			}
-			if v.Module != "" && (a.Target.Module == nil || a.Target.Module.Unit.Tree.Name(a.Target.Module.Unit.Root) != v.Module) {
+			if v.Module != "" && !matchesScope(m, a.Target, v.Module) {
 				return fmt.Errorf("wrong override scope")
 			}
 			if v.Override && (a.Replacement == nil || a.Replacement.Name != v.Value) {
@@ -178,7 +187,7 @@ func checkSettings(m *model.Model, names, directives []string) error {
 		}
 		settings = append(settings, name)
 	}
-	if ai != len(m.Assignments) || ci != len(m.Constraints) || !slices.Equal(directives, settings) {
+	if unused != len(surplus) || ai != len(m.Assignments) || ci != len(m.Constraints) || !slices.Equal(directives, settings) {
 		return fmt.Errorf("different settings")
 	}
 	return nil
@@ -188,4 +197,16 @@ func loadProject(ctx context.Context, dir string, c record.Case) (*model.Model, 
 	l := load.Loader{Read: files.Read, Parse: parser.Parse, Standard: resolve.Standard}
 	op := project.Operations{Load: l.Load, Read: files.Read, Resolve: resolve.Project, ParseConfig: config.Parse, Bind: bind.Model}
 	return op.Check(ctx, project.Request{Root: filepath.Join(dir, c.Root+".tla"), Config: filepath.Join(dir, c.Config), DisableDeadlock: c.DisableDeadlock})
+}
+
+func matchesScope(m *model.Model, target *r.Symbol, scope string) bool {
+	if target.Module != nil {
+		return module(target.Module) == scope
+	}
+	for _, mod := range m.Project.Modules {
+		if module(mod) == scope && (mod.LocalStandard[target.Name] == target || mod.Exports[target.Name] == target) {
+			return true
+		}
+	}
+	return false
 }

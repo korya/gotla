@@ -33,6 +33,18 @@ func Review(rule string, w record.Witness) error {
 		return jugPath(record.Witness{States: rows})
 	case "refinement-v1":
 		return refinement(w.States)
+	case "crossing-v1":
+		return invariant(w.States, readCrossing, func(c crossing) bool { return c.east == 63 && c.boat == `"E"` }, cross, func(c crossing) bool { return c.east == 0 })
+	case "queens-v1", "queens-pluscal-v1":
+		return fourQueens(w.States, rule == "queens-pluscal-v1")
+	case "klotski-v1":
+		return invariant(w.States, readBoard, initialBoard, slide, func(b board) bool { return b[0x66000] })
+	case "spanning-v1":
+		return invariant(w.States, readTree, func(t tree) bool { return t == tree{} }, treeStep, func(t tree) bool { return t.adopted != 0 })
+	case "cascade-v1", "patient-v1":
+		return shrink(w.States, rule == "patient-v1")
+	case "commit-v1":
+		return invariant(w.States, readCommit, initialCommit, commitStep, conflict)
 	case "clock-v1":
 		return hourClock(w)
 	default:

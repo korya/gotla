@@ -104,12 +104,30 @@ func SurveyTrace(text string) (record.Witness, []string, error) {
 
 // SurveyEvents recognizes output only during the reviewed phases. Group
 // wrapped expressions before handing each Print/PrintT event to the value reader.
-func SurveyEvents(text string) ([]string, error) {
+func SurveyEvents(text, expectedPhase, warning string) ([]string, error) {
 	var events []string
 	var event strings.Builder
 	var stack []byte
 	phase := 0
-	for line := range strings.SplitSeq(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	if warning != "" {
+		// Both warnings are emitted before initialization by the pinned jar.
+		line := map[string]string{
+			"constraints": "Warning: Declaring state or action constraints during liveness checking is dangerous: Please read section 14.3.5 on page 247 of Specifying Systems (https://lamport.azurewebsites.net/tla/book.html) and optionally the discussion at https://discuss.tlapl.us/msg00994.html for more details.",
+			"singleton":   "Warning: The sets Acceptor, and Value have been defined to be a symmetry set but contain less than two elements.",
+		}[warning]
+		prefix := line + "\n(Use the -nowarning option to disable this warning.)\n"
+		start := strings.Index(text, "\nStarting... (")
+		if strings.HasPrefix(text, "Starting... (") {
+			start = 0
+		}
+		pos := strings.Index(text, "\n"+prefix)
+		if line == "" || start < 0 || pos <= start || pos >= strings.Index(text, "\nComputing initial states...") || strings.Count(text, prefix) != 1 {
+			return nil, errors.New("missing reviewed warning")
+		}
+		text = strings.Replace(text, prefix, "", 1)
+	}
+	for line := range strings.SplitSeq(text, "\n") {
 		if line == "" {
 			continue
 		}
@@ -135,6 +153,9 @@ func SurveyEvents(text string) ([]string, error) {
 			}
 		} else {
 			event.WriteByte('\n')
+		}
+		if expectedPhase != "" && expectedPhase != [4]string{"", "startup", "initial", "exploration"}[phase] {
+			return nil, errors.New("unexpected output phase")
 		}
 		event.WriteString(line)
 		quoted := false
