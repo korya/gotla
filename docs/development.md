@@ -86,6 +86,10 @@ In a next-state predicate, `[A]_v` generates the alternatives `A` and `UNCHANGED
 
 An action passed to another operator can assign successor values. In `Keep(A) == A /\ UNCHANGED y`, calling `Keep(x'=1)` sets the next value of `x` and preserves `y`. A computed expression such as `UNCHANGED (x+y)` compares the two values once the action has assigned the successor variables.
 
+For a breadth-first check, `TLCGet("config").mode` returns `"bfs"`, `.worker` returns `1` and `.deadlock` reflects the effective setting after `CHECK_DEADLOCK` and `--no-deadlock`. A literal string index such as `TLCGet("config")["mode"]` also works. Gotla cannot supply the entire TLC configuration, Java installation details or queries such as `TLCGet("level")`. These requests produce an incomplete check.
+
+Startup assumptions can use `TLCSet(i, value)` and `TLCGet(i)` with nonnegative integer indices. A write returns `TRUE`. Later assumptions see the latest value. Reading an unset register or using a negative index is an evaluation error. Each run starts with empty registers. Register access during state exploration remains unsupported.
+
 TLC's `Assert(condition, message)` evaluates both arguments, even on success. A condition other than `TRUE` stops the run with an evaluation error at the call site. Gotla omits the message value if rendering it would exceed 4,096 bytes.
 
 A variable-free module can omit behavior directives. In this case `check` evaluates assumptions and configured constant invariants and properties, then reports zero states. A variable or a partial `INIT`/`NEXT` pair still requires a complete behavior. Empty configuration lists and unused unqualified literal assignments are allowed. Unknown replacement operators and missing constant assignments are errors.
@@ -106,6 +110,15 @@ Use `SYMMETRY Sym` in the configuration when every permitted renaming preserves 
 EXTENDS TLC
 CONSTANTS Nodes, Values
 Sym == Permutations(Nodes) \cup Permutations(Values)
+```
+
+Each group can be selected conditionally. The helper below skips a singleton or empty domain. Only the selected branch runs. Both branches must describe a supported group or `{}`, and guards and domains must be free of effects.
+
+```tla
+EXTENDS Naturals, FiniteSets, TLC
+CONSTANTS Nodes, Values
+Group(S) == IF Cardinality(S) > 1 THEN Permutations(S) ELSE {}
+Sym == Group(Nodes) \cup Group(Values)
 ```
 
 Supply finite, disjoint sets of model values such as `Nodes = {n1, n2}` and `Values = {v1, v2}`. A single `Permutations` call also works. Empty and singleton sets have no effect. Overlapping nontrivial sets, custom permutation functions and products above 5,040 permutations yield an incomplete result. The limit applies to the product of factorials of the group sizes.

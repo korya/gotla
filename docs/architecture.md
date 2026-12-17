@@ -262,6 +262,12 @@ The compiler tracks operators with observable effects, including `PrintT`. Prese
 
 Keep model events distinct from diagnostics and verdicts in one result. The application collects owned, ordered spellings before scratch reuse. The reporter counts encoded bytes for the 8 MiB limit and renders the events separately in text or under `values` in JSON.
 
+#### Configuration queries and startup registers
+
+The compiler resolves supported fields of `TLCGet("config")` from the single-worker breadth-first engine and the model's effective deadlock setting. It checks the resolved TLC operator before substituting a field. An unsupported query cannot silently become a partial record.
+
+Numeric `TLCSet` and `TLCGet` calls compile only inside assumptions. Both are effectful so the compiler cannot cache register reads across writes. Each worker allocates its register map on the first write and retains composite values beyond the current predicate's scratch lifetime. Registers never participate in state identity. Allowing search-time writes could change the successors of a state already expanded.
+
 #### Values and state identity
 
 Use compact tagged values in `internal/value`. Store small scalars directly and refer to immutable composite values by handles. New candidates can borrow scratch values from one worker. Promote only the data needed by retained states, witnesses, or emitted output before resetting that scratch space.
@@ -280,7 +286,7 @@ The binder resolves `VIEW` to a state expression. A variable or tuple of distinc
 
 #### Symmetry reduction
 
-The binder resolves the configured symmetry definition. The compiler extracts the arguments to `Permutations` and the evaluator validates their values once. The CLI selects `store.WithSymmetry` for safety searches with nontrivial domains. The search interface stays unchanged.
+The binder resolves the configured symmetry definition. The compiler lowers each term of a union to its generator domain. It uses the ordinary argument bindings for helper calls and keeps `IF` lazy, so the evaluator checks only the selected domains. The empty set contributes no permutations. The evaluator checks disjointness and the permutation budget before search. The CLI selects `store.WithSymmetry` for safety searches with nontrivial domains. The search interface stays unchanged.
 
 The store indexes one canonical key per orbit. A single renaming applies to every slot, including nested set members, function keys and values. Order atoms by decreasing occurrence count within each group. A renaming preserves the multiset of those counts, so the store only needs to compare exact rows for ties. If counting would expand a large shared value, try all permutations instead.
 
