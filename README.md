@@ -154,7 +154,7 @@ gotla can run many existing TLC models unchanged. It supports a subset of TLA+ a
 
 | Area | v0.2.0 | Additions on `master` |
 | --- | --- | --- |
-| State exploration | Finite models, invariant and action checks, deadlocks, symmetry reduction for safety | Compose two complete actions with `A \cdot B`. Only the final state enters the search. |
+| State exploration | Finite models, invariant and action checks, deadlocks, symmetry reduction for safety | Compose two complete actions with `A \cdot B`. Only the final state enters the search. Use [symmetry for temporal progress](docs/development.md#symmetry-and-liveness) with automatic fallback to concrete exploration. |
 | Liveness | Weak and strong fairness, recurrence and eventual stability | Assume `<>[][A]_v`, including under finite universal quantifiers. After a finite prefix, every step must satisfy `A` or leave `v` unchanged. |
 | Configuration and traces | TLC configuration files and step-by-step counterexamples | Use `ALIAS` for display fields, computed `VIEW` expressions for state identity and [`--temporal-view`](#check-liveness-with-view) for projected checks. |
 | Expressions | Recursive functions, `LAMBDA` and membership tests such as `x \in Nat` | Use `SelectSeq` on sequences and define infix operators such as `\prec`. |
@@ -168,15 +168,14 @@ The [original survey](experiments/milestone-6.5/results.md) covers 188 module an
 | Comparison | Agreements with TLC |
 | --- | ---: |
 | [v0.2.0, original survey](experiments/milestone-6.5/lambda/pairs.csv) | 97/111 |
-| [Development build, same survey](experiments/milestone-6.5/temporal-view/pairs.csv) | **111/111** |
-| [Development build, separate retries](experiments/milestone-6.5/composition/retries/summary.md) | **29/31** by default |
+| [Development build, same survey](experiments/milestone-6.5/temporal-symmetry/pairs.csv) | **111/111** |
+| [Development build, separate retries](experiments/milestone-6.5/temporal-symmetry/retries.csv) | **30/31** by default |
 
 Three of the 111 agreements have independent verification. The other 108 still need review of the checks and evidence. One configuration uses random samples, so matching verdicts can cover different graphs.
 
-Of the 77 inconclusive pairs, 31 yielded repeatable TLC results with longer deadlines, additional modules or a different TLC version. The other 46 remain inconclusive. Two of the 31 repeatable results differ from gotla’s default behavior.
+Of the 77 inconclusive pairs, 31 yielded repeatable TLC results with longer deadlines, additional modules or a different TLC version. The other 46 remain inconclusive. [MCKVsnap](experiments/milestone-6.5/temporal-symmetry/README.md) now passes with 32,293 states in both tools. The previous gotla build explored 189,664 states.
 
-- **MCDistributedReplicatedLog** stops as incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation. Counting that opt-in result brings the retry total to 30/31.
-- **MCKVsnap** passes in both tools. Gotla keeps the full graph for liveness and visits 189,664 states. TLC uses symmetry and visits [32,293 states](experiments/milestone-6.5/operators/retries/summary.md#state-count-discrepancy).
+**MCDistributedReplicatedLog** is the only remaining difference in the 31 retries. It stops as incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation on the projected graph, bringing the total to 31/31 with that opt-in.
 
 ## Performance against Manyan
 
@@ -201,7 +200,7 @@ The [v0.1.0 prerelease comparison](experiments/milestone-6/results.md#four-tool-
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
 | [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.2.0 release checks](experiments/milestone-6/results.md#v020). |
-| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Investigate [symmetry reduction in liveness checks](experiments/milestone-6.5/operators/retries/summary.md#state-count-discrepancy) and independently verify more results. |
+| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Independently verify more [matching verdicts](experiments/milestone-6.5/temporal-symmetry/summary.md) and investigate inconclusive models. |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Run the package checks

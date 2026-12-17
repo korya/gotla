@@ -941,3 +941,7 @@ The pilot tables contain one attempt per pair per profile. Timing near a deadlin
 ## Action composition and eventual restrictions
 
 The [frozen comparison](composition/summary.md) at `59b5782` retained all 111 agreements. The [separate retries](composition/retries/summary.md) added MCCRDT and MCReplicatedLog. Both completed their safety and convergence checks in two rounds with the same state counts as TLC. Seven extra ReplicatedLog variants exposed one limitation outside the survey. Fairness over a composed action still returns incomplete.
+
+## Symmetry and temporal progress
+
+Gotla `01f6e7f` retained [all 111 agreements](temporal-symmetry/summary.md). The [MCKVsnap investigation](temporal-symmetry/README.md) closed the state count discrepancy and reduced median elapsed time from 12.79 s to 2.46 s. The [31 conclusive retries](temporal-symmetry/retries.csv) now have 30 default matches. MCDistributedReplicatedLog needs [explicit projection](temporal-view.md) to reproduce its liveness failure.

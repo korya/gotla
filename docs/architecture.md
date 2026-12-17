@@ -290,11 +290,20 @@ Two transitions can share the same source, action and destination view and still
 
 #### Symmetry reduction
 
-The binder resolves the configured symmetry definition. The compiler lowers each term of a union to its generator domain. It uses the ordinary argument bindings for helper calls and keeps `IF` lazy, so the evaluator checks only the selected domains. The empty set contributes no permutations. The evaluator checks disjointness and the permutation budget before search. The CLI selects `store.WithSymmetry` for safety searches with nontrivial domains. The search interface stays unchanged.
+The binder resolves the configured symmetry definition. The compiler lowers each term of a union to its generator domain. It uses the ordinary argument bindings for helper calls and keeps `IF` lazy, so the evaluator checks only the selected domains. The empty set contributes no permutations. The evaluator checks disjointness and the permutation budget before search. The CLI selects `store.WithSymmetry` for safety checks and eligible progress proofs. The search interface stays unchanged.
 
 The store indexes one canonical key per orbit. A single renaming applies to every slot, including nested set members, function keys and values. Order atoms by decreasing occurrence count within each group. A renaming preserves the multiset of those counts, so the store only needs to compare exact rows for ties. If counting would expand a large shared value, try all permutations instead.
 
-`Lookup` returns the first concrete state that reached the key. This keeps each trace edge legal and lets action checks inspect actual successors. Temporal monitors use the full graph because a quotient edge can connect states whose original names differ.
+`Lookup` returns the first concrete state that reached the key. This keeps each trace edge legal and lets action checks inspect actual successors. A quotient edge can connect representatives whose original names differ. Temporal counterexamples therefore still require concrete exploration under `SYMMETRY` ([TLA-015](product.md#tla-015-liveness-traces)).
+
+For `<>P`, `[]<>P` and `<>[]P`, `temporal.Progress` tries a sufficient condition for a pass. As in safety reduction, the configured permutations must preserve the transition system, constraints and safety checks. This is a user declaration. Gotla does not establish it.
+
+1. Record whether each orbit has a generated edge to itself. If an admitted edge decreases the discovery ID, restart with the concrete graph. Otherwise the orbit IDs along any infinite behavior are bounded and nondecreasing. The behavior eventually stays in one orbit.
+2. After safety exhaustion, `store.Symmetric.Images` supplies each renaming of every representative. The evaluator borrows the row and releases only its own temporary values. Check all goal targets on that row.
+3. If any target is false, rule out an infinite suffix there. With no internal edge, only stuttering could keep the behavior there. One enabled changing action under an assumed `WF` or `SF` excludes that suffix. An internal edge may change process identity, so this reasoning cannot exclude a suffix in that orbit.
+4. If every remaining suffix satisfies all targets, all three goal forms hold. Otherwise discard the proof and restart with fresh visited states, parents and a full temporal graph. Limits, cancellation and evaluation errors propagate immediately. The search never replays model output. Models with output or sampling bypass the proof.
+
+The proof can reject a valid optimization. For example, an eventuality may already hold in the initial state and fail in the final orbit. The concrete monitor handles that prefix. The [experiment](../experiments/milestone-6.5/temporal-symmetry/README.md) includes a fair cycle that becomes a misleading self-loop under naive reduction.
 
 ### 4. Separate transition checks from state discovery
 
