@@ -312,7 +312,11 @@ GOTLA_COMPAT=reference go test -count=1 -timeout 45m -v -run '^TestCompatibility
 
 The [review manifest](../testdata/compatibility/reviews.json) binds each reviewed module and configuration to the pinned catalog. To add a review, read the source, configuration and both TLC captures first. Record the modules, effective constants, overrides, requested checks and expected completion. Record the source positions of inherited obligations and instance substitutions. For fairness, identify the subscript and action as well as the strength.
 
-For a violation, add a versioned rule under [replay](../internal/conformance/replay/). Check both witnesses independently. Include a legal alternative and mutations that change an edge or the failing condition. Extend `TestSurveyReviews` with the exact pair and register new critical tests and benchmarks in [workloads.json](../internal/testcheck/workloads.json). Keep the original release fixtures intact.
+For a violation, add a versioned rule under [replay](../internal/conformance/replay/). Check both witnesses independently. Include a legal alternative and mutations that change an edge or the failing condition. Check the exact reviewed keys in `TestSurveyReviews` and register new critical tests and benchmarks in [workloads.json](../internal/testcheck/workloads.json). Keep the original release fixtures intact.
+
+For a pass, establish the count basis before comparing totals. `ConstantsOnly` requires zero distinct states and explicit completion of initialization. A positive count with no checks requires a reviewed behavior with deadlock detection disabled. `Surplus` lists literal assignments without a declaration. `View` and `Symmetry` pin the selected expression in the source. State constraints have their own entries in `Bindings`.
+
+For model output, record `EventPhase` and the number of values per event in `Events`. `PrintT` has one and `Print` has two. The survey compares events in order, including duplicates. Only the two reviewed TLC warnings can be excluded from model output. Keep cases that sample unrecorded inputs outside verified coverage.
 
 Build a clean committed candidate from this checkout so that the binding inspection matches the binary. The survey checks the embedded revision, platform and Go version. Save the candidate receipt the same way. Changing a review requires a new candidate capture. You can reuse the frozen reference while its inputs and profile stay unchanged.
 
@@ -322,7 +326,7 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
   go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [latest compatibility report](../experiments/milestone-6.5/independent-replay/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+For offline reporting use the two saved `directory:sha256` values. The [latest compatibility report](../experiments/milestone-6.5/deterministic/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'

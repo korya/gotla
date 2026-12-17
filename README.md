@@ -168,10 +168,10 @@ The [original survey](experiments/milestone-6.5/results.md) covers 188 module an
 | Comparison | Agreements with TLC |
 | --- | ---: |
 | [v0.2.0, original survey](experiments/milestone-6.5/lambda/pairs.csv) | 97/111 |
-| [Development build, same survey](experiments/milestone-6.5/independent-replay/pairs.csv) | **111/111** |
+| [Development build, same survey](experiments/milestone-6.5/deterministic/pairs.csv) | **111/111** |
 | [Development build, separate retries](experiments/milestone-6.5/temporal-symmetry/retries.csv) | **30/31** by default |
 
-Six of the 111 agreements have [independent verification](experiments/milestone-6.5/results.md#independent-replay). We verified two passing configurations and replayed both tools’ counterexamples for four violations. The other 105 agreements still need review. One configuration uses random samples, so matching verdicts can cover different graphs.
+We [independently verified 110 of the 111 agreements](experiments/milestone-6.5/results.md#deterministic-configurations). That includes 98 passes and all 12 violations. One model samples random graphs. Both tools reported a pass, but neither recorded which graphs it checked. Across all 188 pairs, verified coverage is **110/188 (58.5%)**.
 
 Of the 77 inconclusive pairs, 31 yielded repeatable TLC results with longer deadlines, additional modules or a different TLC version. The other 46 remain inconclusive. [MCKVsnap](experiments/milestone-6.5/temporal-symmetry/README.md) now passes with 32,293 states in both tools. The previous gotla build explored 189,664 states.
 
@@ -200,7 +200,7 @@ The [v0.1.0 prerelease comparison](experiments/milestone-6/results.md#four-tool-
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
 | [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.2.0 release checks](experiments/milestone-6/results.md#v020). |
-| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Independently verify more [matching verdicts](experiments/milestone-6.5/independent-replay/summary.md) and investigate inconclusive models. |
+| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Investigate [inconclusive models](experiments/milestone-6.5/reference-gaps/summary.md) and the remaining sampled result. |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Run the package checks

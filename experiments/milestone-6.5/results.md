@@ -1,20 +1,58 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **111 of 111 conclusive pairs**. TLC gave a conclusive result on 111 of 188 pairs. [Six matches](independent-replay/summary.md) have independent verification. The other 105 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **111 of 111 conclusive pairs**. TLC gave a conclusive result on 111 of 188 pairs. [110 matches](deterministic/summary.md) have independent verification. One agreement involves unrecorded random samples. The same frozen reference covers each change.
 
 A [separate investigation of the 77 reference gaps](reference-gaps/summary.md) recovered 31 repeatable TLC results across several profiles. The [latest retries](temporal-symmetry/README.md#survey-and-separate-retries) match 30 of 31 by default. One stops before a verdict and 46 lack a usable reference. These retries do not change the frozen comparison below. The [opt-in VIEW run](temporal-view.md) reproduced the remaining temporal violation separately.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) | [Initial predicates and action arguments](initial-actions/summary.md) | [Six additional agreements](conclusive/summary.md) | [Independent replay](independent-replay/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 6 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 | 97 | 100 | 102 | 108 | 105 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 | 11 | 8 | 6 | 0 | 0 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) | [Initial predicates and action arguments](initial-actions/summary.md) | [Six additional agreements](conclusive/summary.md) | [Independent replay](independent-replay/summary.md) | [Deterministic reviews](deterministic/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 6 | 110 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 | 97 | 100 | 102 | 108 | 105 | 1 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 | 11 | 8 | 6 | 0 | 0 | 0 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
-Reference coverage was 111/188 (59.0%). Verified compatibility was 6/111 (5.4%). Verified reach was 6/188 (3.2%). The size of the reviewed set limits those last two measures.
+Reference coverage was 111/188 (59.0%). Verified compatibility was 110/111 (99.1%). Verified reach was 110/188 (58.5%). The 77 inconclusive references limit what we can infer from the agreement rate.
+
+## Deterministic configurations
+
+The [two-round survey](deterministic/summary.md) on `ea2213b` kept all six previously verified results and verified 104 additional configurations. The [per-pair report](deterministic/pairs.csv) has the same verdicts, state counts and timeouts as the [previous report](independent-replay/pairs.csv). Only the review classifications and reasons changed. Both offline regenerations were byte-identical.
+
+The harness checked 220 candidate bindings across two rounds. The 110 verified pairs include 98 passes and 12 violations. We replayed 48 witnesses across both tools and rounds, covering 812 recorded states. This establishes agreement on the reviewed obligations and observations. It does not prove identical reachable graphs or general TLA+ equivalence.
+
+### Independent counterexample replay
+
+The [source reviews](../../testdata/compatibility/reviews.json) bind the module and configuration together. The two FourQueens cases both use `MC.tla` and `MC.cfg`. Their directory paths distinguish their obligations. The replay package checks each tool’s state sequence independently.
+
+| New case | States per witness | What the replay checks |
+| --- | ---: | --- |
+| MissionariesAndCannibals | 12 | Each crossing moves one or two people from the correct bank. Both banks remain safe. The east bank first empties at the end. |
+| FourQueens | 5 | Each move removes one partial placement and adds every legal extension to the work set or solutions. |
+| FourQueens with PlusCal | 5 | The same placement rule applies and `pc` stays at `"nxtQ"` until the first solution. |
+| SlidingPuzzles | 117 | One piece slides one square at a time with no overlap or boundary crossing. The large block reaches the exit. |
+| StaleShrinkV3Cascade | 16 | Each node waits four ticks before rechecking a snapshot with the tie-breaking rule. The final release leaves no holders. |
+| StaleShrinkV6TooShort | 10 | A one-tick delay and the patient rule allow all four holders to leave using stale observations. |
+| ACP_NB_WRONG_TLC | 13 | One participant commits. After the participant and coordinator fail, the other can abort. The first conflicting decisions violate `AC1`. |
+| MC_spanning | 3 | The root sends a message. The recipient adopts it as parent. The directed graph lacks the reverse edge required by `TypeOK`. |
+
+[Mutation tests](../../internal/conformance/replay/invariants_test.go) delete each state in turn and change individual values, including votes, program counters, snapshots and piece positions. A valid path can differ between tools. For example, TLC’s first boat carries one missionary and one cannibal while gotla’s carries two cannibals.
+
+### What a pass establishes
+
+We compare the requested behavior, constants, substitutions, assumptions, properties and deadlock policy against the original inputs. TLC must finish exploration, and gotla must report exhaustive completion with the exact requested checks and no pending work. A liveness pass also needs evidence that TLC completed temporal checking. The following categories overlap.
+
+| Case | Interpretation |
+| --- | --- |
+| Nine constant-only configurations | Both tools completed the configured assumptions and reported zero states. The checks include evaluating finite graphs, arithmetic and printed values. |
+| Two other empty check lists | `abstract.cfg` explores four states and `ACP_SB_TLC.cfg` explores 54,944. Both disable deadlock checking. Neither requests a named property. |
+| Five configurations with output | Four print during startup and Echo prints during initialization. Comparison preserves event order, multiplicity and the boundaries between the two arguments of `Print`. |
+| Seven symmetry configurations | The counts refer to the configured symmetry classes. In `MCPaxos.cfg` the acceptor and value sets are singletons, so the only permutation is the identity. TLC warns about those sets. |
+| One `VIEW` configuration | `MCNanoSmall.cfg` checks safety with 3,003 distinct pairs of `distributedLedger` and `received`. The view omits `hashFunction` and `lastHash`. This result applies to the projected model. |
+| Eight constrained configurations | Counts apply to the admitted state space. TLC warns about constraints in five liveness runs. Their results apply only with the stated limits. |
+
+`MCReachabilityTestRandomGraphs.cfg` asks for five random graph samples. Neither tool records the selected graphs in its output. Both report a pass with zero explored states, but the samples could differ. The separate `MCReachabilityTestAllGraphs.cfg` evaluates every successor relation on three nodes and is independently reviewable. It does not cover the sampled four-node domain.
 
 ## Independent replay
 
@@ -46,7 +84,7 @@ At that stage, four other proof cases still failed. SimpleRegular reached name r
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- The [105 agreements awaiting review](independent-replay/pairs.csv) include 97 passes and eight invariant violations. The [verification blueprint](../../docs/milestones/independent-verification.md#5-cover-the-other-eight-violations) lists the replay rules and negative controls still needed.
+- The [verification blueprint](../../docs/milestones/independent-verification.md) describes how to extend the [current reviews](deterministic/pairs.csv). The one remaining unverified agreement uses `RandomElement`.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
