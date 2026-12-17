@@ -86,6 +86,8 @@ In a next-state predicate, `[A]_v` generates the alternatives `A` and `UNCHANGED
 
 An action passed to another operator can assign successor values. In `Keep(A) == A /\ UNCHANGED y`, calling `Keep(x'=1)` sets the next value of `x` and preserves `y`. A computed expression such as `UNCHANGED (x+y)` compares the two values once the action has assigned the successor variables.
 
+Use `A \cdot B` in a next-state action when both operands generate complete states. For example, if `Add == x' = x+1`, the action `Add \cdot Add` takes `x` from 0 to 2 in one step. Only the final state reaches the invariant checks and trace. Gotla enables composition by default and answers `TLCGet("-Dtlc2.tool.impl.Tool.cdot")` with `"true"`. Composition inside `ENABLED` or an action predicate remains unsupported.
+
 For a breadth-first check, `TLCGet("config").mode` returns `"bfs"`, `.worker` returns `1` and `.deadlock` reflects the effective setting after `CHECK_DEADLOCK` and `--no-deadlock`. A literal string index such as `TLCGet("config")["mode"]` also works. Gotla cannot supply the entire TLC configuration, Java installation details or queries such as `TLCGet("level")`. These requests produce an incomplete check.
 
 Startup assumptions can use `TLCSet(i, value)` and `TLCGet(i)` with nonnegative integer indices. A write returns `TRUE`. Later assumptions see the latest value. Reading an unset register or using a negative index is an evaluation error. Each run starts with empty registers. Register access during state exploration remains unsupported.
@@ -197,6 +199,8 @@ Temporal checks support these forms with state predicates `P`, `Q` and `R`. A na
 For example, `\A r \in Readers : <>[]CaughtUp(r)` requires every reader to stay caught up from some point onward. A reader that falls behind and catches up forever satisfies `[]<>CaughtUp(r)` but violates `<>[]CaughtUp(r)`. Check the repeating part of the counterexample for a state where that reader is behind.
 
 Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. A qualified subscript such as `WF_R!vars(R!Next)` resolves in the named instance. For example, `\A i \in Workers : WF_vars(Step(i))` requires fairness separately for each worker. A conjunction such as `\A i \in Workers : WF_vars(Send(i)) /\ SF_vars(Receive(i))` keeps both assumptions and their respective strengths for every worker. The same per-member semantics apply to temporal goals such as `\A i \in Workers : requested[i] ~> served[i]`.
+
+A `SPECIFICATION` may assume `<>[][A]_v`. After a finite prefix, each step must satisfy `A` or leave `v` unchanged. For example, `\A n \in Node : <>[][Execute(n)]_vars` requires every node's restriction on every edge of the repeating loop. This includes the closing edge. Using the same expression as a checked `PROPERTY` remains unsupported.
 
 Finite universal quantifiers support shared variables, tuple patterns and independent groups such as `\A c \in Clients, r \in Resources`. Nest quantifiers to use an outer binding in the next domain. Domains must be free of state reads and output after configuration and instance substitutions, including in unreachable branches. Existential temporal quantifiers remain unsupported.
 
