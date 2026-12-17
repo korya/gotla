@@ -139,16 +139,23 @@ func (w *Worker) matches(body, slot int, from state.View) bool {
 	return ok
 }
 
-// A completed Boolean body cannot return a temporary by value. An outer
-// argument first forced here can still borrow one, including its children.
-// Keep the entire batch on that first read. The compiler allocates outer
-// slots before the bound variables and resets internal scopes on reentry.
+// Avoid scanning outer bindings on small predicates. Bound both entry
+// count and payload capacity so even a single large range triggers reuse.
+const (
+	smallEntries = 256
+	smallWords   = 8192
+)
+
 func (w *Worker) recycle(mark, slot int) {
-	if w.Pool.Mark() != mark {
+	if end := w.Pool.Mark(); end != mark && (end > smallEntries || w.Pool.ScratchWords() > smallWords) {
 		w.releaseBody(mark, slot)
 	}
 }
 
+// A completed Boolean body cannot return a temporary by value. An outer
+// argument first forced here can still borrow one, including its children.
+// Keep the entire batch on that first read. The compiler allocates outer
+// slots before the bound variables and resets internal scopes on reentry.
 func (w *Worker) releaseBody(mark, slot int) {
 	for j, saved := range w.saved[:slot] {
 		if saved && w.locals[j].BorrowedSince(mark) {

@@ -207,7 +207,7 @@ func TestQuantifierScratch(t *testing.T) {
 			count := 0
 			w.Print = func(x value.Word) error {
 				a := w.Pool.Items(x)
-				if w.Pool.Mark() != start+1 || a[1] != items[count/32] || a[3] != items[count%32] {
+				if w.Pool.Mark() > smallEntries+1 || a[1] != items[count/32] || a[3] != items[count%32] {
 					t.Fatalf("shared=%v visit=%d mark=%d pair=%v", shared, count, w.Pool.Mark(), a)
 				}
 				count++
@@ -220,12 +220,50 @@ func TestQuantifierScratch(t *testing.T) {
 	}
 }
 
+func TestSelectorScratch(t *testing.T) {
+	// Build one tuple per test and match only the last input.
+	for _, op := range []p.Op{p.Exists, p.Choose, p.Filter} {
+		code := pairTest(op)
+		code.Args[5] = 0
+		code.Code[7].A = 5
+		code.Code[2] = p.Instr{Op: p.Literal, Value: value.Int(511)}
+		plan := &p.Plan{Program: code, Guards: map[int][]p.GuardArm{7: {{Tail: []int{4, 5}}}}}
+		for _, w := range []*Worker{New(code), NewPlanned(plan)} {
+			domain, items := w.Pool.Alloc(value.Set, 512)
+			for j := range items {
+				items[j] = value.Int(j)
+			}
+			calls := 0
+			w.Print = func(value.Word) error { calls++; return nil }
+			got := w.get(7, state.View{domain})
+			if calls != 512 || w.Pool.Mark() > smallEntries+1 {
+				t.Fatal(op, calls, w.Pool.Mark())
+			}
+			switch op {
+			case p.Exists:
+				if got != value.True {
+					t.Fatal(got)
+				}
+			case p.Choose:
+				if got != items[511] {
+					t.Fatal(got)
+				}
+			case p.Filter:
+				if !slices.Equal(w.Pool.Items(got), items[511:]) {
+					t.Fatal(w.Pool.Items(got))
+				}
+			}
+		}
+	}
+}
+
 func TestQuantifierBorrow(t *testing.T) {
 	// A planned function constructed by the first visit belongs to the entire predicate.
 	plan := functionPlan()
 	w := NewPlanned(plan)
 	w.exec.active = true
 	row := state.View{value.Int(5)}
+	w.Pool.Alloc(value.Set, smallWords+1)
 	mark := w.Pool.Mark()
 	x := w.get(3, row)
 	w.recycle(mark, 0)
