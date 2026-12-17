@@ -242,6 +242,7 @@ func (w *walker) declare(q *scope, i s.ID) *r.Symbol {
 			if rec.Arity != x.Arity {
 				w.fail(i, "inconsistent recursive declaration %s", x.Name)
 			}
+			x.Recursive = true
 			*rec = *x
 			x = rec
 		}
@@ -500,8 +501,12 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 			body = a
 			a = w.Next(a)
 		}
+		domain := sub
+		if w.Nodes[i].Kind == s.Function {
+			domain = q
+		}
 		for ; a != 0 && a != body; a = w.Next(a) {
-			level = max(level, w.bound(sub, sub, a))
+			level = max(level, w.bound(domain, sub, a))
 		}
 		return max(level, w.visit(sub, body))
 	case s.Path:

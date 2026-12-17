@@ -175,6 +175,10 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			if b.domain != nil {
 				n.unsupported("symbolic domain enumeration")
 			}
+			if b.function != nil {
+				// Only a demand for the entire value needs an enumerable domain.
+				b.expr = c.expr(*b.function, b.phase, depth+1)
+			}
 			if b.expr < 0 {
 				return c.add(n, p.Instr{Op: p.Local, A: b.slot})
 			}
@@ -298,7 +302,10 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			return c.add(n, p.Instr{Op: p.Not, A: sub(a)})
 		case "SUBSET", "DOMAIN", "UNION":
 			c.out.Composite = true
-			return c.add(n, p.Instr{Op: map[string]p.Op{"SUBSET": p.Power, "DOMAIN": p.Domain, "UNION": p.BigUnion}[n.name()], A: sub(a)})
+			if n.name() == "DOMAIN" {
+				return c.functionDomain(n, phase, depth)
+			}
+			return c.add(n, p.Instr{Op: map[string]p.Op{"SUBSET": p.Power, "UNION": p.BigUnion}[n.name()], A: sub(a)})
 		}
 	case s.Action:
 		if n.name() != "[" || phase != pair {
@@ -385,8 +392,12 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		c.out.Composite = true
 		return c.add(n, p.Instr{Op: p.FunctionSpace, A: sub(a), B: sub(a.next())})
 	case s.Quantifier, s.Function, s.Filter, s.Image:
+		if id := c.table(n); id != 0 {
+			c.effects++
+			return id
+		}
 		if n.kind() == s.Function && n.m.RecursiveFunctions[n.i] {
-			return c.indexed(n, n, -1, phase, depth)
+			return c.indexed(functionUse{node: n}, n, -1, phase, depth)
 		}
 		return c.bound(n, phase, depth, false)
 	case s.Select:
@@ -402,10 +413,7 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		if len(args) > 1 {
 			key = c.list(n, p.Tuple, args)
 		}
-		if f := c.resolve(a, depth+1); f.kind() == s.Function && f.m.RecursiveFunctions[f.i] {
-			return c.indexed(f, n, key, phase, depth+1)
-		}
-		return c.add(n, p.Instr{Op: p.Apply, A: sub(a), B: key})
+		return c.apply(n, key, phase, depth)
 	case s.Update:
 		c.out.Composite = true
 		base := sub(a)

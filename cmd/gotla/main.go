@@ -84,6 +84,9 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		worker.Print = func(x value.Word) error { return output(x, nil) }
 		worker.PrintPair = func(x, y value.Word) error { return output(x, &y) }
 	}
+	if err := worker.PrepareFunctions(); err != nil {
+		return result.Result{Events: events}, err
+	}
 	predicates := safety.Checks{Code: p, Predicate: worker.Predicate, Pair: worker.Pair}
 	if err := predicates.Before(); err != nil {
 		return result.Result{Events: events}, err

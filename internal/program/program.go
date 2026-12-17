@@ -29,7 +29,8 @@ const (
 	Save
 	Fixed
 	Recur
-	IndexCall // A indexes a recursive function frame, B evaluates its key.
+	IndexCall   // A indexes a function frame, B evaluates its key.
+	LocalDomain // A is the whole function, B its key domain, Value the application flag.
 	Scope
 	Conditional
 	Implies
@@ -127,8 +128,11 @@ type Frame struct {
 // IndexedFunction binds each requested key before evaluating the body.
 type IndexedFunction struct {
 	Frame
-	Groups []int // indices into Bounds
-	Width  int   // length of the key before tuple destructuring
+	Groups    []int // indices into Bounds
+	Width     int   // length of the key before tuple destructuring
+	Recursive bool
+	Local     int // optional index of the application flag, after the whole value slot
+	Table     int // optional Fixed instruction for a precomputed module constant
 }
 
 // DomainTest probes a set that cannot be enumerated. Finite operands
@@ -170,6 +174,7 @@ type Program struct {
 	Temporal                                    *Temporal
 	Calls                                       []Call
 	Fixed                                       int
+	Precompute                                  []int // effectful constant functions in declaration order
 	Frames                                      []Frame
 	Indexed                                     []IndexedFunction
 	Variables, Strings, Checks                  []string

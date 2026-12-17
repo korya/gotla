@@ -4,6 +4,7 @@
 
 ### Added
 
+- `gotla check` evaluates ordinary function lookups by key. A valid lookup can succeed even when another key divides by zero or the domain is `Nat`, `Int` or `STRING`. Finite module functions with model output can print during initialization.
 - `gotla check` evaluates recursive functions such as `F[n \in Nat]` at the requested keys. Models can use these functions without expanding each recursive call at compile time or enumerating the domain.
 - `gotla check` supports `<>[]P` for state predicates, including properties quantified over finite sets. A violation shows a fair loop that repeatedly reaches a state where `P` is false.
 - `gotla check` now checks `ENABLED A` in state predicates, action guards and temporal properties. A step that leaves the state unchanged can satisfy `ENABLED A`. Use `ENABLED <<A>>_v` to require a change in `v`.

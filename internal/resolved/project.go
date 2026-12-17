@@ -25,6 +25,7 @@ type Symbol struct {
 	Instance   *Instance
 	Context    *Instance
 	Parameters []int
+	Recursive  bool // declared with RECURSIVE
 	// Formal parameters carry level limits inferred from their uses.
 	Formals  []*Symbol
 	MaxLevel Level
