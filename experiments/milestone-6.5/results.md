@@ -2,6 +2,8 @@
 
 Gotla and TLC agree on **111 of 111 conclusive pairs**. TLC gave a conclusive result on 111 of 188 pairs. Three matches have independent verification. The other 108 need review of the configured checks and evidence. The same frozen reference covers each change.
 
+A [separate investigation of the 77 reference gaps](reference-gaps/summary.md) recovered 31 repeatable TLC results across several profiles. Gotla matched nine passes and stopped before a verdict on 22. The remaining 46 lack a usable reference. These retries do not change the frozen comparison below.
+
 | Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) | [Initial predicates and action arguments](initial-actions/summary.md) | [Six additional agreements](conclusive/summary.md) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
