@@ -8,7 +8,6 @@
 - Next-state actions can use `[A]_v` to generate both action and stuttering alternatives. Configurations can supply an action for an operator constant.
 - Safety checks support `VIEW` over variables and variable tuples. The first concrete state for each view supplies the values used in expansion and traces.
 - Modules that import `Bags` or `Randomization` can resolve their standard signatures. Checks that need to evaluate those operators still report an incomplete result.
-
 - `SPECIFICATION` can combine several initial predicates. Action arguments can assign successor values through nested operators, including `UNCHANGED` clauses.
 - `gotla check` evaluates TLC's `Assert` operator. Failed assertions stop the check with a diagnostic at the call site.
 - `gotla check` concatenates sequences with `\circ` or `\o`, extracts ranges with `SubSeq` and filters sequences with `SelectSeq`. Tuples and functions indexed from 1 are supported. String inputs to `SubSeq` and `SelectSeq` report an incomplete check.
@@ -18,7 +17,6 @@
 ### Changed
 
 - Pure filters can scan finite function spaces and unions of such spaces without storing every rejected function. This allows larger bounded sequence models to run.
-
 - `gotla check` reuses repeated recursive function results within a single call for eligible functions over `Nat` or `Int`. This speeds up transitive closure checks such as Echo.
 
 ### Fixed
