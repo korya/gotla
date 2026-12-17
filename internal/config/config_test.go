@@ -11,6 +11,7 @@ B <- [Base]G
 SPECIFICATION Spec
 INVARIANTS P Q
 PROPERTIES R
+ALIAS Display
 CHECK_DEADLOCK FALSE`
 
 func TestConfig(t *testing.T) {
@@ -19,7 +20,7 @@ func TestConfig(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(c.Entries) != 8 || c.Entries[0].Value != `{1, "a b", V}` || c.Entries[2].Module != "Base" || c.Entries[2].Value != "G" || c.Entries[5].At.Text() != "Q" {
+	if len(c.Entries) != 9 || c.Entries[7].Name != "Display" || c.Entries[0].Value != `{1, "a b", V}` || c.Entries[2].Module != "Base" || c.Entries[2].Value != "G" || c.Entries[5].At.Text() != "Q" {
 		t.Fatal(c.Entries)
 	}
 	set := c.Entries[0].Literal
@@ -45,9 +46,9 @@ func TestConfig(t *testing.T) {
 	if err != nil || len(sym.Entries) != 2 || sym.Entries[0].Directive != "SYMMETRY" || sym.Entries[0].Name != "Sym" {
 		t.Fatal(sym, err)
 	}
-	for _, text := range []string{"SYMMETRY", "SYMMETRY X Y", "SYMMETRY NEXT N", "INIT", "CONSTANT N", "CONSTANT V = {a,}", "CONSTANT V <- [A", "CONSTANT N =", "PROPERTY , N", "CHECK_DEADLOCK yes", "UNKNOWN P", "(*", "VIEW", "VIEW X Y", "ALIAS F"} {
+	for _, text := range []string{"SYMMETRY", "SYMMETRY X Y", "SYMMETRY NEXT N", "INIT", "CONSTANT N", "CONSTANT V = {a,}", "CONSTANT V <- [A", "CONSTANT N =", "PROPERTY , N", "CHECK_DEADLOCK yes", "UNKNOWN P", "(*", "VIEW", "VIEW X Y", "ALIAS", "ALIAS A B", "ALIAS NEXT N"} {
 		f, _ = source.New("M.cfg", text)
-		if _, e := Parse(t.Context(), f); e == nil || text == "ALIAS F" && e.Kind != "unsupported" {
+		if _, e := Parse(t.Context(), f); e == nil {
 			t.Fatal(text, e)
 		}
 	}

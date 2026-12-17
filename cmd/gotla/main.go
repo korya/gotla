@@ -96,8 +96,17 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 	if p.Composite {
 		composite := store.WithPool(visited, worker.Pool)
 		storage = composite
-		if len(p.View) > 0 {
-			storage = store.WithView(composite, p.View)
+		if len(p.View) > 0 || p.ComputedView != nil {
+			var projected *store.Projected
+			if p.ComputedView != nil {
+				view := eval.New(p)
+				view.Context, view.Pool = ctx, worker.Pool
+				projected = store.WithComputedView(composite, view.ViewKey)
+			} else {
+				projected = store.WithView(composite, p.View)
+			}
+			projected.RequireExact = p.Temporal != nil
+			storage = projected
 		}
 		// Collapsing symmetric states can invent or hide temporal cycles.
 		// Keep the full graph whenever a temporal monitor will run.
@@ -106,6 +115,9 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		}
 	}
 	checks := search.Checks{State: predicates.State}
+	if p.Alias != nil {
+		checks.Project = worker.Project
+	}
 	if len(p.Constraints)+len(p.ActionConstraints) > 0 {
 		checks.Admit = predicates.Admit
 	}
@@ -125,11 +137,16 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 				if err != nil || w == nil {
 					return nil, err
 				}
-				return trace.Loop(ctx, p, storage, w.States, w.Actions, w.Loop)
+				return trace.Loop(ctx, p, storage, w.States, w.Actions, w.Loop, checks.Project)
 			})
 		}
 	}
 	out, err := search.Explore(ctx, p, worker, storage, checks)
+	if errors.Is(err, store.ErrViewCollision) {
+		out = result.Result{Outcome: "incomplete", Kind: "unsupported", Cause: "unsupported:" + err.Error(), Pending: p.Checks,
+			File: p.ViewAt.File, Line: p.ViewAt.Line, Column: p.ViewAt.Column}
+		err = nil
+	}
 	if errors.Is(err, store.ErrCapacity) {
 		out = result.Result{Outcome: "incomplete", Cause: "state-limit", Pending: p.Checks}
 		err = nil

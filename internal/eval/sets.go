@@ -115,6 +115,21 @@ func (w *Worker) member(x value.Word, id int, from state.View) bool {
 		hi := w.integer(id, w.get(i.B, from))
 		n, ok := x.Int()
 		return ok && lo <= n && n <= hi
+	case p.Filter:
+		// A candidate for a filtered powerset already supplies the binding.
+		// Keep the normal enumeration order for effectful expressions.
+		if !i.Effect && i.B-i.A == 2 {
+			args := w.code.Args[i.A:i.B]
+			b := w.code.Bounds[args[0]]
+			if !b.Tuple && len(b.Slots) == 1 && w.code.Code[b.Domain].Op == p.Power {
+				w.checkFinite(id, b.Domain, from)
+				if !w.member(x, b.Domain, from) {
+					return false
+				}
+				w.locals[b.Slots[0]] = x
+				return w.yes(args[1], from)
+			}
+		}
 	case p.Power:
 		return value.KindOf(x) == value.Set && w.subset(w.Pool.Items(x), i.A, from)
 	case p.FunctionSpace:

@@ -172,8 +172,11 @@ const (
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	Alias                                       *Alias
 	DomainTests                                 []DomainTest
-	View                                        []int // state slots used for safety search identity
+	View                                        []int // state slots used for search identity
+	ComputedView                                *Rule
+	ViewAt                                      source.Location
 	Symmetry                                    []int // constant set expressions passed to Permutations
 	ConstantsOnly                               bool  // evaluate assumptions and constant checks without generating states
 	SequenceTests                               []SequenceTest
@@ -220,4 +223,12 @@ type Plan struct {
 	Tests         [][2]int // up to two free local slots, -1 for absent
 	Objects       []ObjectInputs
 	Guards        map[int][]GuardArm // indexed by existential expression
+}
+
+// Alias is a display expression for a pair of consecutive trace states.
+// A lowering error only affects the projection of a counterexample.
+type Alias struct {
+	Code  *Program
+	Expr  int
+	Error string
 }

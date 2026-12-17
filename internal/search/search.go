@@ -24,6 +24,7 @@ type Visited interface {
 }
 
 type Checks struct {
+	Project  trace.Projection
 	Record   func(from, to state.ID, via state.ActionID, fresh bool) error
 	Complete func(context.Context, int) (result.Result, error)
 	State    func(row state.View, seed bool) (kind string, rule program.Rule, err error)
@@ -47,7 +48,7 @@ type traversal struct {
 var found = errors.New("violation")
 
 func (t *traversal) fail(kind string, rule program.Rule, id state.ID, last state.View, via state.ActionID) error {
-	tr, err := t.parents.Build(t.ctx, t.code, t.store, id, last, via)
+	tr, err := t.parents.Build(t.ctx, t.code, t.store, id, last, via, t.checks.Project)
 	if err != nil {
 		return err
 	}

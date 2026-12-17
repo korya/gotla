@@ -31,17 +31,19 @@ func precedence(x string) (low, high int, left bool) {
 		return 8, 8, true
 	case "..", "...":
 		return 9, 9, false
+	case "|":
+		return 10, 11, true
 	case "+", "++":
 		return 10, 10, true
 	case "\\X", "\\times":
 		return 10, 13, true
 	case "-", "(-)":
 		return 11, 11, true
-	case "\\o", "\\circ", "*", "**", "%", "\\div":
+	case "\\o", "\\circ", "*", "**", "&", "%", "\\div":
 		return 13, 13, true
 	case "/":
 		return 13, 13, false
-	case "^":
+	case "^", "^^":
 		return 14, 14, false
 	case "'", "^+", "^*", "^#":
 		return 15, 15, false
@@ -56,6 +58,7 @@ func precedence(x string) (low, high int, left bool) {
 // Compare operators without changing the spelling stored in the syntax tree.
 func sameOperator(a, b string) bool {
 	return a == b ||
+		(a == `\cap` || a == `\intersect`) && (b == `\cap` || b == `\intersect`) ||
 		(a == `\cup` || a == `\union`) && (b == `\cup` || b == `\union`) ||
 		(a == `\o` || a == `\circ`) && (b == `\o` || b == `\circ`) ||
 		(a == `\X` || a == `\times`) && (b == `\X` || b == `\times`)

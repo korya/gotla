@@ -101,11 +101,101 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("alias preserves replay and reads successor", func(t *testing.T) {
+		c := project(t, cycle+`OK == x < 2
+Display == [now |-> x, later |-> x', label |-> "counter"]`, "INVARIANT OK\nALIAS Display")
+		got := check(t, c, 1)
+		tr := got.Trace
+		if got.Property != "OK" || tr == nil || len(tr.States) != 3 || len(tr.Aliases) != 3 || len(tr.Steps) != 3 {
+			t.Fatal(got)
+		}
+		for i, next := range []string{"1", "2", "2"} {
+			a := tr.Aliases[i]
+			if len(tr.States[i]) != 1 || tr.States[i]["x"] != strconv.Itoa(i) || a["now"] != tr.States[i]["x"] || a["later"] != next || a["label"] != `"counter"` {
+				t.Fatal(tr)
+			}
+		}
+		out, _ := run(t, c, 1)
+		if !strings.Contains(out, `Alias: label = "counter", later = 2, now = 1`) {
+			t.Fatal(out)
+		}
+	})
+	t.Run("alias on temporal back edge", func(t *testing.T) {
+		c := project(t, cycle+`Spec == Init /\ [][Next]_x /\ WF_x(Next)
+Bad == <>[](x=0)
+Display == [pair |-> <<x,x'>>]`, "")
+		c.write("Probe.cfg", "SPECIFICATION Spec\nPROPERTY Bad\nALIAS Display\n")
+		tr := check(t, c, 1).Trace
+		if tr == nil || tr.Loop == 0 || len(tr.Aliases) != len(tr.States) || len(tr.States) < 3 {
+			t.Fatal(tr)
+		}
+		for i, a := range tr.Aliases {
+			next := i + 1
+			if next == len(tr.States) {
+				next = tr.Loop - 1
+			}
+			if a["pair"] != "<<"+tr.States[i]["x"]+", "+tr.States[next]["x"]+">>" {
+				t.Fatal(tr)
+			}
+		}
+	})
+	t.Run("alias evaluation recovers per state", func(t *testing.T) {
+		tr := check(t, project(t, cycle+`OK == x<2
+Display == [q |-> 1 \div (IF x=1 THEN 0 ELSE 1)]`, "ALIAS Display\nINVARIANT OK"), 1).Trace
+		if tr == nil || len(tr.Aliases) != 3 || tr.Aliases[0]["q"] != "1" || tr.Aliases[1]["x"] != "1" || tr.Aliases[1]["_ALIASEvalError"] == "" || len(tr.States[1]) != 1 || tr.Aliases[2]["q"] != "1" {
+			t.Fatal(tr)
+		}
+	})
+	for _, tc := range []struct {
+		name, expr string
+		diagnostic bool
+	}{
+		{"scalar", "x", false}, {"unavailable", "[s |-> ToString(x)]", true}, {"effects", "[s |-> PrintT(x)]", true},
+	} {
+		t.Run("alias fallback "+tc.name, func(t *testing.T) {
+			got := check(t, project(t, cycle+"OK == x=0\nDisplay == "+tc.expr, "ALIAS Display\nINVARIANT OK"), 1)
+			if got.Property != "OK" || len(got.Values) != 0 || got.Trace == nil || len(got.Trace.Aliases) != 2 {
+				t.Fatal(got)
+			}
+			for j, row := range got.Trace.Aliases {
+				if row["x"] != strconv.Itoa(j) || (row["_ALIASEvalError"] != "") != tc.diagnostic {
+					t.Fatal(row)
+				}
+			}
+		})
+	}
+	for _, tc := range []struct{ name, src, cfg string }{
+		{"unknown", "", "ALIAS Missing"}, {"arity", "A(n) == n", "ALIAS A"}, {"duplicate", "A == x", "ALIAS A\nALIAS A"}, {"temporal", "A == <>(x=1)", "ALIAS A"},
+	} {
+		t.Run("invalid alias "+tc.name, func(t *testing.T) {
+			out, _ := run(t, project(t, cycle+tc.src, tc.cfg), 3, "--json")
+			if !strings.Contains(out, `"kind":"config-error"`) {
+				t.Fatal(out)
+			}
+		})
+	}
 	for _, tc := range []struct {
 		name, src, cfg string
 		count          int
 		values         string
 	}{
+		{"declared infix and proof names", cycle + `a \prec b == a < b
+a ++ b == a+b
+a ^^ b == a*b
+a & b == a-b
+a | b == a+b
+OK == (x \prec 3) /\ (1 | 2 & 1 = 2) /\ (1 ++ 2 ^^ x = 1+2*x)
+THEOREM TRUE BY DEF \prec, ++, ^^, &, |`, "INVARIANT OK", 3, ""},
+		{"set operators as arguments", cycle + `Call(F(_,_)) == F({x,4},{4})
+OK == Call(\cap) = {4} /\ Call(\intersect) = {4} /\ Call(\cup) = {x,4} /\ Call(\union) = {x,4}`, "INVARIANT OK", 3, ""},
+		{"nested recursive fold captures", cycle + `Fold(op(_,_), seq, base) ==
+  LET iter[i \in 0..Len(seq)] == IF i=0 THEN base ELSE op(seq[i], iter[i-1])
+  IN iter[Len(seq)]
+OK == Fold(LAMBDA t,acc: Fold(LAMBDA a,b:a+b,t,acc), <<<<1,2>>,<<3>>>>,x)=x+6`, "INVARIANT OK", 3, ""},
+		{"filtered powerset candidate", cycle + `Parts == {s \in SUBSET SUBSET (0..(6+x)): {x} \in s}
+OK == {{x}} \in Parts /\ {{4}} \notin Parts /\ {{x},{9}} \notin Parts`, "INVARIANT OK", 3, ""},
+		{"computed safety view", cycle + `V == [seen |-> x=0]`, "VIEW V", 2, ""},
+		{"unused alias", cycle + `Display == [ignored |-> 1 \div 0]`, "ALIAS Display", 3, ""},
 		{"boxed actions assign both branches", `VARIABLES x,y
 Init == x=0 /\ y=0
 Next == [x'=1-x]_x /\ [y'=1-y]_y`, "", 4, ""},
@@ -761,6 +851,8 @@ Bad == x#2`, "INVARIANT Bad")
 	})
 	t.Run("lambda errors", func(t *testing.T) {
 		for _, tc := range []struct{ name, body, message string }{
+			{"wrong set arity", `OK == Use(\intersect,x)=x`, "expected operator of arity 1"},
+			{"undeclared infix", `OK == x \prec 2`, "unknown operator"},
 			{"wrong filter arity", `OK == SelectSeq(<<x>>,LAMBDA a,b:a=b) = <<x>>`, "expected operator of arity 1"},
 			{"wrong comparator arity", `OK == SortSeq(<<x>>,LAMBDA a:TRUE) = <<x>>`, "expected operator of arity 2"},
 			{"missing argument", `OK == Use(LAMBDA a,b:a,x)=x`, "expected operator of arity 1"},

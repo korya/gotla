@@ -156,6 +156,11 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		expr := r.Expr{Module: x.Module, ID: t.Last(x.ID), Env: x.Context}
 		ob := model.Obligation{Request: e, Expr: expr, Kind: e.Directive}
 		switch e.Directive {
+		case "ALIAS":
+			if x.Level > r.Action {
+				return nil, problem(e, "alias must be a state or action expression")
+			}
+			m.Alias = &expr
 		case "VIEW":
 			if x.Level > r.State {
 				return nil, problem(e, "view must be a state expression")

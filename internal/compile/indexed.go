@@ -38,6 +38,12 @@ func (c *compiler) functionTarget(a node, phase mode, depth int) functionUse {
 	return functionUse{node: f}
 }
 
+// Nested expansions of a LET definition can have different captured arguments.
+type indexKey struct {
+	key
+	local int
+}
+
 type indexFrame struct {
 	id    int
 	phase mode
@@ -47,12 +53,12 @@ type indexFrame struct {
 // back to the open frame. A whole function still requires enumeration.
 func (c *compiler) indexed(use functionUse, site node, arg int, phase mode, d int) int {
 	f := use.node
-	k := f.key()
+	k := indexKey{f.key(), use.local}
 	open, active := c.functions[k]
 	frame := open.id
 	if !active {
 		if c.functions == nil {
-			c.functions = make(map[key]indexFrame)
+			c.functions = make(map[indexKey]indexFrame)
 		}
 		frame = len(c.out.Indexed)
 		c.functions[k] = indexFrame{frame, phase}

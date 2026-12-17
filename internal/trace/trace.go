@@ -4,6 +4,8 @@ package trace
 import (
 	"context"
 	"errors"
+	"maps"
+	"strconv"
 
 	"github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/result"
@@ -15,6 +17,30 @@ type Parent struct {
 	Action state.ActionID
 }
 
+// Projection supplies optional display fields without replacing replay data.
+type Projection func(from, to state.View) (map[string]string, error)
+
+func (project Projection) apply(ctx context.Context, out *result.Trace, j int, from, to state.View) error {
+	if project == nil {
+		return nil
+	}
+	if out.Aliases == nil {
+		out.Aliases = make([]map[string]string, len(out.States))
+	}
+	fields, err := project(from, to)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if err != nil {
+		fields = maps.Clone(out.States[j])
+		fields["_ALIASEvalError"] = strconv.Quote(err.Error())
+	} else if fields == nil {
+		fields = out.States[j]
+	}
+	out.Aliases[j] = fields
+	return nil
+}
+
 type Table []Parent
 type Reader interface {
 	Lookup(state.ID) (state.View, error)
@@ -24,7 +50,7 @@ type Reader interface {
 type renderer interface{ Text(state.View, int) string }
 
 // Build accepts an optional last step for a rejected or repeated destination.
-func (t Table) Build(ctx context.Context, p *program.Program, store Reader, id state.ID, last state.View, via state.ActionID) (*result.Trace, error) {
+func (t Table) Build(ctx context.Context, p *program.Program, store Reader, id state.ID, last state.View, via state.ActionID, project Projection) (*result.Trace, error) {
 	depth := 0
 	for at := id; at != 0; at = t[at-1].From {
 		if ctx.Err() != nil {
@@ -43,6 +69,9 @@ func (t Table) Build(ctx context.Context, p *program.Program, store Reader, id s
 
 	if last != nil {
 		add(out, p, store, depth, last, via)
+		if err := project.apply(ctx, out, depth, last, last); err != nil {
+			return nil, err
+		}
 	}
 	for id != 0 {
 		if err := ctx.Err(); err != nil {
@@ -55,6 +84,13 @@ func (t Table) Build(ctx context.Context, p *program.Program, store Reader, id s
 		step := t[id-1]
 		depth--
 		add(out, p, store, depth, row, step.Action)
+		if last == nil {
+			last = row
+		}
+		if err := project.apply(ctx, out, depth, row, last); err != nil {
+			return nil, err
+		}
+		last = row
 		id = step.From
 	}
 	return out, nil
@@ -77,11 +113,12 @@ func add(out *result.Trace, p *program.Program, store Reader, j int, row state.V
 
 // Loop copies a validated walk. The final outgoing edge is encoded by
 // its destination index, without appending a second copy of that state.
-func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID, actions []state.ActionID, loop int) (*result.Trace, error) {
+func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID, actions []state.ActionID, loop int, project Projection) (*result.Trace, error) {
 	if len(ids) != len(actions) || loop < 1 || loop > len(ids) {
 		return nil, errors.New("invalid loop")
 	}
 	out := &result.Trace{States: make([]map[string]string, len(ids)), Steps: make([]result.Step, len(ids)), Loop: loop}
+	var previous, target state.View
 	via := state.Initial
 	for j, id := range ids {
 		if err := ctx.Err(); err != nil {
@@ -95,7 +132,19 @@ func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID,
 			return nil, err
 		}
 		add(out, p, store, j, row, via)
+		if j > 0 {
+			if err := project.apply(ctx, out, j-1, previous, row); err != nil {
+				return nil, err
+			}
+		}
+		if j == loop-1 {
+			target = row
+		}
+		previous = row
 		via = actions[j]
+	}
+	if err := project.apply(ctx, out, len(ids)-1, previous, target); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

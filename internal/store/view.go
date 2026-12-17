@@ -1,28 +1,59 @@
 package store
 
-import "github.com/korya/gotla/internal/state"
+import (
+	"errors"
 
-// Projected indexes only the configured variables. Preserve the first
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
+)
+
+var ErrViewCollision = errors.New("VIEW merges distinct states during temporal checking")
+
+// Projected indexes the configured view. Preserve the first
 // concrete representative for expansion, invariant checks and traces.
 type Projected struct {
 	*Composite
-	width    int
-	slots    []int
-	key      state.View
-	concrete []state.View
+	width        int
+	slots        []int
+	key          state.View
+	concrete     []state.View
+	compute      func(state.View) (value.Word, error)
+	RequireExact bool // a temporal graph must retain every concrete state
 }
 
 func WithView(c *Composite, slots []int) *Projected {
-	index := WithPool(New(c.ctx, len(slots), c.limit), c.pool)
-	return &Projected{Composite: index, width: c.width, slots: slots, key: make(state.View, len(slots))}
+	s := projected(c, len(slots))
+	s.slots = slots
+	return s
+}
+
+func projected(c *Composite, width int) *Projected {
+	index := WithPool(New(c.ctx, width, c.limit), c.pool)
+	return &Projected{Composite: index, width: c.width, key: make(state.View, width)}
+}
+
+// WithComputedView evaluates a borrowed key in the same pool as the row.
+func WithComputedView(c *Composite, compute func(state.View) (value.Word, error)) *Projected {
+	s := projected(c, 1)
+	s.compute = compute
+	return s
 }
 
 func (s *Projected) Intern(row state.View) (state.ID, bool, error) {
 	if len(row) != s.width {
 		return 0, false, errWidth
 	}
-	for i, slot := range s.slots {
-		s.key[i] = row[slot]
+	if s.compute != nil {
+		defer s.pool.Reset(s.pool.Mark())
+		key, err := s.compute(row)
+		if err != nil {
+			return 0, false, err
+		}
+		s.key[0] = key
+	} else {
+		for i, slot := range s.slots {
+			s.key[i] = row[slot]
+		}
 	}
 	id, fresh, err := s.Composite.Intern(s.key)
 	if fresh {
@@ -31,6 +62,12 @@ func (s *Projected) Intern(row state.View) (state.ID, bool, error) {
 			v[j] = s.pool.Keep(x)
 		}
 		s.concrete = append(s.concrete, v)
+	} else if err == nil && s.RequireExact {
+		for j, x := range row {
+			if !s.pool.Equal(x, s.concrete[id-1][j]) {
+				return 0, false, ErrViewCollision
+			}
+		}
 	}
 	return id, fresh, err
 }

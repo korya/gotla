@@ -94,7 +94,7 @@ func TestLayout(t *testing.T) {
 }
 
 func TestAssociativeAliases(t *testing.T) {
-	for _, ops := range [][2]string{{`\cup`, `\union`}, {`\union`, `\cup`}, {`\union`, `\union`}, {`\o`, `\circ`}, {`\circ`, `\o`}, {`\X`, `\times`}, {`\times`, `\X`}} {
+	for _, ops := range [][2]string{{`\cap`, `\intersect`}, {`\intersect`, `\cap`}, {`\cup`, `\union`}, {`\union`, `\cup`}, {`\union`, `\union`}, {`\o`, `\circ`}, {`\circ`, `\o`}, {`\X`, `\times`}, {`\times`, `\X`}} {
 		f, _ := source.New("M.tla", "---- MODULE M ----\nP == A "+ops[0]+" B "+ops[1]+" C\n====")
 		tree, err := Parse(t.Context(), f)
 		if err != nil {

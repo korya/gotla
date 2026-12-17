@@ -27,7 +27,8 @@ type Step struct {
 }
 
 type Trace struct {
-	States []map[string]string `json:"states"`
-	Steps  []Step              `json:"steps"`
-	Loop   int                 `json:"loop"`
+	Aliases []map[string]string `json:"aliases,omitempty"`
+	States  []map[string]string `json:"states"`
+	Steps   []Step              `json:"steps"`
+	Loop    int                 `json:"loop"`
 }

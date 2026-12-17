@@ -33,14 +33,21 @@ func Write(w io.Writer, r result.Result, machine bool) error {
 		if r.Line > 0 {
 			fmt.Fprintf(&b, " at %s:%d:%d", r.File, r.Line, r.Column)
 		}
-		for i, row := range r.Trace.States {
-			step := r.Trace.Steps[i]
-			fmt.Fprintf(&b, "\n%s at %s:%d:%d\nState %d: ", step.Action, step.File, step.Line, step.Column, i+1)
+		writeFields := func(row map[string]string) {
 			for j, k := range slices.Sorted(maps.Keys(row)) {
 				if j != 0 {
 					b.WriteString(", ")
 				}
 				fmt.Fprintf(&b, "%s = %s", k, row[k])
+			}
+		}
+		for i, row := range r.Trace.States {
+			step := r.Trace.Steps[i]
+			fmt.Fprintf(&b, "\n%s at %s:%d:%d\nState %d: ", step.Action, step.File, step.Line, step.Column, i+1)
+			writeFields(row)
+			if r.Trace.Aliases != nil {
+				b.WriteString("\nAlias: ")
+				writeFields(r.Trace.Aliases[i])
 			}
 		}
 		if loop := r.Trace.Loop; loop > 0 {
@@ -123,20 +130,27 @@ func encode(r result.Result) []byte {
 		b = append(b, `,"trace":{"loop":`...)
 		b = strconv.AppendInt(b, int64(tr.Loop), 10)
 		b = append(b, `,"states":[`...)
-		for i, row := range tr.States {
-			if i > 0 {
-				b = append(b, ',')
-			}
-			b = append(b, '{')
-			for j, k := range slices.Sorted(maps.Keys(row)) {
-				if j != 0 {
+		appendRows := func(rows []map[string]string) {
+			for i, row := range rows {
+				if i > 0 {
 					b = append(b, ',')
 				}
-				b, _ = jsontext.AppendQuote(b, k)
-				b = append(b, ':')
-				b, _ = jsontext.AppendQuote(b, row[k])
+				b = append(b, '{')
+				for j, k := range slices.Sorted(maps.Keys(row)) {
+					if j != 0 {
+						b = append(b, ',')
+					}
+					b, _ = jsontext.AppendQuote(b, k)
+					b = append(b, ':')
+					b, _ = jsontext.AppendQuote(b, row[k])
+				}
+				b = append(b, '}')
 			}
-			b = append(b, '}')
+		}
+		appendRows(tr.States)
+		if tr.Aliases != nil {
+			b = append(b, `],"aliases":[`...)
+			appendRows(tr.Aliases)
 		}
 		b = append(b, `],"steps":[`...)
 		for i, step := range tr.Steps {
