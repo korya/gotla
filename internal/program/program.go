@@ -42,6 +42,7 @@ const (
 	Exp
 	Print
 	PrintValue
+	Assert // A must evaluate to TRUE. B supplies the diagnostic value.
 	Set
 	Tuple
 	Record

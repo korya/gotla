@@ -23,7 +23,42 @@ type binding struct {
 	domain     *p.DomainTest
 	function   *node
 	operator   *operator
+	action     *actionArgument
 	effect     bool
+}
+
+// An action argument can generate successors, including bindings made by
+// UNCHANGED. Lower it at the use site with the caller's lexical bindings.
+type actionArgument struct {
+	actual   node
+	captured map[key]binding
+}
+
+func (c *compiler) actionArgument(a, resolved node) *actionArgument {
+	// Forward an action through another wrapper without rebinding it.
+	if x := c.symbol(resolved); x != nil {
+		if arg := c.bindings[key{x.Module, x.ID}].action; arg != nil {
+			return arg
+		}
+	}
+	// A direct prime may be an output parameter, as in Send(old, x').
+	if a.m.Levels[a.i] != r.Action || resolved.kind() == s.Unary && resolved.name() == "'" {
+		return nil
+	}
+	return &actionArgument{actual: a, captured: maps.Clone(c.bindings)}
+}
+
+func (c *compiler) expandAction(arg *actionArgument, phase mode, depth int, generate bool) int {
+	outer := c.bindings
+	c.bindings = arg.captured
+	var id int
+	if generate {
+		c.action(arg.actual, phase, depth+1)
+	} else {
+		id = c.expr(arg.actual, phase, depth+1)
+	}
+	c.bindings = outer
+	return id
 }
 
 func (n node) key() key         { return key{n.m, n.i} }
@@ -150,6 +185,7 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 	var args []int
 	var functions map[int]node
 	var operators map[int]*operator
+	var actions map[int]*actionArgument
 	var caller map[key]binding
 	if n.kind() == s.Let {
 		for def := n.first(); def.i != body.i; def = def.next() {
@@ -215,13 +251,24 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 			}
 			// Recursive operator frames still pass their arguments as values.
 			if !x.Recursive {
-				if f := c.functionTarget(a, phase, d+1); f.kind() == s.Function {
+				f := c.functionTarget(a, phase, d+1)
+				if f.kind() == s.Function {
 					if functions == nil {
 						functions = make(map[int]node)
 					}
 					functions[len(args)] = f.node
 					args = append(args, -1)
 					continue
+				}
+				if phase == transition && action {
+					if arg := c.actionArgument(a, f.node); arg != nil {
+						if actions == nil {
+							actions = make(map[int]*actionArgument)
+						}
+						actions[len(args)] = arg
+						args = append(args, -1)
+						continue
+					}
 				}
 			}
 			args = append(args, c.expr(a, phase, d+1))
@@ -263,6 +310,12 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 		for i, f := range x.Formals {
 			k := key{f.Module, f.ID}
 			bind(k, args[i])
+			if arg := actions[i]; arg != nil {
+				b := c.bindings[k]
+				b.action = arg
+				c.bindings[k] = b
+				continue
+			}
 			if actual := operators[i]; actual != nil {
 				b := c.bindings[k]
 				b.operator = actual

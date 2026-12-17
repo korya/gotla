@@ -138,8 +138,31 @@ func (c *compiler) variables(n node, depth int) []int {
 	return out
 }
 
+// UNCHANGED can assign a variable, but a computed expression only
+// constrains the values assigned so far. Handle tuple elements in order.
+func (c *compiler) unchanged(n, operand node, depth int) {
+	x := c.resolve(operand, depth)
+	if x.kind() == s.Tuple {
+		for item := x.first(); item.i != 0; item = item.next() {
+			c.unchanged(n, item, depth+1)
+		}
+		return
+	}
+	if slot, ok := c.variable(x); ok {
+		c.emit(p.Instr{Op: p.Bind, A: slot, B: c.add(n, p.Instr{Op: p.Current, A: slot})})
+		return
+	}
+	c.emit(p.Instr{Op: p.Guard, B: c.sameValue(n, x, transition, depth)})
+}
+
 func (c *compiler) action(n node, phase mode, depth int) {
 	n = c.resolve(n, depth)
+	if x := c.symbol(n); x != nil {
+		if arg := c.bindings[key{x.Module, x.ID}].action; arg != nil {
+			c.expandAction(arg, phase, depth, true)
+			return
+		}
+	}
 	a := n.first()
 	switch n.kind() {
 	case s.Call, s.Let:
@@ -188,9 +211,7 @@ func (c *compiler) action(n node, phase mode, depth int) {
 		return
 	}
 	if n.kind() == s.Unary && n.name() == "UNCHANGED" && phase == transition {
-		for _, slot := range c.variables(a, depth+1) {
-			c.emit(p.Instr{Op: p.Bind, A: slot, B: c.add(n, p.Instr{Op: p.Current, A: slot})})
-		}
+		c.unchanged(n, a, depth+1)
 		return
 	}
 	if n.kind() == s.List || n.kind() == s.Binary {
@@ -272,7 +293,7 @@ func (c *compiler) choices(slot int, rhs node, phase mode, depth int) {
 	c.emit(p.Instr{Op: p.Bind, A: slot, B: c.add(rhs, p.Instr{Op: p.Local, A: local})})
 }
 
-func (c *compiler) behavior(ob model.Obligation, phase mode) int {
+func (c *compiler) behavior(ob model.Obligation, phase mode, conjuncts []r.Expr) int {
 	n := root(ob.Expr)
 	name := ob.Request.Name
 	if ob.Request.Directive == "SPECIFICATION" {
@@ -293,7 +314,15 @@ func (c *compiler) behavior(ob model.Obligation, phase mode) int {
 	n = c.resolve(n, 0)
 	start := len(c.out.Flow)
 	c.out.Steps = append(c.out.Steps, p.Step{Name: strings.Clone(name), At: n.at().Location()})
-	c.action(n, phase, 0)
+	if len(conjuncts) > 1 {
+		// All initial conjuncts share one assignment stack. Emit only after
+		// the last guard, preserving source order for model output.
+		for _, expr := range conjuncts {
+			c.action(root(expr), phase, 0)
+		}
+	} else {
+		c.action(n, phase, 0)
+	}
 	c.emit(p.Instr{Op: p.Emit})
 	return start
 }
@@ -385,16 +414,22 @@ func (c *compiler) build(m *model.Model) {
 		return
 	}
 	var init, next *model.Obligation
+	var initial []r.Expr
 	for j := range m.Behavior {
 		ob := &m.Behavior[j]
 		switch ob.Kind {
 		case "fairness", "quantified fairness":
 			continue
 		case "initial":
-			if init != nil {
+			if init != nil && (init.Request.Directive != "SPECIFICATION" || ob.Request.Directive != "SPECIFICATION") {
 				root(ob.Expr).unsupported("multiple initial predicates")
 			}
-			init = ob
+			initial = append(initial, ob.Expr)
+			// Use the first state predicate as the source of the initial
+			// trace step, even when a constant guard precedes it.
+			if init == nil || init.Expr.Module.Levels[init.Expr.ID] == r.Constant {
+				init = ob
+			}
 		case "next":
 			if next != nil {
 				root(ob.Expr).unsupported("multiple next actions")
@@ -441,8 +476,8 @@ func (c *compiler) build(m *model.Model) {
 			c.out.Invariants = append(c.out.Invariants, rule)
 		}
 	}
-	c.out.Init = c.behavior(*init, seed)
-	c.out.Next = c.behavior(*next, transition)
+	c.out.Init = c.behavior(*init, seed, initial)
+	c.out.Next = c.behavior(*next, transition, nil)
 	c.temporal(m)
 }
 
