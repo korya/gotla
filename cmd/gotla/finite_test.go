@@ -106,6 +106,32 @@ func TestFiniteCLI(t *testing.T) {
 		count          int
 		values         string
 	}{
+		{"boxed actions assign both branches", `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == [x'=1-x]_x /\ [y'=1-y]_y`, "", 4, ""},
+		{"boxed stutter enables later guard", `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == [x'=1-x]_x /\ x'=x /\ y'=1-y`, "", 2, ""},
+		{"action override output parameter", `CONSTANT Move(_)
+VARIABLES x,y
+Init == x=0 /\ y=0
+Advance(out) == out=1-x /\ y'=1-y
+Next == Move(x')
+OK == x=y`, "CONSTANT Move <- Advance\nINVARIANT OK", 2, ""},
+		{"view collapses hidden counter", `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == x'=1-x /\ y'=y+1
+V == <<x>>
+OK == x=y%2`, "VIEW V\nINVARIANT OK", 2, ""},
+		{"filtered overlapping spaces", cycle + `S == {f \in UNION {[1..n -> 0..m] : <<n,m>> \in {<<1,1>>,<<1,2>>,<<0,1>>}} : Len(f)=0 \/ f[1]<2}
+OK == S={<<>>,<<0>>,<<1>>}`, "INVARIANT OK", 3, ""},
+		{"empty function domain", cycle + `OK == {f \in [{} -> {}] : TRUE}={<<>>} /\ {f \in [{1} -> {}] : TRUE}={}`, "INVARIANT OK", 3, ""},
+		{"large filtered function spaces", `VARIABLE x
+Limited(S) == UNION {[1..n -> S] : n \in 16..17}
+Small == {f \in Seq({0,1}) : \A i \in 1..Len(f): f[i]=0}
+Init == x \in Small
+Next == UNCHANGED x
+OK == x \in Small /\ Len(x) \in 16..17`, "CONSTANT Seq <- Limited\nINVARIANT OK", 2, ""},
 		{"nested actions capture caller", `VARIABLES x,y
 Init == x=0 /\ y=0
 Keep(A) == A /\ UNCHANGED y
@@ -625,6 +651,36 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			}
 		})
 	}
+	t.Run("view preserves concrete trace and checks duplicate edges", func(t *testing.T) {
+		c := project(t, `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == x'=1-x /\ y'=y+1
+V == x
+Safe == [][y' < 2]_<<x,y>>`, "VIEW V\nPROPERTY Safe")
+		got := check(t, c, 1)
+		if got.Property != "Safe" || got.Kind != "action" || got.Trace == nil || len(got.Trace.States) != 3 {
+			t.Fatal(got)
+		}
+		for j, row := range got.Trace.States {
+			if row["x"] != strconv.Itoa(j%2) || row["y"] != strconv.Itoa(j) {
+				t.Fatal(row)
+			}
+		}
+	})
+	t.Run("standard imports keep demanded operators explicit", func(t *testing.T) {
+		c := project(t, "", "INVARIANT OK")
+		for _, tc := range []struct {
+			expr string
+			exit int
+		}{{"TRUE", 0}, {"BagToSet(SetToBag({x}))={x}", 2}, {"RandomSubset(1,{x})={x}", 2}} {
+			c.write("Probe.tla", "---- MODULE Probe ----\nEXTENDS Integers, Bags, Randomization\n"+cycle+"F(a) == a\nUnused == BagOfAll(F,SetToBag({x})) (-) SetToBag({x})\nOK == "+tc.expr+"\n====\n")
+			out, _ := run(t, c, tc.exit, "--json")
+			var got observation
+			if json.Unmarshal([]byte(out), &got) != nil || tc.exit == 0 && got.Count != 3 || tc.exit == 2 && (got.Kind != "unsupported" || got.Exhaustive || !slices.Contains(got.Pending, "OK")) {
+				t.Fatal(out)
+			}
+		}
+	})
 	t.Run("initial conjuncts", func(t *testing.T) {
 		const src = `VARIABLES x,y
 Start == x \in 0..2

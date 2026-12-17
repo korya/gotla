@@ -51,7 +51,7 @@ func ungroup(n node) node {
 // only enclosing scopes, while nested quantifiers can read outer slots.
 func (c *compiler) temporalScope(n node, label string, emit func(node, *p.TemporalDomain)) {
 	if n.kind() != s.Quantifier {
-		emit(n, nil)
+		temporalConjuncts(n, nil, emit)
 		return
 	}
 	d := &p.TemporalDomain{At: n.at().Location()}
@@ -87,17 +87,23 @@ func (c *compiler) temporalScope(n node, label string, emit func(node, *p.Tempor
 		}
 		n = ungroup(n.last())
 	}
+	temporalConjuncts(n, d, emit)
+}
+
+// Universal quantification distributes over conjunction. Give each
+// leaf its own action and strength with the same bound slots.
+func temporalConjuncts(n node, d *p.TemporalDomain, emit func(node, *p.TemporalDomain)) {
+	n = ungroup(n)
+	if (n.kind() == s.List || n.kind() == s.Binary) && n.name() == `/\` {
+		for _, child := range children(n) {
+			temporalConjuncts(child, d, emit)
+		}
+		return
+	}
 	emit(n, d)
 }
 
 func (c *compiler) goal(t *p.Temporal, g p.Goal, n node) {
-	n = ungroup(n)
-	if (n.kind() == s.List || n.kind() == s.Binary) && n.name() == `/\` {
-		for _, child := range children(n) {
-			c.goal(t, g, child)
-		}
-		return
-	}
 	state := func(v node) int {
 		if v.m.Levels[v.i] > r.State {
 			v.unsupported("temporal operand")
@@ -129,6 +135,34 @@ func (c *compiler) goal(t *p.Temporal, g p.Goal, n node) {
 		} else {
 			g.Kind, g.Target = p.Recurs, fact(state(target))
 		}
+	case (n.kind() == s.List || n.kind() == s.Binary) && n.name() == `\/`:
+		// []<>P \/ []<><<A>>_v has exactly the weak fairness loop
+		// condition with P in place of disabledness. Test P even on
+		// implicit stutters, where no changing action can occur.
+		if n.first().next().i != n.last().i {
+			n.unsupported("temporal formula")
+		}
+		target := func(term node) node {
+			term = ungroup(term)
+			if term.kind() != s.Unary || term.name() != "[]" {
+				n.unsupported("temporal formula")
+			}
+			event := ungroup(term.first())
+			if event.kind() != s.Unary || event.name() != "<>" {
+				n.unsupported("temporal formula")
+			}
+			return ungroup(event.first())
+		}
+		left, right := target(a), target(n.last())
+		if left.kind() == s.Action {
+			left, right = right, left
+		}
+		if right.kind() != s.Action || right.name() != "<<" {
+			n.unsupported("temporal formula")
+		}
+		disabled := state(left)
+		g.Kind, g.Fairness.Action = p.Fair, len(t.Actions)
+		t.Actions = append(t.Actions, p.FairAction{Domain: g.Domain, Disabled: &disabled, Occurs: c.occurrence(right, right.last(), right.first())})
 	case n.kind() == s.If:
 		// Select the obligation at each initial state. Keep it through
 		// the entire behavior even if the condition changes later.
@@ -159,10 +193,15 @@ func (c *compiler) goal(t *p.Temporal, g p.Goal, n node) {
 		}
 	case n.kind() == s.Unary && n.name() == "[]" && a.kind() == s.Binary && a.name() == "=>":
 		b := ungroup(a.last())
+		g.Kind = p.AlwaysAfter
+		if b.kind() == s.Unary && b.name() == "<>" {
+			b = ungroup(b.first())
+			g.Kind = p.StabilizesAfter
+		}
 		if b.kind() != s.Unary || b.name() != "[]" {
 			n.unsupported("temporal formula")
 		}
-		g.Kind, g.Trigger, g.Target = p.AlwaysAfter, fact(state(a.first())), fact(state(b.first()))
+		g.Trigger, g.Target = fact(state(a.first())), fact(state(b.first()))
 	default:
 		n.unsupported("temporal formula")
 	}

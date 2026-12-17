@@ -96,6 +96,9 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 	if p.Composite {
 		composite := store.WithPool(visited, worker.Pool)
 		storage = composite
+		if len(p.View) > 0 {
+			storage = store.WithView(composite, p.View)
+		}
 		// Collapsing symmetric states can invent or hide temporal cycles.
 		// Keep the full graph whenever a temporal monitor will run.
 		if len(groups) != 0 && p.Temporal == nil {

@@ -33,6 +33,7 @@ type TemporalDomain struct {
 // caller's row into the instance's variables, or is nil for the root.
 type FairAction struct {
 	Entry, Occurs       int
+	Disabled            *int // explicit state disjunct in []<>P \/ []<><<A>>_v
 	OccurrenceOnly      bool // a recurring action tests edges without an enabledness search
 	Projection, Changed []int
 	Domain              *TemporalDomain
@@ -56,6 +57,7 @@ const (
 	InitialEventually // P => <>Q
 	InitialAlways     // P => []Q
 	AlwaysAfter       // [](P => []Q)
+	StabilizesAfter   // [](P => <>[]Q)
 )
 
 type Goal struct {

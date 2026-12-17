@@ -22,6 +22,10 @@ func (w *Worker) Enabled(a p.FairAction, from state.View) (ok bool, err error) {
 		w.bindTemporal(a.Domain, a.Values)
 		defer w.unbindTemporal(a.Domain)
 	}
+	if a.Disabled != nil {
+		disabled, err := w.Predicate(*a.Disabled, from)
+		return !disabled, err
+	}
 	if a.Projection != nil {
 		if w.Pool != nil {
 			defer w.Pool.Reset(w.Pool.Mark())

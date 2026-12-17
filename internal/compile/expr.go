@@ -335,6 +335,8 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			} else if subset {
 				c.out.Composite = true
 				ins.B = sub(a.next())
+			} else if rhs.kind() == s.Filter {
+				ins.B = sub(a.next()) // share a closed filter with its enumeration
 			} else if rhs.name() == "BOOLEAN" {
 				ins.Op = p.Boolean
 			} else {

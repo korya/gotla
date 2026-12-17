@@ -113,7 +113,7 @@ func Parse(ctx context.Context, file *source.File) (cfg *settings.Config, err *s
 		}
 		p.i++
 		switch key {
-		case "VIEW", "ALIAS", "POSTCONDITION", "PERIODIC", "TYPE", "TYPE_CONSTRAINT":
+		case "ALIAS", "POSTCONDITION", "PERIODIC", "TYPE", "TYPE_CONSTRAINT":
 			return nil, p.Span(p.i-1).Error("unsupported", "unsupported directive %s", key)
 		}
 		// A list may have no entries, for example when every property
@@ -155,7 +155,7 @@ func Parse(ctx context.Context, file *source.File) (cfg *settings.Config, err *s
 				return nil, e.At.Error("config-error", "expected TRUE or FALSE")
 			}
 			cfg.Entries = append(cfg.Entries, e)
-			if key == "SYMMETRY" || key == "CHECK_DEADLOCK" || key == "INIT" || key == "NEXT" || key == "SPECIFICATION" || p.cur() == "" || directive(p.cur()) != "" {
+			if key == "VIEW" || key == "SYMMETRY" || key == "CHECK_DEADLOCK" || key == "INIT" || key == "NEXT" || key == "SPECIFICATION" || p.cur() == "" || directive(p.cur()) != "" {
 				break
 			}
 		}

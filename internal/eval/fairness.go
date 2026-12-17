@@ -90,7 +90,7 @@ func (w *Worker) prepareTemporal(code *p.Program, b temporalBudget) (_ *p.Progra
 			}
 			bound := g
 			switch g.Kind {
-			case p.LeadsTo, p.InitialEventually, p.InitialAlways, p.AlwaysAfter:
+			case p.LeadsTo, p.InitialEventually, p.InitialAlways, p.AlwaysAfter, p.StabilizesAfter:
 				bound.Trigger = bind(g.Trigger)
 			}
 			bound.Target = bind(g.Target)

@@ -128,6 +128,11 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.Function:
 		return w.function(id, i, from)
 	case p.ForAll, p.Exists, p.Choose, p.Image, p.Filter:
+		if i.Op == p.Filter && !i.Effect && i.B-i.A == 2 {
+			if set, ok := w.filterSpaces(id, i, from); ok {
+				return set
+			}
+		}
 		if w.exec != nil {
 			groups := w.code.Args[i.A : i.B-1]
 			body := w.code.Args[i.B-1]

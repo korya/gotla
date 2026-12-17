@@ -173,6 +173,7 @@ const (
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
 	DomainTests                                 []DomainTest
+	View                                        []int // state slots used for safety search identity
 	Symmetry                                    []int // constant set expressions passed to Permutations
 	ConstantsOnly                               bool  // evaluate assumptions and constant checks without generating states
 	SequenceTests                               []SequenceTest

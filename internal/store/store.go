@@ -13,6 +13,7 @@ import (
 	"github.com/korya/gotla/internal/value"
 )
 
+var errWidth = errors.New("state width mismatch")
 var ErrCapacity = errors.New("state-limit")
 
 type Store struct {
@@ -91,7 +92,7 @@ func (s *Store) grow() error {
 
 func (s *Store) Intern(v state.View) (state.ID, bool, error) {
 	if len(v) != s.width {
-		return 0, false, errors.New("state width mismatch")
+		return 0, false, errWidth
 	}
 	if err := s.ctx.Err(); err != nil {
 		return 0, false, err
