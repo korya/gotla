@@ -193,15 +193,19 @@ func (c *compiler) goal(t *p.Temporal, g p.Goal, n node) {
 		}
 	case n.kind() == s.Unary && n.name() == "[]" && a.kind() == s.Binary && a.name() == "=>":
 		b := ungroup(a.last())
-		g.Kind = p.AlwaysAfter
-		if b.kind() == s.Unary && b.name() == "<>" {
-			b = ungroup(b.first())
-			g.Kind = p.StabilizesAfter
-		}
-		if b.kind() != s.Unary || b.name() != "[]" {
+		if b.kind() != s.Unary || b.name() != "[]" && b.name() != "<>" {
 			n.unsupported("temporal formula")
 		}
-		g.Trigger, g.Target = fact(state(a.first())), fact(state(b.first()))
+		target := ungroup(b.first())
+		g.Kind = p.AlwaysAfter
+		if b.name() == "<>" {
+			// [](P => <>Q) is P ~> Q. An inner [] requires persistence.
+			g.Kind = p.LeadsTo
+			if target.kind() == s.Unary && target.name() == "[]" {
+				g.Kind, target = p.StabilizesAfter, target.first()
+			}
+		}
+		g.Trigger, g.Target = fact(state(a.first())), fact(state(target))
 	default:
 		n.unsupported("temporal formula")
 	}

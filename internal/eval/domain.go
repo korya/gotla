@@ -15,14 +15,27 @@ func (w *Worker) integerMember(id int, x value.Word, op p.Op) bool {
 }
 
 func (w *Worker) inDomain(id int, x value.Word, d *p.DomainTest, from state.View) bool {
-	w.prepareDomain(d, from)
-	return w.domainMember(id, x, d, from)
+	// Keep prepared sequence domains local to this membership check.
+	// A filter can re-enter the evaluator while the outer probe is live.
+	probe := domainProbe{Worker: w, sequences: make(map[*p.DomainTest]elementDomain)}
+	probe.prepareDomain(id, d, from)
+	return probe.domainMember(id, x, d, from)
+}
+
+type domainProbe struct {
+	*Worker
+	sequences map[*p.DomainTest]elementDomain
 }
 
 // Evaluate operands once, in source order, even for empty candidates.
 // Filter bodies are lazy and run only after the base set accepts the item.
-func (w *Worker) prepareDomain(d *p.DomainTest, from state.View) {
+func (w *domainProbe) prepareDomain(id int, d *p.DomainTest, from state.View) {
 	w.poll()
+	if d.Op == p.InSequence {
+		test := w.code.SequenceTests[d.Expr]
+		w.sequences[d] = w.prepareDomainElement(id, test.Element, from)
+		return
+	}
 	if d.Op == p.Contains || d.Op == p.FunctionSpace {
 		v := w.get(d.Expr, from)
 		if value.KindOf(v) != value.Set {
@@ -31,13 +44,16 @@ func (w *Worker) prepareDomain(d *p.DomainTest, from state.View) {
 		w.locals[d.Slot] = v
 	}
 	for i := range d.Parts {
-		w.prepareDomain(&d.Parts[i], from)
+		w.prepareDomain(id, &d.Parts[i], from)
 	}
 }
 
-func (w *Worker) domainMember(id int, x value.Word, d *p.DomainTest, from state.View) bool {
+func (w *domainProbe) domainMember(id int, x value.Word, d *p.DomainTest, from state.View) bool {
 	w.poll()
 	switch d.Op {
+	case p.InSequence:
+		element := w.sequences[d]
+		return element.sequence(w.Worker, x, w.code.SequenceTests[d.Expr].Depth)
 	case p.InInt, p.InNat:
 		return w.integerMember(id, x, d.Op)
 	case p.Contains:

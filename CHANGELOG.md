@@ -4,6 +4,9 @@
 
 ### Added
 
+- Check response properties written as `[](P => <>Q)` and fairness with qualified subscripts such as `WF_R!vars(R!Next)`.
+- Check sequence membership inside nested function ranges and record fields without enumerating `Seq`.
+- Repeated parameter-free local imports can share a declaration. Configuration replacements can call the original definition through a named `LET` instance.
 - Checks support conjunctions of weak and strong fairness under finite universal quantifiers, explicit recurrence of a state or a changing action, and `[](P => <>[]Q)`.
 - Next-state actions can use `[A]_v` to generate both action and stuttering alternatives. Configurations can supply an action for an operator constant.
 - Safety checks support `VIEW` over variables and variable tuples. The first concrete state for each view supplies the values used in expansion and traces.

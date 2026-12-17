@@ -241,7 +241,13 @@ func (p *parser) atom(indent int) s.ID {
 		p.take()
 		var v s.ID
 		if scan.Name(p.cur()) {
+			// The opening parenthesis belongs to the action, not the
+			// subscript, even after a qualified name such as R!vars.
+			start := p.pos
 			v = p.leaf(s.Ref, p.ident())
+			for p.eat("!") {
+				v = p.node(s.Qualified, start, p.ident(), v)
+			}
 		} else {
 			p.enter()
 			v = p.atom(indent)

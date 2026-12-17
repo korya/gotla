@@ -257,6 +257,28 @@ func temporalFixture() *model.Model {
 	m.Checks = []string{"Correct"}
 	return m
 }
+func TestResponseLower(t *testing.T) {
+	// Build [](x => <>x) around the existing eventuality.
+	m := temporalFixture()
+	mod := m.Project.Root
+	tree := mod.Unit.Tree
+	start := uint32(len(tree.File.Text))
+	tree.File, _ = source.New("Unit.tla", tree.File.Text+"[]=>")
+	tree.Items = append(tree.Items, source.Range{Start: start, End: start + 2}, source.Range{Start: start + 2, End: start + 4})
+	tree.Nodes = append(tree.Nodes, s.Node{Kind: s.Unary, Head: 9, Child: 13}, s.Node{Kind: s.Binary, Head: 10, Child: 14}, s.Node{Kind: s.Ref, Next: 11})
+	mod.Refs[14] = r.Reference{Target: mod.Exports["x"]}
+	mod.Levels = append(mod.Levels, r.Temporal, r.Temporal, r.State)
+	m.Obligations[1].Expr.ID = 12
+	code, err := Lower(t.Context(), m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := code.Temporal.Goals[1]
+	if g.Kind != p.LeadsTo || g.Trigger == g.Target || len(code.Temporal.Predicates) != 2 {
+		t.Fatal(g)
+	}
+}
+
 func TestTemporalLower(t *testing.T) {
 	m := temporalFixture()
 	c, err := Lower(t.Context(), m)

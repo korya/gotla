@@ -212,6 +212,25 @@ func BenchmarkStructuredProof(b *testing.B) {
 	}
 }
 
+func TestQualifiedFairness(t *testing.T) {
+	for _, strength := range []string{"WF_", "SF_"} {
+		src := "---- MODULE M ----\nP == " + strength + "A!B!vars(A!B!Step)\n====\n"
+		file, _ := source.New("M.tla", src)
+		tree, err := Parse(t.Context(), file)
+		if err != nil || tree.Reconstruct() != src {
+			t.Fatal(err)
+		}
+		fair := tree.Last(tree.First(tree.Root))
+		sub, action := tree.First(fair), tree.Last(fair)
+		if tree.Nodes[fair].Kind != s.Fair || tree.Name(fair) != strength ||
+			tree.Nodes[sub].Kind != s.Qualified || tree.Name(sub) != "vars" ||
+			tree.Name(tree.First(sub)) != "B" || tree.Name(tree.First(tree.First(sub))) != "A" ||
+			tree.Nodes[action].Kind != s.Qualified || tree.Name(action) != "Step" || tree.Name(tree.First(action)) != "B" {
+			t.Fatal("lost qualified subscript or action")
+		}
+	}
+}
+
 func TestLambdaSyntax(t *testing.T) {
 	const src = `---- MODULE Probe ----
 OK == Use(LAMBDA a,b : a+b, 3)

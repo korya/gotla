@@ -59,7 +59,7 @@
   },
   "internal/scan": {"Tests":["TestScan"],"Benchmarks":{"BenchmarkScan":"Tokenize 100 expressions with nested comments"}},
   "internal/parser": {
-    "Tests": ["TestRoundTrip","TestLambdaSyntax","TestAssociativeAliases","TestLayout","TestProof","TestStructuredProof"],
+    "Tests": ["TestRoundTrip","TestQualifiedFairness","TestLambdaSyntax","TestAssociativeAliases","TestLayout","TestProof","TestStructuredProof"],
     "Benchmarks": {"BenchmarkStructuredProof":"Parse six labeled and unlabeled proof steps","BenchmarkParse":"Parse prepared tokens from the Switch translation"}
   },
   "internal/config": {
@@ -71,7 +71,7 @@
     "Benchmarks": {"BenchmarkDiscovery":"Four modules sharing one dependency through a fake reader"}
   },
   "internal/resolve": {
-    "Tests": ["TestResolve","TestLambdaScope","TestInstanceArguments"],
+    "Tests": ["TestResolve","TestLocalInstanceIdentity","TestLambdaScope","TestInstanceArguments"],
     "Benchmarks": {"BenchmarkInstanceArguments":"Resolve two uses of a parameterized module instance","BenchmarkResolve":"Resolve two uses of a state variable in a prepared action"}
   },
   "internal/bind": {
@@ -95,7 +95,7 @@
     "Benchmarks": {"BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestLower","TestInitialConjuncts","TestActionArgument","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
+    "Tests": ["TestLower","TestInitialConjuncts","TestActionArgument","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestResponseLower","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
     "Benchmarks": {"BenchmarkActionArgument":"Lower a wrapped assignment as a successor action",
       "BenchmarkSequenceLower":"Lower SelectSeq with a unary lambda predicate",
       "BenchmarkLambdaLower":"Lower a captured predicate passed to a higher-order operator",
@@ -109,8 +109,8 @@
     "Benchmarks": {"BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestFilterSpaces","TestDomainMembership","TestIndexedFunction","TestRecursiveMemo","TestFunctionLookup","TestFunctionPreparation","TestSymmetryDomains","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
-    "Benchmarks": {"BenchmarkFilterSpaces":"Select half of 1024 binary functions while enumerating them","BenchmarkDomainMembership":"Check 32 function keys and natural-number values",
+    "Tests": ["TestFilterSpaces","TestNestedSequenceDomain","TestDomainMembership","TestIndexedFunction","TestRecursiveMemo","TestFunctionLookup","TestFunctionPreparation","TestSymmetryDomains","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Benchmarks": {"BenchmarkFilterSpaces":"Select half of 1024 binary functions while enumerating them","BenchmarkNestedSequenceDomain":"Check a function with a sequence of natural numbers as its value","BenchmarkDomainMembership":"Check 32 function keys and natural-number values",
       "BenchmarkFunctionLookupSmall":"Check a single key in a four-element domain",
       "BenchmarkFunctionLookupLarge":"Check a single key in a billion-element range",
       "BenchmarkRepeatedLookup":"Read a filtered set again with the same state and key",

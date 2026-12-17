@@ -563,6 +563,21 @@ OK == x = 0`, "INVARIANT OK\nCHECK_DEADLOCK FALSE", 1, ""},
       /\ <<3,TRUE>> \notin Seq({1})
       /\ <<x>> \in Seq(IF x=0 THEN {0} ELSE {1,2})
       /\ [i \in 1..2 |-> x] \in Seq({x})`, "INVARIANT OK", 3, ""},
+		{"sequence in nested functions", cycle + `OK == /\ <<<<<<x>>>>>> \in [1..1 -> [1..1 -> Seq(0..2)]]
+      /\ <<<<<<x>>>>>> \notin [1..1 -> [1..2 -> Seq(0..2)]]
+      /\ <<<<<<x>>>>>> \notin [1..1 -> [1..1 -> Seq({4})]]`, "INVARIANT OK", 3, ""},
+		{"sequence in record", cycle + `Log == Seq(0..2)
+OK == /\ [log |-> <<x>>, n |-> x] \in [n:0..2, log:Log]
+      /\ [log |-> <<>>, n |-> x] \in [log:Log, n:Nat]
+      /\ [log |-> "abc"] \in [log:Seq(STRING)]
+      /\ [log |-> <<<<x>>>>] \in [log:Seq(Seq(Nat))]
+      /\ [log |-> <<4>>] \notin [log:Log]`, "INVARIANT OK", 3, ""},
+		{"nested sequence operands once", cycle + `OK == <<[q |-> <<TRUE>>],[q |-> <<>>]>> \in [1..2 -> [q:Seq({PrintT(x)})]]`, "INVARIANT OK", 3, "0;1;2"},
+		{"nested sequence override", cycle + `Limited(S) == {<<>>}
+OK == [q |-> <<x>>] \notin [q:Seq({x})]`, "CONSTANT Seq <- Limited\nINVARIANT OK", 3, ""},
+		{"nested sequence fields share let domain", cycle + `OK == LET S == [a:Seq({PrintT(x)}), b:Seq({x})] IN
+             /\ [a |-> <<TRUE>>, b |-> <<x>>] \in S
+             /\ [a |-> <<>>, b |-> <<4>>] \notin S`, "INVARIANT OK", 3, "0;1;2"},
 		{"sequence containers", cycle + `Queues == Seq(0..2)
 OK == /\ {<<>>,<<x>>} \subseteq Queues
       /\ {<<>>,<<x>>} \in SUBSET Queues
@@ -774,6 +789,75 @@ OK == [][Post(LAMBDA a:a'=x')]_x`, "exceeds its allowed level"},
 					t.Fatalf("%.512s", out)
 				}
 			})
+		}
+	})
+	t.Run("repeated local instance via extends", func(t *testing.T) {
+		c := project(t, cycle+`LOCAL INSTANCE Wrapper
+LOCAL INSTANCE Shared
+OK == Identity(x)=x`, "INVARIANT OK")
+		c.write("Wrapper.tla", "---- MODULE Wrapper ----\nEXTENDS Shared\n====")
+		c.write("Shared.tla", "---- MODULE Shared ----\nIdentity(a) == a\n====")
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	for _, tc := range []struct{ name, src, inner string }{
+		{"different modules", "LOCAL INSTANCE First\nLOCAL INSTANCE Second", "F == 1"},
+		{"different substitutions", "LOCAL INSTANCE First WITH k <- 1\nLOCAL INSTANCE First WITH k <- 2", "CONSTANT k\nF == k"},
+	} {
+		t.Run("conflicting imports "+tc.name, func(t *testing.T) {
+			c := project(t, cycle+tc.src, "")
+			c.write("First.tla", "---- MODULE First ----\n"+tc.inner+"\n====")
+			c.write("Second.tla", "---- MODULE Second ----\nF == 2\n====")
+			out, _ := run(t, c, 3, "--json")
+			var got observation
+			if json.Unmarshal([]byte(out), &got) != nil || !strings.Contains(got.Message, "conflicting declaration of F") {
+				t.Fatal(out)
+			}
+		})
+	}
+	for _, tc := range []struct{ name, cfg, want string }{
+		{"root override", "F <- Replacement\nPlain <- Alt", "1"},
+		{"module override", "F <- [Inner]Replacement\nPlain <- [Inner]Alt", "2"},
+	} {
+		t.Run(tc.name+" through instance", func(t *testing.T) {
+			c := stage(t, binary)
+			c.write("Inner.tla", `---- MODULE Inner ----
+VARIABLE x
+F(a) == a
+Other(a) == F(a)
+Plain == 1
+====`)
+			c.write("Probe.tla", `---- MODULE Probe ----
+EXTENDS Inner
+Init == x=0
+Next == UNCHANGED x
+R == INSTANCE Inner
+Replacement(a) == 2
+Alt == 2
+OK == LET L == INSTANCE Inner IN
+      /\ F(1)=2 /\ Plain=2 /\ R!Other(1)=2
+      /\ R!Plain=`+tc.want+` /\ L!F(1)=`+tc.want+`
+====`)
+			c.write("Probe.cfg", "INIT Init\nNEXT Next\nINVARIANT OK\nCONSTANT "+tc.cfg+"\n")
+			if got := check(t, c, 0); got.Count != 1 {
+				t.Fatal(got)
+			}
+		})
+	}
+	t.Run("override calls original operator", func(t *testing.T) {
+		c := stage(t, binary)
+		c.write("Inner.tla", "---- MODULE Inner ----\nVARIABLE x\nF(a) == a=x\n====")
+		c.write("Probe.tla", `---- MODULE Probe ----
+EXTENDS Inner
+Init == x=0
+Next == x'=1
+Replacement(a) == LET R == INSTANCE Inner IN R!F(a) \/ a=2
+OK == F(2) /\ F(0)
+====`)
+		c.write("Probe.cfg", "INIT Init\nNEXT Next\nINVARIANT OK\nCONSTANT F <- Replacement\n")
+		if got := check(t, c, 1); got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.States[1]["x"] != "1" {
+			t.Fatal(got)
 		}
 	})
 	t.Run("instance parameter scope", func(t *testing.T) {
@@ -1418,6 +1502,12 @@ Next == CASE x=1 -> UNCHANGED x`, ""), 3)
 			}
 		})
 	}
+	t.Run("sequence field violation", func(t *testing.T) {
+		got := check(t, project(t, cycle+`OK == [log |-> <<x>>] \in [log:Seq({0,1})]`, "INVARIANT OK"), 1)
+		if got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 3 || got.Trace.States[2]["x"] != "2" {
+			t.Fatal(got)
+		}
+	})
 	t.Run("sequence violation on append", func(t *testing.T) {
 		r := check(t, project(t, `VARIABLE q
 Init == q = <<>>

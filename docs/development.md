@@ -86,7 +86,7 @@ TLC's `Assert(condition, message)` evaluates both arguments, even on success. A 
 
 A variable-free module can omit behavior directives. In this case `check` evaluates assumptions and configured constant invariants and properties, then reports zero states. A variable or a partial `INIT`/`NEXT` pair still requires a complete behavior. Empty configuration lists and unused unqualified literal assignments are allowed. Unknown replacement operators and missing constant assignments are errors.
 
-Each use of a parameterized instance such as `P(graph)!Reachable` binds its own arguments. A module imported through `EXTENDS` contributes its assumptions. As in TLC, `INSTANCE` supplies definitions without automatically checking the imported assumptions. To check a named assumption explicitly, refer to it from the calling module.
+Each use of a parameterized instance such as `P(graph)!Reachable` binds its own arguments. A qualified name in a named instance can call the original operator from a configuration replacement. An override targeted to the defining module also applies through the instance. Repeated parameter-free local imports of the same declaration share its identity. A module imported through `EXTENDS` contributes its assumptions. As in TLC, `INSTANCE` supplies definitions without automatically checking the imported assumptions. To check a named assumption explicitly, refer to it from the calling module.
 
 For variable-free checks, `RandomElement(S)` samples from a nonempty finite set that fits the collection limits. A pass covers the selected inputs only. The text output and JSON `message` identify sampled runs. An empty set is an evaluation error. Stateful checks that need a draw return incomplete.
 
@@ -139,7 +139,7 @@ For a recursive function such as `F[n \in Nat] == IF n=0 THEN 0 ELSE n+F[n-1]`, 
 
 The optimizer can reuse a completed result within one recursive function application over `Nat` or `Int`. The body must contain at least two self-references and have no observable effects. Repeating a call that prints still produces its output. See the [Echo comparison](../experiments/milestone-6.5/results.md#recursive-function-memoization) for measurements and controls.
 
-Use `q \in Seq(S)` or `q \notin Seq(S)` to check an existing sequence. The evaluator accepts tuples, functions with domain `1..n` and strings of characters. Element domains include finite sets, `Nat`, `Int`, `STRING` and nested sequence spaces. It also checks `qs \subseteq Seq(S)`, `qs \in SUBSET Seq(S)` and `f \in [D -> Seq(S)]` for finite `D`.
+Use `q \in Seq(S)` or `q \notin Seq(S)` to check an existing sequence. The evaluator accepts tuples, functions with domain `1..n` and strings of characters. Element domains include finite sets, `Nat`, `Int`, `STRING` and nested sequence spaces. It also checks `qs \subseteq Seq(S)`, `qs \in SUBSET Seq(S)` and `f \in [D -> Seq(S)]` for finite `D`. A sequence space may also appear inside nested function ranges or record fields, as in `[Node -> [Node -> Seq(Message)]]` and `[log:Seq(Node), counter:Nat]`.
 
 A missing member makes the predicate false. A function with gaps in its indices raises an evaluation error. Binding a variable by enumerating the standard `Seq(S)` still yields an incomplete result. A configured replacement such as `Seq <- LimitedSeq` uses the model’s definition instead.
 
@@ -167,7 +167,7 @@ Temporal checks support these forms with state predicates `P`, `Q` and `R`. A na
 | --- | --- |
 | `<>Q` | `Q` holds at least once, possibly initially. |
 | `IF P THEN <>Q ELSE <>R` | For each initial state, `P` selects whether `Q` or `R` must eventually hold. |
-| `P ~> Q` | Every occurrence of `P` has a response `Q` then or later. |
+| `P ~> Q` or `[](P => <>Q)` | Every occurrence of `P` has a response `Q` then or later. |
 | `[]<>Q` | `Q` holds infinitely often. |
 | `<>[]Q` | Eventually `Q` holds forever. |
 | `[]<><<A>>_v` | Infinitely many transitions satisfy `A` and change `v`. |
@@ -179,7 +179,7 @@ Temporal checks support these forms with state predicates `P`, `Q` and `R`. A na
 
 For example, `\A r \in Readers : <>[]CaughtUp(r)` requires every reader to stay caught up from some point onward. A reader that falls behind and catches up forever satisfies `[]<>CaughtUp(r)` but violates `<>[]CaughtUp(r)`. Check the repeating part of the counterexample for a state where that reader is behind.
 
-Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. For example, `\A i \in Workers : WF_vars(Step(i))` requires fairness separately for each worker. A conjunction such as `\A i \in Workers : WF_vars(Send(i)) /\ SF_vars(Receive(i))` keeps both assumptions and their respective strengths for every worker. The same per-member semantics apply to temporal goals such as `\A i \in Workers : requested[i] ~> served[i]`.
+Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. A qualified subscript such as `WF_R!vars(R!Next)` resolves in the named instance. For example, `\A i \in Workers : WF_vars(Step(i))` requires fairness separately for each worker. A conjunction such as `\A i \in Workers : WF_vars(Send(i)) /\ SF_vars(Receive(i))` keeps both assumptions and their respective strengths for every worker. The same per-member semantics apply to temporal goals such as `\A i \in Workers : requested[i] ~> served[i]`.
 
 Finite universal quantifiers support shared variables, tuple patterns and independent groups such as `\A c \in Clients, r \in Resources`. Nest quantifiers to use an outer binding in the next domain. Domains must be free of state reads and output after configuration and instance substitutions, including in unreachable branches. Existential temporal quantifiers remain unsupported.
 

@@ -41,6 +41,26 @@ func TestResolve(t *testing.T) {
 	}
 }
 
+func TestLocalInstanceIdentity(t *testing.T) {
+	// Two LOCAL INSTANCE declarations. Only the identical declaration
+	// can be reused and the importing module must not re-export it.
+	root := prepared().Root
+	root.Tree.Nodes = []s.Node{{}, {Kind: s.Module, Child: 2}, {Kind: s.Local, Child: 3, Next: 4}, {Kind: s.Instance}, {Kind: s.Local, Child: 5}, {Kind: s.Instance}}
+	inner := prepared().Root
+	inner.Tree.Nodes = []s.Node{{}, {Kind: s.Module, Child: 2}, {Kind: s.Definition, Head: 2, Child: 3}, {Kind: s.Literal, Head: 1}}
+	root.Imports = map[s.ID]*s.Unit{3: inner, 5: inner}
+	g := &s.Graph{Root: root}
+	p, err := Project(t.Context(), g)
+	if err != nil || len(p.Root.Exports) != 0 {
+		t.Fatal(p, err)
+	}
+	other := *inner
+	root.Imports[5] = &other
+	if _, err := Project(t.Context(), g); err == nil || err.Message != "conflicting declaration of Next" {
+		t.Fatal(err)
+	}
+}
+
 func BenchmarkResolve(b *testing.B) {
 	g := prepared()
 	for b.Loop() {

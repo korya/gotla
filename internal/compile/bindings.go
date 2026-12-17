@@ -88,6 +88,14 @@ func (c *compiler) variable(n node) (int, bool) {
 	slot, ok := c.slots[x]
 	return slot, ok
 }
+
+// A root override replaces the unqualified name. An instance can still
+// call the original definition, unless the override names its module.
+func (c *compiler) originalDefinition(n node, x *r.Symbol) bool {
+	return n.kind() == s.Qualified && n.ref().Target == x && (x.Kind == s.Definition || x.Kind == s.Function) &&
+		c.assignments[x].Setting.Module == ""
+}
+
 func (c *compiler) resolve(n node, depth int) node {
 	for hops := 0; ; hops++ {
 		c.budget--
@@ -109,7 +117,7 @@ func (c *compiler) resolve(n node, depth int) node {
 			return n
 		}
 		env := r.Compose(n.ref().Env, n.env)
-		if a, ok := c.assignments[x]; ok {
+		if a, ok := c.assignments[x]; ok && !c.originalDefinition(n, x) {
 			if a.Replacement == nil {
 				return n
 			}
@@ -189,6 +197,10 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 	var caller map[key]binding
 	if n.kind() == s.Let {
 		for def := n.first(); def.i != body.i; def = def.next() {
+			// A named instance supplies a namespace, never a runtime value.
+			if def.last().kind() == s.Instance {
+				continue
+			}
 			if def.kind() == s.Function {
 				bind(def.key(), -1)
 				c.bindFunction(def.key(), def)

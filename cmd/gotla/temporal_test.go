@@ -72,6 +72,14 @@ P == []<>x /\ []<>~x`, "SPECIFICATION S\nPROPERTY P", 0, 2, "", ""},
     \/ []<><<A>>_x`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
 		{"explicit fairness recurring edge", toggle + `P == []<>FALSE \/ []<><<Next>>_x`, fair + "P", 0, 2, "", ""},
 		{"explicit fairness malformed disjunct", toggle + `P == <>x \/ []<><<Next>>_x`, fair + "P", 2, 0, "temporal formula", ""},
+		{"response on fair cycle", toggle + `P == \A b \in BOOLEAN: []((x=b) => (<>(x#b)))`, fair + "P", 0, 2, "", ""},
+		{"response missing after initial state", base + `P == [](x => <>~x)`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
+		{"response satisfied immediately", base + `P == [](x => <>x)`, bare + "P", 0, 2, "", ""},
+		{"response with temporal target", base + `P == [](x => <>(<>x))`, fair + "P", 2, 0, "temporal operand", ""},
+		{"qualified weak fairness", base + `R == INSTANCE Abstract WITH q <- x
+S == Spec /\ WF_R!vars(R!Step)`, "SPECIFICATION S\nPROPERTY Future", 0, 2, "", ""},
+		{"qualified strong fairness on stutter", base + `R == INSTANCE Abstract WITH q <- x
+P == SF_R!vars(R!Step)`, bare + "P", 1, 0, "P", "FALSE:1"},
 		{"stabilizes after missed trigger", frozen + `P == []((x=1) => <>[](x=1))`, bare + "P", 0, 1, "", ""},
 		{"stabilizes after transient delay", base + `P == [](~x => <>[]x)`, fair + "P", 0, 2, "", ""},
 		{"trigger in prefix", base + `P == [](~x => <>[]~x)`, fair + "P", 1, 0, "P", "FALSE TRUE:2"},
@@ -247,7 +255,7 @@ P == <>(x=3)`, bare + "P", 1, 0, "P", "both"},
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := stage(t, binary)
-			c.write("Abstract.tla", "---- MODULE Abstract ----\nVARIABLE q\nFair == WF_q(q'=TRUE)\nAll == \\A i \\in {1,2}: WF_q(i=2 /\\ q'=TRUE)\n====\n")
+			c.write("Abstract.tla", "---- MODULE Abstract ----\nVARIABLE q\nvars == <<q>>\nStep == q'=TRUE\nFair == WF_q(q'=TRUE)\nAll == \\A i \\in {1,2}: WF_q(i=2 /\\ q'=TRUE)\n====\n")
 			c.write("Probe.tla", "---- MODULE Probe ----\nEXTENDS Integers, TLC\n"+tc.src+"\n====\n")
 			c.write("Probe.cfg", tc.cfg+"\n")
 			cmd := exec.CommandContext(t.Context(), binary, "check", "Probe.tla", "--json")

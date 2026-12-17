@@ -47,6 +47,38 @@ func TestDomainMembership(t *testing.T) {
 	}
 }
 
+func sequenceDomainWorker() *Worker {
+	w := domainWorker(p.InSequence)
+	w.code.SequenceTests = []p.SequenceTest{{Depth: 1, Keys: -1, Element: p.DomainNat}}
+	return w
+}
+
+func TestNestedSequenceDomain(t *testing.T) {
+	w := sequenceDomainWorker()
+	for _, n := range []int{-1, 0, 1} {
+		q := w.Pool.Tuple([]value.Word{value.Int(n)})
+		row := state.View{w.Pool.Tuple([]value.Word{q}), w.Pool.Set([]value.Word{value.Int(1)})}
+		mark := w.Pool.Mark()
+		if ok, err := w.Predicate(2, row); err != nil || ok != (n >= 0) || w.Pool.Mark() != mark {
+			t.Fatal(n, ok, err)
+		}
+		w.Pool.Reset(0)
+	}
+}
+
+func BenchmarkNestedSequenceDomain(b *testing.B) {
+	w := sequenceDomainWorker()
+	q := w.Pool.Tuple([]value.Word{value.Int(1), value.Int(2)})
+	row := state.View{w.Pool.Keep(w.Pool.Tuple([]value.Word{q})), w.Pool.Keep(w.Pool.Set([]value.Word{value.Int(1)}))}
+	w.Pool.Reset(0)
+	b.ReportAllocs()
+	for b.Loop() {
+		if ok, err := w.Predicate(2, row); err != nil || !ok {
+			b.Fatal(err)
+		}
+	}
+}
+
 func BenchmarkDomainMembership(b *testing.B) {
 	w := domainWorker(p.InNat)
 	items := make([]value.Word, 32)
