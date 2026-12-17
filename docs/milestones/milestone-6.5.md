@@ -2,9 +2,13 @@
 
 Measure how often gotla can check an existing TLC model without editing it. Start with the public [Examples snapshot](https://github.com/tlaplus/Examples/tree/e49bb98b42b19f73a9b9f449e6b6563a44156406) already used by the project. Use the results to fix the most consequential gaps before Milestone 7.
 
+## Outcome
+
+The [completed survey](../../experiments/milestone-6.5/qualification/README.md) records all 188 outcomes and ranks the remaining gaps. All 111 conclusive verdicts match. Independent review covers 110. Separate retries added 33 comparisons under different reference conditions. Full TLC compatibility remains open.
+
 ## First implementation
 
-The [baseline and first fix](../../experiments/milestone-6.5/results.md) cover all 188 exhaustive model pairs. The [development procedure](../development.md#survey-tlc-compatibility) records and replays evidence. The [latest independent review](../../experiments/milestone-6.5/results.md#deterministic-configurations) verifies 98 passes, ten invariant violations, one action violation and one temporal violation. The sampled graph result remains unverified. The [quantified fairness implementation](quantified-fairness.md) preserves a separate obligation for each binding. It added [two matching passes](../../experiments/milestone-6.5/fairness/results.md) awaiting review.
+The [baseline and first fix](../../experiments/milestone-6.5/results.md) cover all 188 exhaustive model pairs. The [development procedure](../development.md#survey-tlc-compatibility) records and replays evidence. The [latest independent review](../../experiments/milestone-6.5/results.md#deterministic-configurations) verifies 98 passes, ten invariant violations, one action violation and one temporal violation. The sampled graph result remains unverified. The [quantified fairness implementation](quantified-fairness.md) preserves a separate obligation for each binding. It added [two matching passes](../../experiments/milestone-6.5/fairness/results.md) to the survey.
 
 ## Approach summary
 

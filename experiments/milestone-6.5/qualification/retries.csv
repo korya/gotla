@@ -1,0 +1,32 @@
+module,config,profile,TLC,default,temporal_view,requested,pending,gotla_trace_states
+specifications/Bakery-Boulangerie/MCBakery.tla,specifications/Bakery-Boulangerie/MCBakery.cfg,extended,pass 655200,pass 655200,,3,,
+specifications/CheckpointCoordination/MCCheckpointCoordination.tla,specifications/CheckpointCoordination/MCCheckpointCoordinationFailure.cfg,extended,invariant SafetyInvariant,invariant SafetyInvariant,,3,TypeInvariant deadlock,12
+specifications/DieHard/MCDieHardest.tla,specifications/DieHard/MCDieHardest.cfg,alternate,invariant NotSolved,invariant NotSolved,,2,deadlock,12
+specifications/DiningPhilosophers/DiningPhilosophers_anim.tla,specifications/DiningPhilosophers/DiningPhilosophers_anim.cfg,alternate,pass 58,pass 58,,1,,
+specifications/FiniteMonotonic/MCCRDT.tla,specifications/FiniteMonotonic/MCCRDT.cfg,composition,pass 25000,pass 25000,,4,,
+specifications/FiniteMonotonic/MCDistributedReplicatedLog.tla,specifications/FiniteMonotonic/MCDistributedReplicatedLog.cfg,sources,temporal,incomplete,temporal InSync,5,,9
+specifications/FiniteMonotonic/MCReplicatedLog.tla,specifications/FiniteMonotonic/MCReplicatedLog.cfg,composition,pass 1363,pass 1363,,4,,
+specifications/FlashProtocol/MCFlashWithMutexLive.tla,specifications/FlashProtocol/MCFlashWithMutexLive.cfg,extended,pass 8096,pass 8096,,9,,
+specifications/GameOfLife/GameOfLife.tla,specifications/GameOfLife/GameOfLife.cfg,extended,pass 65536,pass 65536,,2,,
+specifications/KeyValueStore/MCKVsnap.tla,specifications/KeyValueStore/MCKVsnap.cfg,extended,pass 32293,pass 32293,,4,,
+specifications/LoopInvariance/MCQuicksort.tla,specifications/LoopInvariance/MCQuicksort.cfg,sources,pass 4548,pass 4548,,5,,
+specifications/MisraReachability/MCParReach.tla,specifications/MisraReachability/MCParReach.cfg,extended,pass 393,pass 393,,3,,
+specifications/MisraReachability/MCReachable.tla,specifications/MisraReachability/MCReachable.cfg,longer,pass 8,pass 8,,7,,
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorLivenessMedium.cfg,extended,pass 4122,pass 4122,,4,,
+specifications/MultiPaxos-SMR/MultiPaxos_MC.tla,specifications/MultiPaxos-SMR/MultiPaxos_MC_small.cfg,boundary,pass 343796,pass 343796,,3,,
+specifications/NanoBlockchain/MCNano.tla,specifications/NanoBlockchain/MCNanoMedium.cfg,extended,pass 530587,pass 530587,,3,,
+specifications/PaxosHowToWinATuringAward/MCPaxos.tla,specifications/PaxosHowToWinATuringAward/MCPaxosSmall.cfg,longer,pass 185369,pass 185369,,3,,
+specifications/SDP_Verification/SDP_Attack_New_Solution_Spec/MC.tla,specifications/SDP_Verification/SDP_Attack_New_Solution_Spec/MC.cfg,sources,pass 2881,pass 2881,,8,,
+specifications/SDP_Verification/SDP_Attack_Spec/MC.tla,specifications/SDP_Verification/SDP_Attack_Spec/MC.cfg,sources,invariant DataAccessSafeLaw,invariant DataAccessSafeLaw,,8,SPASafeLaw SPA_AvailableProperty SPA_AntiDosProperty UserAccessAvailProperty SvrHidenProperty FwRuleConsistentProperty FwCorrectProperty,11
+specifications/SimplifiedFastPaxos/FastPaxos.tla,specifications/SimplifiedFastPaxos/FastPaxos.cfg,longer,pass 25617,pass 25617,,4,,
+specifications/SlidingPuzzles/SlidingPuzzles_anim.tla,specifications/SlidingPuzzles/SlidingPuzzles_anim.cfg,alternate,invariant KlotskiGoal,invariant KlotskiGoal,,3,TypeOK deadlock,117
+specifications/YoYo/MCYoYoNoPruning.tla,specifications/YoYo/MCYoYoNoPruning.cfg,sources,pass 60,pass 60,,5,,
+specifications/YoYo/MCYoYoPruning.tla,specifications/YoYo/MCYoYoPruning.cfg,sources,pass 102,pass 102,,4,,
+specifications/bcastByz/bcastByz.tla,specifications/bcastByz/bcastByz.cfg,sources,pass 14424,pass 14424,,6,,
+specifications/bcastByz/bcastByz.tla,specifications/bcastByz/bcastByzNoBcast.cfg,sources,pass 45,pass 45,,6,,
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/LSpec-model/MC.tla,specifications/dijkstra-mutex/DijkstraMutex.toolbox/LSpec-model/MC.cfg,extended,pass 90882,pass 90882,,3,,
+specifications/ewd426/TokenRing.tla,specifications/ewd426/TokenRing.cfg,alternate,pass 46656,pass 46656,,2,,
+specifications/ewd998/EWD998ChanID.tla,specifications/ewd998/EWD998ChanID.cfg,sources,pass 14,pass 14,,4,,
+specifications/lamport_mutex/MCLamportMutex.tla,specifications/lamport_mutex/MCLamportMutex.cfg,extended,pass 724274,pass 724274,,4,,
+specifications/tcp/MCtcp.tla,specifications/tcp/MCtcp.cfg,sources,pass 1182,pass 1182,,4,,
+specifications/tower_of_hanoi/Hanoi_anim.tla,specifications/tower_of_hanoi/Hanoi_anim.cfg,alternate,invariant NotSolved,invariant NotSolved,,2,deadlock,8
