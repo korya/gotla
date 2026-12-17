@@ -83,12 +83,16 @@ func independent(code []p.Instr, firstLocal int) bool {
 	return true
 }
 
+func cacheable(n node, x *r.Symbol) bool {
+	return x != nil && x.Module != nil && x.Level == r.Constant && x.Module.Exports[x.Name] == x &&
+		x.Arity == 0 && n.env == nil && n.ref().Env == nil && (x.Kind == s.Definition || x.Kind == s.Constant)
+}
+
 func (c *compiler) cached(n node, phase mode, depth int) int {
 	// Compile a closed, pure module constant once. The first demand, not
 	// compilation, evaluates it so an unreachable error stays unreachable.
 	x := c.symbol(n)
-	if x == nil || x.Module == nil || x.Level != r.Constant || x.Module.Exports[x.Name] != x ||
-		x.Arity != 0 || n.env != nil || n.ref().Env != nil || x.Kind != s.Definition && x.Kind != s.Constant {
+	if !cacheable(n, x) {
 		return c.expression(n, phase, depth)
 	}
 	if id, ok := c.fixed[x]; ok {

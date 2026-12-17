@@ -155,6 +155,16 @@ OK == ENABLED Next /\ ENABLED (x'=100)`, "CONSTRAINT Limit\nINVARIANT OK", 1, ""
 Init == x=0 /\ ENABLED (x'=x+1)
 A == x=0 /\ x'=1
 Next == x'=1-x /\ (ENABLED A)' = (x=1)`, "", 2, ""},
+		{"lazy partial constant", cycle + `F == [n \in {0,1,2,3} |-> 6 \div n]
+OK == F[1]=6 /\ F[x+1]=6 \div (x+1)`, "INVARIANT OK", 3, ""},
+		{"lazy partial case", cycle + `Keys == {0,1} \cup {2,3}
+F == [n \in Keys |-> CASE n=0 -> 2 [] n=1 -> 1 [] n=2 -> 0]
+OK == F[x]=2-x /\ F[F[x]]=x`, "INVARIANT OK", 3, ""},
+		{"lazy complete constant", cycle + `Keys == {0,1} \cup {2}
+F == [n \in Keys |-> CASE n=0 -> 2 [] n=1 -> 1 [] n=2 -> 0]
+OK == F[x]=2-x /\ \A k \in Keys: F[F[k]]=k`, "INVARIANT OK", 3, ""},
+		{"lazy skip expensive branch", cycle + `F == [n \in {0,1} |-> IF n=0 THEN \A k \in 1..1000000000 : k>0 ELSE TRUE]
+OK == F[1]`, "INVARIANT OK", 3, ""},
 		{"lazy unused division", cycle + `F[n \in 0..3] == (6+x) \div n
 OK == F[2]=(6+x) \div 2 /\ [i \in 0..3 |-> 6 \div i][2]=3`, "INVARIANT OK", 3, ""},
 		{"lazy infinite keys", cycle + `F[n \in Nat] == n+x
@@ -463,6 +473,10 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 	})
 	t.Run("lazy lookup errors", func(t *testing.T) {
 		for _, tc := range []struct{ name, src, message string }{
+			{"partial constant miss", `F == [n \in {0,1} |-> 6 \div n]
+OK == F[1]=6 /\ F[2]=1`, "outside function domain"},
+			{"partial constant failure", `F == [n \in {0,1} |-> 6 \div n]
+OK == F[1]=6 /\ F[0]=1`, "positive divisor"},
 			{"requested division", `F[n \in 0..2] == 6 \div n
 OK == F[0]=0`, "positive divisor"},
 			{"whole value", `F[n \in 0..2] == 6 \div n

@@ -12,6 +12,8 @@ func (w *Worker) fastApply(id int, i p.Instr, from state.View) (value.Word, erro
 	left, right := w.code.Code[i.A], w.code.Code[i.B]
 	if (i.Path == p.FixedLocal || i.Path == p.FixedKey) && w.ready[left.B] {
 		a = w.fixed[left.B]
+	} else if i.Value != 0 && !w.ready[left.B] {
+		return w.constantLookup(id, i, from)
 	} else if i.Path == p.CurrentLocal && !w.post && from != nil {
 		a = from[left.A]
 	} else if left.Op == p.Save && !w.post && left.Value == 0 && w.saved[left.A] {

@@ -147,6 +147,13 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.Update:
 		return w.update(id, w.code.Args[i.A:i.B], from)
 	case p.Apply:
+		if i.Value != 0 && !w.ready[w.code.Code[i.A].B] {
+			v, err := w.constantLookup(id, i, from)
+			if err != nil {
+				panic(fault{err})
+			}
+			return v
+		}
 		return w.lookup(id, w.get(i.A, from), w.get(i.B, from))
 	case p.LocalDomain:
 		if !w.post && w.saved[i.Value] {

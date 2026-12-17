@@ -166,7 +166,7 @@ func (d *elementDomain) contains(w *Worker, x value.Word) bool {
 }
 
 func (d *elementDomain) incompatible(w *Worker) {
-	if w.code.Code[d.id].Op == p.IndexCall {
+	if op := w.code.Code[d.id].Op; op == p.IndexCall || op == p.Apply {
 		w.bad(d.id, "incompatible function key")
 	}
 	w.bad(d.id, "incompatible sequence element")
