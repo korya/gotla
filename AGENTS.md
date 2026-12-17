@@ -92,7 +92,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | Performance | [4.5. Interpreter optimization](docs/milestones/milestone-4.5.md) |
 | Temporal checks | [5. Liveness and fairness](docs/milestones/milestone-5.md) · [Quantified fairness](docs/milestones/quantified-fairness.md) |
 | Distribution | [6. macOS qualification](docs/milestones/milestone-6.md) · [Release automation](docs/milestones/release-automation.md) |
-| Compatibility | [6.5. TLC survey and verification](docs/milestones/milestone-6.5.md) |
+| Compatibility | [6.5. TLC survey and verification](docs/milestones/milestone-6.5.md) · [Review bindings and replay counterexamples](docs/milestones/independent-verification.md) |
 
 ## Changelog for every pull request
 
