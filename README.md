@@ -1,63 +1,98 @@
 # gotla
 
-gotla checks finite TLA+ models without Java or Docker. It reads existing `.tla` and `.cfg` files, checks safety and liveness, and reports counterexamples. A temporal violation shows which part of the behavior repeats.
+gotla is a TLA+ model checker written in Go. It runs as a single executable without Java or Docker. Give it a `.tla` module and a TLC `.cfg` file to check a finite model for invariant violations, deadlocks and progress failures.
 
-**gotla supports eventuality, leads-to, weak fairness and strong fairness.** The single-worker checker also tests invariants, action properties and deadlocks. See the [supported fragment and limits](docs/development.md#compatibility-limits). Unsupported requests exit 2.
+When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it also identifies the loop that can repeat forever.
 
-The development build also checks [quantified fairness](experiments/milestone-6.5/fairness/results.md), recurrence and conditional temporal properties. For example, `\A p \in Workers : []<>ready[p]` requires every worker to become ready infinitely often. Build from source to use these features until the next release.
+[Download v0.1.0](https://github.com/korya/gotla/releases/tag/v0.1.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [CLI options](#check-options)
 
 ## Try it
 
-[Download gotla v0.1.0](https://github.com/korya/gotla/releases/tag/v0.1.0). The prerelease includes macOS on Apple Silicon and experimental builds for Linux and Windows on x86-64 and ARM64. Compare the ZIP against [the archive checksums](https://github.com/korya/gotla/releases/download/v0.1.0/SHA256SUMS-archives) before extraction.
+Choose a build based on the features your model uses.
 
-Use your own model and configuration paths. On Windows, replace `./gotla` with `.\gotla.exe`.
+| Build | What it supports |
+| --- | --- |
+| [v0.1.0 prerelease](https://github.com/korya/gotla/releases/tag/v0.1.0) | Invariants, action properties, deadlocks, eventuality, leads-to, weak fairness and strong fairness |
+| [Current source](#build-from-source) | Adds quantified fairness, recurrence, eventual stability, `ENABLED`, symmetry reduction for safety checks, recursive functions and `LAMBDA` arguments. See [unreleased changes](CHANGELOG.md#unreleased). |
+
+### Check your own model
+
+Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.1.0/SHA256SUMS-archives) before extracting it.
+
+Run these commands from the directory containing the executable. Replace the example paths with yours. On Windows, use `.\gotla.exe` in place of `./gotla`.
 
 ```sh
 ./gotla validate MyModel.tla
 ./gotla check MyModel.tla --config MyModel.cfg
 ```
 
-The macOS build lacks a Developer ID signature and Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445) and [test coverage by platform](experiments/milestone-6/results.md).
+`validate` loads the module and resolves names without exploring states. `check` reads the configuration and explores the model. You can omit `--config` when `MyModel.cfg` sits beside `MyModel.tla`.
+
+The macOS binary lacks a Developer ID signature and Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445) and [platform test coverage](experiments/milestone-6/results.md).
 
 ### Build from source
 
-Build with Go 1.27 from the repository root.
+From the repository root, build gotla with Go 1.27. The examples below use the models in [testdata/models](testdata/models/).
 
 ```sh
 go build -o bin/gotla ./cmd/gotla
 bin/gotla validate testdata/models/Counter.tla
-bin/gotla check testdata/models/Counter.tla --config testdata/models/Bounded.cfg --json
+bin/gotla check testdata/models/Counter.tla --config testdata/models/Bounded.cfg
 ```
 
-Counter starts at zero and increments modulo three. The check passes after visiting all three distinct states. Change the configuration to see a counterexample.
+[Counter](testdata/models/Counter.tla) starts at zero and increments modulo three. The [Bounded configuration](testdata/models/Bounded.cfg) checks that `n <= 2` in every reachable state.
+
+```text
+Pass: 3 distinct states
+Completed: Bounded, deadlock
+```
+
+### Read a counterexample
+
+Keep the module and switch to [BelowTwo](testdata/models/BelowTwo.cfg). This configuration requires `n < 2`.
 
 ```sh
 bin/gotla check testdata/models/Counter.tla --config testdata/models/BelowTwo.cfg
 ```
 
-The counter reaches 2 along `0 → 1 → 2`. That violates BelowTwo, so the process exits with status 1.
+The third state violates the invariant. The command exits with status 1 and reports the source location of each step.
 
-Two more configurations exercise action checks and model output.
+```text
+Violation: BelowTwo (invariant) at Counter.tla:7:15
+Init at Counter.tla:4:11
+State 1: n = 0
+Next at Counter.tla:5:12
+State 2: n = 1
+Next at Counter.tla:5:12
+State 3: n = 2
+```
+
+Two more configurations illustrate how gotla checks transitions and reports model output.
 
 ```sh
 bin/gotla check testdata/models/Counter.tla --config testdata/models/NoWrap.cfg
 bin/gotla check testdata/models/Counter.tla --config testdata/models/Report.cfg --json
 ```
 
-NoWrap fails on `2 → 0` even though the checker has seen zero before. Report passes with three distinct states and `"values":["0","1","2"]`. Each `PrintT` event appears in order. [Output limits and delivery](docs/acceptance.md#provisional-cli-contract) apply to text and JSON.
+| Configuration | Expected result |
+| --- | --- |
+| [NoWrap.cfg](testdata/models/NoWrap.cfg) | The action property fails on `2 → 0` even though the checker has already visited zero. |
+| [Report.cfg](testdata/models/Report.cfg) | The check passes. With `--json`, the result includes the three `PrintT` events in order as `"values":["0","1","2"]`. |
 
 ### Compare weak and strong fairness
 
-Service is available on alternating turns. Run the same progress check with two different assumptions.
+In [Progress](testdata/models/Progress.tla), the clock ticks and service becomes available on alternating turns. Both configurations ask whether service eventually completes.
 
 ```sh
 bin/gotla check testdata/models/Progress.tla --config testdata/models/WeakFALSE.cfg
 bin/gotla check testdata/models/Progress.tla --config testdata/models/StrongFALSE.cfg --json
 ```
 
-Weak fairness allows the clock to keep ticking without service. The trace returns to state 1 and the process exits 1. Strong fairness rules out that loop because service becomes available infinitely often. The second command passes with four distinct states.
+**Weak fairness** requires service only if it stays enabled continuously. The clock can keep ticking without service. The first command exits 1 and ends the trace with `Back to state 1`.
 
-### Check options
+**Strong fairness** requires service if it becomes enabled infinitely often. That rules out the loop. The second command passes with four distinct states.
+
+## Check options
 
 | Option for `check` | Behavior |
 | --- | --- |
@@ -68,37 +103,87 @@ Weak fairness allows the clock to keep ticking without service. The trace return
 | `--output FILE` | Create a new result file. Existing destinations remain unchanged. |
 | `--json` | Produce a structured result. Also available on `validate`. |
 
-[Exit codes](docs/acceptance.md#provisional-cli-contract) distinguish pass (0), violation (1), incomplete (2), input error (3) and execution error (4).
+### Use gotla in CI
+
+Use the exit status to decide whether a check passed. Exit 2 means the check remains incomplete, even if gotla found no violation.
+
+| Exit | Meaning |
+| ---: | --- |
+| 0 | Validation succeeded or the configured checks passed. |
+| 1 | A property failed or gotla found a deadlock. |
+| 2 | The run stopped at a limit, encountered an unsupported feature or was cancelled. |
+| 3 | The input or command was invalid. |
+| 4 | Execution failed, for example when writing a result file. |
+
+For example, a two-state limit stops Counter before the third state. The JSON result names the pending checks.
+
+```sh
+bin/gotla check testdata/models/Counter.tla --config testdata/models/Bounded.cfg --max-states 2 --json
+```
+
+```json
+{"version":1,"outcome":"incomplete","cause":"state-limit","pending":["Bounded","deadlock"],"completed":[]}
+```
+
+See the [CLI contract](docs/acceptance.md#provisional-cli-contract) for result fields, output limits and error handling.
+
+## TLC compatibility
+
+gotla can run many existing TLC models unchanged. It supports a subset of TLA+ and uses its own command line. Check your model with both tools before replacing TLC in CI.
+
+The [development survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111. **gotla agreed on 97 of those 111 pairs.** Three agreements have independent verification so far.
+
+| Survey outcome | Pairs |
+| --- | ---: |
+| Independently verified agreement | 3 |
+| Agreement awaiting review | 94 |
+| Gaps in gotla | 14 |
+| No conclusive TLC result | 77 |
+
+Look up a specific model in the [per-model results](experiments/milestone-6.5/lambda/pairs.csv). These results describe the development build. The v0.1.0 binary predates these compatibility improvements.
+
+### What the development build can check
+
+- **Infinite domains.** The development build can test `x \in Nat` or look up `F[2]` for a function over `Nat`. It cannot enumerate all natural numbers to generate successors.
+- **Temporal properties.** For a finite set of workers, `\A p \in Workers : []<>ready[p]` requires every worker to become ready infinitely often. The development build supports this form of recurrence.
+- **Unsupported operations.** Evaluating `SelectSeq` or `SortSeq` still produces an incomplete result. Some valid TLA+ syntax can also produce input errors.
+- **Other tools.** gotla can check existing PlusCal translations. Proof verification, PlusCal translation and source formatting are outside the current CLI.
+
+See the [supported language and configuration features](docs/development.md#compatibility-limits) for more examples and restrictions.
+
+## Performance against Manyan
+
+The [development build in PR #20](https://github.com/korya/gotla/pull/20) met the elapsed time and memory targets on all four workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload.
+
+Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0.
+
+| Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| MCPaxosTiny | 144.599 | 156.242 | 145.567 | 158.134 | 10.812 | 7.188 |
+| EWD840 | 6.510 | 5.237 | 7.810 | 6.807 | 6.469 | 4.406 |
+| Private 1 | 9,963.546 | 8,145.501 | 9,974.242 | 8,167.502 | 13.859 | 6.266 |
+| Private 2 | 5,516.723 | 5,023.603 | 5,525.038 | 5,033.952 | 13.750 | 6.109 |
+
+The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
+
+The [v0.1.0 prerelease comparison](experiments/milestone-6/results.md#four-tool-comparison-on-the-reference-mac) also covers TLC and everystate. Those measurements are preliminary because other development work overlapped the runs.
+
+## Roadmap
+
+| Milestone | Status | Scope |
+| --- | --- | --- |
+| [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
+| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Verify the binary on a clean Mac and repeat the comparison on an idle Mac. |
+| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | In progress | Close remaining gaps and independently verify more results. |
+| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Run the package checks
 
-Use Go 1.27 from the repository root. The checks run without Java or Docker.
+From the repository root, run the tests and benchmark checks without Java or Docker.
 
 ```sh
 go run ./cmd/checkci
 ```
-
-## Performance against Manyan
-
-The [v0.1.0 Mac comparison](experiments/milestone-6/results.md#four-tool-comparison-on-the-reference-mac) met both limits on all four workloads. Each metric shows the median of five runs with one worker. Other development work overlapped the run, so these figures are preliminary.
-
-| Workload | gotla ms | Manyan ms | Time difference | gotla MiB | Manyan MiB | RSS difference |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| EWD840 | 9.169 | 7.868 | +16.5% | 6.312 | 4.406 | +43.3% |
-| MCPaxosTiny | 139.758 | 165.943 | -15.8% | 10.734 | 7.188 | +49.3% |
-| Private 1 | 10,063.021 | 8,400.855 | +19.8% | 13.562 | 6.297 | +115.4% |
-| Private 2 | 5,657.558 | 5,088.522 | +11.2% | 13.500 | 6.156 | +119.3% |
-
-The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more time than Manyan, capped at two extra seconds per workload. The interim ceiling is 2.5 times Manyan’s median peak RSS per workload. The [earlier safety comparison](experiments/milestone-4.5/interpreter-results.md) covers the interpreter optimizations.
-
-## Roadmap
-
-| Milestone | Scope |
-| --- | --- |
-| 5 · Complete | [Liveness, fairness and repeating counterexamples](experiments/milestone-5/results.md) |
-| 6 · First release | Complete performance and clean-Mac checks for the Apple Silicon release. |
-| 6.5 · TLC compatibility | [Measure how many existing models work unchanged](docs/milestones/milestone-6.5.md) and close the highest-impact gaps. |
-| 7 · After release | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Documents
 
