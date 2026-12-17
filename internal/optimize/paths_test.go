@@ -102,6 +102,21 @@ func TestObjectDependencies(t *testing.T) {
 }
 
 func TestIndexedDependencies(t *testing.T) {
+	t.Run("filtered second domain", func(t *testing.T) {
+		// A nested filter needs its own binding even when the caller
+		// has room for more slots in the enclosing scope.
+		c := &p.Program{
+			Code:    []p.Instr{{Op: p.Literal}, {Op: p.Filter, B: 2}, {Op: p.Local, A: 1}, {Op: p.IndexCall, B: 0}},
+			Args:    []int{2, 0},
+			Bounds:  []p.Bound{{Domain: p.DomainInt, Slots: []int{1}}, {Domain: 1, Slots: []int{2}}, {Domain: 0, Slots: []int{3}}},
+			Indexed: []p.IndexedFunction{{Frame: p.Frame{Body: 2}, Groups: []int{0, 1}, Width: 2}},
+		}
+		d := dependencies{plan: &p.Plan{Program: c}, left: 32}
+		if !d.visit(3, make([]int, 1, 4)) || d.inputs.Count != 0 {
+			t.Fatal("first key escaped its scope", d.inputs)
+		}
+	})
+
 	// F[n \in D] == {n, x, n+x, n+x+x}. The caller supplies local k.
 	c := &p.Program{Composite: true, Locals: 2, Variables: []string{"D", "x"},
 		Bounds:  []p.Bound{{Domain: 0, Slots: []int{1}}},
