@@ -125,7 +125,7 @@ Sym == Group(Nodes) \cup Group(Values)
 
 Supply finite, disjoint sets of model values such as `Nodes = {n1, n2}` and `Values = {v1, v2}`. A single `Permutations` call also works. Empty and singleton sets have no effect. Overlapping nontrivial sets, custom permutation functions and products above 5,040 permutations yield an incomplete result. The limit applies to the product of factorials of the group sizes.
 
-Safety runs count one state per group of equivalent states. Traces retain concrete values. When a liveness or fairness property needs cycle analysis, gotla checks the full graph to preserve cycles. This can raise the reported count and reach `--max-states` sooner than a reduced search.
+Safety runs count one state per group of equivalent states, called an orbit. Traces retain concrete values.
 
 Use `f \in [D -> Nat]` to check that a function has exactly the finite keys in `D` and a natural number at each key. Gotla checks the existing values directly. For example, `[D -> {n \in Int : n > 0}]` accepts only positive integers. A type such as `[slots: [D -> Int \cup {Null}], active: SUBSET Nat]` also accepts a model value `Null` in a slot. The same tests support `\notin` and finite left operands of `\subseteq`.
 
@@ -209,6 +209,12 @@ An empty domain adds no assumption. The checker evaluates remaining components o
 Each clause supports up to 256 nested groups and 256 bound slots in total. Each run allows 65,535 quantified instances across actions and goals and 1,048,576 units of expansion work. Each group visit, assignment, slot copy and temporary composite item visited for retention costs one unit. Labels for quantified state predicates, enabledness and action occurrences share a 256 MiB limit across the graph. Crossing one stops the run as incomplete.
 
 The checker rejects other nested temporal formulas and effects inside temporal predicates, fair actions and projections. Ordinary model output from safety checks remains available. Unbounded enumeration, recursive actions and enabledness that needs an unsupported assignment search also return incomplete. The state limit counts distinct model states. Temporal analysis also needs memory for edges, labels and paths.
+
+### Symmetry and liveness
+
+With `SYMMETRY`, gotla can also prove `<>P`, `[]<>P` and `<>[]P` under weak or strong fairness. No flag or input change is needed. The [progress check](architecture.md#symmetry-reduction) checks every renaming before accepting a reduced pass. For example, [MCKVsnap](../experiments/milestone-6.5/temporal-symmetry/README.md) visits 32,293 orbits instead of 189,664 concrete states.
+
+If the proof is inconclusive, gotla starts a fresh full search. Other temporal goals and models with output use the full graph directly. A concrete search can cost more and reach `--max-states` sooner. The same limit applies to each attempt. A limit or interruption ends the check as incomplete. A temporal violation always comes from the full graph when `SYMMETRY` is configured. To compare counts or investigate a questionable declaration, remove `SYMMETRY` from a copy of the configuration.
 
 ### Temporal checks with VIEW
 
