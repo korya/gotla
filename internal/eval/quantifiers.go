@@ -32,11 +32,15 @@ func (w *Worker) quantifiedTest(id int, groups []int, body int, stop bool, from 
 	for _, v := range items {
 		w.poll()
 		w.locals[slot] = v
+		mark := w.Pool.Mark()
+		var answer bool
 		if len(groups) == 1 {
-			if w.yes(body, from) == stop {
-				return stop
-			}
-		} else if w.quantifiedTest(id, groups[1:], body, stop, from) == stop {
+			answer = w.yes(body, from)
+		} else {
+			answer = w.quantifiedTest(id, groups[1:], body, stop, from)
+		}
+		w.recycle(mark, slot)
+		if answer == stop {
 			return stop
 		}
 	}
@@ -64,7 +68,7 @@ func (w *Worker) collect(id int, op p.Op, b p.Bound, body int, from state.View) 
 		}
 		switch op {
 		case p.Choose:
-			if w.yes(body, from) {
+			if w.matches(body, slot, from) {
 				return v
 			}
 		case p.Filter:
@@ -73,7 +77,7 @@ func (w *Worker) collect(id int, op p.Op, b p.Bound, body int, from state.View) 
 				if w.compareField(fields[0]) && w.compareField(fields[1]) {
 					out = append(out, v)
 				}
-			} else if w.yes(body, from) {
+			} else if w.matches(body, slot, from) {
 				out = append(out, v)
 			}
 		case p.Image:
@@ -99,6 +103,7 @@ func (w *Worker) pruned(arms []p.GuardArm, items []value.Word, slot int, from st
 	for n, x := range items {
 		w.poll()
 		w.locals[slot] = x
+		mark := w.Pool.Mark()
 	branch:
 		for j, a := range arms {
 			if n == 0 {
@@ -116,11 +121,49 @@ func (w *Worker) pruned(arms []p.GuardArm, items []value.Word, slot int, from st
 					continue branch
 				}
 			}
+			w.recycle(mark, slot)
 			return true
 		}
+		w.recycle(mark, slot)
 		if live == 0 {
 			return false
 		}
 	}
 	return false
+}
+
+func (w *Worker) matches(body, slot int, from state.View) bool {
+	mark := w.Pool.Mark()
+	ok := w.yes(body, from)
+	w.recycle(mark, slot)
+	return ok
+}
+
+// A completed Boolean body cannot return a temporary by value. An outer
+// argument first forced here can still borrow one, including its children.
+// Keep the entire batch on that first read. The compiler allocates outer
+// slots before the bound variables and resets internal scopes on reentry.
+func (w *Worker) recycle(mark, slot int) {
+	if w.Pool.Mark() != mark {
+		w.releaseBody(mark, slot)
+	}
+}
+
+func (w *Worker) releaseBody(mark, slot int) {
+	for j, saved := range w.saved[:slot] {
+		if saved && w.locals[j].BorrowedSince(mark) {
+			return
+		}
+		if w.postSaved != nil && w.postSaved[j] != 0 && w.postValues[j].BorrowedSince(mark) {
+			return
+		}
+	}
+	if w.exec != nil && w.exec.active {
+		for _, v := range w.exec.functions {
+			if v.BorrowedSince(mark) {
+				return
+			}
+		}
+	}
+	w.Pool.Reset(mark)
 }

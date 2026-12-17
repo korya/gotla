@@ -165,6 +165,22 @@ F == [n \in Keys |-> CASE n=0 -> 2 [] n=1 -> 1 [] n=2 -> 0]
 OK == F[x]=2-x /\ \A k \in Keys: F[F[k]]=k`, "INVARIANT OK", 3, ""},
 		{"lazy skip expensive branch", cycle + `F == [n \in {0,1} |-> IF n=0 THEN \A k \in 1..1000000000 : k>0 ELSE TRUE]
 OK == F[1]`, "INVARIANT OK", 3, ""},
+		{"quantified paths", cycle + `Paths(S) == UNION {[1..i -> S] : i \in 0..3}
+ASSUME \A R \in SUBSET ({1,2} \X {1,2}) :
+    \A a,b \in {1,2} :
+        (<<a,b>> \in R) <=> (\E q \in Paths({1,2}) :
+            Len(q)=2 /\ q[1]=a /\ q[2]=b /\ <<q[1],q[2]>> \in R)`, "", 3, ""},
+		{"quantified lazy argument", cycle + `Use(s) == (\A i \in {1,2,3}: << <<i+4>> >> # s /\ s[1][1]=x) /\ s= << <<x>> >>
+OK == Use(Print(10,<< <<x>> >>))`, "INVARIANT OK", 3, "10  <<<<0>>>>;10  <<<<1>>>>;10  <<<<2>>>>"},
+		{"quantified primed argument", `VARIABLE x
+Init == x=0
+Step(v) == x'=(x+1)%3 /\ (\A j \in 1..4: <<j+4>> # v' /\ v'[1]=x') /\ v'[1]=x'
+Next == Step(<<x>>)`, "", 3, ""},
+		{"quantified retained results", cycle + `OK == LET s == {<<x,j>> : j \in 1..4}
+          t == {q \in s : <<q[2]>> # <<1>>}
+          a == CHOOSE q \in t: q[2]=4
+          f == [i,j \in 1..2 |-> <<x,i,j>>]
+      IN t={<<x,2>>,<<x,3>>,<<x,4>>} /\ a= <<x,4>> /\ f[2,1]= <<x,2,1>> /\ Cardinality(DOMAIN f)=4`, "INVARIANT OK", 3, ""},
 		{"lambda standard signatures", cycle + `Keep(s) == SelectSeq(s,LAMBDA v:v>0)
 Order(s) == SortSeq(s,LAMBDA u,v:u<v)
 OK == TRUE`, "INVARIANT OK", 3, ""},

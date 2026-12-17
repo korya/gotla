@@ -34,6 +34,7 @@
 
 ### Changed
 
+- `gotla check` reuses temporary storage between quantified tests, filters and choices. Nested checks over large domains can use much less memory.
 - One Linux build produces all five downloads. Native checks run separately before release.
 - ZIP files now store the executable uncompressed with fixed timestamps and permissions. Downloads are larger, and repeated builds can reproduce the same archive checksums.
 - Release notes now come from this changelog.

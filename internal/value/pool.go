@@ -68,6 +68,11 @@ type Pool struct {
 	index      map[uint64]Word
 }
 
+// BorrowedSince reports whether resetting to mark would invalidate v.
+func (v Word) BorrowedSince(mark int) bool {
+	return v.Temporary() && int((v^temporary)>>4) >= mark
+}
+
 func (p *Pool) Mark() int { return len(p.scratch) }
 
 func (p *Pool) Reset(n int) { p.scratch = p.scratch[:n] }

@@ -112,8 +112,8 @@ type Step struct {
 
 // A bound group assigns one value to each slot or destructures a tuple.
 type Bound struct {
-	Domain int // Code index, or a symbolic domain for indexed functions
-	Slots  []int
+	Domain int   // Code index, or a symbolic domain for indexed functions
+	Slots  []int // allocated after enclosing bindings and before the body (see eval.releaseBody)
 	Tuple  bool
 }
 type Rule struct {

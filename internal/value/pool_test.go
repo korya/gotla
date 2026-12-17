@@ -24,8 +24,12 @@ func TestPool(t *testing.T) {
 			}
 		}
 		a := p.Set(words)
+		mark := p.Mark()
 		slices.Reverse(words)
 		b := p.Set(words)
+		if a.BorrowedSince(mark) || !b.BorrowedSince(mark) || p.Keep(b).BorrowedSince(0) || Int(-1).BorrowedSince(0) {
+			t.Fatal("wrong scratch lifetime", mark, a, b)
+		}
 		if !p.Equal(a, b) || p.Keep(a) != p.Keep(b) || len(p.Items(a)) != len(ref) || p.Equal(a, p.Tuple(words)) {
 			t.Fatal(mask)
 		}
