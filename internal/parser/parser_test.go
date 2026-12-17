@@ -25,6 +25,18 @@ func file(t testing.TB, path string) *source.File {
 }
 
 func TestRoundTrip(t *testing.T) {
+	t.Run("companion source coordinates", func(t *testing.T) {
+		raw := "---- MODULE M ----\nEXTENDS Other\n====\r\n\r\n---- MODULE Other ----\nK == 1\n====\ntrailing prose"
+		f, _ := source.New("M.tla", raw)
+		tree, e := Parse(t.Context(), f)
+		if e != nil || tree.Reconstruct() != raw || len(tree.Companions) != 1 || tree.Name(tree.Companions[0]) != "Other" {
+			t.Fatal(e, tree)
+		}
+		if line, _ := tree.At(tree.Companions[0]).Position(); line != 5 {
+			t.Fatal(line)
+		}
+	})
+
 	names, err := filepath.Glob("../../testdata/models/*.tla")
 	if err != nil || len(names) < 17 {
 		t.Fatal(names, err)

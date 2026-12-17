@@ -335,6 +335,16 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			subset := ins.Op == p.Subset
 			if test, ok := c.sequenceTest(rhs, subset, phase, depth+1); ok {
 				ins.Op, ins.B = p.InSequence, test
+			} else if c.symbolicCall(rhs, depth+1) {
+				id := c.scoped(rhs, phase, depth+1, false, func(body node, d int) int {
+					shape := c.domainShape(c.resolve(body, d+1), d+1)
+					ins.Op, ins.B = c.symbolicMembership(shape, subset, phase, d+1)
+					return c.add(n, ins)
+				}, nil)
+				if n.name() == `\notin` {
+					return c.add(n, p.Instr{Op: p.Not, A: id})
+				}
+				return id
 			} else if d := c.domainShape(rhs, depth+1); d.symbolic {
 				ins.Op, ins.B = c.symbolicMembership(d, subset, phase, depth+1)
 			} else if subset {
