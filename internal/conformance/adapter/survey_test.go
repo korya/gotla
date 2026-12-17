@@ -42,12 +42,12 @@ func TestSurveyEvents(t *testing.T) {
  [x |-> "a"] >>  TRUE`
 	const b = "(a :> 1 @@\n b :> 2)"
 	const text = "noise\nStarting... (time)\n" + a + "\nComputing initial states...\nComputed 2 initial states...\n" + b + "\nFinished computing initial states: 2\nTRUE\nModel checking completed. No error has been found."
-	events, err := SurveyEvents(text)
+	events, err := SurveyEvents(text, "", "")
 	if err != nil || len(events) != 3 || events[0] != a || events[1] != b || events[2] != "TRUE" {
 		t.Fatal(events, err)
 	}
 	for _, bad := range []string{"", strings.Replace(text, ">>  TRUE", "]", 1), strings.Replace(text, "2)", "2", 1)} {
-		if _, err := SurveyEvents(bad); err == nil {
+		if _, err := SurveyEvents(bad, "", ""); err == nil {
 			t.Fatal(bad)
 		}
 	}
@@ -65,6 +65,22 @@ func BenchmarkSurveyTrace(b *testing.B) {
 	for b.Loop() {
 		if _, _, err := SurveyTrace(in); err != nil {
 			b.Fatal(err)
+		}
+	}
+}
+
+func TestOutputPhase(t *testing.T) {
+	const warning = "Warning: The sets Acceptor, and Value have been defined to be a symmetry set but contain less than two elements.\n(Use the -nowarning option to disable this warning.)\n"
+	const prefix = "Starting... (time)\n"
+	const start = "Computing initial states...\n"
+	const done = "Finished computing initial states: 1\nModel checking completed. No error has been found."
+	events, err := SurveyEvents(prefix+warning+start+"42\n"+done, "initial", "singleton")
+	if err != nil || len(events) != 1 || events[0] != "42" {
+		t.Fatal(events, err)
+	}
+	for _, bad := range []string{prefix + start + warning + done, prefix + warning + warning + start + done, prefix + start + done, prefix + warning + "42\n" + start + done} {
+		if _, err := SurveyEvents(bad, "initial", "singleton"); err == nil {
+			t.Fatal("accepted wrong event or warning phase")
 		}
 	}
 }

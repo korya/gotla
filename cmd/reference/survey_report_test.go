@@ -96,6 +96,8 @@ func mapReferenceProperty(cat compat.Catalog, p compat.Pair, v compat.Verdict) c
 	return v
 }
 
+const sampledGraphs = "specifications/MisraReachability/MCReachabilityTestRandomGraphs.cfg"
+
 func scoreSurvey(cat compat.Catalog, p compat.Pair, ref, got survey, v surveyReview, i int) (compat.Trial, string) {
 	root := filepath.Base(p.Module)
 	a, b, c, d := ref.Trials[i], ref.Trials[i+1], got.Trials[i], got.Trials[i+1]
@@ -106,6 +108,9 @@ func scoreSurvey(cat compat.Catalog, p compat.Pair, ref, got survey, v surveyRev
 		TLC: mapReferenceProperty(cat, p, compat.Reference(b.Raw)), Gotla: native,
 		Completed: out.Completed, Pending: out.Pending, Values: out.Values}
 	reviewRound(p, ref, got, v.Spec, i, &trial, out)
+	if p.Config == sampledGraphs {
+		trial.Missing = "random graph samples are not recorded"
+	}
 	detail := out.Cause
 	if detail == "" {
 		detail = out.Message
