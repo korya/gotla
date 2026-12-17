@@ -76,13 +76,13 @@ func TestLoop(t *testing.T) {
 	r := rows{{0}, {4}, {8}}
 	ids := []state.ID{1, 2, 3, 2}
 	actions := []state.ActionID{1, 1, 2, 1}
-	tr, err := Loop(t.Context(), p, r, ids, actions, 3, nil)
+	tr, err := Loop(t.Context(), p, r, ids, actions, 3, nil, nil)
 	r[1][0] = 0
 	if err != nil || tr.Loop != 3 || tr.Steps[3].Action != "Return" || tr.States[3]["x"] != "1" {
 		t.Fatal(tr, err)
 	}
 	for _, bad := range []int{0, 5} {
-		if _, err = Loop(t.Context(), p, r, ids, actions, bad, nil); err == nil {
+		if _, err = Loop(t.Context(), p, r, ids, actions, bad, nil, nil); err == nil {
 			t.Fatal(bad)
 		}
 	}
@@ -97,7 +97,7 @@ func BenchmarkLoop(b *testing.B) {
 		actions[j] = 1
 	}
 	for b.Loop() {
-		if tr, err := Loop(b.Context(), p, r, ids, actions, 3, nil); err != nil || tr.Loop != 3 || len(tr.States) != 32 {
+		if tr, err := Loop(b.Context(), p, r, ids, actions, 3, nil, nil); err != nil || tr.Loop != 3 || len(tr.States) != 32 {
 			b.Fatal(err)
 		}
 	}

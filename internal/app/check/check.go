@@ -15,7 +15,8 @@ import (
 
 type Request struct {
 	project.Request
-	Limit uint32
+	Limit        uint32
+	TemporalView bool
 }
 
 type Operations struct {
@@ -41,6 +42,12 @@ func (o Operations) Run(ctx context.Context, req Request) result.Result {
 	p, r := o.prepare(ctx, req)
 	if p == nil {
 		return r
+	}
+	if req.TemporalView {
+		// The lowered program can be shared by different requests.
+		run := *p
+		run.TemporalView = true
+		p = &run
 	}
 	out, err := o.Explore(ctx, p, req.Limit)
 	if err != nil {

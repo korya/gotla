@@ -36,6 +36,7 @@ type Graph struct {
 	roots    []state.ID
 	vertices []vertex
 	edges    []Edge
+	targets  map[int]state.View // concrete successors differing from their VIEW representative
 }
 
 func (g *Graph) Size() int               { return len(g.vertices) }
@@ -66,9 +67,46 @@ func (g *Graph) Record(from, to state.ID, via state.ActionID, fresh bool) error 
 	} else if v.end != len(g.edges) {
 		return errors.New("out-of-order expansion")
 	}
+	// Predecessors store one local edge index alongside a 32-bit state ID.
+	if uint64(len(g.edges)-v.first) > math.MaxUint32 {
+		return &source.Error{Kind: "unsupported", Message: "unsupported:temporal outdegree"}
+	}
 	g.edges = append(g.edges, Edge{To: to, Via: via})
 	v.end = len(g.edges)
 	return nil
+}
+
+// RecordView retains only exceptional targets. The caller supplies a
+// stable concrete row for a merged transition and nil otherwise.
+func (g *Graph) RecordView(from, to state.ID, via state.ActionID, fresh bool, target state.View) error {
+	if err := g.Record(from, to, via, fresh); err != nil {
+		return err
+	}
+	if from != 0 && target != nil {
+		if g.targets == nil {
+			g.targets = make(map[int]state.View)
+		}
+		g.targets[len(g.edges)-1] = target
+	}
+	return nil
+}
+
+// Transitions recovers the actions and exceptional concrete successors
+// along a validated witness, including the closing transition.
+func (g *Graph) Transitions(w *Witness) ([]state.ActionID, []state.View) {
+	actions := make([]state.ActionID, len(w.States))
+	var targets []state.View
+	for j, v := range w.States {
+		k := g.vertices[v-1].first + w.Edges[j]
+		actions[j] = g.edges[k].Via
+		if target := g.targets[k]; target != nil {
+			if targets == nil {
+				targets = make([]state.View, len(w.States))
+			}
+			targets[j] = target
+		}
+	}
+	return actions, targets
 }
 
 type Evaluator struct {
@@ -119,7 +157,7 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 	facts := make([]bool, g.Size()*width)
 	taken := make([]bool, len(g.edges)*len(t.Actions))
 	stutter := make([]bool, len(t.Actions))
-	// A self-loop satisfies every [A]_v and no changing action.
+	// A concrete stutter satisfies every [A]_v and no changing action.
 	for _, index := range t.RequiredOnLoop {
 		stutter[index] = true
 	}
@@ -165,16 +203,19 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 			edge := &g.edges[i]
 			edge.Taken = taken[:len(t.Actions)]
 			taken = taken[len(t.Actions):]
-			if edge.To == id {
+			dst := g.targets[i]
+			if edge.To == id && dst == nil {
 				edge.Taken = stutter
 				continue
 			}
 			if len(t.Actions) == 0 {
 				continue
 			}
-			dst, err := e.Lookup(edge.To)
-			if err != nil {
-				return err
+			if dst == nil {
+				dst, err = e.Lookup(edge.To)
+				if err != nil {
+					return err
+				}
 			}
 			for k, a := range t.Actions {
 				if edge.Taken[k], err = e.Occurs(a, row, dst); err != nil {

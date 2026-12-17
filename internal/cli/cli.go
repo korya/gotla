@@ -24,7 +24,7 @@ type CLI struct {
 	Write       func(io.Writer, result.Result, bool) error
 }
 
-const usage = "usage: gotla validate MODULE.tla [--json]\n       gotla check MODULE.tla [--config MODEL.cfg] [--json] [--workers 1] [--no-deadlock] [--max-states N] [--output NEW-FILE]"
+const usage = "usage: gotla validate MODULE.tla [--json]\n       gotla check MODULE.tla [--config MODEL.cfg] [--json] [--workers 1] [--no-deadlock] [--temporal-view] [--max-states N] [--output NEW-FILE]"
 
 type options struct {
 	check.Request
@@ -45,6 +45,8 @@ func parse(args []string) (req options, err string) {
 			seen[arg] = true
 			switch arg {
 			case "--json":
+			case "--temporal-view":
+				req.TemporalView = true
 			case "--no-deadlock":
 				req.DisableDeadlock = true
 			case "--config", "--workers", "--max-states", "--output":

@@ -97,6 +97,11 @@ func (t Table) Build(ctx context.Context, p *program.Program, store Reader, id s
 }
 
 func add(out *result.Trace, p *program.Program, store Reader, j int, row state.View, action state.ActionID) {
+	out.States[j] = fields(p, store, row)
+	out.Steps[j] = step(p, action)
+}
+
+func fields(p *program.Program, store Reader, row state.View) map[string]string {
 	render, _ := store.(renderer)
 	vars := make(map[string]string, len(row))
 	for i, v := range row {
@@ -106,25 +111,53 @@ func add(out *result.Trace, p *program.Program, store Reader, j int, row state.V
 			vars[p.Variables[i]] = v.Text(p.Strings)
 		}
 	}
-	out.States[j] = vars
+	return vars
+}
+
+func step(p *program.Program, action state.ActionID) result.Step {
 	a := p.Steps[action]
-	out.Steps[j] = result.Step{Action: a.Name, File: a.At.File, Line: a.At.Line, Column: a.At.Column}
+	return result.Step{Action: a.Name, File: a.At.File, Line: a.At.Line, Column: a.At.Column}
 }
 
 // Loop copies a validated walk. The final outgoing edge is encoded by
 // its destination index, without appending a second copy of that state.
-func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID, actions []state.ActionID, loop int, project Projection) (*result.Trace, error) {
-	if len(ids) != len(actions) || loop < 1 || loop > len(ids) {
+func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID, actions []state.ActionID, loop int, project Projection, targets []state.View) (*result.Trace, error) {
+	if targets != nil && len(targets) != len(ids) || len(ids) != len(actions) || loop < 1 || loop > len(ids) {
 		return nil, errors.New("invalid loop")
 	}
 	out := &result.Trace{States: make([]map[string]string, len(ids)), Steps: make([]result.Step, len(ids)), Loop: loop}
+	// A jump to a representative is not a concrete transition. Display
+	// the generated successor and bind ALIAS to that same state.
+	if targets != nil {
+		out.Loop, out.ViewLoop = 0, loop
+		out.Successors = make([]map[string]string, len(ids))
+		closing := actions[len(actions)-1]
+		if int(closing) >= len(p.Steps) {
+			return nil, errors.New("invalid closing action")
+		}
+		last := result.Step{Action: "Stutter"}
+		if closing != state.Initial {
+			last = step(p, closing)
+		}
+		out.ClosingStep = &last
+	}
+	connect := func(i int, from, to state.View) error {
+		if targets != nil {
+			if targets[i] != nil {
+				to = targets[i]
+			}
+			out.Successors[i] = fields(p, store, to)
+		}
+		return project.apply(ctx, out, i, from, to)
+	}
 	var previous, target state.View
 	via := state.Initial
 	for j, id := range ids {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if int(via) >= len(p.Steps) || j > 0 && via == state.Initial {
+		stuttering := j > 0 && via == state.Initial
+		if int(via) >= len(p.Steps) || stuttering && (targets == nil || ids[j-1] != id || targets[j-1] != nil) {
 			return nil, errors.New("invalid trace action")
 		}
 		row, err := store.Lookup(id)
@@ -132,8 +165,11 @@ func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID,
 			return nil, err
 		}
 		add(out, p, store, j, row, via)
+		if stuttering {
+			out.Steps[j] = result.Step{Action: "Stutter"}
+		}
 		if j > 0 {
-			if err := project.apply(ctx, out, j-1, previous, row); err != nil {
+			if err := connect(j-1, previous, row); err != nil {
 				return nil, err
 			}
 		}
@@ -143,7 +179,7 @@ func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID,
 		previous = row
 		via = actions[j]
 	}
-	if err := project.apply(ctx, out, len(ids)-1, previous, target); err != nil {
+	if err := connect(len(ids)-1, previous, target); err != nil {
 		return nil, err
 	}
 	return out, nil

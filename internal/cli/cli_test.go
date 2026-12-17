@@ -15,17 +15,17 @@ func TestCLI(t *testing.T) {
 	var last result.Result
 	c := CLI{Check: func(_ context.Context, req check.Request) result.Result {
 		calls++
-		if req.Root != "Root.tla" || req.Config != "Model.cfg" || !req.DisableDeadlock {
+		if req.Root != "Root.tla" || req.Config != "Model.cfg" || !req.DisableDeadlock || !req.TemporalView {
 			t.Fatal(req)
 		}
 		return result.Result{Outcome: "incomplete", Pending: []string{"X"}}
 	}, Write: func(_ io.Writer, r result.Result, _ bool) error { last = r; return nil }}
-	for _, args := range [][]string{nil, {"help", "foo"}, {"validate", "X.tla", "--config", "X.cfg"}, {"check", "a", "b"}, {"check", "--config"}, {"check", "x", "--workers", "0"}, {"check", "x", "--json", "--json"}} {
+	for _, args := range [][]string{nil, {"help", "foo"}, {"validate", "X.tla", "--config", "X.cfg"}, {"validate", "X.tla", "--temporal-view"}, {"check", "X.tla", "--temporal-view", "--temporal-view"}, {"check", "a", "b"}, {"check", "--config"}, {"check", "x", "--workers", "0"}, {"check", "x", "--json", "--json"}} {
 		if c.Run(t.Context(), args, io.Discard, io.Discard) != 3 || calls != 0 {
 			t.Fatal(args)
 		}
 	}
-	args := []string{"check", "--json", "Root.tla", "--workers", "1", "--no-deadlock", "--config", "Model.cfg"}
+	args := []string{"check", "--json", "Root.tla", "--workers", "1", "--no-deadlock", "--temporal-view", "--config", "Model.cfg"}
 	if c.Run(t.Context(), args, io.Discard, io.Discard) != 2 || calls != 1 || last.Outcome != "incomplete" || len(last.Pending) != 1 {
 		t.Fatal(last)
 	}

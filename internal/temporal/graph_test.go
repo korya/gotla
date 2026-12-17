@@ -130,7 +130,7 @@ func BenchmarkWalk(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	mark := []link{{1, g.Out(1)[0]}}
+	mark := []link{{1, 0}}
 	member := make([]bool, 513)
 	for i := range member {
 		member[i] = true
@@ -231,5 +231,68 @@ func BenchmarkFairGraph(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// A synthetic stutter and two concrete edges share a destination. Only
+// the second concrete edge supplies the required occurrence.
+func TestProjectedEdges(t *testing.T) {
+	var g Graph
+	if err := g.Record(0, 1, 0, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []value.Word{4, 8} {
+		if err := g.RecordView(1, 1, 1, false, state.View{v}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code := &p.Temporal{Predicates: []p.StatePredicate{{}}, Actions: []p.FairAction{{}}}
+	ev := Evaluator{
+		Lookup:    func(state.ID) (state.View, error) { return state.View{0}, nil },
+		Enabled:   func(p.FairAction, state.View) (bool, error) { return true, nil },
+		Occurs:    func(_ p.FairAction, from, to state.View) (bool, error) { return from[0] == 0 && to[0] == 8, nil },
+		Predicate: func(p.StatePredicate, state.View) (bool, error) { return false, nil },
+	}
+	if err := g.Label(t.Context(), code, ev); err != nil {
+		t.Fatal(err)
+	}
+	m := Monitor{Assumptions: []p.Fairness{{}}}
+	w, err := Check(t.Context(), &g, m)
+	if err != nil || w == nil || len(w.Edges) != 1 || w.Edges[0] != 2 {
+		t.Fatal(w, err)
+	}
+	acts, targets := g.Transitions(w)
+	if acts[0] != 1 || targets[0][0] != 8 {
+		t.Fatal(acts, targets)
+	}
+	w.Edges[0] = 1
+	if !errors.Is(validate(t.Context(), &g, m, w), invalid) {
+		t.Fatal("accepted the wrong transition")
+	}
+	// The same self-loop can be necessary even in a larger component.
+	f := Facts{True: []bool{false}, Enabled: []bool{true}}
+	other := fixture{roots: []state.ID{1}, facts: []Facts{f, f}, edges: [][]Edge{
+		{{1, 1, []bool{true}}, {2, 1, []bool{false}}}, {{1, 1, []bool{false}}},
+	}}
+	if w, err = Check(t.Context(), other, m); err != nil || w == nil {
+		t.Fatal(w, err)
+	}
+}
+
+func BenchmarkViewRecord(b *testing.B) {
+	target := state.View{4}
+	for b.Loop() {
+		var g Graph
+		if err := g.Record(0, 1, 0, true); err != nil {
+			b.Fatal(err)
+		}
+		for range 512 {
+			if err := g.RecordView(1, 1, 1, false, target); err != nil {
+				b.Fatal(err)
+			}
+		}
+		if len(g.targets) != 512 {
+			b.Fatal(len(g.targets))
+		}
 	}
 }

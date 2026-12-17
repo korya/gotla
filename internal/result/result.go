@@ -2,6 +2,7 @@
 package result
 
 type Result struct {
+	Scope      string   `json:"scope,omitempty"`
 	Events     *Events  `json:"-"`
 	Exhaustive bool     `json:"exhaustive"`
 	Count      int      `json:"count"`
@@ -27,8 +28,11 @@ type Step struct {
 }
 
 type Trace struct {
-	Aliases []map[string]string `json:"aliases,omitempty"`
-	States  []map[string]string `json:"states"`
-	Steps   []Step              `json:"steps"`
-	Loop    int                 `json:"loop"`
+	ViewLoop    int                 `json:"viewLoop,omitempty"`
+	Successors  []map[string]string `json:"successors,omitempty"`
+	ClosingStep *Step               `json:"closingStep,omitempty"`
+	Aliases     []map[string]string `json:"aliases,omitempty"`
+	States      []map[string]string `json:"states"`
+	Steps       []Step              `json:"steps"`
+	Loop        int                 `json:"loop"`
 }

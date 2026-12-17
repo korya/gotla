@@ -261,7 +261,7 @@ func TestStabilityWitness(t *testing.T) {
 		t.Fatal(w)
 	}
 	// Moving the only false state into the prefix invalidates this trace.
-	prefix := &Witness{States: []state.ID{1, 2, 1, 3}, Actions: []state.ActionID{1, 3, 2, 4}, Loop: 3}
+	prefix := &Witness{States: []state.ID{1, 2, 1, 3}, Edges: []int{0, 0, 1, 0}, Loop: 3}
 	if !errors.Is(validate(t.Context(), g, m, prefix), invalid) {
 		t.Fatal("accepted a true suffix")
 	}
@@ -309,11 +309,11 @@ func TestWitness(t *testing.T) {
 	if err != nil || w == nil || len(w.States)-w.Loop+1 != 4 {
 		t.Fatal(w, err)
 	}
-	w.Actions[len(w.Actions)-1] = 99
+	w.Edges[len(w.Edges)-1] = 99
 	if !errors.Is(validate(ctx, g, m, w), invalid) {
 		t.Fatal("bad closing action")
 	}
-	if validate(ctx, g, m, &Witness{[]state.ID{1, 2}, []state.ActionID{1, 3}, 1}) == nil {
+	if validate(ctx, g, m, &Witness{[]state.ID{1, 2}, []int{0, 0}, 1}) == nil {
 		t.Fatal("missing the second mark")
 	}
 	if w, err = Check(ctx, fixture{}, m); w != nil || err != nil {
@@ -399,7 +399,7 @@ func TestInterruptedAnalysis(t *testing.T) {
 	for j := range member {
 		member[j] = true
 	}
-	if w, err := x.walk(ctx, []link{{1, g.Out(1)[0]}}, member); w != nil || err != context.Canceled {
+	if w, err := x.walk(ctx, []link{{1, 0}}, member); w != nil || err != context.Canceled {
 		t.Fatal(w, err)
 	}
 }
@@ -417,7 +417,7 @@ func TestSuffixAction(t *testing.T) {
 		t.Fatal(w, err)
 	}
 	w.Loop = 1
-	w.Actions[1] = 2
+	w.Edges[1] = 0
 	if !errors.Is(validate(t.Context(), g, m, w), invalid) {
 		t.Fatal("accepted a forbidden closing edge")
 	}

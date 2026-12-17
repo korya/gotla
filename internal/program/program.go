@@ -175,6 +175,7 @@ const (
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	TemporalView                                bool // allow temporal analysis on the configured VIEW graph
 	Alias                                       *Alias
 	DomainTests                                 []DomainTest
 	View                                        []int // state slots used for search identity
