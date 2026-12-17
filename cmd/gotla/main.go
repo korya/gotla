@@ -25,6 +25,7 @@ import (
 	"github.com/korya/gotla/internal/result"
 	"github.com/korya/gotla/internal/safety"
 	"github.com/korya/gotla/internal/search"
+	"github.com/korya/gotla/internal/state"
 	"github.com/korya/gotla/internal/store"
 	"github.com/korya/gotla/internal/temporal"
 	"github.com/korya/gotla/internal/trace"
@@ -92,12 +93,12 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		return result.Result{Events: events}, err
 	}
 	visited := store.New(ctx, len(p.Variables), limit)
+	var projected *store.Projected
 	var storage search.Visited = visited
 	if p.Composite {
 		composite := store.WithPool(visited, worker.Pool)
 		storage = composite
 		if len(p.View) > 0 || p.ComputedView != nil {
-			var projected *store.Projected
 			if p.ComputedView != nil {
 				view := eval.New(p)
 				view.Context, view.Pool = ctx, worker.Pool
@@ -105,7 +106,12 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 			} else {
 				projected = store.WithView(composite, p.View)
 			}
-			projected.RequireExact = p.Temporal != nil
+			if p.Temporal != nil {
+				projected.Policy = store.RejectMerge
+				if p.TemporalView {
+					projected.Policy = store.RetainTarget
+				}
+			}
 			storage = projected
 		}
 		// Collapsing symmetric states can invent or hide temporal cycles.
@@ -127,6 +133,11 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 	if t := p.Temporal; t != nil {
 		graph := new(temporal.Graph)
 		checks.Record = graph.Record
+		if projected != nil && p.TemporalView {
+			checks.Record = func(from, to state.ID, via state.ActionID, fresh bool) error {
+				return graph.RecordView(from, to, via, fresh, projected.Target)
+			}
+		}
 		checks.Complete = func(ctx context.Context, count int) (result.Result, error) {
 			facts := temporal.Evaluator{Lookup: storage.Lookup, Predicate: worker.TemporalPredicate, Occurs: worker.Occurs, Enabled: worker.Enabled}
 			if err := graph.Label(ctx, t, facts); err != nil {
@@ -137,13 +148,18 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 				if err != nil || w == nil {
 					return nil, err
 				}
-				return trace.Loop(ctx, p, storage, w.States, w.Actions, w.Loop, checks.Project)
+				actions, targets := graph.Transitions(w)
+				return trace.Loop(ctx, p, storage, w.States, actions, w.Loop, checks.Project, targets)
 			})
 		}
 	}
 	out, err := search.Explore(ctx, p, worker, storage, checks)
+	if err == nil && projected != nil && projected.Merged {
+		out.Scope = "view"
+		out.Message = "VIEW merged distinct states. This result applies only to the projected graph."
+	}
 	if errors.Is(err, store.ErrViewCollision) {
-		out = result.Result{Outcome: "incomplete", Kind: "unsupported", Cause: "unsupported:" + err.Error(), Pending: p.Checks,
+		out = result.Result{Outcome: "incomplete", Kind: "unsupported", Cause: "unsupported:" + err.Error() + ". Use --temporal-view to check the projected graph.", Pending: p.Checks,
 			File: p.ViewAt.File, Line: p.ViewAt.Line, Column: p.ViewAt.Column}
 		err = nil
 	}

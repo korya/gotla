@@ -17,7 +17,7 @@ type Monitor struct {
 // A route with from == 0 is unreachable. A root points to itself.
 type route struct {
 	from state.ID
-	via  state.ActionID
+	edge uint32 // index within the outgoing edges of from
 }
 
 type product struct {
@@ -106,7 +106,7 @@ func (x *product) reach(ctx context.Context, roots []state.ID, avoid bool) ([]ro
 			if i%256 == 0 && ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
-			add(e.To, route{v, e.Via})
+			add(e.To, route{v, uint32(i)})
 		}
 	}
 	return parent, nil
@@ -256,13 +256,22 @@ func (x *product) components(ctx context.Context) (*Witness, error) {
 }
 
 type link struct {
-	from state.ID
-	edge Edge
+	from  state.ID
+	index int
 }
 
-// Each acceptance set needs one internal edge. In a nonsingleton
-// component any mark on a stutter is also on a changing outgoing edge
-// from the same source, since a stutter cannot take a fair action.
+// A projected self-loop may represent a changing action that supplies
+// the only occurrence of a fairness obligation in a larger component.
+func (x *product) takesFairAction(e Edge) bool {
+	for _, a := range x.Assumptions {
+		if e.Taken[a.Action] {
+			return true
+		}
+	}
+	return false
+}
+
+// Each acceptance set needs one internal edge.
 func (x *product) accept(ctx context.Context, component []state.ID, member []bool) (*Witness, error) {
 	var required []link
 	var any link
@@ -281,10 +290,10 @@ func (x *product) accept(ctx context.Context, component []state.ID, member []boo
 			if i%256 == 0 && ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
-			if !member[e.To] || !x.permitted(e) || len(component) > 1 && e.To == v {
+			if !member[e.To] || !x.permitted(e) || len(component) > 1 && e.To == v && !x.takesFairAction(e) {
 				continue
 			}
-			any = link{v, e}
+			any = link{v, i}
 			add := false
 			for j, a := range x.Assumptions {
 				if !marks[j] && (e.Taken[a.Action] || !a.Strong && !en[a.Action]) {

@@ -9,16 +9,30 @@ import (
 
 var ErrViewCollision = errors.New("VIEW merges distinct states during temporal checking")
 
+// ViewPolicy controls how a repeated key with different concrete values
+// is handled. Safety needs only the first representative.
+type ViewPolicy uint8
+
+const (
+	FirstRepresentative ViewPolicy = iota
+	RejectMerge
+	RetainTarget
+)
+
 // Projected indexes the configured view. Preserve the first
 // concrete representative for expansion, invariant checks and traces.
 type Projected struct {
 	*Composite
-	width        int
-	slots        []int
-	key          state.View
-	concrete     []state.View
-	compute      func(state.View) (value.Word, error)
-	RequireExact bool // a temporal graph must retain every concrete state
+	width    int
+	slots    []int
+	key      state.View
+	concrete []state.View
+	compute  func(state.View) (value.Word, error)
+	Policy   ViewPolicy
+	// Target is the retained successor when the last Intern merged a
+	// different concrete row. It survives the evaluator's pool reset.
+	Target state.View
+	Merged bool
 }
 
 func WithView(c *Composite, slots []int) *Projected {
@@ -40,6 +54,7 @@ func WithComputedView(c *Composite, compute func(state.View) (value.Word, error)
 }
 
 func (s *Projected) Intern(row state.View) (state.ID, bool, error) {
+	s.Target = nil
 	if len(row) != s.width {
 		return 0, false, errWidth
 	}
@@ -57,19 +72,28 @@ func (s *Projected) Intern(row state.View) (state.ID, bool, error) {
 	}
 	id, fresh, err := s.Composite.Intern(s.key)
 	if fresh {
-		v := make(state.View, len(row))
-		for j, x := range row {
-			v[j] = s.pool.Keep(x)
-		}
-		s.concrete = append(s.concrete, v)
-	} else if err == nil && s.RequireExact {
+		s.concrete = append(s.concrete, s.retain(row))
+	} else if err == nil && s.Policy != FirstRepresentative {
 		for j, x := range row {
 			if !s.pool.Equal(x, s.concrete[id-1][j]) {
-				return 0, false, ErrViewCollision
+				if s.Policy != RetainTarget {
+					return 0, false, ErrViewCollision
+				}
+				s.Target = s.retain(row)
+				s.Merged = true
+				break
 			}
 		}
 	}
 	return id, fresh, err
+}
+
+func (s *Projected) retain(row state.View) state.View {
+	v := make(state.View, len(row))
+	for j, x := range row {
+		v[j] = s.pool.Keep(x)
+	}
+	return v
 }
 
 func (s *Projected) Lookup(id state.ID) (state.View, error) {

@@ -4,6 +4,7 @@
 
 ### Added
 
+- Check liveness on the graph defined by `VIEW` with `gotla check --temporal-view`. Projected traces show each concrete successor and identify the view where the loop repeats.
 - Compose two complete next-state actions with `A \cdot B`. Only the final state enters the search and the counterexample.
 - Check progress under `<>[][A]_v` assumptions, including finite universal quantifiers. The restriction applies to the repeating loop of a counterexample.
 - Read `mode`, `worker` and `deadlock` through `TLCGet("config")`. Startup assumptions can also use numeric `TLCSet` and `TLCGet` registers.

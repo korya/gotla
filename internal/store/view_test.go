@@ -59,7 +59,7 @@ func TestComputedView(t *testing.T) {
 	s := WithComputedView(WithPool(New(t.Context(), 2, 3), &pool), func(row state.View) (value.Word, error) {
 		return nested(&pool, int(row[0])), nil
 	})
-	s.RequireExact = true
+	s.Policy = RejectMerge
 	for i := range 2 {
 		row := state.View{0, nested(&pool, 1)}
 		mark := pool.Mark()
@@ -70,5 +70,24 @@ func TestComputedView(t *testing.T) {
 	}
 	if _, _, err := s.Intern(state.View{0, nested(&pool, 2)}); err != ErrViewCollision {
 		t.Fatal(err)
+	}
+}
+
+func TestViewTarget(t *testing.T) {
+	var pool value.Pool
+	s := WithView(WithPool(New(t.Context(), 2, 1), &pool), []int{0})
+	s.Policy = RetainTarget
+	for _, i := range []int{1, 2, 1} {
+		id, _, err := s.Intern(state.View{0, nested(&pool, i)})
+		pool.Reset(0)
+		if err != nil || id != 1 || (s.Target != nil) != (i == 2) {
+			t.Fatal(i, id, err)
+		}
+		if i == 2 && (!s.Merged || !pool.Equal(s.Target[1], nested(&pool, 2))) {
+			t.Fatal(s.Target)
+		}
+	}
+	if !s.Merged {
+		t.Fatal("lost merge history")
 	}
 }

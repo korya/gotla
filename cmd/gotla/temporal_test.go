@@ -418,3 +418,95 @@ func TestTemporalBorrowedRows(t *testing.T) {
 		t.Fatal("destination lookup changed the source")
 	}
 }
+
+func TestTemporalViewCLI(t *testing.T) {
+	binary := testbinary.Candidate(t, ".")
+	const src = `VARIABLE x
+Init == x=0
+Next == x'=x+1
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+Display == [actual |-> x']
+V == x % 2
+Never == <>FALSE
+AlwaysMoves == []<><<Next>>_x
+`
+	for _, tc := range []struct {
+		name, goal string
+		args       []string
+		exit       int
+	}{
+		{"strict", "Never", nil, 2},
+		{"actual closing action", "Never", []string{"--temporal-view"}, 1},
+		{"projected self-loop", "Never", []string{"--temporal-view"}, 1},
+		{"progress under fairness", "AlwaysMoves", []string{"--temporal-view"}, 0},
+		{"limit", "Never", []string{"--temporal-view", "--max-states", "1"}, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := stage(t, binary)
+			model := src
+			if tc.name == "projected self-loop" {
+				model = strings.Replace(src, "x % 2", "x % 1", 1)
+			}
+			c.write("Probe.tla", "---- MODULE Probe ----\nEXTENDS Integers\n"+model+"====\n")
+			c.write("Probe.cfg", "SPECIFICATION Spec\nVIEW V\nALIAS Display\nPROPERTY "+tc.goal+"\n")
+			run := func(args ...string) []byte {
+				cmd := exec.CommandContext(t.Context(), binary, append([]string{"check", "Probe.tla"}, args...)...)
+				cmd.Dir = c.dir
+				b, err := cmd.CombinedOutput()
+				if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != tc.exit {
+					t.Fatalf("%v: %s", err, b)
+				}
+				return b
+			}
+			data := run(append(tc.args, "--json")...)
+			var r observation
+			if err := json.Unmarshal(data, &r); err != nil {
+				t.Fatal(err, string(data))
+			}
+			code := compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg"))
+			code.TemporalView = len(tc.args) > 0
+			var limit uint32
+			if tc.name == "limit" {
+				limit = 1
+			}
+			compareWorkers(t, code, limit, string(data))
+			if tc.exit == 2 {
+				if r.Outcome != "incomplete" || r.Trace != nil || r.Exhaustive || r.Scope != "" || len(r.Pending) == 0 || limit == 0 && !strings.Contains(r.Cause, "VIEW merges") || limit != 0 && r.Cause != "state-limit" {
+					t.Fatal(string(data))
+				}
+				return
+			}
+			if r.Scope != "view" || !strings.Contains(r.Message, "projected graph") {
+				t.Fatal(string(data))
+			}
+			if tc.exit == 0 {
+				if r.Outcome != "pass" || r.Count != 2 || !r.Exhaustive || r.Trace != nil {
+					t.Fatal(string(data))
+				}
+				return
+			}
+			tr := r.Trace
+			if r.Property != "Never" || tr == nil || tr.Loop != 0 || tr.ViewLoop < 1 || tr.ViewLoop > len(tr.States) || tr.ClosingStep == nil || tr.ClosingStep.Action != "Next" || len(tr.States) != len(tr.Successors) || len(tr.Aliases) != len(tr.States) {
+				t.Fatal(string(data))
+			}
+			for j, row := range tr.States {
+				want := map[string]string{"0": "1", "1": "2"}[row["x"]]
+				next := j + 1
+				if next == len(tr.States) {
+					next = tr.ViewLoop - 1
+				}
+				projected := "0"
+				if want == "1" && tc.name != "projected self-loop" {
+					projected = "1"
+				}
+				if want == "" || tr.States[next]["x"] != projected || tr.Successors[j]["x"] != want || tr.Aliases[j]["actual"] != want {
+					t.Fatal(string(data))
+				}
+			}
+			out := string(run(tc.args...))
+			if !strings.Contains(out, "same VIEW as state") || strings.Contains(out, "Back to state") || strings.Contains(out, "Stutter forever") {
+				t.Fatal(out)
+			}
+		})
+	}
+}

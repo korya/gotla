@@ -33,6 +33,9 @@ func Write(w io.Writer, r result.Result, machine bool) error {
 		if r.Line > 0 {
 			fmt.Fprintf(&b, " at %s:%d:%d", r.File, r.Line, r.Column)
 		}
+		if r.Message != "" {
+			fmt.Fprintf(&b, "\n%s", r.Message)
+		}
 		writeFields := func(row map[string]string) {
 			for j, k := range slices.Sorted(maps.Keys(row)) {
 				if j != 0 {
@@ -48,6 +51,15 @@ func Write(w io.Writer, r result.Result, machine bool) error {
 			if r.Trace.Aliases != nil {
 				b.WriteString("\nAlias: ")
 				writeFields(r.Trace.Aliases[i])
+			}
+			if r.Trace.ViewLoop != 0 {
+				next := i + 2
+				if i+1 == len(r.Trace.States) {
+					next = r.Trace.ViewLoop
+					fmt.Fprintf(&b, "\nClosing action: %s", r.Trace.ClosingStep.Action)
+				}
+				fmt.Fprintf(&b, "\nSuccessor (same VIEW as state %d): ", next)
+				writeFields(r.Trace.Successors[i])
 			}
 		}
 		if loop := r.Trace.Loop; loop > 0 {
@@ -97,6 +109,7 @@ func encode(r result.Result) []byte {
 		b, _ = jsontext.AppendQuote(b, value)
 	}
 	add(`,"outcome":`, r.Outcome)
+	add(`,"scope":`, r.Scope)
 	add(`,"kind":`, r.Kind)
 	add(`,"cause":`, r.Cause)
 	add(`,"message":`, r.Message)
@@ -152,11 +165,7 @@ func encode(r result.Result) []byte {
 			b = append(b, `],"aliases":[`...)
 			appendRows(tr.Aliases)
 		}
-		b = append(b, `],"steps":[`...)
-		for i, step := range tr.Steps {
-			if i != 0 {
-				b = append(b, ',')
-			}
+		appendStep := func(step result.Step) {
 			b = append(b, `{"action":`...)
 			b, _ = jsontext.AppendQuote(b, step.Action)
 			add(`,"file":`, step.File)
@@ -165,6 +174,21 @@ func encode(r result.Result) []byte {
 			b = append(b, `,"column":`...)
 			b = strconv.AppendInt(b, int64(step.Column), 10)
 			b = append(b, '}')
+		}
+		if tr.ViewLoop != 0 {
+			b = append(b, `],"viewLoop":`...)
+			b = strconv.AppendInt(b, int64(tr.ViewLoop), 10)
+			b = append(b, `,"closingStep":`...)
+			appendStep(*tr.ClosingStep)
+			b = append(b, `,"successors":[`...)
+			appendRows(tr.Successors)
+		}
+		b = append(b, `],"steps":[`...)
+		for i, step := range tr.Steps {
+			if i != 0 {
+				b = append(b, ',')
+			}
+			appendStep(step)
 		}
 		b = append(b, ']', '}')
 	}

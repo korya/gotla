@@ -8,11 +8,13 @@ import (
 	"github.com/korya/gotla/internal/state"
 )
 
-// Actions are outgoing, including the final edge to the one-based Loop.
+// Edges are outgoing adjacency indices, including the final edge to
+// the one-based Loop. Two edges can share an action and destination
+// but have distinct concrete successors and fairness labels under VIEW.
 type Witness struct {
-	States  []state.ID
-	Actions []state.ActionID
-	Loop    int
+	States []state.ID
+	Edges  []int
+	Loop   int
 }
 
 func (x *product) walk(ctx context.Context, required []link, member []bool) (*Witness, error) {
@@ -29,23 +31,24 @@ func (x *product) walk(ctx context.Context, required []link, member []bool) (*Wi
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
-			w.Actions = append(w.Actions, parents[v].via)
+			w.Edges = append(w.Edges, int(parents[v].edge))
 			v = parents[v].from
 			w.States = append(w.States, v)
 		}
 	}
 	slices.Reverse(w.States)
-	slices.Reverse(w.Actions)
+	slices.Reverse(w.Edges)
 	w.Loop = len(w.States)
 	for j, l := range required {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		w.Actions = append(w.Actions, l.edge.Via)
-		w.States = append(w.States, l.edge.To)
+		edge := x.g.Out(l.from)[l.index]
+		w.Edges = append(w.Edges, l.index)
+		w.States = append(w.States, edge.To)
 		target := required[(j+1)%len(required)].from
-		if l.edge.To != target {
-			if err := x.connect(ctx, w, l.edge.To, target, member); err != nil {
+		if edge.To != target {
+			if err := x.connect(ctx, w, edge.To, target, member); err != nil {
 				return nil, err
 			}
 		}
@@ -64,9 +67,9 @@ func (x *product) connect(ctx context.Context, w *Witness, start, target state.I
 			return err
 		}
 		v := queue[head]
-		for _, e := range x.g.Out(v) {
+		for i, e := range x.g.Out(v) {
 			if member[e.To] && parents[e.To].from == 0 && x.permitted(e) {
-				parents[e.To] = route{v, e.Via}
+				parents[e.To] = route{v, uint32(i)}
 				queue = append(queue, e.To)
 			}
 		}
@@ -74,23 +77,23 @@ func (x *product) connect(ctx context.Context, w *Witness, start, target state.I
 	if parents[target].from == 0 {
 		return invalid
 	}
-	i, j := len(w.States), len(w.Actions)
+	i, j := len(w.States), len(w.Edges)
 	for v := target; v != start; v = parents[v].from {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		w.States = append(w.States, v)
-		w.Actions = append(w.Actions, parents[v].via)
+		w.Edges = append(w.Edges, int(parents[v].edge))
 	}
 	slices.Reverse(w.States[i:])
-	slices.Reverse(w.Actions[j:])
+	slices.Reverse(w.Edges[j:])
 	return nil
 }
 
 // Replay uses the semantics of infinite repetition directly, independent
 // of component membership, monitor branches and acceptance marks.
 func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
-	if w.Loop < 1 || w.Loop > len(w.States) || len(w.States) != len(w.Actions) || !slices.Contains(g.Initial(), w.States[0]) {
+	if w.Loop < 1 || w.Loop > len(w.States) || len(w.States) != len(w.Edges) || !slices.Contains(g.Initial(), w.States[0]) {
 		return invalid
 	}
 	type status struct{ taken, enabled, disabled bool }
@@ -112,14 +115,12 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 		if j == len(w.States) {
 			j = w.Loop - 1
 		}
-		var edge Edge
-		for _, e := range g.Out(v) {
-			if e.To == w.States[j] && e.Via == w.Actions[i] {
-				edge = e
-				break
-			}
+		out, k := g.Out(v), w.Edges[i]
+		if k < 0 || k >= len(out) {
+			return invalid
 		}
-		if edge.To == 0 || i >= w.Loop-1 && !m.satisfiesSuffix(edge) {
+		edge := out[k]
+		if edge.To != w.States[j] || i >= w.Loop-1 && !m.satisfiesSuffix(edge) {
 			return invalid
 		}
 		f := g.Facts(v)
