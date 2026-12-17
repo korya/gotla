@@ -75,17 +75,15 @@ func (w *Worker) fastEqual(id int, i p.Instr, from state.View) (bool, error) {
 // The enclosing Next call owns the source-state cache. Keep other
 // evaluations on the ordinary dispatch path, including standalone Pair.
 func (w *Worker) test(id int, row state.View) (bool, error) {
-	if w.after != nil && w.exec != nil {
-		if slot := w.code.Code[id].TestSlot; slot != 0 {
-			return w.projected(id, row, slot)
-		}
-	}
-	return w.predicateTest(id, row)
+	return w.predicateTest(id, row, true)
 }
 
-func (w *Worker) predicateTest(id int, row state.View) (bool, error) {
+func (w *Worker) predicateTest(id int, row state.View, useCache bool) (bool, error) {
 	orig := id
 	i := w.code.Code[id]
+	if useCache && i.TestSlot != 0 && w.after != nil && w.exec != nil {
+		return w.projected(id, row, i.TestSlot)
+	}
 	if i.Op == p.Forward {
 		id = i.A
 		i = w.code.Code[id]

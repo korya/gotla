@@ -16,20 +16,20 @@ type answer struct {
 func (w *Worker) projected(id int, from state.View, slot uint16) (bool, error) {
 	e := w.exec
 	if w.after == nil || w.post || (w.bindings != nil && w.depth != 0) || len(from) == 0 || e.source != &from[0] {
-		return w.predicateTest(id, from)
+		return w.predicateTest(id, from, false)
 	}
 	data := e.plan.Tests[slot-1]
 	var x, y value.Word
 	if data[0] >= 0 {
 		x = w.locals[data[0]]
 		if value.KindOf(x) >= value.Set {
-			return w.predicateTest(id, from)
+			return w.predicateTest(id, from, false)
 		}
 	}
 	if data[1] >= 0 {
 		y = w.locals[data[1]]
 		if value.KindOf(y) >= value.Set {
-			return w.predicateTest(id, from)
+			return w.predicateTest(id, from, false)
 		}
 	}
 	key := uint8((uint64(x)*0x9e3779b97f4a7c15+uint64(y)*0x517cc1b727220a95)>>56 + uint64(slot))
@@ -38,7 +38,7 @@ func (w *Worker) projected(id int, from state.View, slot uint16) (bool, error) {
 		w.poll()
 		return saved.result, nil
 	}
-	ok, err := w.predicateTest(id, from)
+	ok, err := w.predicateTest(id, from, false)
 	if err == nil {
 		*saved = answer{slot, x, y, ok}
 	}
