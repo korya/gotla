@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-17
+
+gotla v0.2.0 checks more existing TLA+ models without changes to their source files. It adds quantified fairness, eventual stability, enabledness tests and support for operator arguments. The CLI still uses one worker.
+
+See [supported workflows and release checks](https://github.com/korya/gotla/blob/master/experiments/milestone-6/results.md#v020) and [TLC compatibility limits](https://github.com/korya/gotla/blob/v0.2.0/docs/development.md#compatibility-limits).
+
 ### Added
 
 - `gotla check` accepts `LAMBDA` predicates and named operators as arguments. A lambda can read the surrounding state and local definitions. Nested membership tests can check a named powerset without constructing it.
@@ -43,7 +49,13 @@
 
 ### Installation
 
-Verify your ZIP against `SHA256SUMS-archives`. The macOS binary has an ad hoc signature without Developer ID or Apple notarization.
+Choose `darwin_arm64` for Apple Silicon. Linux and Windows builds are experimental. Choose `amd64` for Intel or AMD x86-64 and `arm64` for 64-bit ARM. Verify your ZIP against `SHA256SUMS-archives` before extracting it.
+
+The macOS binary has an ad hoc signature without Developer ID or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+
+### Release checks
+
+This release has two exceptions. A dedicated clean Mac runner was unavailable for first-launch testing. The publisher verifies the rebuilt archives against its own manifest before upload. We compare the public files with the rehearsal files after publication.
 
 ## [0.1.0] - 2026-12-15
 
