@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **100 of 111 conclusive pairs**. Three matches have independent verification. The other 97 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **103 of 111 conclusive pairs**. Three matches have independent verification. The other 100 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 | 97 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 | 11 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 | 97 | 100 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 | 11 | 8 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -30,7 +30,7 @@ At that stage, four other proof cases still failed. SimpleRegular reached name r
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the 97 agreements awaiting review, 87 were passes with matching counts and ten were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 100 agreements awaiting review, 90 were passes with matching counts and ten were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -574,15 +574,66 @@ With Go 1.27.5 the median of five samples was 1,532 ns, 5,376 bytes and 34 alloc
 go test -run '^$' -bench '^BenchmarkSequence(Lower|Operations)$' -count=5 -benchtime=200ms -benchmem ./internal/{compile,eval}
 ```
 
+## Parameterized instances and Cartesian products
+
+The [new survey](instances/summary.md) preserves all 100 previous agreements and adds three. These are headline matches awaiting review. Two configurations evaluate assumptions in a variable-free module. Zero states is the expected result for those checks.
+
+| Configuration | Previous result | Both TLC and gotla |
+| --- | --- | --- |
+| MisraReachability/MCReachabilityTestAllGraphs | Unsupported `Succ` | Pass, 0 states |
+| MisraReachability/MCReachabilityTestRandomGraphs | Unsupported `Succ` | Pass, 0 states, sampled graphs |
+| glowingRaccoon/product | Integer operand error | Pass, 305 states |
+
+MisraReachability instantiates a module with a different successor function for each graph. Gotla had lifted the imported assumption into the caller before binding the instance argument. As in TLC 2.19, `INSTANCE` makes definitions available and `EXTENDS` inherits assumptions. Each qualified use now resolves its own actual arguments. The random configuration also needs single-key functions, left-biased override and `RandomElement`.
+
+The all-graphs configuration ranges over 512 directed graphs on three nodes. The random configuration makes five draws on four nodes, and duplicate graphs can collapse in the resulting set. The tools may draw different graphs. The random result establishes agreement on the observed verdict only. Gotla reports the sampling caveat in text and JSON. A stateful check that needs a random draw still returns incomplete.
+
+The glowingRaccoon failure appeared inside a recursive sum. An ungrouped product of three sets produced a nested pair, so the first addition received a tuple. The corrected product yields triples. Explicit grouping still creates nested pairs. Both trials completed `TypeOK`, `thirdCycleProduct`, `stagesSpec` and `primerDepleted` with no pending checks.
+
+Six rows without a conclusive reference changed diagnostics. Four now get past `@@` syntax and stop at missing modules. SpanTreeRandom stops at a fairness effect, and BPConProof now hits the deadline. All 77 reference gaps remain outside the denominator.
+
+### Controls
+
+In 33 small comparisons with TLC 2.19, both tools produced 17 passes, 14 rejected assumptions or evaluation errors, one syntax error and one invariant violation. The [CLI scenarios](../../cmd/gotla/finite_test.go) exercise argument scope, false theorems, tuple shape, function override order and product operand errors. A mismatch or empty candidate cannot mask a division by zero in a later factor.
+
+On separate copies of each graph model we printed the graph count and the four theorem results, then required the fourth result to be false. Both tools reported 512 and 5 graphs respectively in those trials, printed four true values and rejected the false assumption. Changing `thirdCycleProduct` to require a nonzero initial product gave an initial-state violation in both tools. The original survey inputs were unchanged. All 90 acceptance trials passed.
+
+### Performance of the instance and product changes
+
+Medians of five completed CLI runs per cell on an Apple M4 Max with one worker. The values are **CPU milliseconds / elapsed milliseconds / peak RSS MiB**. CPU includes user and system time. We rotated tool order, used fresh input copies, set `GOMEMLIMIT=512MiB` for gotla and checked verdicts and state counts. The earlier build stopped before checking the three new cases. Manyan reports aggregate completion. Random draws were independent across runs.
+
+| Model | Previous build 13f6f8e | gotla f5fa2bd | Manyan 0.23.0 |
+| --- | ---: | ---: | ---: |
+| EWD840 | 7.671 / 8.879 / 6.688 | 8.573 / 9.765 / 6.672 | 6.199 / 8.453 / 4.438 |
+| MCPaxosTiny | 152.013 / 153.095 / 11.000 | 154.788 / 155.779 / 11.172 | 161.204 / 163.525 / 7.203 |
+| All graphs | Incomplete | 1,401.701 / 1,374.318 / 12.875 | 764.672 / 768.356 / 4.359 |
+| Random graphs | Incomplete | 585.092 / 577.922 / 12.734 | 240.049 / 241.965 / 4.438 |
+| glowingRaccoon/product | Evaluation error | 15.200 / 16.229 / 7.844 | 8.544 / 10.325 / 4.984 |
+
+The initial EWD840 timing varied by almost a millisecond between builds. A separate 15-run repeat with the same rotation gave these medians. Elapsed time differed by less than 1% between gotla builds on each model.
+
+| Model | Previous build 13f6f8e | gotla f5fa2bd | Manyan 0.23.0 |
+| --- | ---: | ---: | ---: |
+| EWD840 | 6.789 / 7.963 / 6.688 | 6.906 / 7.975 / 6.625 | 5.307 / 6.942 / 4.453 |
+| MCPaxosTiny | 151.514 / 152.063 / 11.047 | 152.207 / 153.059 / 10.969 | 160.818 / 163.191 / 7.203 |
+
+The three new cases took 1.57–2.39 times Manyan's elapsed time. The graph checks used 2.87–2.95 times its peak RSS. These are additional compatibility workloads outside the four release benchmarks.
+
+On Go 1.27.5 the median of five samples was 341.9 ns, 800 bytes and eight allocations to resolve two instance uses. Enumerating the 64 triples from three four-element sets took 340.7 ns with zero heap allocations per operation after warm-up.
+
+```sh
+go test -run '^$' -bench '^Benchmark(InstanceArguments|CartesianProduct)$' -benchmem -count=5 -benchtime=200ms ./internal/resolve ./internal/eval
+```
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The sixteen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The seventeen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
 The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd` and the integer domain build from `27b63e6`. The enabled action build came from `70fce9e` and the stability build from `a2bf52c`. The recursive function build came from `75b4201` and the ordinary lookup build from `bb95d6a`.
 
-The LAMBDA build came from `5a85f36`. The sequence operations build came from `cfb9aa7`.
+The LAMBDA build came from `5a85f36`. The sequence operations build came from `cfb9aa7`. The instance and product build came from `f5fa2bd`.
 
 The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the main survey.
 
