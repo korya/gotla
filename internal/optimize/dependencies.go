@@ -90,17 +90,18 @@ func (d *dependencies) visit(id int, bound []int) bool {
 		}
 		// indexed prepares every domain before binding any key component.
 		// Negative domain IDs denote the built-in infinite domains.
-		outer := bound
 		for _, g := range f.Groups {
 			b := c.Bounds[g]
 			if len(b.Slots) > d.left {
 				return false
 			}
 			d.left -= len(b.Slots)
-			if b.Domain >= 0 && !d.visit(b.Domain, outer) {
+			if b.Domain >= 0 && !d.visit(b.Domain, bound) {
 				return false
 			}
-			bound = append(bound, b.Slots...)
+		}
+		for _, g := range f.Groups {
+			bound = append(bound, c.Bounds[g].Slots...)
 		}
 		return d.visit(f.Body, bound)
 	case p.ForAll, p.Exists, p.Choose, p.Image, p.Filter, p.Function:
