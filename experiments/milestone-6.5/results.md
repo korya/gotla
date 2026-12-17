@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **105 of 111 conclusive pairs (94.6%)**. Three matches have independent verification. The other 102 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **111 of 111 conclusive pairs**. TLC gave a conclusive result on 111 of 188 pairs. Three matches have independent verification. The other 108 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) | [Initial predicates and action arguments](initial-actions/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 | 97 | 100 | 102 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 | 11 | 8 | 6 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) | [Initial predicates and action arguments](initial-actions/summary.md) | [Six additional agreements](conclusive/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 | 97 | 100 | 102 | 108 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 | 11 | 8 | 6 | 0 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -735,15 +735,51 @@ The [isolated benchmark](../../internal/eval/indexed_test.go) evaluates two call
 go test ./internal/eval -run '^$' -bench '^(BenchmarkRecursiveMemo|BenchmarkIndexedFunction)$' -count=5 -benchmem -benchtime=200ms
 ```
 
+## Six additional agreements
+
+On 2026-12-17, the [new survey](conclusive/summary.md) retained all 105 earlier agreements and added six across six roots. Both trials used the original modules and configurations. Of 111 conclusive pairs, 99 agree on a pass and distinct-state count, ten on an invariant violation, one on an action violation and one on a liveness violation. The [per-model results](conclusive/pairs.csv) keep all six additions in the group awaiting independent review.
+
+| Configuration | What changed | Both trials with each tool |
+| --- | --- | ---: |
+| MCBinarySearch | Filter finite sequence spaces before retaining mappings | Pass, 27,953 states |
+| MCNanoSmall | Resolve Bags imports, apply an action override and use the configured `VIEW` | Pass, 3,003 states |
+| SpanTreeTest4Nodes | Resolve the Randomization import | Pass, 3,984 states |
+| MCLiveWriteThroughCache | Keep quantified weak and strong fairness and check the explicit recurrence alternatives | Pass, 5,196 states |
+| MCRealTimeHourClock | Generate bracketed actions and check stabilization after a trigger | `ErrorTemporal` violation |
+| AllocatorImplementation | Check every weak fairness clause for every message | Pass, 17,701 states |
+
+BinarySearch considers 488,280 sequences over five values at lengths 1 through 8. The evaluator can discard rejected mappings during the scan and reuse the closed set of sorted sequences. The Nano and spanning tree configurations import standard modules without evaluating their bag or sampling operations. Tests that request those operations still report incomplete.
+
+### Reviewing the clock failure
+
+TLC reports an unnamed temporal failure. The [original configuration](https://github.com/tlaplus/Examples/blob/e49bb98b42b19f73a9b9f449e6b6563a44156406/specifications/SpecifyingSystems/RealTime/MCRealTimeHourClock.cfg) selects `ErrorTemporal` alone. Fairness and the other properties are commented out. The [reporter](../../cmd/reference/survey_report_test.go) maps this failure only for the reviewed hashes of the configuration, root and HourClock dependency. Replaying the previous candidate receipt with that mapping preserved all six previous gaps.
+
+Both tools returned the same three states and a stuttering loop in both trials. We replayed all four traces against the clock rules.
+
+| Step | `now` | `hr` | `t` | Check |
+| --- | ---: | ---: | ---: | --- |
+| Initial | 1 | 2 | 0 | The hour and time are in range and the timer starts at zero. |
+| Advance time | 4 | 2 | 3 | Time advances by three with the hour unchanged. The timer reaches its allowed maximum. |
+| Tick | 4 | 3 | 0 | The timer meets the minimum of one. The hour advances and the timer resets. |
+| Repeat the last state | 4 | 3 | 0 | Both bracketed actions can stutter. The timer remains zero. |
+
+The property `[]((now # 4) => <>[](now # 4))` is triggered in the initial state. The loop keeps `now` equal to four forever. This explains the failure. The survey still requires a separate binding and witness review for verified credit.
+
+### Additional checks
+
+Seven small comparisons with pinned TLC covered two temporal violations and five passes. They tested a quantified recurrence disjunction, a trigger in the prefix, delayed stabilization, mixed fairness, a projected counter, two bracketed actions and a filtered sequence space. The [temporal tests](../../cmd/gotla/temporal_test.go) and [finite tests](../../cmd/gotla/finite_test.go) include negative controls. All 90 native acceptance trials passed.
+
+Five rows changed outside the denominator. Gotla passed MCFlashWithMutexLive with 8,096 states and MCNanoMedium with 530,587. MCNanoLarge timed out and SpanTreeTest5Nodes reached the powerset limit. TLC timed out on all four. Both tools lack `BagsExt` for EWD998PCal. These five pairs remain among the 77 inconclusive reference pairs.
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The eighteen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The nineteen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
 The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd` and the integer domain build from `27b63e6`. The enabled action build came from `70fce9e` and the stability build from `a2bf52c`. The recursive function build came from `75b4201` and the ordinary lookup build from `bb95d6a`.
 
-The LAMBDA build came from `5a85f36`. The sequence operations build came from `cfb9aa7`. The instance and product build came from `f5fa2bd`. The initial predicate and action argument build came from `63c0adb`.
+The LAMBDA build came from `5a85f36`. The sequence operations build came from `cfb9aa7`. The instance and product build came from `f5fa2bd`. The initial predicate and action argument build came from `63c0adb`. The six additional agreements use candidate `da0dd66` and reporter `5213221`.
 
 The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the main survey.
 

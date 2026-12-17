@@ -272,6 +272,12 @@ Hash and compare values by TLA+ meaning. A set's construction order cannot affec
 
 This design combines [Manyan's direct hashing and selective encoding](https://github.com/soasme/manyan/blob/v0.23.0/docs/optimizations.md) with [everystate's slot-based execution](https://github.com/mattzcarey/everystate/blob/v0.4.6/ARCHITECTURE.md). Exact comparison costs memory. Measure packed state bytes against shared composite values using the same verdicts, traces, and output.
 
+#### Safety checks with a view
+
+The binder resolves `VIEW` to a state expression. The compiler accepts a variable or a tuple of distinct variables and records their slot indices. It rejects combinations with symmetry reduction or temporal goals. Merging states by projection can change the set of reachable loops.
+
+The CLI selects `store.WithView` through the same visited-state interface. The index compares only projected values. `Lookup` returns the first complete state for the key so the checker can expand it and reconstruct concrete traces. The store [tests](../internal/store/view_test.go) cover collisions, temporary values, capacity and representative selection.
+
 #### Symmetry reduction
 
 The binder resolves the configured symmetry definition. The compiler extracts the arguments to `Permutations` and the evaluator validates their values once. The CLI selects `store.WithSymmetry` for safety searches with nontrivial domains. The search interface stays unchanged.

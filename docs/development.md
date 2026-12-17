@@ -70,11 +70,15 @@ Inspect [Milestone 2](milestones/milestone-2.md) for module boundaries and the [
 
 ### Compatibility limits
 
-The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences and TLC. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. It does not verify proofs, translate algorithms or format source.
+The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences, TLC, Bags and Randomization. The last two support name and arity checks only. Evaluating their bag or sampling operations remains unsupported. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. It does not verify proofs, translate algorithms or format source.
 
-General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as views and aliases produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a `SPECIFICATION` with a complete variable tuple.
+General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as aliases produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a `SPECIFICATION` with a complete variable tuple.
+
+A safety model may configure `VIEW V` with a variable or a nonempty tuple of distinct variables such as `V == <<ledger, received>>`. The first complete state for each view determines the successors explored and the invariants checked. Action checks still inspect transitions to an existing view. Choose a projection only when the omitted information cannot affect the behavior or properties you care about. A computed view or a combination with `SYMMETRY`, temporal goals or a variable-free check produces an incomplete result.
 
 A `SPECIFICATION` can combine several initial predicates with one boxed next action. Gotla evaluates the predicates in source order and emits only states that satisfy them all. For example, `PrintT(R) /\ Spec` prints the relation before generating the initial states of `Spec`.
+
+In a next-state predicate, `[A]_v` generates the alternatives `A` and `UNCHANGED v`. Later conjuncts can read variables bound by either alternative. A configuration can also replace a declared operator constant with an action of the same arity, for example `CONSTANT Move <- Advance` where `Advance(out)` assigns a successor supplied as `Move(x')`.
 
 An action passed to another operator can assign successor values. In `Keep(A) == A /\ UNCHANGED y`, calling `Keep(x'=1)` sets the next value of `x` and preserves `y`. A computed expression such as `UNCHANGED (x+y)` compares the two values once the action has assigned the successor variables.
 
@@ -153,6 +157,8 @@ The same limit applies to unbounded choices such as `x' \in Nat`. Once bound, a 
 
 Use `--max-states` for large searches. The evaluator uses signed 62-bit integers. Integer exponentiation requires a nonnegative exponent and a signed 32-bit result. `0^0` raises an evaluation error. Finite sets can be tested for inclusion in `Nat`, `Int` and `Nat \ S` for finite `S`. A configuration can replace `Nat` with a finite domain for enumeration.
 
+Pure filters over `[D -> R]` and `UNION {[D -> R] : i \in S}` can test functions as they are generated and reuse storage for rejected candidates. For example, a finite override of `Seq` can generate sequences of several lengths and keep only the sorted ones. The scan allows up to 256 keys per mapping and 1,048,576 candidates. The retained key budget is also 1,048,576 with a minimum charge of one per accepted mapping before duplicate removal.
+
 Materialization has separate limits. For example, constructing a powerset supports up to 18 input elements. Checking membership can avoid constructing that powerset. Other limits include 256 nested recursive calls and a compilation expansion budget. Detected limits stop the run with an incomplete result.
 
 Temporal checks support these forms with state predicates `P`, `Q` and `R`. A named property may combine several checks with `/\`.
@@ -167,11 +173,13 @@ Temporal checks support these forms with state predicates `P`, `Q` and `R`. A na
 | `[]<><<A>>_v` | Infinitely many transitions satisfy `A` and change `v`. |
 | `P => <>Q` or `P => []Q` | If `P` holds initially, `Q` must hold eventually or always, respectively. |
 | `([]P) => <>Q` | If `P` holds throughout a behavior, `Q` must hold at least once. |
+| `[]<>P \/ []<><<A>>_v` | On each behavior, `P` recurs infinitely often or changing `A` steps do. |
+| `[](P => <>[]Q)` | If `P` ever holds, `Q` must eventually hold forever. |
 | `[](P => []Q)` | From the first occurrence of `P` onward, `Q` must always hold. |
 
 For example, `\A r \in Readers : <>[]CaughtUp(r)` requires every reader to stay caught up from some point onward. A reader that falls behind and catches up forever satisfies `[]<>CaughtUp(r)` but violates `<>[]CaughtUp(r)`. Check the repeating part of the counterexample for a state where that reader is behind.
 
-Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. For example, `\A i \in Workers : WF_vars(Step(i))` requires fairness separately for each worker. The same per-member semantics apply to temporal goals such as `\A i \in Workers : requested[i] ~> served[i]`.
+Use `WF_v(A)` and `SF_v(A)` as assumptions or checked properties. For example, `\A i \in Workers : WF_vars(Step(i))` requires fairness separately for each worker. A conjunction such as `\A i \in Workers : WF_vars(Send(i)) /\ SF_vars(Receive(i))` keeps both assumptions and their respective strengths for every worker. The same per-member semantics apply to temporal goals such as `\A i \in Workers : requested[i] ~> served[i]`.
 
 Finite universal quantifiers support shared variables, tuple patterns and independent groups such as `\A c \in Clients, r \in Resources`. Nest quantifiers to use an outer binding in the next domain. Domains must be free of state reads and output after configuration and instance substitutions, including in unreachable branches. Existential temporal quantifiers remain unsupported.
 
@@ -275,7 +283,7 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
   go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [Echo and LockHS report](../experiments/milestone-6.5/initial-actions/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+For offline reporting use the two saved `directory:sha256` values. The [latest compatibility report](../experiments/milestone-6.5/conclusive/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'
