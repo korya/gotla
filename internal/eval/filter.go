@@ -24,7 +24,27 @@ func (w *Worker) filterSpaces(id int, filter p.Instr, from state.View) (value.Wo
 		space = scope.A
 	}
 	if scope.Op == p.Power {
-		return w.cardinalityFilter(id, filter, b, scope, from)
+		if v, ok := w.cardinalityFilter(id, filter, b, scope, from); ok {
+			return v, true
+		}
+		// Stream pure filters in the same order as a materialized
+		// powerset. Only passing subsets must survive the predicate.
+		a := w.items(id, w.get(scope.A, from), value.Set)
+		slot, body := b.Slots[0], w.code.Args[filter.B-1]
+		var out []value.Word
+		mark := w.Pool.Mark()
+		w.subsets(id, a, func(v value.Word) {
+			w.locals[slot] = v
+			if w.matches(body, slot, from) {
+				out = append(out, v)
+			} else {
+				w.recycle(mark, slot)
+			}
+			mark = w.Pool.Mark()
+		})
+		result, items := w.Pool.Alloc(value.Set, len(out))
+		copy(items, out)
+		return result, true
 	}
 	group := -1
 	if union := code[space]; union.Op == p.BigUnion {

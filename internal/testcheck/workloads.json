@@ -101,7 +101,7 @@
     "Benchmarks": {"BenchmarkSANY":"Decode an offline SANY XML document with one declaration"}
   },
   "internal/value": {
-    "Tests": ["TestWords","TestPool","TestCompositeOrder","TestLookupHints"],
+    "Tests": ["TestWords","TestInternText","TestPool","TestCompositeOrder","TestLookupHints"],
     "Benchmarks": {"BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
@@ -120,8 +120,8 @@
     "Benchmarks": {"BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestCardinalityGraph","TestPowerFilter","TestAlias","TestFilterSpaces","TestNestedSequenceDomain","TestDomainMembership","TestIndexedFunction","TestRecursiveMemo","TestFunctionLookup","TestFunctionPreparation","TestSetupRegisters","TestSymmetryDomains","TestComposition","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
-    "Benchmarks": {"BenchmarkCardinalityGraph":"Enumerate the 1024 simple graphs on five labeled nodes","BenchmarkPowerFilter":"Probe a nested powerset with 2^256 candidates","BenchmarkAlias":"Project a successor field without changing the witness","BenchmarkFilterSpaces":"Select half of 1024 binary functions while enumerating them","BenchmarkNestedSequenceDomain":"Check a function with a sequence of natural numbers as its value","BenchmarkDomainMembership":"Check 32 function keys and natural-number values",
+    "Tests": ["TestPath","TestOrderedPowerset","TestCardinalityGraph","TestPowerFilter","TestAlias","TestFilterSpaces","TestNestedSequenceDomain","TestDomainMembership","TestIndexedFunction","TestRecursiveMemo","TestFunctionLookup","TestFunctionPreparation","TestSetupRegisters","TestSymmetryDomains","TestComposition","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Benchmarks": {"BenchmarkPath":"Check directed reachability across a 32-node chain","BenchmarkCardinalityGraph":"Enumerate the 1024 simple graphs on five labeled nodes","BenchmarkPowerFilter":"Probe a nested powerset with 2^256 candidates","BenchmarkAlias":"Project a successor field without changing the witness","BenchmarkFilterSpaces":"Select half of 1024 binary functions while enumerating them","BenchmarkNestedSequenceDomain":"Check a function with a sequence of natural numbers as its value","BenchmarkDomainMembership":"Check 32 function keys and natural-number values",
       "BenchmarkFunctionLookupSmall":"Check a single key in a four-element domain",
       "BenchmarkFunctionLookupLarge":"Check a single key in a billion-element range",
       "BenchmarkRepeatedLookup":"Read a filtered set again with the same state and key",
@@ -151,7 +151,7 @@
     "Benchmarks": {"BenchmarkCheck":"Check one invariant and one initial predicate on a prepared seed"}
   },
   "internal/temporal": {
-    "Tests": ["TestProgress","TestProgressErrors","TestSuffixAction","TestBoundedLoops","TestStability","TestStabilityWitness","TestTemporalPatterns","TestProjectedEdges","TestGraph","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
+    "Tests": ["TestProgress","TestProgressErrors","TestSuffixAction","TestBoundedLoops","TestStability","TestStabilityWitness","TestAlternativeWitness","TestTemporalPatterns","TestProjectedEdges","TestGraph","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
     "Benchmarks": {
       "BenchmarkProgress":"Check six images at each of 512 ordered orbits under weak fairness",
       "BenchmarkFairGraph/label/1":"Measure label cost for 1 bound actions on a 512-state ring",

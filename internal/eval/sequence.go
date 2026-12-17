@@ -96,7 +96,7 @@ func (d *elementDomain) sequence(w *Worker, x value.Word, depth int) bool {
 	case value.Text:
 		// Each character is itself a one-character sequence at any
 		// remaining depth. Never intern new strings in the shared program.
-		for _, r := range w.code.Strings[x>>2] {
+		for _, r := range w.Pool.Strings[x>>2] {
 			w.poll()
 			if !d.character(w, string(r)) {
 				return false
@@ -198,7 +198,7 @@ func (d *elementDomain) character(w *Worker, char string) bool {
 		w.poll()
 		switch value.KindOf(v) {
 		case value.Text:
-			if w.code.Strings[v>>2] == char {
+			if w.Pool.Strings[v>>2] == char {
 				return true
 			}
 		case value.Atom:

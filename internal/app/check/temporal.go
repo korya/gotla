@@ -26,6 +26,9 @@ func Complete(ctx context.Context, p *program.Program, count int, analyze func(p
 		}
 		out := result.Result{Outcome: "violation", Kind: "temporal", Property: g.Name, File: g.At.File, Line: g.At.Line, Column: g.At.Column, Trace: tr}
 		pending := make(map[string]bool)
+		for _, post := range p.Postconditions {
+			pending[post.Name] = true
+		}
 		for _, later := range p.Temporal.Goals[i+1:] {
 			pending[later.Name] = true
 		}

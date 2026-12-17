@@ -25,6 +25,7 @@ type Model struct {
 	Assignments                        []Assignment
 	Assumptions                        []r.Expr
 	Behavior, Constraints, Obligations []Obligation
+	Postconditions                     []Obligation
 	Checks                             []string
 	Deadlock                           bool
 }

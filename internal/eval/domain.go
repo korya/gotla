@@ -57,7 +57,7 @@ func (w *domainProbe) domainMember(id int, x value.Word, d *p.DomainTest, from s
 				return false
 			}
 			if value.KindOf(x) == value.Text {
-				if w.code.Strings[x>>2] == "" {
+				if w.Pool.Strings[x>>2] == "" {
 					return true
 				}
 				w.unsupported(id, "string in symbolic sequence domain")

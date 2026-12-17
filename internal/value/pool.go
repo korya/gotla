@@ -62,6 +62,8 @@ func RankBucket(n int, x Word) int {
 type Pool struct {
 	rank         [LookupBuckets]uint8
 	Strings      []string
+	textIDs      map[string]Word
+	textBytes    int
 	scratch      []temporaryEntry
 	scratchWords int
 	kept         []entry
@@ -395,4 +397,27 @@ func identifier(s string) bool {
 		}
 	}
 	return true
+}
+
+// InternText keeps generated strings valid across scratch resets and shares
+// IDs with literals. Never append into the immutable program's backing array.
+func (p *Pool) InternText(s string) (Word, bool) {
+	if p.textIDs == nil {
+		p.textIDs = make(map[string]Word, len(p.Strings))
+		for i, v := range p.Strings {
+			p.textIDs[v] = String(uint32(i))
+		}
+		p.Strings = p.Strings[:len(p.Strings):len(p.Strings)]
+	}
+	if x, ok := p.textIDs[s]; ok {
+		return x, true
+	}
+	if len(p.Strings) >= 1<<20 || len(s) > 64<<20-p.textBytes {
+		return 0, false
+	}
+	x := String(uint32(len(p.Strings)))
+	p.textIDs[s] = x
+	p.Strings = append(p.Strings, s)
+	p.textBytes += len(s)
+	return x, true
 }

@@ -113,7 +113,7 @@ func Parse(ctx context.Context, file *source.File) (cfg *settings.Config, err *s
 		}
 		p.i++
 		switch key {
-		case "POSTCONDITION", "PERIODIC", "TYPE", "TYPE_CONSTRAINT":
+		case "PERIODIC", "TYPE", "TYPE_CONSTRAINT":
 			return nil, p.Span(p.i-1).Error("unsupported", "unsupported directive %s", key)
 		}
 		// A list may have no entries, for example when every property

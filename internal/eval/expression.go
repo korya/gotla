@@ -11,6 +11,15 @@ import (
 func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	pool := w.Pool
 	switch i.Op {
+	case p.DirectedPath, p.UndirectedPath:
+		return value.Bool(w.path(id, i, from))
+	case p.Diameter:
+		if w.stats == nil {
+			w.unsupported(id, "TLCGet stats before completion")
+		}
+		return value.Int(w.stats.diameter)
+	case p.ToString:
+		return w.toString(id, i.A, from)
 	case p.GetRegister, p.SetRegister:
 		return w.register(id, i, from)
 	case p.Assert:
@@ -301,6 +310,9 @@ func (w *Worker) exponent(id int, a, b int64) value.Word {
 func (w *Worker) register(id int, i p.Instr, from state.View) value.Word {
 	index := w.get(i.A, from)
 	if value.KindOf(index) == value.Text {
+		if i.Op == p.GetRegister && w.stats != nil && w.Pool.Strings[index>>2] == "distinct" {
+			return value.Int(w.stats.count)
+		}
 		if i.Op == p.GetRegister {
 			w.unsupported(id, "TLCGet")
 		}

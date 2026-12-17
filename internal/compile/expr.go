@@ -20,7 +20,7 @@ var binary = map[string]p.Op{
 }
 var standard = map[string]p.Op{
 	"\\cap": p.Intersect, "\\intersect": p.Intersect, "\\cup": p.Union, "\\union": p.Union,
-	"Assert": p.Assert,
+	"Assert": p.Assert, "ToString": p.ToString,
 	"PrintT": p.Print, "Print": p.PrintValue, "Cardinality": p.Size, "Append": p.Append, "Len": p.Length, "Head": p.Head, "Tail": p.Tail,
 }
 
@@ -74,7 +74,7 @@ func (c *compiler) expr(n node, phase mode, depth int) int {
 func independent(code []p.Instr, firstLocal int) bool {
 	for _, op := range code {
 		switch op.Op {
-		case p.Current, p.After, p.Candidate, p.Probe, p.Print, p.PrintValue, p.GetRegister, p.SetRegister:
+		case p.Current, p.After, p.Candidate, p.Probe, p.Print, p.PrintValue, p.GetRegister, p.SetRegister, p.Diameter:
 			return false
 		case p.Save, p.Local:
 			if op.A < firstLocal {
@@ -427,6 +427,9 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		c.out.Composite = true
 		return c.add(n, p.Instr{Op: p.FunctionSpace, A: sub(a), B: sub(a.next())})
 	case s.Quantifier, s.Function, s.Filter, s.Image:
+		if id, ok := c.pathQuery(n, phase, depth); ok {
+			return id
+		}
 		if id := c.table(n); id != 0 {
 			c.effects++
 			return id

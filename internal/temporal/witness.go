@@ -101,6 +101,7 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 	pending, loopTarget := false, false
 	goal := m.Goal
 	triggered, failed := false, false
+	seenFalse := make([]bool, goal.Alternatives)
 	if goal.Kind == p.InitialAlways || goal.Kind == p.InitialEventually {
 		if !g.Facts(w.States[0]).True[goal.Trigger] {
 			return invalid
@@ -136,6 +137,13 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 		case p.Recurs:
 			if i >= w.Loop-1 && f.True[goal.Target] {
 				return invalid
+			}
+		case p.SomeStabilizes:
+			triggered = triggered || allTriggered(goal, f.True)
+			if i >= w.Loop-1 {
+				for j := range seenFalse {
+					seenFalse[j] = seenFalse[j] || !f.True[goal.Target+2*j]
+				}
 			}
 		case p.StabilizesAfter:
 			triggered = triggered || f.True[goal.Trigger]
@@ -185,6 +193,9 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 		return invalid
 	}
 	if (goal.Kind == p.InitialAlways || goal.Kind == p.AlwaysAfter || goal.Kind == p.Stabilizes) && !failed {
+		return invalid
+	}
+	if goal.Kind == p.SomeStabilizes && (!triggered || slices.Contains(seenFalse, false)) {
 		return invalid
 	}
 	if goal.Kind == p.StabilizesAfter && (!triggered || !failed) {

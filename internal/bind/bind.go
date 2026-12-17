@@ -73,7 +73,7 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		switch key {
 		case "CONSTANT":
 			key += ":" + e.Module + ":" + e.Name
-		case "INVARIANT", "PROPERTY":
+		case "INVARIANT", "PROPERTY", "POSTCONDITION":
 			key = "check:" + e.Name
 		case "CONSTRAINT", "ACTION_CONSTRAINT":
 			key += ":" + e.Name
@@ -156,6 +156,12 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		expr := r.Expr{Module: x.Module, ID: t.Last(x.ID), Env: x.Context}
 		ob := model.Obligation{Request: e, Expr: expr, Kind: e.Directive}
 		switch e.Directive {
+		case "POSTCONDITION":
+			if x.Level != r.Constant {
+				return nil, problem(e, "postcondition cannot reference state variables")
+			}
+			m.Postconditions = append(m.Postconditions, ob)
+			m.Checks = append(m.Checks, e.Name)
 		case "ALIAS":
 			if x.Level > r.Action {
 				return nil, problem(e, "alias must be a state or action expression")
@@ -271,6 +277,13 @@ func fairnessBody(t *s.Tree, i s.ID) bool {
 	case s.Group:
 		return fairnessBody(t, t.First(i))
 	case s.List, s.Binary:
+		if t.Name(i) == "=>" {
+			rhs := t.Last(i)
+			for t.Nodes[rhs].Kind == s.Group {
+				rhs = t.First(rhs)
+			}
+			return t.Nodes[rhs].Kind == s.Fair
+		}
 		if t.Name(i) != `/\` {
 			return false
 		}

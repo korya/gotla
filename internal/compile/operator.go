@@ -62,7 +62,7 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 	if x.Name == "TLCGet" || x.Name == "TLCSet" {
 		// Register writes during exploration can change the successors of
 		// an already visited state. Only setup assumptions may use them.
-		if !c.assuming {
+		if !c.assuming && !(c.finishing && x.Name == "TLCGet") {
 			n.unsupported(x.Name)
 		}
 		c.effects++
@@ -156,6 +156,10 @@ func (c *compiler) configField(call node, field string, depth int) (int, bool) {
 		return 0, false
 	}
 	key := c.resolve(call.last(), depth+1)
+	if c.finishing && key.kind() == s.Literal && key.name() == `"stats"` && field == "diameter" {
+		c.effects++
+		return c.add(call, p.Instr{Op: p.Diameter, Effect: true}), true
+	}
 	if key.kind() != s.Literal || key.name() != `"config"` {
 		return 0, false
 	}

@@ -82,6 +82,22 @@ func (w *Worker) prepareTemporal(code *p.Program, b temporalBudget) (_ *p.Progra
 			})
 			continue
 		}
+		if g.Kind == p.SomeStabilizes {
+			// One counterexample must refute every choice on the same
+			// behavior. Keep these as a single goal, including empty sets.
+			start := len(out.Predicates)
+			w.expandDomain(g.Domain, &b, func(values []value.Word) {
+				for _, id := range []int{g.Trigger, g.Target} {
+					test := t.Predicates[id]
+					test.Values = values
+					out.Predicates = append(out.Predicates, test)
+				}
+				g.Alternatives++
+			})
+			g.Trigger, g.Target = start, start+1
+			out.Goals = append(out.Goals, g)
+			continue
+		}
 		// Each binding needs independent trigger and target columns. A
 		// response for one participant cannot discharge another's goal.
 		emit := func(values []value.Word) {
@@ -135,6 +151,9 @@ func (w *Worker) expandDomain(d *p.TemporalDomain, b *temporalBudget, emit func(
 			b.fail("action")
 		}
 		b.instances--
+		if d.Guard != nil && !w.yes(*d.Guard, nil) {
+			return
+		}
 		if emit == nil {
 			return
 		}

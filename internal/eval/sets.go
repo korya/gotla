@@ -271,21 +271,45 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 	return pool.Set(out)
 }
 
-func (w *Worker) power(id int, a []value.Word) value.Word {
-	var out []value.Word
+// A canonical set orders elements by cardinality, then lexicographically.
+// Generate the index combinations in that order. Each subset is already
+// sorted, so neither the subsets nor the powerset need another sort.
+func (w *Worker) subsets(id int, a []value.Word, visit func(value.Word)) {
 	if len(a) > 18 {
 		w.unsupported(id, "powerset size")
 	}
-	for mask := 0; mask < 1<<len(a); mask++ {
-		w.poll()
-		var group []value.Word
-		for j, x := range a {
-			if mask&(1<<j) != 0 {
-				group = append(group, x)
+	var positions [18]int
+	for size := 0; size <= len(a); size++ {
+		for j := range size {
+			positions[j] = j
+		}
+		for {
+			w.poll()
+			v, items := w.Pool.Alloc(value.Set, size)
+			for j := range items {
+				items[j] = a[positions[j]]
+			}
+			visit(v)
+			j := size - 1
+			for j >= 0 && positions[j] == len(a)-size+j {
+				j--
+			}
+			if j < 0 {
+				break
+			}
+			positions[j]++
+			for k := j + 1; k < size; k++ {
+				positions[k] = positions[k-1] + 1
 			}
 		}
-		out = append(out, w.Pool.Set(group))
 	}
+}
 
-	return w.Pool.Set(out)
+func (w *Worker) power(id int, a []value.Word) value.Word {
+	if len(a) > 18 {
+		w.unsupported(id, "powerset size")
+	}
+	result, out := w.Pool.Alloc(value.Set, 1<<len(a))
+	w.subsets(id, a, func(v value.Word) { out[0] = v; out = out[1:] })
+	return result
 }

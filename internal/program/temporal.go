@@ -26,6 +26,7 @@ type StatePredicate struct {
 // It is shared across all concrete instances of one clause.
 type TemporalDomain struct {
 	Groups, Slots []int
+	Guard         *int // Optional pure test over the current binding.
 	At            source.Location
 }
 
@@ -58,6 +59,7 @@ const (
 	InitialEventually // P => <>Q
 	InitialAlways     // P => []Q
 	AlwaysAfter       // [](P => []Q)
+	SomeStabilizes    // [](\E i : P(i) => <>[]Q(i))
 	StabilizesAfter   // [](P => <>[]Q)
 )
 
@@ -67,5 +69,6 @@ type Goal struct {
 	Kind            GoalKind
 	Domain          *TemporalDomain // state goal template, expanded before exploration
 	Trigger, Target int
+	Alternatives    int      // Consecutive trigger and target columns for SomeStabilizes.
 	Fairness        Fairness // also identifies the action for RecurringAction
 }
