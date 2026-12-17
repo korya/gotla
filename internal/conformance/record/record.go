@@ -51,6 +51,7 @@ type Invocation struct {
 type Capture struct {
 	Exit              int
 	WallNS, PeakBytes int64
+	CPUNS             int64  `json:",omitempty"` // Direct child user + system time. Older receipts omit this field.
 	Failure           string `json:",omitempty"`
 	Stdout, Stderr    string `json:"-"`
 }

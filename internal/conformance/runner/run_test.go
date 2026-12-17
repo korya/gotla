@@ -13,9 +13,9 @@ import (
 
 func TestRun(t *testing.T) {
 	dir := t.TempDir()
-	in := record.Invocation{Path: "/bin/sh", Args: []string{"-c", "echo out; echo err >&2; exit 13"}}
+	in := record.Invocation{Path: "/bin/sh", Args: []string{"-c", "i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; echo out; echo err >&2; exit 13"}}
 	r := Run(t.Context(), in, dir, dir, nil)
-	if r.Exit != 13 || r.Stdout != "out\n" || r.Stderr != "err\n" || r.Failure != "" || r.PeakBytes <= 0 || r.WallNS <= 0 {
+	if r.Exit != 13 || r.Stdout != "out\n" || r.Stderr != "err\n" || r.Failure != "" || r.PeakBytes <= 0 || r.CPUNS <= 0 || r.WallNS <= 0 {
 		t.Fatalf("%+v", r)
 	}
 	in.Args = []string{"-c", "/bin/sleep 30"}
