@@ -2,7 +2,7 @@
 
 Gotla and TLC agree on **111 of 111 conclusive pairs**. TLC gave a conclusive result on 111 of 188 pairs. Three matches have independent verification. The other 108 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-A [separate investigation of the 77 reference gaps](reference-gaps/summary.md) recovered 31 repeatable TLC results across several profiles. The [latest retries](response/retries/summary.md) increased agreement from nine to 16. Gotla stopped before a verdict on 15, and 46 lack a usable reference. These retries do not change the frozen comparison below.
+A [separate investigation of the 77 reference gaps](reference-gaps/summary.md) recovered 31 repeatable TLC results across several profiles. The [latest retries](operators/retries/summary.md) increased agreement from 16 to 25. One passing model has a different state count, five stop before a verdict and 46 lack a usable reference. These retries do not change the frozen comparison below.
 
 | Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) | [Initial predicates and action arguments](initial-actions/summary.md) | [Six additional agreements](conclusive/summary.md) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -780,6 +780,10 @@ The [frozen survey](response/summary.md) at `475eeea` retained all 111 agreement
 The [separate retries](response/retries/summary.md) added six matching passes and a `SafetyInvariant` violation. Pinned TLC replayed the 12-state safety trace. These seven configurations need additional sources or a longer reference deadline. Keep them separate from the frozen comparison.
 
 The candidate passed all 90 native acceptance trials. The same source tree also completed 88 front-end trials without gaps.
+
+## Infix operators and counterexample aliases
+
+The [frozen survey](operators/summary.md) at `adb2d5d` retained all 111 agreements. On the [separate retries](operators/retries/summary.md), nine more configurations matched in both rounds. TLC replayed all 133 concrete transitions across the three new violations. MCKVsnap passed with different state counts. A diagnostic TLC run without symmetry reproduced all 189,664 states in gotla's full temporal graph.
 
 ## Evidence and reproduction
 

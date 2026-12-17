@@ -272,11 +272,11 @@ Hash and compare values by TLA+ meaning. A set's construction order cannot affec
 
 This design combines [Manyan's direct hashing and selective encoding](https://github.com/soasme/manyan/blob/v0.23.0/docs/optimizations.md) with [everystate's slot-based execution](https://github.com/mattzcarey/everystate/blob/v0.4.6/ARCHITECTURE.md). Exact comparison costs memory. Measure packed state bytes against shared composite values using the same verdicts, traces, and output.
 
-#### Safety checks with a view
+#### State identity with a view
 
-The binder resolves `VIEW` to a state expression. The compiler accepts a variable or a tuple of distinct variables and records their slot indices. It rejects combinations with symmetry reduction or temporal goals. Merging states by projection can change the set of reachable loops.
+The binder resolves `VIEW` to a state expression. A variable or tuple of distinct variables uses a slot index. A computed expression uses a separate evaluator sharing the value pool. The store interns the computed key before releasing temporary values. A view cannot be combined with symmetry reduction.
 
-The CLI selects `store.WithView` through the same visited-state interface. The index compares only projected values. `Lookup` returns the first complete state for the key so the checker can expand it and reconstruct concrete traces. The store [tests](../internal/store/view_test.go) cover collisions, temporary values, capacity and representative selection.
+`store.Projected` retains the first complete state for each key for expansion and replay. When temporal checks require an exact graph, each repeated key triggers a comparison of every concrete variable. A collision between distinct states stops the check before the graph records the edge. See the [store tests](../internal/store/view_test.go).
 
 #### Symmetry reduction
 
@@ -316,6 +316,8 @@ For [initial states](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org
 The [temporal engine](../internal/temporal) checks for an infinite behavior that satisfies the specification and violates a requested property. Build a compact graph only when the bound model requires temporal analysis. Register every admitted initial ID and every reachable vertex, even when it has no outgoing edges.
 
 The graph reader supplies initial IDs, outgoing transitions, and the facts required by the monitor. Include state predicates, enabledness, and action predicates for real and permitted stuttering steps. The evaluator computes facts after safety exhaustion. A separate assignment frame tests enabledness in the defining module, including abstract variables supplied through an instance. A test can supply them directly without a store or evaluator.
+
+The compiler lowers an optional `ALIAS` separately from search instructions. It shares variable slots and literal IDs. The trace builder supplies the current and successor states to an optional projection callback. Each evaluation uses fresh frames and copies display fields into `result.Trace.Aliases`. Unsupported display operations and evaluation faults stay local to the projection. The concrete witness, property and exit status stay intact.
 
 Keep the graph and read-only state lookup available until analysis and witness reconstruction finish. The result owns its trace values before the run releases the store. No borrowed scratch memory can cross that boundary.
 
