@@ -1315,6 +1315,7 @@ Init == x \in A /\ y \in B
 Next == x' \in A /\ y' \in B
 OK == x \in A /\ y \in B
 Live == <>OK
+Respond == OK ~> OK
 Bad == []<>(x = y)
 Conditional(S) == IF Cardinality(S)>1 THEN Permutations(S) ELSE {}
 Pick(S,T) == IF Cardinality(S)>Cardinality(T) THEN Conditional(S) ELSE Conditional(T)
@@ -1330,13 +1331,14 @@ Both == Permutations(A) \union Permutations(B)
 			{"nested helper", "Pick(B,A)", "", 2},
 			{"false selects second group", "IF A={} THEN Permutations(A) ELSE Permutations(B)", "", 3},
 			{"unselected invalid domain", `IF TRUE THEN Permutations(A) ELSE Permutations({1 \div 0})`, "", 2},
-			{"conditional temporal graph", "Conditional(A)", "PROPERTY Live", 6},
+			{"back edge between orbits", "Conditional(A)", "PROPERTY Live", 6},
 			{"single group", "Permutations(A)", "", 2},
 			{"two independent groups", `Permutations(A) \cup Permutations(B)`, "", 1},
 			{"alias and union", "Both", "", 1},
 			{"empty", "Permutations({})", "", 6},
 			{"singleton", "Permutations({CHOOSE a \\in A : TRUE})", "", 6},
-			{"full temporal graph", "Both", "PROPERTY Live", 6},
+			{"all images satisfy target", "Both", "PROPERTY Live", 1},
+			{"full temporal graph", "Both", "PROPERTY Respond", 6},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				c := project(t, model+"Sym == "+tc.expression, cfg+tc.extra)
@@ -1345,6 +1347,12 @@ Both == Permutations(A) \union Permutations(B)
 				}
 			})
 		}
+		t.Run("temporal orbit limit", func(t *testing.T) {
+			c := project(t, model+"Sym == Permutations(A)", cfg+"PROPERTY Live")
+			if got := check(t, c, 2, "--max-states", "1"); got.Cause != "state-limit" || got.Exhaustive || len(got.Completed) != 0 {
+				t.Fatal(got)
+			}
+		})
 		t.Run("temporal violation", func(t *testing.T) {
 			c := project(t, model+"Sym == Both", cfg+"PROPERTY Bad")
 			if got := check(t, c, 1); got.Property != "Bad" || got.Trace == nil {
