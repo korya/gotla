@@ -126,16 +126,16 @@ See the [CLI contract](docs/acceptance.md#provisional-cli-contract) for result f
 
 gotla can run many existing TLC models unchanged. It supports a subset of TLA+ and uses its own command line. Check your model with both tools before replacing TLC in CI.
 
-The [compatibility survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111. **The development build agreed on 103 of those 111 pairs.** Three agreements have independent verification so far.
+The [compatibility survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111. **The development build agreed on 105 of those 111 pairs (94.6%).** Three agreements have independent verification so far.
 
 | Survey outcome | Pairs |
 | --- | ---: |
 | Independently verified agreement | 3 |
-| Agreement awaiting review | 100 |
-| Gaps in gotla | 8 |
+| Agreement awaiting review | 102 |
+| Gaps in gotla | 6 |
 | No conclusive TLC result | 77 |
 
-Look up a specific model in the [per-model results](experiments/milestone-6.5/instances/pairs.csv). [v0.2.0](experiments/milestone-6.5/lambda/pairs.csv) matched 97 pairs. The development build adds six matches across ReadersWriters, allocator, MisraReachability and glowingRaccoon. One graph configuration uses random samples, so a matching verdict can cover different graphs.
+Look up a specific model in the [per-model results](experiments/milestone-6.5/initial-actions/pairs.csv). [v0.2.0](experiments/milestone-6.5/lambda/pairs.csv) matched 97 pairs. The development build adds eight matches across ReadersWriters, allocator, MisraReachability, glowingRaccoon, Echo and LockHS. One graph configuration uses random samples, so a matching verdict can cover different graphs.
 
 ### What v0.2.0 can check
 

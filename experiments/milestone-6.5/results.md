@@ -1,16 +1,16 @@
 # TLC compatibility survey
 
-Gotla and TLC agree on **103 of 111 conclusive pairs**. Three matches have independent verification. The other 100 need review of the configured checks and evidence. The same frozen reference covers each change.
+Gotla and TLC agree on **105 of 111 conclusive pairs (94.6%)**. Three matches have independent verification. The other 102 need review of the configured checks and evidence. The same frozen reference covers each change.
 
-| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
-| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
-| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 | 97 | 100 |
-| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 | 11 | 8 |
-| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
+| Result | [Baseline](baseline/summary.md) | [Proof syntax](updated/summary.md) | [Quantified fairness](fairness/summary.md) | [Set union](union/summary.md) | [Finite sets](finite/summary.md) | [Sequences](sequence/summary.md) | [Temporal properties](temporal/summary.md) | [Syntax and configuration](frontend/summary.md) | [Symmetry](symmetry/summary.md) | [Integer domains](domains/summary.md) | [Enabled actions](enabled/summary.md) | [Stability](stability/summary.md) | [Recursive functions](recursion/summary.md) | [Lookups](lookups/summary.md) | [LAMBDA](lambda/summary.md) | [Sequence operations](sequence-operations/summary.md) | [Instances and products](instances/summary.md) | [Initial predicates and action arguments](initial-actions/summary.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Declared exhaustive pairs | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 | 188 |
+| Conclusive reference pairs | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 111 |
+| Verified matches | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Agreements awaiting review | 26 | 29 | 31 | 36 | 38 | 41 | 52 | 72 | 79 | 82 | 86 | 88 | 91 | 91 | 94 | 97 | 100 | 102 |
+| Candidate gaps | 82 | 79 | 77 | 72 | 70 | 67 | 56 | 36 | 29 | 26 | 22 | 20 | 17 | 17 | 14 | 11 | 8 | 6 |
+| Discrepancies after mapping | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Reference gaps | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 | 77 |
 
 Reference coverage was 111/188 (59.0%). Verified compatibility was 3/111 (2.7%). Verified reach was 3/188 (1.6%). The size of the reviewed set limits those last two measures.
 
@@ -30,7 +30,7 @@ At that stage, four other proof cases still failed. SimpleRegular reached name r
 
 - EWD840 and MCPaxosTiny passed the reviewed front-end and configuration checks and matched 302 and 3,921 distinct states respectively. EWD840 also requires the temporal completion marker.
 - Both DieHard witnesses start with empty jugs, obey the six permitted operations and reach the first state with four units in the big jug. Each trace is replayed independently.
-- Of the 100 agreements awaiting review, 90 were passes with matching counts and ten were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
+- Of the 102 agreements awaiting review, 92 were passes with matching counts and ten were violations. In SpecificationRefinement, `bad.cfg` requests only `Refinement`, which expands to `Mapping!Spec`. TLC identifies the boxed action in `abstract.tla` at line 28, columns 17–29. The mapping is restricted to those three file hashes. This case still needs binding review and independent witness replay.
 - Timeouts accounted for 48 of the 77 reference gaps. Missing imports blocked 24 more pairs. Four had other TLC errors and one required an external executable dependency. The harness skipped the Hanoi class file and kept the pair in the inventory.
 
 ## Quantified fairness follow-up
@@ -546,11 +546,15 @@ The [sequence operations survey](sequence-operations/summary.md) changes exactly
 | AllocatorRefinement | `\circ` | 1,690 | SimpleAllocator, deadlock |
 | ReadersWriters/MC | `SelectSeq` | 21,527 | TypeOK, Safety, Liveness, deadlock |
 
-The allocator removes a queue entry by concatenating two slices. Removing the first or last item requires one empty slice. ReadersWriters filters a queue by request type. Once that worked, its `ReadOrWrite` action exposed another problem. The compiler had treated an entire `CASE` as a Boolean test. It now generates the selected arm's assignments, including `UNCHANGED`, as it does for `IF`. A disabled arm cannot fall through to another arm.
+The allocator removes a queue entry by concatenating two slices. Removing the first or last item requires one empty slice.
+
+ReadersWriters filters a queue by request type. Once that worked, its `ReadOrWrite` action exposed another problem. The compiler had treated an entire `CASE` as a Boolean test. It now generates the selected arm's assignments, including `UNCHANGED`, as it does for `IF`. A disabled arm cannot fall through to another arm.
 
 ### Sequence controls
 
-In 20 separate comparisons with TLC 2.19, 18 had matching values or evaluation errors. The other two used string inputs. TLC returned `"ab"` for `SubSeq("abc",1,2)` and `<<"a","b","c">>` for `SelectSeq("abc", LAMBDA a: TRUE)`. Gotla reported both as incomplete. The [CLI tests](../../cmd/gotla/finite_test.go) also cover state capture, nested predicates, counterexamples and action branches. A bare standard operator such as `PrintT` fails as a predicate on a nonempty sequence in TLC 2.19. The lambda form works.
+In 20 separate comparisons with TLC 2.19, 18 had matching values or evaluation errors. The other two used string inputs. TLC returned `"ab"` for `SubSeq("abc",1,2)` and `<<"a","b","c">>` for `SelectSeq("abc", LAMBDA a: TRUE)`. Gotla reported both as incomplete.
+
+The [CLI tests](../../cmd/gotla/finite_test.go) also cover state capture, nested predicates, counterexamples and action branches. A bare standard operator such as `PrintT` fails as a predicate on a nonempty sequence in TLC 2.19. The lambda form works.
 
 Four additional action controls matched TLC on initial assignments, multiple successors, overlapping conditions and fallback selection. The full acceptance suite passed all 90 trials.
 
@@ -568,7 +572,7 @@ Medians of five separate processes per completed combination on an Apple M4 Max,
 
 On the three newly supported models, gotla took 1.96–2.16 times Manyan's elapsed time and used 1.52–2.01 times its peak memory. Manyan reports aggregate completion. These observations do not establish independent property coverage or qualify a release.
 
-With Go 1.27.5 the median of five samples was 1,532 ns, 5,376 bytes and 34 allocations to compile the selection fixture. Slicing 64 elements and retaining 48 in order took 995.1 ns with zero heap allocations per operation after warm-up.
+Compiling the selection fixture took 1,532 ns, 5,376 bytes and 34 allocations. These are medians of five samples with Go 1.27.5. Slicing 64 elements and retaining 48 in order took 995.1 ns with zero heap allocations per operation after warm-up.
 
 ```sh
 go test -run '^$' -bench '^BenchmarkSequence(Lower|Operations)$' -count=5 -benchtime=200ms -benchmem ./internal/{compile,eval}
@@ -594,13 +598,15 @@ Six rows without a conclusive reference changed diagnostics. Four now get past `
 
 ### Controls
 
-In 33 small comparisons with TLC 2.19, both tools produced 17 passes, 14 rejected assumptions or evaluation errors, one syntax error and one invariant violation. The [CLI scenarios](../../cmd/gotla/finite_test.go) exercise argument scope, false theorems, tuple shape, function override order and product operand errors. A mismatch or empty candidate cannot mask a division by zero in a later factor.
+Gotla and TLC 2.19 agreed in 33 small comparisons. Both tools produced 17 passes, 14 rejected assumptions or evaluation errors, one syntax error and one invariant violation. The [CLI scenarios](../../cmd/gotla/finite_test.go) exercise argument scope, false theorems, tuple shape, function override order and product operand errors. A mismatch or empty candidate cannot mask a division by zero in a later factor.
 
-On separate copies of each graph model we printed the graph count and the four theorem results, then required the fourth result to be false. Both tools reported 512 and 5 graphs respectively in those trials, printed four true values and rejected the false assumption. Changing `thirdCycleProduct` to require a nonzero initial product gave an initial-state violation in both tools. The original survey inputs were unchanged. All 90 acceptance trials passed.
+On copies of each graph model, we printed the graph count and the four theorem results. We then required the fourth result to be false. Both tools reported 512 and 5 graphs respectively in those trials, printed four true values and rejected the false assumption. Changing `thirdCycleProduct` to require a nonzero initial product gave an initial-state violation in both tools. The original survey inputs were unchanged. All 90 acceptance trials passed.
 
 ### Performance of the instance and product changes
 
-Medians of five completed CLI runs per cell on an Apple M4 Max with one worker. The values are **CPU milliseconds / elapsed milliseconds / peak RSS MiB**. CPU includes user and system time. We rotated tool order, used fresh input copies, set `GOMEMLIMIT=512MiB` for gotla and checked verdicts and state counts. The earlier build stopped before checking the three new cases. Manyan reports aggregate completion. Random draws were independent across runs.
+Medians of five completed CLI runs per cell on an Apple M4 Max with one worker. The values are **CPU milliseconds / elapsed milliseconds / peak RSS MiB**. CPU includes user and system time. We rotated tool order, used fresh input copies, set `GOMEMLIMIT=512MiB` for gotla and checked verdicts and state counts.
+
+The earlier build stopped before checking the three new cases. Manyan reports aggregate completion. Random draws were independent across runs.
 
 | Model | Previous build 13f6f8e | gotla f5fa2bd | Manyan 0.23.0 |
 | --- | ---: | ---: | ---: |
@@ -619,21 +625,67 @@ The initial EWD840 timing varied by almost a millisecond between builds. A separ
 
 The three new cases took 1.57–2.39 times Manyan's elapsed time. The graph checks used 2.87–2.95 times its peak RSS. These are additional compatibility workloads outside the four release benchmarks.
 
-On Go 1.27.5 the median of five samples was 341.9 ns, 800 bytes and eight allocations to resolve two instance uses. Enumerating the 64 triples from three four-element sets took 340.7 ns with zero heap allocations per operation after warm-up.
+Resolving two instance uses took 341.9 ns, 800 bytes and eight allocations. These are medians of five samples with Go 1.27.5. Enumerating the 64 triples from three four-element sets took 340.7 ns with zero heap allocations per operation after warm-up.
 
 ```sh
 go test -run '^$' -bench '^Benchmark(InstanceArguments|CartesianProduct)$' -benchmem -count=5 -benchtime=200ms ./internal/resolve ./internal/eval
 ```
 
+## Initial predicates and action arguments
+
+The [survey](initial-actions/summary.md) retained all 103 previous agreements and added two. Both runs of each model matched TLC 2.19 on the original files. The two new agreements still need independent verification.
+
+| Model | Previous result | Both TLC and gotla | Checks completed by gotla |
+| --- | --- | --- | --- |
+| MCEcho | Multiple initial predicates unsupported | Pass, 75 states | `TypeOK`, `AncestorProperties`, deadlock |
+| LockHS | `UNCHANGED` expression unsupported | Pass, 28 states | `TypeOKHS`, `InvHS`, `LockInv`, `Spec`, `PSpec`, deadlock |
+
+Echo starts with `PrintT(R) /\ Spec`. Gotla now evaluates each initial predicate in source order before admitting a state. It printed the graph once in each trial. Echo also calls `Assert` inside an action. A failed assertion stops the run with an evaluation error.
+
+LockHS passes an action through `NoStutter(NoHistoryChange(l0(self)))`. Evaluating the argument as a Boolean lost the assignments it needed to make. Gotla now expands the action where the wrapper uses it, preserving the caller's bindings.
+
+Only one other [pair](initial-actions/pairs.csv) changed diagnostics. The asynchronous Byzantine agreement model reached an unsupported temporal formula after passing the tuple check. TLC timed out in both rounds, so it remains a reference gap.
+
+### Focused checks
+
+All 11 small [CLI scenarios](../../cmd/gotla/finite_test.go) agreed with TLC. Eight passed, two violated an invariant and one stopped on a failed assertion. The controls cover an empty initial set, output order, nested action arguments, computed expressions under `UNCHANGED` and both assertion outcomes. The full acceptance suite passed all 90 trials.
+
+### Performance of Echo and LockHS
+
+The table reports medians of 15 measured launches per tool and model after one warm-up. Values are **CPU milliseconds / elapsed milliseconds / peak RSS MiB**. CPU combines user and system time. Each run used a fresh input copy, one worker and an Apple M4 Max. We rotated tool order and set `GOMEMLIMIT=512MiB` for gotla. We checked each verdict and distinct-state count.
+
+| Model | Previous build eacffc6 | gotla 63c0adb | Manyan 0.23.0 |
+| --- | ---: | ---: | ---: |
+| MCEcho | Incomplete | 180.461 / 176.426 / 19.750 | 4.868 / 6.490 / 4.500 |
+| LockHS | Incomplete | 5.397 / 6.497 / 8.016 | 6.537 / 8.261 / 5.875 |
+| EWD840 | 6.636 / 7.790 / 6.625 | 6.705 / 7.722 / 6.750 | 5.277 / 7.045 / 4.422 |
+| MCPaxosTiny | 154.379 / 155.483 / 11.000 | 155.305 / 156.328 / 11.000 | 162.817 / 164.983 / 7.203 |
+
+The two public release workloads changed by less than 1% in elapsed time. Echo and LockHS are additional compatibility cases. Echo took 27.2 times Manyan's elapsed time and 4.4 times its peak RSS. LockHS finished faster than Manyan and used more memory.
+
+### Echo diagnostic runs
+
+The cost concentrates in the recursive transitive closure that `AncestorProperties` uses. Each diagnostic used a separate copy and kept the same 75 states. The elapsed times below are five-run medians after one warm-up.
+
+| Change on the copy | gotla elapsed (ms) |
+| --- | ---: |
+| Original model | 177.166 |
+| Remove the `IsConnected` assumption | 169.327 |
+| Omit `AncestorProperties` | 8.839 |
+| Omit both | 4.242 |
+| Expand the closure for three nodes with both checks enabled | 5.006 |
+
+The last control replaced the recursive `trcl[n]` with four named definitions in `Relation.tla`. Each level used the preceding relation, starting with the original edges at level zero. This rewrite depends on the configured node count. It suggests testing reuse of intermediate relations within one evaluation. The survey and Manyan comparison use the original model.
+
 ## Evidence and reproduction
 
-Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The seventeen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
+Follow the [development procedure](../../docs/development.md#survey-tlc-compatibility). The eighteen reports in the table use the same pinned Examples inputs, six library files and reference receipt. We ran two trials per stage with a six-second deadline per process, one checker worker, up to five concurrent processes and separate working directories.
 
 Java uses a 512 MiB maximum heap. Go uses a 512 MiB soft memory target. This measures compatibility under a fixed budget. It is unsuitable for a speed comparison.
 
 The baseline binary came from `1a759c2`. The proof, fairness, set union and finite set builds came from `4fc6183`, `fda3f86`, `8b483df` and `2aad55b` respectively. The sequence build came from `bb4ea79`, the temporal build from `4fe031e` and the syntax and configuration build from `76d52ca`. The symmetry build came from `fd183fd` and the integer domain build from `27b63e6`. The enabled action build came from `70fce9e` and the stability build from `a2bf52c`. The recursive function build came from `75b4201` and the ordinary lookup build from `bb95d6a`.
 
-The LAMBDA build came from `5a85f36`. The sequence operations build came from `cfb9aa7`. The instance and product build came from `f5fa2bd`.
+The LAMBDA build came from `5a85f36`. The sequence operations build came from `cfb9aa7`. The instance and product build came from `f5fa2bd`. The initial predicate and action argument build came from `63c0adb`.
 
 The earlier pilot below uses different budgets and dependencies. Keep its retries separate from the main survey.
 

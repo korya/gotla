@@ -72,7 +72,13 @@ Inspect [Milestone 2](milestones/milestone-2.md) for module boundaries and the [
 
 The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences and TLC. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. It does not verify proofs, translate algorithms or format source.
 
-General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as views and aliases produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a basic `SPECIFICATION` with a complete variable tuple.
+General higher-order level inference, user-defined operator syntax and proof forms beyond the corpus need further compatibility work. Some valid language forms can still produce input diagnostics. Unsupported configuration features such as views and aliases produce an incomplete result. `check` supports one worker. The checker supports direct `INIT` and `NEXT` and a `SPECIFICATION` with a complete variable tuple.
+
+A `SPECIFICATION` can combine several initial predicates with one boxed next action. Gotla evaluates the predicates in source order and emits only states that satisfy them all. For example, `PrintT(R) /\ Spec` prints the relation before generating the initial states of `Spec`.
+
+An action passed to another operator can assign successor values. In `Keep(A) == A /\ UNCHANGED y`, calling `Keep(x'=1)` sets the next value of `x` and preserves `y`. A computed expression such as `UNCHANGED (x+y)` compares the two values once the action has assigned the successor variables.
+
+TLC's `Assert(condition, message)` evaluates both arguments, even on success. A condition other than `TRUE` stops the run with an evaluation error at the call site. Gotla omits the message value if rendering it would exceed 4,096 bytes.
 
 A variable-free module can omit behavior directives. In this case `check` evaluates assumptions and configured constant invariants and properties, then reports zero states. A variable or a partial `INIT`/`NEXT` pair still requires a complete behavior. Empty configuration lists and unused unqualified literal assignments are allowed. Unknown replacement operators and missing constant assignments are errors.
 
@@ -267,7 +273,7 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
   go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [instance and product report](../experiments/milestone-6.5/instances/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+For offline reporting use the two saved `directory:sha256` values. The [Echo and LockHS report](../experiments/milestone-6.5/initial-actions/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'
