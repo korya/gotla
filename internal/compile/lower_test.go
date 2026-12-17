@@ -345,3 +345,44 @@ func BenchmarkLambdaLower(b *testing.B) {
 		}
 	}
 }
+
+// SelectSeq(x, LAMBDA v: v = 0). Reuse the resolved lambda and x
+// reference without parsing a module or invoking the evaluator.
+func sequenceModel() *model.Model {
+	m := lambdaModel()
+	mod := m.Project.Root
+	mod.Unit.Tree.Nodes[15].Next = 13
+	mod.Unit.Tree.Nodes[13].Next = 16
+	mod.Refs[15] = r.Reference{Target: &r.Symbol{Name: "SelectSeq", Kind: s.Definition, Arity: 2, Parameters: []int{0, 1}}}
+	return m
+}
+
+func TestSequenceLower(t *testing.T) {
+	code, err := Lower(t.Context(), sequenceModel())
+	if err != nil {
+		t.Fatal(err)
+	}
+	filter := code.Code[code.Invariants[0].Expr]
+	if !code.Composite || filter.Op != p.SelectSeq || code.Code[filter.A].Op != p.Current || filter.B < 0 {
+		t.Fatal(filter)
+	}
+	scope := code.Code[filter.B]
+	if scope.Op != p.Scope || scope.A <= int(filter.Value) {
+		t.Fatal(scope)
+	}
+	eq := code.Code[scope.Value]
+	arg := code.Code[eq.A]
+	if eq.Op != p.Equal || arg.Op != p.Save || code.Code[arg.B].Op != p.Local || code.Code[arg.B].A != int(filter.Value) {
+		t.Fatal(eq, arg)
+	}
+}
+
+func BenchmarkSequenceLower(b *testing.B) {
+	m := sequenceModel()
+	b.ReportAllocs()
+	for b.Loop() {
+		if code, err := Lower(b.Context(), m); err != nil || !code.Composite {
+			b.Fatal(err)
+		}
+	}
+}

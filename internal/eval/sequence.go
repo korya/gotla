@@ -206,3 +206,59 @@ func (d *elementDomain) character(w *Worker, char string) bool {
 	}
 	return false
 }
+
+func (w *Worker) sequenceItems(id int, v value.Word) []value.Word {
+	if value.KindOf(v) == value.Text {
+		w.unsupported(id, "string sequence operation")
+	}
+	return w.seq(id, v)
+}
+
+func (w *Worker) subSeq(id int, args []int, from state.View) value.Word {
+	seq := w.get(args[0], from)
+	pairs := w.sequenceItems(id, seq)
+	lo := w.integer(id, w.get(args[1], from))
+	hi := w.integer(id, w.get(args[2], from))
+	// TLC accepts reversed ranges even when the endpoints lie outside DOMAIN.
+	if lo > hi {
+		return w.Pool.Tuple(nil)
+	}
+	if lo < 1 || hi > int64(len(pairs)/2) {
+		w.bad(id, "SubSeq index outside sequence domain")
+	}
+	if lo == 1 && hi == int64(len(pairs)/2) {
+		return seq
+	}
+	v, result := w.Pool.Alloc(value.Mapping, 2*int(hi-lo+1))
+	for j := 0; j < len(result); j += 2 {
+		w.poll()
+		result[j] = value.Int(j/2 + 1)
+		result[j+1] = pairs[2*int(lo-1)+j+1]
+	}
+	return v
+}
+
+func (w *Worker) selectSeq(id int, i p.Instr, from state.View) value.Word {
+	seq := w.get(i.A, from)
+	pairs := w.sequenceItems(id, seq)
+	if len(pairs) == 0 {
+		return seq
+	}
+	if i.B < 0 {
+		w.bad(id, "SelectSeq requires a named predicate or LAMBDA")
+	}
+	slot := int(i.Value)
+	// Allocate before testing elements so recycling a predicate's scratch
+	// cannot invalidate the partially filled result.
+	result, out := w.Pool.Alloc(value.Mapping, len(pairs))
+	kept := 0
+	for j := 1; j < len(pairs); j += 2 {
+		w.poll()
+		w.locals[slot] = pairs[j]
+		if w.matches(i.B, slot, from) {
+			out[2*kept], out[2*kept+1] = value.Int(kept+1), pairs[j]
+			kept++
+		}
+	}
+	return w.Pool.FinishTuple(result, kept)
+}

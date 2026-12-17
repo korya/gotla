@@ -72,6 +72,8 @@ const (
 	Concat
 	Head
 	Tail
+	SubSeq    // Args[A:B] holds the sequence, first and last indices.
+	SelectSeq // A evaluates the sequence, B the predicate with local slot Value (-1 in B if uncallable).
 	ForAll
 	Exists
 	Choose

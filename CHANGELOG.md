@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- `gotla check` concatenates sequences with `\circ` or `\o`, extracts ranges with `SubSeq` and filters sequences with `SelectSeq`. Tuples and functions indexed from 1 are supported. String inputs to `SubSeq` and `SelectSeq` report an incomplete check.
+- `CASE` arms in initial and next-state actions can now assign variables, including through actions that use `UNCHANGED`.
+
 ## [0.2.0] - 2026-12-17
 
 gotla v0.2.0 checks more existing TLA+ models without changes to their source files. It adds quantified fairness, eventual stability, enabledness tests and support for operator arguments. The CLI still uses one worker.

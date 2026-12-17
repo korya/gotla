@@ -58,3 +58,57 @@ func BenchmarkSequenceMembership(b *testing.B) {
 		}
 	}
 }
+
+// SubSeq(q,2,5) followed by SelectSeq(..., LAMBDA x: x < 3).
+func sequenceWorker() *Worker {
+	return New(&p.Program{
+		Composite: true, Locals: 1,
+		Args: []int{0, 1, 2},
+		Code: []p.Instr{
+			{Op: p.Current}, {Value: value.Int(2)}, {Value: value.Int(5)},
+			{Op: p.SubSeq, B: 3}, {Op: p.Local}, {Value: value.Int(3)},
+			{Op: p.Less, A: 4, B: 5}, {Op: p.SelectSeq, A: 3, B: 6},
+			{Op: p.Current, A: 1}, {Op: p.Equal, A: 7, B: 8},
+		},
+	})
+}
+
+func TestSequenceOperations(t *testing.T) {
+	w := sequenceWorker()
+	one, two, three := value.Int(1), value.Int(2), value.Int(3)
+	q := w.Pool.Keep(w.Pool.Tuple([]value.Word{one, two, three, one, two, one}))
+	want := w.Pool.Keep(w.Pool.Tuple([]value.Word{two, one, two}))
+	mark := w.Pool.Mark()
+	for _, v := range []value.Word{want, q, want} {
+		ok, err := w.Predicate(9, state.View{q, v})
+		if err != nil || ok != (v == want) || w.Pool.Mark() != mark {
+			t.Fatal(ok, err, w.Pool.Mark())
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	w.Context = ctx
+	if _, err := w.Predicate(9, state.View{q, want}); !errors.Is(err, context.Canceled) || w.Pool.Mark() != mark {
+		t.Fatal(err)
+	}
+}
+
+func BenchmarkSequenceOperations(b *testing.B) {
+	w := sequenceWorker()
+	w.code.Code[2].Value = value.Int(65)
+	items := make([]value.Word, 66)
+	var kept []value.Word
+	for j := range items {
+		items[j] = value.Int(j % 4)
+		if j >= 1 && j < 65 && j%4 < 3 {
+			kept = append(kept, items[j])
+		}
+	}
+	row := state.View{w.Pool.Keep(w.Pool.Tuple(items)), w.Pool.Keep(w.Pool.Tuple(kept))}
+	b.ReportAllocs()
+	for b.Loop() {
+		if ok, err := w.Predicate(9, row); err != nil || !ok {
+			b.Fatal(ok, err)
+		}
+	}
+}

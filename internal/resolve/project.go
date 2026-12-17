@@ -610,7 +610,7 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 				w.fail(i, "expected binary operator %s", name)
 			}
 			return max(level, target.Level)
-		case "+", "-", "*", "%", "^", "..", "\\div", "<", ">", "=<", "<=", ">=", "\\geq", "\\leq", ":>", "@@", "\\o", "\\prec", "\\succ":
+		case "+", "-", "*", "%", "^", "..", "\\div", "<", ">", "=<", "<=", ">=", "\\geq", "\\leq", ":>", "@@", "\\o", "\\circ", "\\prec", "\\succ":
 			if q.get(name) == nil {
 				w.fail(i, "unknown operator %s", name)
 			}

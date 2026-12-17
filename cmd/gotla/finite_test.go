@@ -423,6 +423,40 @@ Log == /\ {y \in S : y < 3} = {1,2}
        /\ Cardinality([a : S, b : S]) = 9
        /\ DOMAIN [i \in S |-> x] = S
        /\ PrintT(CHOOSE y \in S : y=x+1)`, "INVARIANT Log", 3, "1;2;3"},
+		{"sequence aliases and slices", cycle + `S == <<2,0,1,2>>
+Drop(s,i) == SubSeq(s,1,i-1) \circ SubSeq(s,i+1,Len(s))
+OK == /\ <<2>> \o <<0>> \circ <<1,2>> = S
+      /\ <<>> \circ S \o <<>> = S
+      /\ Drop(S,1) = <<0,1,2>> /\ Drop(S,4) = <<2,0,1>>
+      /\ Drop(S,2) = <<2,1,2>>
+      /\ SubSeq(S,x+1,x+1)[1] = S[x+1]
+      /\ SubSeq(S,1,4) = S /\ SubSeq(S,9,8) = <<>>
+      /\ SubSeq(<<>>,1,0) = <<>>
+      /\ SubSeq([j \in 1..3 |-> j+x],2,3) = <<2+x,3+x>>`, "INVARIANT OK", 3, ""},
+		{"sequence ordered selection", cycle + `Keep(s,P(_)) == SelectSeq(s,P)
+Read(pair) == pair[1] = "read"
+OK == /\ Keep(<<2,1,2,0>>, LAMBDA i: i /= 1) = <<2,2,0>>
+      /\ SelectSeq(<<<<"read",x>>,<<"write",1>>>>,Read) = <<<<"read",x>>>>
+      /\ SelectSeq(<<>>,PrintT) = <<>>
+      /\ SelectSeq(<<>>,LAMBDA v: 1 \div v = 0) = <<>>
+      /\ SelectSeq(<<1,2>>,LAMBDA v:FALSE) = <<>>
+      /\ SelectSeq(<<x,x>>,LAMBDA v:TRUE) = <<x,x>>
+      /\ SelectSeq(<<{1},{}>>,LAMBDA s: IsFiniteSet(s)) = <<{1},{}>>`, "INVARIANT OK", 3, ""},
+		{"sequence captured locals", cycle + `Keep(s,P(_)) == SelectSeq(s,P)
+OK == LET z == x+1 IN
+      /\ \A j \in 1..3 : Keep(<<1,2,3>>,LAMBDA v: v=j) = <<j>>
+      /\ Keep(<<1,2,3>>,LAMBDA v: Keep(<<z>>,LAMBDA u: u=v) /= <<>>) = <<z>>`, "INVARIANT OK", 3, ""},
+		{"sequence predicate order", cycle + `OK == SelectSeq(<<x,4,x>>, LAMBDA v: PrintT(v)) = <<x,4,x>>`, "INVARIANT OK", 3, "0;4;0;1;4;1;2;4;2"},
+		{"sequence action case", `VARIABLES q, y
+Init == q = <<1,2>> /\ y=0
+Next == CASE q /= <<>> -> /\ q' = SelectSeq(q,LAMBDA v:v /= Head(q))
+                           /\ UNCHANGED y
+          [] OTHER -> /\ UNCHANGED q /\ y' \in {0,1}
+OK == y=0 \/ q = <<>>`, "INVARIANT OK", 4, ""},
+		{"sequence action case disabled", `VARIABLE x
+Init == x = 0
+Next == CASE TRUE -> FALSE [] OTHER -> x'=1
+OK == x = 0`, "INVARIANT OK\nCHECK_DEADLOCK FALSE", 1, ""},
 		{"sequence membership", cycle + `OK == /\ <<>> \in Seq({})
       /\ <<x,x>> \in Seq(0..1000000000)
       /\ <<-1,x>> \in Seq(Int)
@@ -1083,6 +1117,31 @@ B == x<3`, "INVARIANT A\nCONSTANT A <- B"), 0)
 			t.Fatal(r)
 		}
 	})
+	t.Run("sequence selection counterexample", func(t *testing.T) {
+		got := check(t, project(t, `VARIABLE q
+Init == q = <<1,2,3>>
+Next == q' = SelectSeq(q, LAMBDA v: v /= 2)
+OK == Len(q) = 3`, "INVARIANT OK"), 1)
+		if got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.States[1]["q"] != "<<1, 3>>" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("sequence unmatched action case", func(t *testing.T) {
+		got := check(t, project(t, `VARIABLE x
+Init == x=0
+Next == CASE x=1 -> UNCHANGED x`, ""), 3)
+		if got.Kind != "evaluation" || !strings.Contains(got.Message, "no matching CASE arm") || got.Line != 5 {
+			t.Fatal(got)
+		}
+	})
+	for _, expr := range []string{`SubSeq("abc",1,2)`, `SelectSeq("abc",LAMBDA a: TRUE)`} {
+		t.Run("sequence unsupported "+expr, func(t *testing.T) {
+			got := check(t, project(t, cycle+"OK == "+expr+" = <<>>", "INVARIANT OK"), 2)
+			if got.Cause != "unsupported:string sequence operation" || got.Trace != nil {
+				t.Fatal(got)
+			}
+		})
+	}
 	t.Run("sequence violation on append", func(t *testing.T) {
 		r := check(t, project(t, `VARIABLE q
 Init == q = <<>>
@@ -1102,6 +1161,10 @@ Next == UNCHANGED q`, ""), 2, "--json")
 		}
 	})
 	for _, expr := range []string{
+		`SelectSeq(<<1>>,PrintT) = <<>>`, `SelectSeq(<<{1}>>,IsFiniteSet) = <<>>`,
+		`SubSeq(<<1>>,0,1) = <<>>`, `SubSeq(<<1>>,1,2) = <<>>`, `SubSeq(1,2,1) = <<>>`,
+		`SubSeq(<<>>,TRUE,0) = <<>>`, `SelectSeq(<<1>>,LAMBDA a: a) = <<>>`,
+		`SelectSeq([i \in {1,3} |-> i],LAMBDA a: TRUE) = <<>>`,
 		`1 \in Seq(Nat)`, `[i \in {1,3} |-> i] \in Seq(Nat)`, `[a |-> x] \in Seq({x})`,
 		`<<TRUE>> \in Seq({1})`, `<<TRUE>> \in Seq(Nat)`, `<<>> \in Seq({1 \div 0})`,
 		`<<1>> \in Seq({TRUE,1})`, `<<{1}>> \in Seq({<<1>>})`, `"a" \in Seq(Nat)`,

@@ -53,7 +53,9 @@ func precedence(x string) (low, high int, left bool) {
 
 // Compare operators without changing the spelling stored in the syntax tree.
 func sameOperator(a, b string) bool {
-	return a == b || a == `\union` && b == `\cup` || a == `\cup` && b == `\union`
+	return a == b ||
+		(a == `\cup` || a == `\union`) && (b == `\cup` || b == `\union`) ||
+		(a == `\o` || a == `\circ`) && (b == `\o` || b == `\circ`)
 }
 
 func (p *parser) column() int { _, c := p.Span(p.pos).Position(); return c }
