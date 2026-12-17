@@ -17,7 +17,7 @@ Milestones 1 through 5 are complete for the [supported fragment](development.md#
 | [4.5. Interpreter optimization](milestones/milestone-4.5.md) | Complete | [Three safety workloads](../experiments/milestone-4.5/interpreter-results.md) meet the timing criterion. All three exceeded the memory limit in effect at that time. |
 | [5. Liveness and fairness](milestones/milestone-5.md) | Complete | [All public trials](../experiments/milestone-5/results.md) match expectations, including EWD840. |
 | [6. macOS release](milestones/milestone-6.md) | In progress | Complete qualification of the [v0.1.0 prerelease](../experiments/milestone-6/results.md). |
-| [6.5. TLC compatibility](milestones/milestone-6.5.md) | In progress | The [survey](../experiments/milestone-6.5/results.md) records 94 agreements across 111 conclusive pairs. Three have independent verification. [Ordinary function lookups](../experiments/milestone-6.5/results.md#ordinary-function-lookups) improved focused cases and kept all survey results unchanged. |
+| [6.5. TLC compatibility](milestones/milestone-6.5.md) | In progress | The [survey](../experiments/milestone-6.5/results.md) records 97 agreements across 111 conclusive pairs, including three new matches with [LAMBDA and operator arguments](../experiments/milestone-6.5/results.md#lambda-and-operator-arguments). Three agreements have independent verification. |
 | [7–10. Further workflows](#subsequent-releases) | Planned | Qualify Linux, then add formatting, PlusCal translation and the remaining Java CLI workflows. |
 
 ## Completion criteria for every milestone
