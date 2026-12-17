@@ -14,6 +14,19 @@ import (
 func (c *compiler) temporal(m *model.Model) {
 	var t p.Temporal
 	for _, ob := range m.Behavior {
+		if ob.Kind == "suffix action" {
+			c.temporalScope(root(ob.Expr), "temporal", func(n node, domain *p.TemporalDomain) {
+				always := ungroup(n.first())
+				box := ungroup(always.first())
+				before := c.effects
+				test := c.expr(box, pair, 0)
+				if c.effects != before {
+					box.unsupported("temporal effect")
+				}
+				t.RequiredOnLoop = append(t.RequiredOnLoop, len(t.Actions))
+				t.Actions = append(t.Actions, p.FairAction{Domain: domain, OccurrenceOnly: true, Occurs: test})
+			})
+		}
 		if ob.Kind == "fairness" || ob.Kind == "quantified fairness" {
 			c.temporalScope(root(ob.Expr), "fairness", func(n node, domain *p.TemporalDomain) {
 				t.Assumptions = append(t.Assumptions, c.fairness(&t, n, domain))

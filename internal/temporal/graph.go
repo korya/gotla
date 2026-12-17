@@ -118,7 +118,11 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 	}
 	facts := make([]bool, g.Size()*width)
 	taken := make([]bool, len(g.edges)*len(t.Actions))
-	none := make([]bool, len(t.Actions))
+	stutter := make([]bool, len(t.Actions))
+	// A self-loop satisfies every [A]_v and no changing action.
+	for _, index := range t.RequiredOnLoop {
+		stutter[index] = true
+	}
 	var row state.View
 	for j := range g.vertices {
 		if err := ctx.Err(); err != nil {
@@ -150,7 +154,7 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 		// Empty adjacency lists still permit indefinite stuttering.
 		if v.first == v.end {
 			v.first = len(g.edges)
-			g.edges = append(g.edges, Edge{To: id, Taken: none})
+			g.edges = append(g.edges, Edge{To: id, Taken: stutter})
 			v.end = len(g.edges)
 			continue
 		}
@@ -162,6 +166,7 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 			edge.Taken = taken[:len(t.Actions)]
 			taken = taken[len(t.Actions):]
 			if edge.To == id {
+				edge.Taken = stutter
 				continue
 			}
 			if len(t.Actions) == 0 {

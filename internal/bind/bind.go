@@ -285,6 +285,30 @@ func fairnessBody(t *s.Tree, i s.ID) bool {
 	}
 }
 
+// A bounded universal prefix distributes over the eventual restriction
+// because its domain is finite. The restriction itself applies to edges.
+func suffixAction(t *s.Tree, i s.ID) bool {
+	for {
+		switch {
+		case t.Nodes[i].Kind == s.Group:
+			i = t.First(i)
+		case t.Nodes[i].Kind == s.Quantifier && t.Name(i) == `\A`:
+			i = t.Last(i)
+		default:
+			for _, op := range []string{"<>", "[]"} {
+				if t.Nodes[i].Kind != s.Unary || t.Name(i) != op {
+					return false
+				}
+				i = t.First(i)
+				for t.Nodes[i].Kind == s.Group {
+					i = t.First(i)
+				}
+			}
+			return t.Nodes[i].Kind == s.Action && t.Name(i) == "["
+		}
+	}
+}
+
 func split(replace map[*r.Symbol]*r.Symbol, out *[]model.Obligation, x r.Expr, e settings.Entry, behavior bool, depth int) *source.Error {
 	if depth >= 256 || len(*out) > 65535 {
 		return e.At.Error("unsupported", "specification expansion limit")
@@ -333,6 +357,8 @@ func split(replace map[*r.Symbol]*r.Symbol, out *[]model.Obligation, x r.Expr, e
 		} else {
 			kind = "action"
 		}
+	case behavior && suffixAction(t, i):
+		kind = "suffix action"
 	case behavior:
 		if n.Kind == s.Quantifier {
 			body := t.Last(i)

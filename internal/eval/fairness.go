@@ -50,19 +50,11 @@ func (w *Worker) prepareTemporal(code *p.Program, b temporalBudget) (_ *p.Progra
 		return code, nil
 	}
 	out := &p.Temporal{}
-	add := func(f p.Fairness, goal *p.Goal) {
-		act := t.Actions[f.Action]
+	expand := func(act p.FairAction, record func(int)) {
 		emit := func(values []value.Word) {
 			act.Values = values
-			f.Action = len(out.Actions)
 			out.Actions = append(out.Actions, act)
-			if goal == nil {
-				out.Assumptions = append(out.Assumptions, f)
-			} else {
-				g := *goal
-				g.Fairness = f
-				out.Goals = append(out.Goals, g)
-			}
+			record(len(out.Actions) - 1)
 		}
 		if act.Domain == nil {
 			emit(nil)
@@ -71,12 +63,23 @@ func (w *Worker) prepareTemporal(code *p.Program, b temporalBudget) (_ *p.Progra
 		b.stateGoal = false
 		w.expandDomain(act.Domain, &b, emit)
 	}
+	for _, index := range t.RequiredOnLoop {
+		expand(t.Actions[index], func(bound int) {
+			out.RequiredOnLoop = append(out.RequiredOnLoop, bound)
+		})
+	}
 	for _, f := range t.Assumptions {
-		add(f, nil)
+		expand(t.Actions[f.Action], func(index int) {
+			f.Action = index
+			out.Assumptions = append(out.Assumptions, f)
+		})
 	}
 	for _, g := range t.Goals {
 		if g.Kind == p.Fair || g.Kind == p.RecurringAction {
-			add(g.Fairness, &g)
+			expand(t.Actions[g.Fairness.Action], func(index int) {
+				g.Fairness.Action = index
+				out.Goals = append(out.Goals, g)
+			})
 			continue
 		}
 		// Each binding needs independent trigger and target columns. A

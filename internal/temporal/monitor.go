@@ -9,8 +9,9 @@ import (
 )
 
 type Monitor struct {
-	Goal        p.Goal
-	Assumptions []p.Fairness
+	Goal           p.Goal
+	Assumptions    []p.Fairness
+	RequiredOnLoop []int
 }
 
 // A route with from == 0 is unreachable. A root points to itself.
@@ -126,7 +127,21 @@ func (x *product) allowed(v state.ID) bool {
 	return true
 }
 
+// Only cycle search and loop reconstruction use this filter. Prefix
+// reachability must still cross edges that violate a suffix assumption.
+func (m Monitor) satisfiesSuffix(e Edge) bool {
+	for _, index := range m.RequiredOnLoop {
+		if !e.Taken[index] {
+			return false
+		}
+	}
+	return true
+}
+
 func (x *product) permitted(e Edge) bool {
+	if !x.satisfiesSuffix(e) {
+		return false
+	}
 	return (x.Goal.Kind != p.Fair && x.Goal.Kind != p.RecurringAction) || !e.Taken[x.Goal.Fairness.Action]
 }
 

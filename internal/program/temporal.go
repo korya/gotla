@@ -8,10 +8,11 @@ import (
 // Temporal holds facts shared by every monitor. Predicates and actions
 // have separate dense indices, independent of the expression tape.
 type Temporal struct {
-	Predicates  []StatePredicate
-	Actions     []FairAction
-	Assumptions []Fairness
-	Goals       []Goal
+	Predicates     []StatePredicate
+	Actions        []FairAction
+	Assumptions    []Fairness
+	RequiredOnLoop []int // indices of [A]_v in <>[][A]_v behavior assumptions
+	Goals          []Goal
 }
 
 // StatePredicate pairs one state test with its per-run quantifier binding.

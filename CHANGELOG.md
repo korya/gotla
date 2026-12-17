@@ -4,6 +4,8 @@
 
 ### Added
 
+- Compose two complete next-state actions with `A \cdot B`. Only the final state enters the search and the counterexample.
+- Check progress under `<>[][A]_v` assumptions, including finite universal quantifiers. The restriction applies to the repeating loop of a counterexample.
 - Read `mode`, `worker` and `deadlock` through `TLCGet("config")`. Startup assumptions can also use numeric `TLCSet` and `TLCGet` registers.
 - Use conditional permutation groups in `SYMMETRY`, including helpers that return `{}` for small domains.
 - Define and use infix operators such as `\prec`, `++`, `^^`, `&` and `|`, cite them in proof definitions and pass set intersection or union as an operator argument.

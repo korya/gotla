@@ -119,7 +119,7 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 				break
 			}
 		}
-		if edge.To == 0 {
+		if edge.To == 0 || i >= w.Loop-1 && !m.satisfiesSuffix(edge) {
 			return invalid
 		}
 		f := g.Facts(v)

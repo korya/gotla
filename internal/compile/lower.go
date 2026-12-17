@@ -12,6 +12,7 @@ import (
 	r "github.com/korya/gotla/internal/resolved"
 	"github.com/korya/gotla/internal/source"
 	s "github.com/korya/gotla/internal/syntax"
+	"github.com/korya/gotla/internal/value"
 )
 
 type compiler struct {
@@ -244,6 +245,20 @@ func (c *compiler) action(n node, phase mode, depth int) {
 	}
 	if n.kind() == s.List || n.kind() == s.Binary {
 		switch n.name() {
+		case `\cdot`:
+			if phase != transition || c.enabling {
+				n.unsupported("action composition context")
+			}
+			// Each side is a complete generator. Neither side emits into
+			// search directly. Only the outer continuation can do that.
+			at := c.emit(p.Instr{Op: p.Compose, Value: value.Word(c.out.Locals)})
+			c.action(a, transition, depth+1)
+			c.emit(p.Instr{Op: p.Emit})
+			c.out.Flow[at].A = len(c.out.Flow)
+			c.action(n.last(), transition, depth+1)
+			c.emit(p.Instr{Op: p.Emit})
+			c.out.Flow[at].B = len(c.out.Flow)
+			return
 		case `/\`:
 			for j := a; j.i != 0; j = j.next() {
 				c.action(j, phase, depth+1)
@@ -490,7 +505,7 @@ func (c *compiler) build(m *model.Model) {
 	for j := range m.Behavior {
 		ob := &m.Behavior[j]
 		switch ob.Kind {
-		case "fairness", "quantified fairness":
+		case "fairness", "quantified fairness", "suffix action":
 			continue
 		case "initial":
 			if init != nil && (init.Request.Directive != "SPECIFICATION" || ob.Request.Directive != "SPECIFICATION") {

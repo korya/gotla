@@ -59,6 +59,16 @@ P == <>[](x#1)
 		path           string // x values, followed by the one-based loop index
 	}
 	cases := []scenario{
+		{"suffix property remains unsupported", base + `P == <>[][FALSE]_x`, bare + "P", 2, 0, "temporal operand", ""},
+		{"suffix on projection", toggle + `S == Fair /\ <>[][FALSE]_TRUE
+P == <>[]x`, "SPECIFICATION S\nPROPERTY P", 1, 0, "P", "FALSE TRUE:1"},
+		{"suffix permits transient changes", base + `S == Fair /\ <>[][FALSE]_x
+P == <>[]~x`, "SPECIFICATION S\nPROPERTY P", 1, 0, "P", "FALSE TRUE:2"},
+		{"suffix permits stuttering", base + `S == Spec /\ <>[][FALSE]_x`, "SPECIFICATION S\nPROPERTY Future", 1, 0, "Future", "FALSE:1"},
+		{"suffix excludes unfair cycle", escape + `S == Spec /\ <>[][x'=2]_x`, "SPECIFICATION S\nPROPERTY P", 0, 3, "", ""},
+		{"suffix allows fair counterexample", escape + `S == Spec /\ <>[][x'#2]_x`, "SPECIFICATION S\nPROPERTY P", 1, 0, "P", "0 1:1"},
+		{"suffix quantified restrictions", escape + `S == Spec /\ (\A i \in {0,1}: <>[][x'#i]_x)`, "SPECIFICATION S\nPROPERTY P", 0, 3, "", ""},
+		{"suffix empty quantifier", escape + `S == Spec /\ (\A i \in {}: <>[][FALSE]_x)`, "SPECIFICATION S\nPROPERTY P", 1, 0, "P", "0 1:1"},
 		{"quantified mixed fairness", escape + `S == Spec /\ (\A i \in {0,1}: WF_x(Next) /\ SF_x(i=1 /\ Exit))`, "SPECIFICATION S\nPROPERTY P", 0, 3, "", ""},
 		{"quantified weak remains weak", escape + `S == Spec /\ (\A i \in {0,1}: WF_x(i=0 /\ Exit) /\ SF_x(Next))`, "SPECIFICATION S\nPROPERTY P", 1, 0, "P", "0 1:1"},
 		{"each quantified conjunct required", toggle + `S == Spec /\ (\A b \in BOOLEAN:

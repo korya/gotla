@@ -101,6 +101,66 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("composition hides intermediate states", func(t *testing.T) {
+		c := project(t, `ASSUME TLCGet("-Dtlc2.tool.impl.Tool.cdot") = "true"
+VARIABLE x
+Init == x=0
+Left == x' \in {x+10,x+11}
+Right == x'=(x-10)%3
+Next == Left \cdot Right
+OK == x < 3`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("composition shares outer bindings and respects conjuncts", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x=0
+Add(n) == x'=x+n
+Next == \E i \in {1,2}: (x'=x+4) /\ (Add(i) \cdot Add(i)) /\ (x'=x+4)
+OK == x=0`, "INVARIANT OK")
+		got := check(t, c, 1)
+		if tr := got.Trace; got.Property != "OK" || tr == nil || len(tr.States) != 2 || tr.States[1]["x"] != "4" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("nested composition and disabled alternatives", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x=0
+Add == x'=x+1
+Blocked == x=0 /\ x'=5
+Next == (Add \cdot Blocked) \/ (x=0 /\ ((Add \cdot Add) \cdot Add)) \/ UNCHANGED x
+OK == x \in {0,3}`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 2 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("composition requires complete intermediate states", func(t *testing.T) {
+		c := project(t, `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == (x'=1) \cdot UNCHANGED <<x,y>>`, "")
+		if got := check(t, c, 3); got.Kind != "incomplete-assignment" || got.Property != "y" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("composition cannot supply a partial enabled witness", func(t *testing.T) {
+		c := project(t, cycle+`OK == ENABLED (Next \cdot Next)`, "INVARIANT OK")
+		out, _ := run(t, c, 2, "--json")
+		if !strings.Contains(out, "action composition context") {
+			t.Fatal(out)
+		}
+	})
+	t.Run("composition binds lazy arguments to each input", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x=0
+Twice(v) == (x'=v+1) \cdot (x'=v+1)
+Next == Twice(x)
+OK == x=0`, "INVARIANT OK")
+		got := check(t, c, 1)
+		if tr := got.Trace; tr == nil || len(tr.States) != 2 || tr.States[1]["x"] != "2" {
+			t.Fatal(got)
+		}
+	})
 	t.Run("alias preserves replay and reads successor", func(t *testing.T) {
 		c := project(t, cycle+`OK == x < 2
 Display == [now |-> x, later |-> x', label |-> "counter"]`, "INVARIANT OK\nALIAS Display")

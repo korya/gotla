@@ -51,6 +51,14 @@ func (c *compiler) operator(op node) operator {
 // and effect rules as a direct call.
 func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 	a := n.first()
+	if x.Name == "TLCGet" {
+		// TLC gates action composition behind this option. Gotla always
+		// enables it, and rejects unsupported uses during lowering.
+		key := c.resolve(n.last(), depth+1)
+		if key.kind() == s.Literal && key.name() == `"-Dtlc2.tool.impl.Tool.cdot"` {
+			return c.add(n, p.Instr{Value: value.String(c.intern("true"))})
+		}
+	}
 	if x.Name == "TLCGet" || x.Name == "TLCSet" {
 		// Register writes during exploration can change the successors of
 		// an already visited state. Only setup assumptions may use them.

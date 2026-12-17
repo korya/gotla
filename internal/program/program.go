@@ -97,6 +97,7 @@ const (
 	Each
 	Branch
 	Reset
+	Compose // Left starts at the next instruction, A starts the right side, B resumes the caller.
 	// Planned expressions. Field reads a literal key from local A.
 	Field
 	CachedCall
