@@ -16,6 +16,7 @@ import (
 
 type compiler struct {
 	enabling     bool
+	specialized  bool // enclosing call has an operator substitution
 	definitions  map[*r.Symbol]int
 	effects      int
 	fixed        map[*r.Symbol]int

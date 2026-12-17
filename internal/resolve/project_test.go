@@ -49,3 +49,29 @@ func BenchmarkResolve(b *testing.B) {
 		}
 	}
 }
+
+// LAMBDA v: v=x binds v locally while reading the outer state variable.
+func TestLambdaScope(t *testing.T) {
+	tree := &s.Tree{}
+	tree.File, _ = source.New("Probe.tla", "LAMBDA v: v=x")
+	tree.Items = []source.Range{{Start: 0, End: 6}, {Start: 7, End: 8}, {Start: 8, End: 9}, {Start: 10, End: 11}, {Start: 11, End: 12}, {Start: 12, End: 13}}
+	tree.Nodes = []s.Node{{},
+		{Kind: s.Lambda, End: 6, Child: 2},
+		{Kind: s.Parameter, First: 1, Head: 1, End: 2, Next: 3},
+		{Kind: s.Binary, First: 3, Head: 4, End: 6, Child: 4},
+		{Kind: s.Ref, First: 3, Head: 3, End: 4, Next: 5},
+		{Kind: s.Ref, First: 5, Head: 5, End: 6},
+	}
+	m := &r.Module{Unit: &s.Unit{Tree: tree}, Refs: map[s.ID]r.Reference{}, Levels: make([]r.Level, len(tree.Nodes))}
+	w := walker{graph: &graph{ctx: t.Context()}, Tree: tree, mod: m}
+	x := &r.Symbol{Kind: s.Variable, Name: "x", Module: m, Level: r.State}
+	q := &scope{names: map[string]*r.Symbol{"x": x}}
+	if level := w.argument(q, 1, 1); level != r.State {
+		t.Fatal(level)
+	}
+	op := m.Refs[1].Target
+	if op == nil || op.Arity != 1 || len(op.Formals) != 1 || op.Formals[0] != m.Refs[4].Target ||
+		m.Refs[5].Target != x || q.get("v") != nil {
+		t.Fatal("incorrect lambda scope")
+	}
+}

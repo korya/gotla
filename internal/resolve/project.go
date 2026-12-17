@@ -44,6 +44,7 @@ type graph struct {
 	project  *r.Project
 	path     []string
 	builtins map[string]*r.Symbol
+	inputs   map[*r.Symbol][]operatorInput
 }
 
 type walker struct {
@@ -351,14 +352,21 @@ func (w *walker) argument(q *scope, i s.ID, arity int) r.Level {
 			return ref.Target.Level
 		}
 	case s.Lambda:
-		n := 0
-		for b := w.First(i); b != w.Last(i); b = w.Next(b) {
-			for j := w.First(b); j != 0; j = w.Next(j) {
-				n++
-			}
+		// Resolve the anonymous operator in the caller's lexical scope.
+		x := w.symbol(i)
+		inner := q.child()
+		body := w.Last(i)
+		for j := w.First(i); j != body; j = w.Next(j) {
+			param := w.param(j)
+			inner.add(param, w.At(j))
+			x.Formals = append(x.Formals, param)
 		}
-		if n == arity {
-			return w.visit(q, i)
+		x.Arity = len(x.Formals)
+		if x.Arity == arity {
+			x.Level = w.visit(inner, body)
+			w.mod.Levels[i] = x.Level
+			w.mod.Refs[i] = r.Reference{Target: x}
+			return x.Level
 		}
 	}
 	w.fail(i, "expected operator of arity %d", arity)
@@ -381,10 +389,14 @@ func (w *walker) bound(domain, q *scope, i s.ID) r.Level {
 // Propagate an operator's argument ceiling to the formal parameters that
 // contribute to that argument. ENABLED has an independent result level.
 func (w *walker) limit(i s.ID, maxLevel r.Level) {
+	w.contributors(i, func(x *r.Symbol) { x.MaxLevel = min(x.MaxLevel, maxLevel) })
+}
+
+func (w *walker) contributors(i s.ID, visit func(*r.Symbol)) {
 	if w.Nodes[i].Kind == s.Ref {
 		x := w.mod.Refs[i].Target
 		if x != nil && x.Kind == s.Parameter {
-			x.MaxLevel = min(x.MaxLevel, maxLevel)
+			visit(x)
 		}
 		return
 	}
@@ -392,7 +404,7 @@ func (w *walker) limit(i s.ID, maxLevel r.Level) {
 		return
 	}
 	for j := w.First(i); j != 0; j = w.Next(j) {
-		w.limit(j, maxLevel)
+		w.contributors(j, visit)
 	}
 }
 
@@ -426,12 +438,17 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 		x := w.lookup(q, a).Target
 		level = x.Level
 		argc := 0
+		hasOperator := false
 		for j := w.Next(a); j != 0; j = w.Next(j) {
 			arity := 0
 			if argc < len(x.Parameters) {
 				arity = x.Parameters[argc]
 			}
 			actual := w.argument(q, j, arity)
+			hasOperator = hasOperator || arity > 0
+			if x.Kind == s.Parameter && argc < x.Arity {
+				w.input(x, argc).add(w, j, actual)
+			}
 			if argc < len(x.Formals) {
 				limit := x.Formals[argc].MaxLevel
 				if actual > limit {
@@ -446,6 +463,9 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 		}
 		if argc != x.Arity {
 			panic(w.Span(w.Nodes[a].End).Error("semantic-error", "%s requires %d arguments, got %d", name, x.Arity, argc))
+		}
+		if hasOperator && len(x.Formals) == argc {
+			w.checkOperators(i, x)
 		}
 		return level
 	case s.Record:
@@ -479,7 +499,9 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 			}
 		}
 		return w.visit(q, a)
-	case s.Image, s.Filter, s.Quantifier, s.Function, s.Lambda:
+	case s.Lambda:
+		w.fail(i, "LAMBDA requires an operator argument position")
+	case s.Image, s.Filter, s.Quantifier, s.Function:
 		sub := q.child()
 		if w.Nodes[i].Kind == s.Filter {
 			v := w.First(a)

@@ -240,25 +240,7 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		if x.Module != nil || c.assignments[x].Replacement != nil {
 			return c.scope(n, phase, depth, false)
 		}
-		if x.Name == "IsFiniteSet" {
-			return c.finiteness(n, a.next(), phase, depth+1)
-		}
-		op := standard[x.Name]
-		if op == 0 {
-			n.unsupported(x.Name)
-		}
-		if op == p.Print || op == p.PrintValue {
-			c.effects++
-			c.out.Effects = true
-		} else {
-			c.out.Composite = true
-		}
-		args := many(a.next())
-		ins := p.Instr{Op: op, A: args[0]}
-		if len(args) > 1 {
-			ins.B = args[1]
-		}
-		return c.add(n, ins)
+		return c.builtin(n, x, phase, depth)
 	case s.Subexpression:
 		// The statement selector of a theorem denotes its formula. A
 		// sequent with NEW bindings cannot be evaluated as a predicate.

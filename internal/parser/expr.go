@@ -168,16 +168,23 @@ func (p *parser) atom(indent int) s.ID {
 		}
 		defs = append(defs, p.expr(0, indent))
 		return p.node(s.Let, a, a, defs...)
-	case "\\A", "\\E", "\\AA", "\\EE", "CHOOSE", "LAMBDA":
+	case "LAMBDA":
+		p.take()
+		var args []s.ID
+		for {
+			args = append(args, p.leaf(s.Parameter, p.ident()))
+			if !p.eat(",") {
+				break
+			}
+		}
+		p.need(":")
+		return p.node(s.Lambda, a, a, append(args, p.expr(0, indent))...)
+	case "\\A", "\\E", "\\AA", "\\EE", "CHOOSE":
 		p.take()
 		args := p.bounds(true)
 		p.need(":")
 		args = append(args, p.expr(0, indent))
-		kind := s.Quantifier
-		if op == "LAMBDA" {
-			kind = s.Lambda
-		}
-		return p.node(kind, a, a, args...)
+		return p.node(s.Quantifier, a, a, args...)
 	case "<<":
 		p.take()
 		var kids []s.ID

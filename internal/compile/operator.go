@@ -1,0 +1,77 @@
+package compile
+
+import (
+	p "github.com/korya/gotla/internal/program"
+	r "github.com/korya/gotla/internal/resolved"
+	s "github.com/korya/gotla/internal/syntax"
+)
+
+// Operator arguments are compile-time substitutions. Only the expressions
+// that supply their value arguments need runtime slots.
+type operator struct {
+	symbol   *r.Symbol
+	env      *r.Instance
+	captured map[key]binding
+}
+
+func (c *compiler) operator(op node) operator {
+	x := op.ref().Target
+	env := r.Compose(op.ref().Env, op.env)
+	for hops := 0; ; hops++ {
+		if x == nil {
+			op.unsupported("operator call")
+		}
+		if hops > 256 {
+			op.unsupported("operator substitution limit")
+		}
+		if b := c.bindings[key{x.Module, x.ID}]; b.operator != nil {
+			return *b.operator
+		}
+		if target := c.assignments[x].Replacement; target != nil {
+			x, env = target, target.Context
+			continue
+		}
+		if env == nil || x.Kind != s.Constant {
+			break
+		}
+		sub, ok := env.Bindings[x]
+		if !ok {
+			break
+		}
+		arg := root(sub)
+		x = c.symbol(arg)
+		env = r.Compose(arg.ref().Env, r.Compose(arg.env, env.Parent))
+	}
+	return operator{symbol: x, env: env}
+}
+
+// Invoking a built-in through an operator argument has the same domain
+// and effect rules as a direct call.
+func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
+	a := n.first()
+	if x.Name == "IsFiniteSet" {
+		return c.finiteness(n, a.next(), phase, depth+1)
+	}
+	op := standard[x.Name]
+	if op == 0 {
+		n.unsupported(x.Name)
+	}
+	if op == p.Print || op == p.PrintValue {
+		c.effects++
+		c.out.Effects = true
+	} else {
+		c.out.Composite = true
+	}
+	arg := a.next()
+	if n.kind() == s.Binary {
+		arg = a
+	}
+	if arg.i == 0 {
+		n.unsupported("builtin arity")
+	}
+	ins := p.Instr{Op: op, A: c.expr(arg, phase, depth+1)}
+	if second := arg.next(); second.i != 0 {
+		ins.B = c.expr(second, phase, depth+1)
+	}
+	return c.add(n, ins)
+}

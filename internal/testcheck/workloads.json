@@ -59,7 +59,7 @@
   },
   "internal/scan": {"Tests":["TestScan"],"Benchmarks":{"BenchmarkScan":"Tokenize 100 expressions with nested comments"}},
   "internal/parser": {
-    "Tests": ["TestRoundTrip","TestUnionAliases","TestLayout","TestProof","TestStructuredProof"],
+    "Tests": ["TestRoundTrip","TestLambdaSyntax","TestUnionAliases","TestLayout","TestProof","TestStructuredProof"],
     "Benchmarks": {"BenchmarkStructuredProof":"Parse six labeled and unlabeled proof steps","BenchmarkParse":"Parse prepared tokens from the Switch translation"}
   },
   "internal/config": {
@@ -71,7 +71,7 @@
     "Benchmarks": {"BenchmarkDiscovery":"Four modules sharing one dependency through a fake reader"}
   },
   "internal/resolve": {
-    "Tests": ["TestResolve"],
+    "Tests": ["TestResolve","TestLambdaScope"],
     "Benchmarks": {"BenchmarkResolve":"Resolve two uses of a state variable in a prepared action"}
   },
   "internal/bind": {
@@ -95,8 +95,9 @@
     "Benchmarks": {"BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestLower","TestFairTemplates","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
-    "Benchmarks": {"BenchmarkFairLower/1":"Lower two clauses over 1 participants",
+    "Tests": ["TestLower","TestLambdaLower","TestFairTemplates","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
+    "Benchmarks": {"BenchmarkLambdaLower":"Lower a captured predicate passed to a higher-order operator",
+      "BenchmarkFairLower/1":"Lower two clauses over 1 participants",
       "BenchmarkFairLower/8":"Lower two clauses over 8 participants",
       "BenchmarkFairLower/65":"Lower two clauses over 65 participants",
       "BenchmarkInstructionGrowth":"Emit 31000 aligned instructions and locations","BenchmarkSubstitutions":"Resolve two nested substitutions and both constraint roles","BenchmarkTemporalLower":"Lower two temporal goals under weak fairness","BenchmarkLower":"Lower two assignment expressions into six instructions"}
