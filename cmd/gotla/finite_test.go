@@ -165,6 +165,10 @@ F == [n \in Keys |-> CASE n=0 -> 2 [] n=1 -> 1 [] n=2 -> 0]
 OK == F[x]=2-x /\ \A k \in Keys: F[F[k]]=k`, "INVARIANT OK", 3, ""},
 		{"lazy skip expensive branch", cycle + `F == [n \in {0,1} |-> IF n=0 THEN \A k \in 1..1000000000 : k>0 ELSE TRUE]
 OK == F[1]`, "INVARIANT OK", 3, ""},
+		{"nested signed tuple keys", cycle + `Keys == {<<x,1>>,<<x,-1>>,<<x,0>>,<<x,-1>>}
+OK == LET f == [k \in Keys |-> {k,<<x,0>>}]
+      IN Cardinality(Keys)=3 /\ DOMAIN f=Keys
+         /\ f[<<x,-1>>]={<<x,0>>,<<x,-1>>} /\ f[<<x,1>>] # f[<<x,-1>>]`, "INVARIANT OK", 3, ""},
 		{"quantified paths", cycle + `Paths(S) == UNION {[1..i -> S] : i \in 0..3}
 ASSUME \A R \in SUBSET ({1,2} \X {1,2}) :
     \A a,b \in {1,2} :
