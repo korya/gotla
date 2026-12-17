@@ -96,6 +96,17 @@ Use `f \in [D -> Nat]` to check that a function has exactly the finite keys in `
 
 The checker evaluates finite operands once per test. It evaluates a filter only for candidates in its base set. Boolean and string values raise an error when tested against `Nat` or `Int`. Unconfigured integer domains cannot supply keys for enumeration. Creating all functions of type `[D -> Nat]` still gives an incomplete result.
 
+Use `LAMBDA` to pass an inline operator to a definition that takes an operator argument.
+
+```tla
+Find(S, P(_)) == CHOOSE v \in S : P(v)
+Selected == Find(1..3, LAMBDA n : n = x)
+```
+
+The parameter `n` belongs to the lambda. It can read the state variable `x` at each call. Declare a two-argument parameter as `P(_, _)` and pass `LAMBDA a, b : a = b`. An operator argument may also be a named definition or a forwarded parameter. A lambda cannot serve as a standalone value or use a bounded parameter list. Recursive calls that pass operator arguments remain unsupported.
+
+For `Piece == SUBSET Pos`, the test `board \in SUBSET Piece` checks each piece against `Pos` without generating all possible pieces. Requesting the entire powerset still requires enumeration.
+
 An ordinary function lookup checks the requested key and evaluates the body for that key. For example, `F[n \in 0..3] == 6 \div n` gives `F[2] = 3`. Requesting `F[0]` still fails. So does forcing the entire table. Direct applications support named functions, function constructors, local definitions, function arguments and simple operators that return a function constructor. Recursive operators still take materialized arguments.
 
 A small constant lookup can reuse a complete table. This optimization applies to simple, pure bodies over literal sets or unions with at most 32 listed keys. A failed attempt leaves the table uncached. Later lookups check only the requested keys. The size threshold has no effect on the set of accepted keys.

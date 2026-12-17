@@ -211,3 +211,25 @@ func BenchmarkStructuredProof(b *testing.B) {
 		}
 	}
 }
+
+func TestLambdaSyntax(t *testing.T) {
+	const src = `---- MODULE Probe ----
+OK == Use(LAMBDA a,b : a+b, 3)
+====
+`
+	file, _ := source.New("Probe.tla", src)
+	tree, err := Parse(t.Context(), file)
+	if err != nil || tree.Reconstruct() != src {
+		t.Fatal(err)
+	}
+	call := tree.Last(tree.First(tree.Root))
+	op := tree.Next(tree.First(call))
+	first := tree.First(op)
+	second := tree.Next(first)
+	body := tree.Next(second)
+	if tree.Nodes[op].Kind != s.Lambda || tree.Nodes[first].Kind != s.Parameter || tree.Name(first) != "a" ||
+		tree.Nodes[second].Kind != s.Parameter || tree.Name(second) != "b" || tree.Last(op) != body ||
+		tree.Name(body) != "+" || tree.Name(tree.Next(op)) != "3" {
+		t.Fatal("lambda lost parameters, body or following argument")
+	}
+}

@@ -61,6 +61,12 @@ func (w *Worker) has(set []value.Word, x value.Word) bool {
 }
 
 func (w *Worker) subset(xs []value.Word, id int, from state.View) bool {
+	// A named powerset is still a membership test. Validate its operand
+	// even for an empty candidate, without forcing the cached set value.
+	if ref := w.code.Code[id]; ref.Op == p.Fixed && !ref.Effect && w.code.Code[ref.A].Op == p.Power {
+		w.checkFinite(id, id, from)
+		id = ref.A
+	}
 	// Probe spaces structurally. Constructing [D -> R] would allocate
 	// |R|^|D| mappings just to check one value.
 	switch w.code.Code[id].Op {

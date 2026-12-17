@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"maps"
 	"strings"
 
 	p "github.com/korya/gotla/internal/program"
@@ -21,6 +22,7 @@ type binding struct {
 	target     int
 	domain     *p.DomainTest
 	function   *node
+	operator   *operator
 	effect     bool
 }
 
@@ -142,6 +144,8 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 	var call *r.Symbol
 	var args []int
 	var functions map[int]node
+	var operators map[int]*operator
+	var caller map[key]binding
 	if n.kind() == s.Let {
 		for def := n.first(); def.i != body.i; def = def.next() {
 			if def.kind() == s.Function {
@@ -177,34 +181,28 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 		if n.kind() == s.Binary {
 			op, firstArg = n, op
 		}
-		x := op.ref().Target
-		if x == nil {
-			n.unsupported("operator call")
-		}
-		env := r.Compose(op.ref().Env, n.env)
-		for {
-			if target := c.assignments[x].Replacement; target != nil {
-				x, env = target, target.Context
-				continue
-			}
-			if env == nil || x.Kind != s.Constant {
-				break
-			}
-			sub, ok := env.Bindings[x]
-			if !ok {
-				break
-			}
-			arg := root(sub)
-			x = c.symbol(arg)
-			if x == nil {
-				arg.unsupported("operator substitution")
-			}
-			env = r.Compose(arg.ref().Env, env.Parent)
-		}
+		target := c.operator(op)
+		x, env := target.symbol, target.env
 		if x.Module == nil {
-			n.unsupported("operator call")
+			id := c.builtin(n, x, phase, d)
+			if action {
+				c.emit(p.Instr{Op: p.Guard, B: id})
+			}
+			return id
 		}
 		for a := firstArg; a.i != 0; a = a.next() {
+			if j := len(args); j < len(x.Formals) && x.Formals[j].Arity > 0 {
+				if operators == nil {
+					operators = make(map[int]*operator)
+				}
+				actual := c.operator(a)
+				if actual.captured == nil {
+					actual.captured = maps.Clone(c.bindings)
+				}
+				operators[j] = &actual
+				args = append(args, -1)
+				continue
+			}
 			// Recursive operator frames still pass their arguments as values.
 			if !x.Recursive {
 				if f := c.functionTarget(a, phase, d+1); f.kind() == s.Function {
@@ -221,7 +219,10 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 		if len(args) != len(x.Formals) {
 			n.unsupported("operator arity")
 		}
-		if frame, ok := c.active[x]; ok {
+		if frame, ok := c.active[x]; ok && x.Recursive {
+			if operators != nil {
+				n.unsupported("recursive operator argument")
+			}
 			if functions != nil || lookup != nil {
 				n.unsupported("recursive operator with function argument or result")
 			}
@@ -230,19 +231,34 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 			}
 			return c.list(n, p.Recur, append([]int{frame}, args...))
 		}
-		if c.active == nil {
-			c.active = make(map[*r.Symbol]int)
-		}
 		call = x
-		c.active[call] = len(c.out.Frames)
-		first := c.out.Locals
-		if action {
-			first = -1
+		if x.Recursive {
+			if c.active == nil {
+				c.active = make(map[*r.Symbol]int)
+			}
+			c.active[call] = len(c.out.Frames)
+			first := c.out.Locals
+			if action {
+				first = -1
+			}
+			c.out.Frames = append(c.out.Frames, p.Frame{First: first})
 		}
-		c.out.Frames = append(c.out.Frames, p.Frame{First: first})
+		// A delayed function argument may still reference the caller's
+		// slots. Captured bindings take precedence on nested invocations.
+		if target.captured != nil {
+			caller = c.bindings
+			c.bindings = maps.Clone(caller)
+			maps.Copy(c.bindings, target.captured)
+		}
 		for i, f := range x.Formals {
 			k := key{f.Module, f.ID}
 			bind(k, args[i])
+			if actual := operators[i]; actual != nil {
+				b := c.bindings[k]
+				b.operator = actual
+				c.bindings[k] = b
+				continue
+			}
 			if target, ok := functions[i]; ok {
 				c.bindFunction(k, target)
 				continue
@@ -256,6 +272,8 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 		}
 		body = node{x.Module, x.Module.Unit.Tree.Last(x.ID), env}
 	}
+	outer := c.specialized
+	c.specialized = outer || operators != nil || caller != nil
 	end := c.out.Locals
 	id := 0
 	if action {
@@ -276,9 +294,11 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 		}
 		if start < end {
 			id = c.add(n, p.Instr{Op: p.Scope, A: start, B: end, Value: value.Word(id)})
-			if call != nil && lookup == nil && functions == nil && call.Level == r.Constant && len(args) <= 4 {
+			if call != nil && caller == nil && operators == nil && lookup == nil && functions == nil && call.Level == r.Constant && len(args) <= 4 {
 				def := 0
-				if body.env == nil && call.Context == nil {
+				// A nested definition can close over a different predicate
+				// at each expansion. Share only within the compiled site.
+				if !c.specialized && body.env == nil && call.Context == nil {
 					if c.definitions == nil {
 						c.definitions = make(map[*r.Symbol]int)
 					}
@@ -292,7 +312,7 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 			}
 		}
 	}
-	if call != nil {
+	if call != nil && call.Recursive {
 		f := &c.out.Frames[c.active[call]]
 		f.End, f.Body = c.out.Locals, id
 		if !action && start < end {
@@ -306,6 +326,10 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 		} else {
 			c.bindings[k] = old[i]
 		}
+	}
+	c.specialized = outer
+	if caller != nil {
+		c.bindings = caller
 	}
 	return id
 }

@@ -165,6 +165,41 @@ F == [n \in Keys |-> CASE n=0 -> 2 [] n=1 -> 1 [] n=2 -> 0]
 OK == F[x]=2-x /\ \A k \in Keys: F[F[k]]=k`, "INVARIANT OK", 3, ""},
 		{"lazy skip expensive branch", cycle + `F == [n \in {0,1} |-> IF n=0 THEN \A k \in 1..1000000000 : k>0 ELSE TRUE]
 OK == F[1]`, "INVARIANT OK", 3, ""},
+		{"lambda choice captures local", cycle + `Unique(S,P(_)) == CHOOSE k \in S : P(k) /\ \A j \in S : P(j) => k=j
+OK == LET n==x+1
+          item==Unique({{1},{2},{3}},LAMBDA item : n \in item)
+      IN item={n}`, "INVARIANT OK", 3, ""},
+		{"lambda multiple arguments", cycle + `Apply(P(_,_),a,b)==P(a,b)
+OK == Apply(LAMBDA u,v : u-v,x+1,x)=1`, "INVARIANT OK", 3, ""},
+		{"lambda forwarded", cycle + `Apply(P(_),a)==P(a)
+Pass(Q(_),b)==Apply(Q,b)
+OK == \A i \in 0..2 : Pass(LAMBDA u : u+i,x)=x+i`, "INVARIANT OK", 3, ""},
+		{"lambda nested same operator", cycle + `Apply(P(_),a)==P(a)
+OK == Apply(LAMBDA u: Apply(LAMBDA v: u+v,u),x)=x*2`, "INVARIANT OK", 3, ""},
+		{"lambda distinct captured predicates", cycle + `Check(P(_)) == LET Fits(a) == \A i \in 0..2 : P(i)<=a IN Fits(2)
+OK == Check(LAMBDA v:v) /\ ~Check(LAMBDA v:v+1)`, "INVARIANT OK", 3, ""},
+		{"lambda distinct call sites", cycle + `All(P(_)) == \A i \in 0..2: P(i)
+OK == All(LAMBDA n:n<=2) /\ ~All(LAMBDA n:n<=1)`, "INVARIANT OK", 3, ""},
+		{"lambda named and standard arguments", cycle + `Apply(P(_),a)==P(a)
+OK == LET Add(v)==v+x IN Apply(Add,1)=x+1 /\ Apply(Cardinality,{x})=1`, "INVARIANT OK", 3, ""},
+		{"lambda ignores unused inputs", cycle + `Ignore(P(_))==TRUE
+Use(P(_))==P(1 \div 0)
+OK == Ignore(LAMBDA v: 1 \div 0) /\ Use(LAMBDA v: TRUE)`, "INVARIANT OK", 3, ""},
+		{"lambda repeated output", cycle + `Twice(P(_),a)==P(a)+P(a)
+OK == Twice(LAMBDA v: Print(v,v),Print(10,x))=x*2`, "INVARIANT OK", 3, "10  0;0  0;0  0;10  1;1  1;1  1;10  2;2  2;2  2"},
+		{"lambda delayed capture", cycle + `Use(P(_),a)==P([k \in Nat |-> a+k])
+OK == Use(LAMBDA v:v[1],x)=x+1`, "INVARIANT OK", 3, ""},
+		{"lambda function argument", cycle + `Apply(P(_),a)==P(a)
+OK == Apply(LAMBDA v: v[1],[n \in Nat |-> n+x])=x+1`, "INVARIANT OK", 3, ""},
+		{"lambda action", `VARIABLE x
+Init == x=0
+Use(P(_)) == P(x)
+Next == Use(LAMBDA v: v'=(v+1)%3)
+OK == ENABLED Use(LAMBDA v: v'=x+1)`, "INVARIANT OK", 3, ""},
+		{"lambda action property", cycle + `Use(P(_))==P(x)
+OK == [][Use(LAMBDA v: v'=(v+1)%3)]_x`, "PROPERTY OK", 3, ""},
+		{"lambda nested powerset", cycle + `Piece == SUBSET (0..20)
+OK == {{x},{1,2}} \in SUBSET Piece /\ {{21}} \notin SUBSET Piece /\ {} \in SUBSET Piece`, "INVARIANT OK", 3, ""},
 		{"lazy unused division", cycle + `F[n \in 0..3] == (6+x) \div n
 OK == F[2]=(6+x) \div 2 /\ [i \in 0..3 |-> 6 \div i][2]=3`, "INVARIANT OK", 3, ""},
 		{"lazy infinite keys", cycle + `F[n \in Nat] == n+x
@@ -466,6 +501,65 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			t.Run(tc.name, func(t *testing.T) {
 				got := check(t, project(t, cycle+"OK == "+tc.expr, "INVARIANT OK"), tc.code)
 				if !strings.Contains(got.Message, tc.why) || got.Trace != nil || got.Line == 0 {
+					t.Fatal(got)
+				}
+			})
+		}
+	})
+	t.Run("lambda errors", func(t *testing.T) {
+		for _, tc := range []struct{ name, body, message string }{
+			{"missing argument", `OK == Use(LAMBDA a,b:a,x)=x`, "expected operator of arity 1"},
+			{"not an operator", `OK == Use(x,x)=x`, "expected operator of arity 1"},
+			{"unbound name", `OK == Use(LAMBDA a:unknown,x)=x`, "unknown operator unknown"},
+			{"duplicate name", `Use2(Q(_,_))==Q(1,2)
+OK == Use2(LAMBDA a,a:a)=1`, "conflicting declaration"},
+			{"value position", `OK == (LAMBDA a:a)=x`, "operator argument position"},
+			{"tuple parameter", `OK == Use(LAMBDA <<a,b>>:a,x)=x`, "expected identifier"},
+			{"bounded parameter", `OK == Use(LAMBDA a \in Nat:a,x)=x`, "expected :"},
+			{"double prime", `OK == [][Use(LAMBDA a:a'=x',x')]_x`, "exceeds its allowed level"},
+			{"forwarded double prime", `Forward(Q(_),b)==Use(Q,b)
+OK == [][Forward(LAMBDA a:a'=x',x')]_x`, "exceeds its allowed level"},
+			{"primed input", `Post(Q(_))==Q(x')
+OK == [][Post(LAMBDA a:a'=x')]_x`, "exceeds its allowed level"},
+			{"body error", `OK == Use(LAMBDA v: v \div 0,x)=x`, "positive divisor"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				cfg := "INVARIANT OK"
+				if strings.Contains(tc.body, "[][") {
+					cfg = "PROPERTY OK"
+				}
+				out, _ := run(t, project(t, cycle+"Use(P(_),a)==P(a)\n"+tc.body, cfg), 3, "--json")
+				var got observation
+				if json.Unmarshal([]byte(out), &got) != nil || got.Exhaustive || got.Line < 7 || !strings.Contains(got.Message, tc.message) {
+					t.Fatalf("%.512s", out)
+				}
+			})
+		}
+	})
+	t.Run("lambda instance substitution", func(t *testing.T) {
+		c := project(t, cycle+`A == INSTANCE Inner WITH Op <- LAMBDA n: n+1
+B == INSTANCE Inner WITH Op <- LAMBDA n: n+2
+OK == A!Apply(x)=x+1 /\ B!Apply(x)=x+2`, "INVARIANT OK")
+		c.write("Inner.tla", `---- MODULE Inner ----
+CONSTANT Op(_)
+Apply(k)==Op(k)
+====`)
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("lambda violations", func(t *testing.T) {
+		for _, tc := range []struct {
+			cfg, formula, kind string
+			states             int
+		}{
+			{"INVARIANT OK", `Use(LAMBDA v:v<2)`, "invariant", 3},
+			{"PROPERTY OK", `[][Use(LAMBDA v:v'=v)]_x`, "action", 2},
+			{"PROPERTY OK", `[]<>Use(LAMBDA v:v=2)`, "temporal", 0},
+		} {
+			t.Run(tc.kind, func(t *testing.T) {
+				got := check(t, project(t, cycle+"Use(P(_))==P(x)\nOK == "+tc.formula, tc.cfg), 1)
+				if got.Kind != tc.kind || got.Property != "OK" || got.Trace == nil || (tc.states > 0 && len(got.Trace.States) != tc.states) || (tc.states == 0 && got.Trace.Loop == 0) {
 					t.Fatal(got)
 				}
 			})

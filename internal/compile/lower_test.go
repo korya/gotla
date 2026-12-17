@@ -283,3 +283,65 @@ func BenchmarkFairLower(b *testing.B) {
 		})
 	}
 }
+
+// Use(P(_)) == P(x)
+// OK == Use(LAMBDA v: v = 0)
+func lambdaModel() *model.Model {
+	m := fixture()
+	mod := m.Project.Root
+	tree := mod.Unit.Tree
+	tree.Nodes = append(tree.Nodes,
+		s.Node{Kind: s.Definition, Child: 10},
+		s.Node{Kind: s.Parameter, Next: 11},
+		s.Node{Kind: s.Call, Child: 12},
+		s.Node{Kind: s.Ref, Next: 13},
+		s.Node{Kind: s.Ref},
+		s.Node{Kind: s.Call, Child: 15},
+		s.Node{Kind: s.Ref, Next: 16},
+		s.Node{Kind: s.Lambda, Child: 17},
+		s.Node{Kind: s.Parameter, Next: 18},
+		s.Node{Kind: s.Binary, Head: 1, Child: 19},
+		s.Node{Kind: s.Ref, Next: 20},
+		s.Node{Kind: s.Literal, Head: 2},
+	)
+	mod.Levels = append(mod.Levels, make([]r.Level, 12)...)
+	mod.Levels[14] = r.State
+	pred := &r.Symbol{Module: mod, ID: 10, Kind: s.Parameter, Arity: 1}
+	arg := &r.Symbol{Module: mod, ID: 17, Kind: s.Parameter}
+	mod.Refs[12] = r.Reference{Target: pred}
+	mod.Refs[13] = r.Reference{Target: mod.Exports["x"]}
+	mod.Refs[15] = r.Reference{Target: &r.Symbol{Module: mod, ID: 9, Kind: s.Definition, Level: r.State, Arity: 1, Formals: []*r.Symbol{pred}}}
+	mod.Refs[16] = r.Reference{Target: &r.Symbol{Module: mod, ID: 16, Kind: s.Lambda, Arity: 1, Formals: []*r.Symbol{arg}}}
+	mod.Refs[19] = r.Reference{Target: arg}
+	m.Obligations = []model.Obligation{{Kind: "invariant", Request: settings.Entry{Name: "OK"}, Expr: r.Expr{Module: mod, ID: 14}}}
+	return m
+}
+
+func TestLambdaLower(t *testing.T) {
+	code, err := Lower(t.Context(), lambdaModel())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(code.Calls) != 0 || len(code.Frames) != 0 || len(code.Invariants) != 1 {
+		t.Fatal("operator escaped into runtime call machinery")
+	}
+	i := code.Code[code.Invariants[0].Expr]
+	for i.Op == p.Scope {
+		i = code.Code[i.Value]
+	}
+	if i.Op != p.Equal || code.Code[i.A].Op != p.Save || code.Code[code.Code[i.A].B].Op != p.Current {
+		t.Fatal(i)
+	}
+}
+
+func BenchmarkLambdaLower(b *testing.B) {
+	m := lambdaModel()
+	ctx := b.Context()
+	b.ReportAllocs()
+	for b.Loop() {
+		code, err := Lower(ctx, m)
+		if err != nil || len(code.Invariants) != 1 {
+			b.Fatal(err)
+		}
+	}
+}
