@@ -6,6 +6,14 @@ import (
 )
 
 func TestPool(t *testing.T) {
+	var scratch Pool
+	for _, tc := range []struct{ size, want int }{{12, 12}, {5, 12}, {15, 15}} {
+		scratch.Alloc(Set, tc.size)
+		scratch.Reset(0)
+		if scratch.ScratchWords() != tc.want {
+			t.Fatal("reserved scratch", scratch.ScratchWords(), tc.want)
+		}
+	}
 	p := Pool{Strings: []string{"x", "Blue", "Red", "Green", "Yellow"}}
 	for i, s := range p.Strings {
 		m := Model(uint32(i))

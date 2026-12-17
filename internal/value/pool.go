@@ -60,12 +60,13 @@ func RankBucket(n int, x Word) int {
 }
 
 type Pool struct {
-	rank       [LookupBuckets]uint8
-	Strings    []string
-	scratch    []temporaryEntry
-	kept       []entry
-	normalized []Word
-	index      map[uint64]Word
+	rank         [LookupBuckets]uint8
+	Strings      []string
+	scratch      []temporaryEntry
+	scratchWords int
+	kept         []entry
+	normalized   []Word
+	index        map[uint64]Word
 }
 
 // BorrowedSince reports whether resetting to mark would invalidate v.
@@ -76,6 +77,9 @@ func (v Word) BorrowedSince(mark int) bool {
 func (p *Pool) Mark() int { return len(p.scratch) }
 
 func (p *Pool) Reset(n int) { p.scratch = p.scratch[:n] }
+
+// ScratchWords counts reserved payload capacity, including reusable entries.
+func (p *Pool) ScratchWords() int { return p.scratchWords }
 
 func (p *Pool) Retained() int { return len(p.kept) }
 
@@ -97,6 +101,7 @@ func (p *Pool) Alloc(k Kind, n int) (Word, []Word) {
 	}
 	a := p.scratch[i].items
 	if cap(a) < n {
+		p.scratchWords += n - cap(a)
 		a = make([]Word, n)
 	} else {
 		a = a[:n]
