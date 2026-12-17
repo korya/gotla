@@ -67,11 +67,32 @@ func (c *compiler) temporalScope(n node, label string, emit func(node, *p.Tempor
 		temporalConjuncts(n, nil, emit)
 		return
 	}
+	c.temporalBindings(n, label, `\A`, func(body node, d *p.TemporalDomain) {
+		temporalConjuncts(body, d, func(clause node, domain *p.TemporalDomain) {
+			if label == "fairness" && clause.kind() == s.Binary && clause.name() == "=>" {
+				guard := clause.first()
+				start, before := len(c.out.Code), c.effects
+				id := c.expr(guard, predicate, 0)
+				if c.effects != before || !independent(c.out.Code[start:], 0) {
+					guard.unsupported("fairness guard")
+				}
+				// A guard on one conjunct must not filter its siblings.
+				clone := *domain
+				clone.Guard = &id
+				domain = &clone
+				clause = ungroup(clause.last())
+			}
+			emit(clause, domain)
+		})
+	})
+}
+
+func (c *compiler) temporalBindings(n node, label, quantifier string, emit func(node, *p.TemporalDomain)) {
 	d := &p.TemporalDomain{At: n.at().Location()}
 	c.out.TemporalDomains = append(c.out.TemporalDomains, d)
 	firstLocal := c.out.Locals
 	for n.kind() == s.Quantifier {
-		if n.name() != `\A` {
+		if n.name() != quantifier {
 			n.unsupported("temporal formula")
 		}
 		siblings := len(d.Slots)
@@ -100,7 +121,7 @@ func (c *compiler) temporalScope(n node, label string, emit func(node, *p.Tempor
 		}
 		n = ungroup(n.last())
 	}
-	temporalConjuncts(n, d, emit)
+	emit(n, d)
 }
 
 // Universal quantification distributes over conjunction. Give each
@@ -204,6 +225,22 @@ func (c *compiler) goal(t *p.Temporal, g p.Goal, n node) {
 			}
 			g.Trigger, g.Target = fact(state(a)), fact(state(b.first()))
 		}
+	case n.kind() == s.Unary && n.name() == "[]" && a.kind() == s.Quantifier && a.name() == `\E` && g.Domain == nil:
+		c.temporalBindings(a, "temporal", `\E`, func(body node, d *p.TemporalDomain) {
+			if body.kind() != s.Binary || body.name() != "=>" {
+				body.unsupported("temporal formula")
+			}
+			eventual := ungroup(body.last())
+			if eventual.kind() != s.Unary || eventual.name() != "<>" {
+				body.unsupported("temporal formula")
+			}
+			always := ungroup(eventual.first())
+			if always.kind() != s.Unary || always.name() != "[]" {
+				body.unsupported("temporal formula")
+			}
+			g.Kind, g.Domain = p.SomeStabilizes, d
+			g.Trigger, g.Target = fact(state(body.first())), fact(state(always.first()))
+		})
 	case n.kind() == s.Unary && n.name() == "[]" && a.kind() == s.Binary && a.name() == "=>":
 		b := ungroup(a.last())
 		if b.kind() != s.Unary || b.name() != "[]" && b.name() != "<>" {

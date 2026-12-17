@@ -49,7 +49,7 @@ func prepare(ctx context.Context, g Reader, m Monitor) (*product, error) {
 			}
 		}
 		roots = selected
-	case p.LeadsTo, p.AlwaysAfter, p.StabilizesAfter:
+	case p.LeadsTo, p.AlwaysAfter, p.StabilizesAfter, p.SomeStabilizes:
 		x.prefix, roots, err = x.until(ctx, roots, goal.Trigger, true)
 		if err != nil {
 			return nil, err
@@ -78,11 +78,31 @@ func (x *product) until(ctx context.Context, roots []state.ID, fact int, want bo
 			return nil, nil, err
 		}
 		v := state.ID(id)
-		if parents[v].from != 0 && x.g.Facts(v).True[fact] == want {
+		if parents[v].from == 0 {
+			continue
+		}
+		truth := x.g.Facts(v).True
+		if x.Goal.Kind == p.SomeStabilizes {
+			if allTriggered(x.Goal, truth) {
+				next = append(next, v)
+			}
+		} else if truth[fact] == want {
 			next = append(next, v)
 		}
 	}
 	return parents, next, nil
+}
+
+// Negating [](exists i: P_i => eventually always Q_i) requires a
+// single trigger state with every P_i and a fair suffix that visits
+// each !Q_i infinitely often. The visits may occur on different edges.
+func allTriggered(g p.Goal, truth []bool) bool {
+	for i := range g.Alternatives {
+		if !truth[g.Trigger+2*i] {
+			return false
+		}
+	}
+	return true
 }
 
 func (x *product) reach(ctx context.Context, roots []state.ID, avoid bool) ([]route, error) {
@@ -279,6 +299,8 @@ func (x *product) accept(ctx context.Context, component []state.ID, member []boo
 	needEnabled := x.Goal.Kind == p.Fair && x.Goal.Fairness.Strong
 	// A counterexample to <>[]Q visits a state violating Q infinitely
 	// often. Keep the rest of the component available to meet fairness.
+	failures := make([]bool, x.Goal.Alternatives)
+	remaining := len(failures)
 	needFalse := x.Goal.Kind == p.Stabilizes || x.Goal.Kind == p.StabilizesAfter
 	for _, v := range component {
 		if err := ctx.Err(); err != nil {
@@ -305,6 +327,15 @@ func (x *product) accept(ctx context.Context, component []state.ID, member []boo
 				add = true
 				needEnabled = false
 			}
+			if remaining > 0 {
+				for j, seen := range failures {
+					if !seen && !facts.True[x.Goal.Target+2*j] {
+						failures[j] = true
+						remaining--
+						add = true
+					}
+				}
+			}
 			if needFalse && !facts.True[x.Goal.Target] {
 				add = true
 				needFalse = false
@@ -314,7 +345,7 @@ func (x *product) accept(ctx context.Context, component []state.ID, member []boo
 			}
 		}
 	}
-	if any.from == 0 || needEnabled || needFalse {
+	if any.from == 0 || needEnabled || needFalse || remaining != 0 {
 		return nil, nil
 	}
 	// A missing weak mark rules out every subcycle. For strong fairness,

@@ -123,3 +123,26 @@ func BenchmarkCardinalityGraph(b *testing.B) {
 		w.Pool.Reset(0)
 	}
 }
+
+func TestOrderedPowerset(t *testing.T) {
+	w := New(&p.Program{Composite: true})
+	for n := 0; n <= 9; n++ {
+		var a, want []value.Word
+		for i := range n {
+			a = append(a, value.Int(i-3))
+		}
+		for mask := range 1 << n {
+			var group []value.Word
+			for j, v := range a {
+				if mask&(1<<j) != 0 {
+					group = append(group, v)
+				}
+			}
+			want = append(want, w.Pool.Set(group))
+		}
+		if !w.equal(w.power(0, a), w.Pool.Set(want)) {
+			t.Fatalf("noncanonical powerset for n=%d", n)
+		}
+		w.Pool.Reset(0)
+	}
+}

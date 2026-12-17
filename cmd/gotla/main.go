@@ -119,6 +119,9 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		}
 	}
 	checks := search.Checks{State: predicates.State}
+	if len(p.Postconditions) > 0 {
+		checks.Finished = worker.Finish
+	}
 	if p.Alias != nil {
 		checks.Project = worker.Project
 	}

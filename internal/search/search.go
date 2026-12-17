@@ -25,6 +25,7 @@ type Visited interface {
 
 type Checks struct {
 	Project  trace.Projection
+	Finished func(count, diameter int) error
 	Record   func(from, to state.ID, via state.ActionID, fresh bool) error
 	Complete func(context.Context, int) (result.Result, error)
 	State    func(row state.View, seed bool) (kind string, rule program.Rule, err error)
@@ -133,12 +134,19 @@ func Explore(ctx context.Context, p *program.Program, steps Steps, visited Visit
 	t := traversal{ctx: ctx, code: p, store: visited, checks: checks}
 	emit := t.visit
 	err := steps.Initial(ctx, emit)
+	// The end of each BFS layer gives TLC's diameter without retaining
+	// a distance for every state. The initial layer has depth one.
+	layerEnd, diameter := 0, 0
 	for head := 0; err == nil && head < t.frontier; head++ {
 		if err = ctx.Err(); err != nil {
 			break
 		}
 		// IDs are dense and issued in discovery order. The unexpanded
 		// interval is the BFS queue, so it needs no second array of IDs.
+		if checks.Finished != nil && head == layerEnd {
+			layerEnd = t.frontier
+			diameter++
+		}
 		t.id = state.ID(head + 1)
 		t.from, err = visited.Lookup(t.id)
 		if err != nil {
@@ -159,8 +167,17 @@ func Explore(ctx context.Context, p *program.Program, steps Steps, visited Visit
 	if err != nil {
 		return result.Result{}, err
 	}
+	out := result.Result{Outcome: "pass", Count: len(t.parents), Exhaustive: true, Completed: p.Checks}
 	if p.Temporal != nil {
-		return checks.Complete(ctx, len(t.parents))
+		out, err = checks.Complete(ctx, len(t.parents))
+		if err != nil || out.Outcome != "pass" {
+			return out, err
+		}
 	}
-	return result.Result{Outcome: "pass", Count: len(t.parents), Exhaustive: true, Completed: p.Checks}, nil
+	if checks.Finished != nil {
+		if err = checks.Finished(len(t.parents), diameter); err != nil {
+			return result.Result{}, err
+		}
+	}
+	return out, nil
 }

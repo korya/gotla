@@ -426,3 +426,27 @@ func TestSuffixAction(t *testing.T) {
 		t.Fatal(w, err)
 	}
 }
+
+func TestAlternativeWitness(t *testing.T) {
+	// The trigger occurs once. Each branch supplies only one of two
+	// required failures. A valid loop must visit both branches.
+	m := Monitor{Goal: p.Goal{Kind: p.SomeStabilizes, Alternatives: 2, Trigger: 0, Target: 1}}
+	g := fixture{roots: []state.ID{1}, facts: []Facts{
+		{True: []bool{true, true, true, true}},
+		{True: []bool{false, false, true, true}},
+		{True: []bool{true, true, false, false}},
+	}, edges: [][]Edge{{{To: 2}, {To: 3}}, {{To: 1}}, {{To: 1}}}}
+	w, err := Check(t.Context(), g, m)
+	if err != nil || w == nil || !slices.Contains(w.States[w.Loop-1:], 2) || !slices.Contains(w.States[w.Loop-1:], 3) {
+		t.Fatal(w, err)
+	}
+	for _, i := range []int{0, 1} {
+		if err := validate(t.Context(), g, m, &Witness{States: []state.ID{1, state.ID(2 + i)}, Edges: []int{i, 0}, Loop: 1}); !errors.Is(err, invalid) {
+			t.Fatal("accepted partial loop")
+		}
+	}
+	g.facts[0].True[0] = false
+	if w, err := Check(t.Context(), g, m); err != nil || w != nil {
+		t.Fatal("combined different trigger states", w, err)
+	}
+}

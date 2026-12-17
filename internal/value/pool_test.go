@@ -179,3 +179,28 @@ func TestLookupHints(t *testing.T) {
 		t.Fatal("borrowed value test")
 	}
 }
+
+func TestInternText(t *testing.T) {
+	shared := make([]string, 1, 3)
+	shared[0] = "literal"
+	a, b := Pool{Strings: shared}, Pool{Strings: shared}
+	if id, ok := a.InternText("literal"); !ok || id != String(0) {
+		t.Fatal(id)
+	}
+	x, ok := a.InternText("A")
+	if !ok || x != String(1) {
+		t.Fatal(x)
+	}
+	a.Reset(0)
+	y, ok := b.InternText("B")
+	if !ok || y != x || a.Text(x) != `"A"` || b.Text(y) != `"B"` || shared[:2][1] != "" {
+		t.Fatal("shared generated text")
+	}
+	a.textBytes = 64 << 20
+	if _, ok := a.InternText("new"); ok {
+		t.Fatal("missed budget")
+	}
+	if id, ok := a.InternText("A"); !ok || id != x {
+		t.Fatal("lost existing value")
+	}
+}

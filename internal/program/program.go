@@ -42,6 +42,8 @@ const (
 	Exp
 	Print
 	PrintValue
+	ToString
+	Diameter
 	GetRegister // Numeric TLCGet in startup assumptions.
 	SetRegister // Numeric TLCSet in startup assumptions.
 	Assert      // A must evaluate to TRUE. B supplies the diagnostic value.
@@ -101,6 +103,8 @@ const (
 	// Planned expressions. Field reads a literal key from local A.
 	Field
 	CachedCall
+	DirectedPath
+	UndirectedPath
 	Forward // Evaluate A at its original source location.
 )
 
@@ -204,6 +208,7 @@ type Program struct {
 	Init, Next                                  int
 	Steps                                       []Step
 	Assumptions, Constants, Initial, Invariants []Rule
+	Postconditions                              []Rule
 }
 
 // Call describes a constant-level operator before inlining obscures the

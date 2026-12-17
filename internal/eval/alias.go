@@ -33,7 +33,7 @@ func (w *Worker) Project(from, to state.View) (fields map[string]string, err err
 		if value.KindOf(items[j]) != value.Text {
 			return nil, nil
 		}
-		key := a.Code.Strings[items[j]>>2]
+		key := v.Pool.Strings[items[j]>>2]
 		text, ok := v.Pool.BoundedText(items[j+1], remaining-len(key))
 		if !ok {
 			return nil, errors.New("ALIAS exceeds 8 MiB for one state")

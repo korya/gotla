@@ -101,6 +101,102 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("directed walks over a filtered sequence space", func(t *testing.T) {
+		c := project(t, cycle+`Path(g)=={p \in Seq(g.node): /\ p # <<>>
+                            /\ \A i \in 1..(Len(p)-1): <<p[i],p[i+1]>> \in g.edge}
+Walk(m,n,g)==\E q \in Path(g): q[1]=m /\ q[Len(q)]=n
+G==[node |-> 0..2, edge |-> {<<0,1>>,<<1,2>>,<<2,3>>,<<3,0>>}]
+OK == Walk(x,2,G) /\ Walk(x,x,G) /\ ~Walk(2,0,G) /\ ~Walk(x,3,G)`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("undirected walk checks each edge", func(t *testing.T) {
+		c := project(t, cycle+`Edges == IF x<2 THEN {{0,1},{2,1}} ELSE {{0,1}}
+Walk(m,n) == \E p \in Seq(0..2):
+             /\ p # <<>>
+             /\ p[1]=m /\ p[Len(p)]=n
+             /\ \A i \in 1..Len(p)-1: {p[i],p[i+1]} \in Edges
+OK == Walk(2,0)`, "INVARIANT OK")
+		if got := check(t, c, 1); got.Property != "OK" || len(got.Trace.States) != 3 {
+			t.Fatal(got)
+		}
+	})
+	for _, edge := range []string{`{p[i],p[i]} \in E`, `{p[i],p[i+2]} \in E`, `{p[i],p[i+1]} \in E /\ FALSE`, `{p[i],p[i+1]} \in p`} {
+		t.Run("reject nonlocal walk "+edge, func(t *testing.T) {
+			c := project(t, cycle+`E == {{0,1}}
+OK == \E p \in Seq(0..2):
+             /\ p # <<>>
+             /\ p[1]=x /\ p[Len(p)]=x
+             /\ \A i \in 1..Len(p)-1: `+edge, "INVARIANT OK")
+			out, _ := run(t, c, 2, "--json")
+			if !strings.Contains(out, "unsupported:Seq") {
+				t.Fatal(out)
+			}
+		})
+	}
+	t.Run("generated strings survive state storage", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x=ToString(0)
+Next == x'= IF x="0" THEN ToString(1) ELSE ToString(0)
+OK == x # "1"
+Display == [s |-> ToString(x)]`, "INVARIANT OK\nALIAS Display")
+		got := check(t, c, 1)
+		if got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.States[1]["x"] != `"1"` || got.Trace.Aliases[1]["s"] != `"\"1\""` {
+			t.Fatal(got)
+		}
+	})
+	t.Run("TLC text in expressions", func(t *testing.T) {
+		c := project(t, cycle+`OK == /\ ToString(x) \in {"0","1","2"}
+      /\ ToString(<<x,TRUE>>) \in Seq(STRING)
+      /\ ToString("hello") = "\"hello\""
+      /\ ToString({2,1}) = "{1, 2}"
+      /\ ToString(1..5) = "1..5"
+      /\ ToString([val |-> TRUE]) = "[val |-> TRUE]"
+      /\ ToString(<<1,2>>) = "<<1, 2>>"`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("postconditions run once after exhaustive search", func(t *testing.T) {
+		c := project(t, cycle+`Seen == PrintT(x)
+Total == PrintT(TLCGet("distinct")) /\ TLCGet("distinct")=3
+Depth == TLCGet("stats").diameter=3`, "INVARIANT Seen\nPOSTCONDITION Total Depth")
+		got := check(t, c, 0)
+		if !slices.Equal(got.Values, []string{"0", "1", "2", "3"}) || !slices.Contains(got.Completed, "Depth") {
+			t.Fatal(got)
+		}
+		got = check(t, c, 2, "--max-states", "1")
+		if got.Cause != "state-limit" || !slices.Contains(got.Pending, "Total") || slices.Contains(got.Values, "3") {
+			t.Fatal(got)
+		}
+	})
+	t.Run("postcondition depth counts layers", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x \in {1,2}
+Next == x' \in 1..5
+Depth == TLCGet("stats").diameter=2
+Bad == PrintT(TLCGet("distinct")) /\ TLCGet("distinct") < 5`, "POSTCONDITION Depth\nPOSTCONDITION Bad")
+		got := check(t, c, 3)
+		if got.Kind != "postcondition" || got.Property != "Bad" || !slices.Equal(got.Values, []string{"5"}) {
+			t.Fatal(got)
+		}
+	})
+	t.Run("postcondition pending on temporal failure", func(t *testing.T) {
+		c := project(t, cycle+`P == <>(x=1)
+Done == PrintT(TLCGet("distinct"))`, "PROPERTY P\nPOSTCONDITION Done")
+		got := check(t, c, 1)
+		if got.Property != "P" || !slices.Contains(got.Pending, "Done") || len(got.Values) != 0 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("reject a postcondition over a state", func(t *testing.T) {
+		c := project(t, cycle+"Bad == x=0", "POSTCONDITION Bad")
+		out, _ := run(t, c, 3, "--json")
+		if !strings.Contains(out, "postcondition cannot reference") {
+			t.Fatal(out)
+		}
+	})
 	t.Run("composition hides intermediate states", func(t *testing.T) {
 		c := project(t, `ASSUME TLCGet("-Dtlc2.tool.impl.Tool.cdot") = "true"
 VARIABLE x
@@ -210,7 +306,7 @@ Display == [q |-> 1 \div (IF x=1 THEN 0 ELSE 1)]`, "ALIAS Display\nINVARIANT OK"
 		name, expr string
 		diagnostic bool
 	}{
-		{"scalar", "x", false}, {"unavailable", "[s |-> ToString(x)]", true}, {"effects", "[s |-> PrintT(x)]", true},
+		{"scalar", "x", false}, {"unavailable", "[s |-> SortSeq(<<x>>, LAMBDA a,b: a<b)]", true}, {"effects", "[s |-> PrintT(x)]", true},
 	} {
 		t.Run("alias fallback "+tc.name, func(t *testing.T) {
 			got := check(t, project(t, cycle+"OK == x=0\nDisplay == "+tc.expr, "ALIAS Display\nINVARIANT OK"), 1)

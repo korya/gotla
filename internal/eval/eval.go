@@ -34,6 +34,7 @@ type bindings struct {
 type Worker struct {
 	stages     map[int]*Worker
 	registers  map[int64]value.Word
+	stats      *runStats
 	postSaved  []int // assignment depth plus one, zero when uncached
 	postValues []value.Word
 	probe      *Worker

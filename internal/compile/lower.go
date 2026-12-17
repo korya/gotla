@@ -17,6 +17,7 @@ import (
 
 type compiler struct {
 	assuming     bool
+	finishing    bool
 	enabling     bool
 	specialized  bool // enclosing call has an operator substitution
 	definitions  map[*r.Symbol]int
@@ -489,6 +490,28 @@ func (c *compiler) build(m *model.Model) {
 		c.out.Assumptions = append(c.out.Assumptions, p.Rule{Expr: c.expr(root(x), predicate, 0)})
 	}
 	c.assuming = false
+	c.finishing = true
+	for _, ob := range m.Postconditions {
+		n := root(ob.Expr)
+		start := len(c.out.Code)
+		id := c.expr(n, predicate, 0)
+		// TLC rejects constant postconditions. Only accept supported
+		// observations of this run, never a predicate over a final row.
+		readsRun := false
+		for _, i := range c.out.Code[start:] {
+			switch i.Op {
+			case p.GetRegister, p.Diameter:
+				readsRun = true
+			case p.Current, p.After, p.Candidate, p.Probe:
+				n.unsupported("stateful postcondition")
+			}
+		}
+		if !readsRun {
+			n.unsupported("postcondition without a run observation")
+		}
+		c.out.Postconditions = append(c.out.Postconditions, p.Rule{Name: strings.Clone(ob.Request.Name), Expr: id})
+	}
+	c.finishing = false
 	if m.ConstantsOnly {
 		c.out.ConstantsOnly = true
 		for _, ob := range m.Obligations {
