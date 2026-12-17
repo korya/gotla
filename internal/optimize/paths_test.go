@@ -101,6 +101,62 @@ func TestObjectDependencies(t *testing.T) {
 	}
 }
 
+func TestIndexedDependencies(t *testing.T) {
+	// F[n \in D] == {n, x, n+x, n+x+x}. The caller supplies local k.
+	c := &p.Program{Composite: true, Locals: 2, Variables: []string{"D", "x"},
+		Bounds:  []p.Bound{{Domain: 0, Slots: []int{1}}},
+		Indexed: []p.IndexedFunction{{Frame: p.Frame{First: 1, End: 2, Body: 6}, Groups: []int{0}, Width: 1}},
+		Args:    []int{2, 3, 4, 5},
+		Code: []p.Instr{
+			{Op: p.Current}, {Op: p.Local}, {Op: p.Local, A: 1}, {Op: p.Current, A: 1},
+			{Op: p.Add, A: 2, B: 3}, {Op: p.Add, A: 4, B: 3}, {Op: p.Set, B: 4},
+			{Op: p.IndexCall, B: 1}, {Op: p.Contains, A: 3, B: 7},
+		}}
+	check := func(inputs []p.Input, predicate bool) {
+		t.Helper()
+		plan, err := Analyze(t.Context(), c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		code := plan.Program.Code
+		if (code[8].TestSlot != 0) != predicate || (code[7].ObjectSlot != 0) != (len(inputs) > 0) {
+			t.Fatal("unexpected reuse", plan.Tests, plan.Objects)
+		}
+		if predicate && plan.Tests[code[8].TestSlot-1] != [2]int{0, -1} {
+			t.Fatal("wrong free locals", plan.Tests)
+		}
+		if len(inputs) > 0 {
+			got := plan.Objects[code[7].ObjectSlot-1]
+			if !slices.Equal(got.Keys[:got.Count], inputs) {
+				t.Fatal("wrong inputs", got)
+			}
+		}
+	}
+	inputs := []p.Input{{Op: p.Local}, {Op: p.Current}, {Op: p.Current, Slot: 1}}
+	check(inputs, true)
+	c.Code[0].Op = p.After
+	inputs[1].Op = p.After
+	check(inputs, false)
+	c.Bounds[0].Domain = p.DomainNat
+	check([]p.Input{inputs[0], inputs[2]}, true)
+	c.Bounds[0].Domain = 0
+	c.Code[0].Op = p.Current
+	for _, id := range []int{0, 1, 4} {
+		c.Code[id].Effect = true
+		check(nil, false)
+		c.Code[id].Effect = false
+	}
+	f := &c.Indexed[0]
+	f.Recursive = true
+	check(nil, false)
+	f.Recursive = false
+	f.Local = 1
+	check(nil, false)
+	f.Local = 0
+	f.Table = 1
+	check(nil, false)
+}
+
 func TestGuardDependencies(t *testing.T) {
 	c := &p.Program{Composite: true, Locals: 2, Bounds: []p.Bound{{Domain: 0, Slots: []int{0}}, {Domain: 0, Slots: []int{1}}},
 		Code: []p.Instr{{Op: p.Current}, {Op: p.Local}, {Op: p.Local, A: 1}, {Op: p.And, B: 2}, {Op: p.Exists, A: 2, B: 5}},

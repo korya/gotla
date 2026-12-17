@@ -37,6 +37,7 @@
 - `gotla check` compares nested sets and tuples faster when they share elements or contain integers.
 - `gotla check` reuses temporary storage between quantified tests, filters and choices. Nested checks over large domains can use much less memory.
 - One Linux build produces all five downloads. Native checks run separately before release.
+- `gotla check` reuses results of repeated function lookups in models such as MCPaxosTiny. It still evaluates only the requested keys.
 - ZIP files now store the executable uncompressed with fixed timestamps and permissions. Downloads are larger, and repeated builds can reproduce the same archive checksums.
 - Release notes now come from this changelog.
 

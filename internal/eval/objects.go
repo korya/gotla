@@ -90,9 +90,14 @@ func (w *Worker) object(id int, i p.Instr, from state.View) value.Word {
 	x := w.complex(id, i, from)
 	left := maxObjectWords
 	if e.savedObjects < maxPromotions && w.smallTree(x, &left) {
+		// Different keys can produce the same set. Charge the retention
+		// budget only when interning adds storage to the pool.
+		before := w.Pool.Retained()
 		x = w.Pool.Keep(x)
 		*slot = objectEntry{key, x}
-		e.savedObjects++
+		if w.Pool.Retained() > before {
+			e.savedObjects++
+		}
 	}
 	return x
 }

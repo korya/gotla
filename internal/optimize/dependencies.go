@@ -81,6 +81,28 @@ func (d *dependencies) visit(id int, bound []int) bool {
 		return true
 	case p.Apply, p.Contains, p.Less, p.LessEqual, p.Greater, p.GreaterEqual, p.Implies, p.Equivalent, p.Equal, p.NotEqual, p.Add, p.Sub, p.Mul, p.Div, p.Mod, p.Union, p.Intersect, p.Difference, p.Product, p.Range, p.Subset, p.FunctionSpace:
 		return d.visit(i.A, bound) && d.visit(i.B, bound)
+	case p.IndexCall:
+		f := &c.Indexed[i.A]
+		// Recursive calls, local functions and prepared tables carry state
+		// outside the expression tree. Keep their original demand order.
+		if f.Recursive || f.Local != 0 || f.Table != 0 || !d.visit(i.B, bound) {
+			return false
+		}
+		// indexed prepares every domain before binding any key component.
+		// Negative domain IDs denote the built-in infinite domains.
+		outer := bound
+		for _, g := range f.Groups {
+			b := c.Bounds[g]
+			if len(b.Slots) > d.left {
+				return false
+			}
+			d.left -= len(b.Slots)
+			if b.Domain >= 0 && !d.visit(b.Domain, outer) {
+				return false
+			}
+			bound = append(bound, b.Slots...)
+		}
+		return d.visit(f.Body, bound)
 	case p.ForAll, p.Exists, p.Choose, p.Image, p.Filter, p.Function:
 		if i.B <= i.A {
 			return false
@@ -112,7 +134,16 @@ func (a *analysis) dependencies() {
 			continue
 		}
 		switch i.Op {
-		case p.Record, p.Function:
+		case p.Record, p.Function, p.IndexCall:
+			if i.Op == p.IndexCall {
+				// Only cache calls that construct a collection. Scalar
+				// lookups can still qualify an enclosing predicate.
+				switch a.plan.Program.Code[a.plan.Program.Indexed[i.A].Body].Op {
+				case p.Image, p.Filter, p.Set, p.Tuple, p.Record, p.Function:
+				default:
+					continue
+				}
+			}
 			if len(a.plan.Objects) >= maxSites {
 				continue
 			}

@@ -23,6 +23,21 @@ func objectFixture(op p.Op) *p.Plan {
 }
 
 func TestCompositeRetention(t *testing.T) {
+	t.Run("indexed filter", func(t *testing.T) {
+		w := NewPlanned(filterLookup())
+		for _, tc := range []struct{ x, key, size int }{{4, 2, 2}, {4, 2, 2}, {4, 3, 3}, {1, 3, 1}, {1, 4, 1}} {
+			w.locals[0] = value.Int(tc.key)
+			got := w.get(7, state.View{value.Int(tc.x)})
+			if got.Temporary() || len(w.Pool.Items(got)) != tc.size {
+				t.Fatal(tc, got)
+			}
+			w.Pool.Reset(0)
+		}
+		if w.exec.savedObjects != 3 {
+			t.Fatal("wrong retention count", w.exec.savedObjects)
+		}
+	})
+
 	plan := objectFixture(p.Current)
 	w := NewPlanned(plan)
 	other := NewPlanned(plan)
@@ -57,12 +72,45 @@ func TestCompositeRetention(t *testing.T) {
 	if w.exec.savedObjects != 2 {
 		t.Fatal("false hit on collision")
 	}
+	clear(w.exec.objects)
+	verify(7) // Intern the same record again after eviction.
+	if w.exec.savedObjects != 2 {
+		t.Fatal("duplicate result consumed retention budget")
+	}
 	w.exec.savedObjects = maxPromotions
 	verify(11)
 	if w.exec.savedObjects != maxPromotions {
 		t.Fatal("over budget")
 	}
 	verify(7)
+}
+
+// F[k \in Nat] == {i \in 1..x : i<=k}. Read F at the caller's local key.
+func filterLookup() *p.Plan {
+	c := &p.Program{Composite: true, Locals: 3, Variables: []string{"x"},
+		Args:    []int{1, 5},
+		Bounds:  []p.Bound{{Domain: p.DomainNat, Slots: []int{1}}, {Domain: 2, Slots: []int{2}}},
+		Indexed: []p.IndexedFunction{{Frame: p.Frame{First: 1, End: 3, Body: 6}, Groups: []int{0}, Width: 1}},
+		Code: []p.Instr{
+			{Value: value.Int(1)}, {Op: p.Current}, {Op: p.Range, A: 0, B: 1},
+			{Op: p.Local, A: 2}, {Op: p.Local, A: 1}, {Op: p.LessEqual, A: 3, B: 4},
+			{Op: p.Filter, B: 2}, {Op: p.IndexCall, B: 8, ObjectSlot: 1}, {Op: p.Local},
+		}}
+	return &p.Plan{Program: c, Objects: []p.ObjectInputs{{Count: 2, Keys: [3]p.Input{{Op: p.Local}, {Op: p.Current}}}}}
+}
+
+func BenchmarkRepeatedLookup(b *testing.B) {
+	w := NewPlanned(filterLookup())
+	from := state.View{value.Int(32)}
+	w.locals[0] = value.Int(16)
+	want := w.get(7, from)
+	w.Pool.Reset(0)
+	b.ReportAllocs()
+	for b.Loop() {
+		if w.get(7, from) != want || w.Pool.Mark() != 0 {
+			b.Fatal("recomputed filter")
+		}
+	}
 }
 
 func TestCompositeTemporary(t *testing.T) {
