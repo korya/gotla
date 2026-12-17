@@ -32,6 +32,7 @@ type bindings struct {
 	saved           []bool
 }
 type Worker struct {
+	registers  map[int64]value.Word
 	postSaved  []int // assignment depth plus one, zero when uncached
 	postValues []value.Word
 	probe      *Worker

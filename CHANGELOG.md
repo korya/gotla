@@ -4,6 +4,8 @@
 
 ### Added
 
+- Read `mode`, `worker` and `deadlock` through `TLCGet("config")`. Startup assumptions can also use numeric `TLCSet` and `TLCGet` registers.
+- Use conditional permutation groups in `SYMMETRY`, including helpers that return `{}` for small domains.
 - Define and use infix operators such as `\prec`, `++`, `^^`, `&` and `|`, cite them in proof definitions and pass set intersection or union as an operator argument.
 - Use `ALIAS` to display extra counterexample fields alongside replayable states. JSON includes `trace.aliases` when configured. A display error preserves the violation and reports `_ALIASEvalError`.
 - Use pure computed `VIEW` expressions. Temporal checks stop as incomplete if two distinct reachable states share a view.

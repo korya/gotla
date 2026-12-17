@@ -160,10 +160,9 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 	return c.scoped(n, phase, d, action, nil, nil)
 }
 
-type application struct {
-	site node
-	key  int
-}
+// A caller can compile the result in its lexical scope, for instance a
+// single function lookup or a symmetry domain instead of all permutations.
+type compileResult func(body node, depth int) int
 
 // SelectSeq supplies a compiled element in place of a source argument.
 type predicateCall struct {
@@ -172,7 +171,7 @@ type predicateCall struct {
 }
 
 // Keep substitutions, lazy arguments and recursion in one call path.
-func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *application, predicate *predicateCall) int {
+func (c *compiler) scoped(n node, phase mode, d int, action bool, result compileResult, predicate *predicateCall) int {
 	if c.bindings == nil {
 		c.bindings = map[key]binding{}
 	}
@@ -292,8 +291,8 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 			if operators != nil {
 				n.unsupported("recursive operator argument")
 			}
-			if functions != nil || lookup != nil {
-				n.unsupported("recursive operator with function argument or result")
+			if functions != nil || result != nil {
+				n.unsupported("recursive operator with function argument or specialized result")
 			}
 			if action || c.out.Frames[frame].First < 0 {
 				n.unsupported("recursive action")
@@ -358,18 +357,14 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 		c.action(body, phase, d+1)
 	} else {
 		startCode := len(c.out.Code)
-		if lookup != nil {
-			f := c.functionTarget(body, phase, d+1)
-			if f.kind() != s.Function {
-				n.unsupported("function result")
-			}
-			id = c.indexed(f, lookup.site, lookup.key, phase, d+1)
+		if result != nil {
+			id = result(body, d+1)
 		} else {
 			id = c.expr(body, phase, d+1)
 		}
 		if start < end {
 			id = c.add(n, p.Instr{Op: p.Scope, A: start, B: end, Value: value.Word(id)})
-			if call != nil && caller == nil && operators == nil && lookup == nil && functions == nil && call.Level == r.Constant && len(args) <= 4 {
+			if call != nil && caller == nil && operators == nil && result == nil && functions == nil && call.Level == r.Constant && len(args) <= 4 {
 				def := 0
 				// A nested definition can close over a different predicate
 				// at each expansion. Share only within the compiled site.

@@ -42,7 +42,9 @@ const (
 	Exp
 	Print
 	PrintValue
-	Assert // A must evaluate to TRUE. B supplies the diagnostic value.
+	GetRegister // Numeric TLCGet in startup assumptions.
+	SetRegister // Numeric TLCSet in startup assumptions.
+	Assert      // A must evaluate to TRUE. B supplies the diagnostic value.
 	Set
 	Tuple
 	Record

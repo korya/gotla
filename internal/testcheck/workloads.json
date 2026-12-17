@@ -95,9 +95,10 @@
     "Benchmarks": {"BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestLower","TestInitialConjuncts","TestActionArgument","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestResponseLower","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
+    "Tests": ["TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestResponseLower","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
     "Benchmarks": {"BenchmarkActionArgument":"Lower a wrapped assignment as a successor action",
       "BenchmarkSequenceLower":"Lower SelectSeq with a unary lambda predicate",
+      "BenchmarkConditionalSymmetry":"Lower a conditional permutation helper with a formal argument",
       "BenchmarkLambdaLower":"Lower a captured predicate passed to a higher-order operator",
       "BenchmarkFairLower/1":"Lower two clauses over 1 participants",
       "BenchmarkFairLower/8":"Lower two clauses over 8 participants",
@@ -109,7 +110,7 @@
     "Benchmarks": {"BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestPowerFilter","TestAlias","TestFilterSpaces","TestNestedSequenceDomain","TestDomainMembership","TestIndexedFunction","TestRecursiveMemo","TestFunctionLookup","TestFunctionPreparation","TestSymmetryDomains","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Tests": ["TestPowerFilter","TestAlias","TestFilterSpaces","TestNestedSequenceDomain","TestDomainMembership","TestIndexedFunction","TestRecursiveMemo","TestFunctionLookup","TestFunctionPreparation","TestSetupRegisters","TestSymmetryDomains","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
     "Benchmarks": {"BenchmarkPowerFilter":"Probe a nested powerset with 2^256 candidates","BenchmarkAlias":"Project a successor field without changing the witness","BenchmarkFilterSpaces":"Select half of 1024 binary functions while enumerating them","BenchmarkNestedSequenceDomain":"Check a function with a sequence of natural numbers as its value","BenchmarkDomainMembership":"Check 32 function keys and natural-number values",
       "BenchmarkFunctionLookupSmall":"Check a single key in a four-element domain",
       "BenchmarkFunctionLookupLarge":"Check a single key in a billion-element range",
@@ -117,7 +118,7 @@
       "BenchmarkRecursiveMemo/control":"Evaluate overlapping recursive calls at depth ten without reuse",
       "BenchmarkRecursiveMemo/planned":"Evaluate overlapping recursive calls at depth ten with reuse",
       "BenchmarkIndexedFunction":"Sum 32 natural numbers through recursive function applications",
-      "BenchmarkSymmetryDomains":"Validate disjoint symmetry domains of size three and four",
+      "BenchmarkSetupRegisters":"Store a tuple and retrieve it from a separate assumption on a fresh worker","BenchmarkSymmetryDomains":"Validate disjoint symmetry domains of size three and four",
       "BenchmarkCartesianProduct":"Enumerate 64 triples from three four-element sets",
       "BenchmarkSequenceOperations":"Slice 64 elements and retain 48 matching entries in order",
       "BenchmarkSequenceMembership":"Check a 32-element sequence in a state variable against Seq(Nat)",

@@ -131,11 +131,22 @@ func (c *compiler) apply(n node, key int, phase mode, depth int) int {
 		return c.indexed(f, n, key, phase, depth+1)
 	}
 	if f.kind() == s.Call {
+		if k := c.out.Code[key]; k.Op == p.Literal && value.KindOf(k.Value) == value.Text {
+			if id, ok := c.configField(f.node, c.out.Strings[k.Value>>2], depth+1); ok {
+				return id
+			}
+		}
 		x := f.first().ref().Target
 		if x != nil && x.Module != nil && x.Kind == s.Definition && !x.Recursive && c.assignments[x].Replacement == nil {
 			t := x.Module.Unit.Tree
 			if t.Nodes[t.Last(x.ID)].Kind == s.Function {
-				return c.scoped(f.node, phase, depth+1, false, &application{site: n, key: key}, nil)
+				return c.scoped(f.node, phase, depth+1, false, func(body node, d int) int {
+					f := c.functionTarget(body, phase, d)
+					if f.kind() != s.Function {
+						n.unsupported("function result")
+					}
+					return c.indexed(f, n, key, phase, d)
+				}, nil)
 			}
 		}
 	}

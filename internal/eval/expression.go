@@ -11,6 +11,8 @@ import (
 func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	pool := w.Pool
 	switch i.Op {
+	case p.GetRegister, p.SetRegister:
+		return w.register(id, i, from)
 	case p.Assert:
 		// TLC evaluates both arguments, even on success. A failed assertion
 		// stops the run instead of disabling this branch of the action.
@@ -292,4 +294,33 @@ func (w *Worker) exponent(id int, a, b int64) value.Word {
 		}
 	}
 	return w.number(id, result)
+}
+
+// Setup registers belong to one run. A later assumption can read a value
+// after the previous predicate has released all its temporary storage.
+func (w *Worker) register(id int, i p.Instr, from state.View) value.Word {
+	index := w.get(i.A, from)
+	if value.KindOf(index) == value.Text {
+		if i.Op == p.GetRegister {
+			w.unsupported(id, "TLCGet")
+		}
+		w.unsupported(id, "TLCSet")
+	}
+	k, ok := index.Int()
+	if !ok || k < 0 {
+		w.bad(id, "expected a nonnegative register index")
+	}
+	if i.Op == p.SetRegister {
+		v := w.get(i.B, from)
+		if w.registers == nil {
+			w.registers = make(map[int64]value.Word)
+		}
+		w.registers[k] = w.Pool.Keep(v)
+		return value.True
+	}
+	v, ok := w.registers[k]
+	if !ok {
+		w.bad(id, "undefined TLCGet register")
+	}
+	return v
 }

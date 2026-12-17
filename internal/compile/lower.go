@@ -15,6 +15,7 @@ import (
 )
 
 type compiler struct {
+	assuming     bool
 	enabling     bool
 	specialized  bool // enclosing call has an operator substitution
 	definitions  map[*r.Symbol]int
@@ -366,20 +367,42 @@ func (c *compiler) symmetry(n node, depth int) {
 		c.symmetry(n.last(), depth+1)
 		return
 	}
-	if n.kind() != s.Call {
-		n.unsupported("symmetry expression")
-	}
-	x := n.first().ref().Target
-	if x == nil || x.Module != nil || x.Name != "Permutations" || c.assignments[x].Target != nil {
-		n.unsupported("symmetry expression")
-	}
-	start := len(c.out.Code)
-	id := c.expr(n.last(), predicate, depth+1)
-	if c.out.Code[id].Effect || !independent(c.out.Code[start:], 0) {
+	start, effects := len(c.out.Code), c.effects
+	id := c.symmetryDomain(n, depth+1)
+	if c.effects != effects || !independent(c.out.Code[start:], 0) {
 		n.unsupported("symmetry domain")
 	}
 	c.out.Composite = true
 	c.out.Symmetry = append(c.out.Symmetry, id)
+}
+
+// A conditional selects one generator domain or the empty set. Compile
+// the condition as an ordinary predicate so only the chosen domain runs.
+func (c *compiler) symmetryDomain(n node, depth int) int {
+	n = c.resolve(n, depth)
+	a := n.first()
+	switch n.kind() {
+	case s.Set:
+		if a.i == 0 {
+			return c.list(n, p.Set, nil)
+		}
+	case s.If:
+		return c.list(n, p.Conditional, []int{
+			c.expr(a, predicate, depth+1),
+			c.symmetryDomain(a.next(), depth+1),
+			c.symmetryDomain(n.last(), depth+1),
+		})
+	case s.Call:
+		x := c.operator(a).symbol
+		if x.Module == nil && x.Name == "Permutations" {
+			return c.expr(n.last(), predicate, depth+1)
+		}
+		if x.Module != nil && !x.Recursive {
+			return c.scoped(n, predicate, depth, false, c.symmetryDomain, nil)
+		}
+	}
+	n.unsupported("symmetry expression")
+	return 0
 }
 
 func (c *compiler) build(m *model.Model) {
@@ -446,9 +469,11 @@ func (c *compiler) build(m *model.Model) {
 			n.unsupported("constraint")
 		}
 	}
+	c.assuming = true
 	for _, x := range m.Assumptions {
 		c.out.Assumptions = append(c.out.Assumptions, p.Rule{Expr: c.expr(root(x), predicate, 0)})
 	}
+	c.assuming = false
 	if m.ConstantsOnly {
 		c.out.ConstantsOnly = true
 		for _, ob := range m.Obligations {
@@ -570,6 +595,7 @@ func (c *compiler) alias(x r.Expr) (out *p.Alias) {
 		}
 	}()
 	a := compiler{ctx: c.ctx, slots: c.slots, assignments: c.assignments, literals: c.literals, budget: 1 << 18, prior: -1}
+	a.out.Deadlock = c.out.Deadlock
 	a.out.Variables, a.out.Strings, a.out.Composite = c.out.Variables, c.out.Strings, true
 	id := a.expr(root(x), pair, 0)
 	if a.effects != 0 {

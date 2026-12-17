@@ -51,6 +51,20 @@ func (c *compiler) operator(op node) operator {
 // and effect rules as a direct call.
 func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 	a := n.first()
+	if x.Name == "TLCGet" || x.Name == "TLCSet" {
+		// Register writes during exploration can change the successors of
+		// an already visited state. Only setup assumptions may use them.
+		if !c.assuming {
+			n.unsupported(x.Name)
+		}
+		c.effects++
+		c.out.Composite = true
+		ins := p.Instr{Op: p.GetRegister, A: c.expr(a.next(), phase, depth+1), Effect: true}
+		if x.Name == "TLCSet" {
+			ins.Op, ins.B = p.SetRegister, c.expr(n.last(), phase, depth+1)
+		}
+		return c.add(n, ins)
+	}
 	if x.Name == "IsFiniteSet" {
 		return c.finiteness(n, a.next(), phase, depth+1)
 	}
@@ -103,4 +117,33 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 		ins.B = c.expr(second, phase, depth+1)
 	}
 	return c.add(n, ins)
+}
+
+// Resolve individual fields without fabricating a complete TLC record.
+// The native engine runs breadth first with one worker. Deadlock checking
+// reflects both the configuration and any command-line override.
+func (c *compiler) configField(call node, field string, depth int) (int, bool) {
+	if call.kind() != s.Call {
+		return 0, false
+	}
+	x := call.first().ref().Target
+	if x == nil || x.Module != nil || x.Name != "TLCGet" || c.assignments[x].Target != nil {
+		return 0, false
+	}
+	key := c.resolve(call.last(), depth+1)
+	if key.kind() != s.Literal || key.name() != `"config"` {
+		return 0, false
+	}
+	var v value.Word
+	switch field {
+	case "mode":
+		v = value.String(c.intern("bfs"))
+	case "worker":
+		v = value.Int(1)
+	case "deadlock":
+		v = value.Bool(c.out.Deadlock != "")
+	default:
+		call.unsupported("TLCGet config field " + field)
+	}
+	return c.add(call, p.Instr{Value: v}), true
 }
