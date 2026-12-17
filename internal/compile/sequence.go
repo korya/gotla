@@ -30,16 +30,21 @@ func (c *compiler) sequenceTest(rhs node, subset bool, phase mode, depth int) (i
 	if !c.sequenceCall(n) {
 		return 0, false
 	}
-	c.out.Composite = true
-	if rhs.kind() == s.FunctionSet {
-		test.Keys = c.expr(rhs.first(), phase, depth+1)
-	}
 	var arg node
 	for c.sequenceCall(n) {
 		test.Depth++
 		depth++
 		arg = n.last()
 		n = c.resolve(arg, depth)
+	}
+	// A union or record with an infinite member needs a recursive
+	// domain test. Decide before emitting the keys or their effects.
+	if !c.infiniteDomain(n) && c.domainShape(n, depth+1).symbolic {
+		return 0, false
+	}
+	c.out.Composite = true
+	if rhs.kind() == s.FunctionSet {
+		test.Keys = c.expr(rhs.first(), phase, depth+1)
 	}
 	test.Element = c.elementDomain(arg, phase, depth)
 	c.out.SequenceTests = append(c.out.SequenceTests, test)

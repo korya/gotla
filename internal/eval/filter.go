@@ -23,6 +23,9 @@ func (w *Worker) filterSpaces(id int, filter p.Instr, from state.View) (value.Wo
 	case p.Forward:
 		space = scope.A
 	}
+	if scope.Op == p.Power {
+		return w.cardinalityFilter(id, filter, b, scope, from)
+	}
 	group := -1
 	if union := code[space]; union.Op == p.BigUnion {
 		image := code[union.A]
@@ -92,4 +95,38 @@ func (w *Worker) filterSpaces(id int, filter p.Instr, from state.View) (value.Wo
 		w.iterate(group, from, nil, false, scan)
 	}
 	return w.Pool.Set(out), true
+}
+
+// {E \in SUBSET (SUBSET S) : \A e \in E : Cardinality(e) = k}
+// equals the powerset of the k-element subsets of S. Only move this
+// total predicate across the binder. Other predicates may have effects,
+// depend on E or fail on individual elements.
+func (w *Worker) cardinalityFilter(id int, filter p.Instr, outer p.Bound, power p.Instr, from state.View) (value.Word, bool) {
+	code, args := w.code.Code, w.code.Args
+	all := code[args[filter.B-1]]
+	if code[power.A].Op != p.Power || all.Op != p.ForAll || all.B-all.A != 2 {
+		return 0, false
+	}
+	inner := w.code.Bounds[args[all.A]]
+	source := code[inner.Domain]
+	test := code[args[all.A+1]]
+	if inner.Tuple || len(inner.Slots) != 1 || source.Op != p.Local || source.A != outer.Slots[0] || test.Op != p.Equal {
+		return 0, false
+	}
+	size, expected := code[test.A], code[test.B]
+	if size.Op != p.Size || expected.Op != p.Literal || code[size.A].Op != p.Local || code[size.A].A != inner.Slots[0] {
+		return 0, false
+	}
+	k, ok := expected.Value.Int()
+	if !ok {
+		return 0, false
+	}
+	var allowed []value.Word
+	for _, item := range w.items(id, w.get(power.A, from), value.Set) {
+		w.poll()
+		if int64(len(w.Pool.Items(item))) == k {
+			allowed = append(allowed, item)
+		}
+	}
+	return w.power(id, allowed), true
 }

@@ -222,6 +222,10 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		if a, ok := c.assignments[x]; ok && a.Setting.Literal != nil {
 			return c.literal(n, *a.Setting.Literal)
 		}
+		if x.Module == nil && x.Name == "EmptyBag" {
+			c.out.Composite = true
+			return c.list(n, p.Tuple, nil)
+		}
 		slot, ok := c.variable(n)
 		if !ok {
 			n.unsupported(n.name())

@@ -84,3 +84,42 @@ func BenchmarkPowerFilter(b *testing.B) {
 		}
 	}
 }
+
+func cardinalityGraph(n, k int) *p.Program {
+	return &p.Program{
+		Composite: true, Locals: 2,
+		Bounds: []p.Bound{{Domain: 4, Slots: []int{0}}, {Domain: 5, Slots: []int{1}}},
+		Args:   []int{1, 9, 0, 10},
+		Code: []p.Instr{
+			{Value: value.Int(1)}, {Value: value.Int(n)}, {Op: p.Range, A: 0, B: 1},
+			{Op: p.Power, A: 2}, {Op: p.Power, A: 3}, {Op: p.Local}, {Op: p.Local, A: 1},
+			{Op: p.Size, A: 6}, {Value: value.Int(k)}, {Op: p.Equal, A: 7, B: 8},
+			{Op: p.ForAll, B: 2}, {Op: p.Filter, A: 2, B: 4},
+		}, Locations: make([]source.Location, 12),
+	}
+}
+
+func TestCardinalityGraph(t *testing.T) {
+	for n := 0; n <= 3; n++ {
+		for k := -1; k <= n+1; k++ {
+			code := cardinalityGraph(n, k)
+			for _, w := range []*Worker{New(code), NewPlanned(&p.Plan{Program: code})} {
+				got := w.get(11, nil)
+				want := w.quantify(11, code.Code[11], nil)
+				if !w.equal(got, want) {
+					t.Fatalf("graph mismatch with n=%d k=%d", n, k)
+				}
+			}
+		}
+	}
+}
+
+func BenchmarkCardinalityGraph(b *testing.B) {
+	w := New(cardinalityGraph(5, 2))
+	for b.Loop() {
+		if len(w.Pool.Items(w.get(11, nil))) != 1024 {
+			b.Fatal("graph count")
+		}
+		w.Pool.Reset(0)
+	}
+}

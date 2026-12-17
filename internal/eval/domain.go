@@ -31,7 +31,7 @@ type domainProbe struct {
 // Filter bodies are lazy and run only after the base set accepts the item.
 func (w *domainProbe) prepareDomain(id int, d *p.DomainTest, from state.View) {
 	w.poll()
-	if d.Op == p.InSequence {
+	if d.Op == p.InSequence && len(d.Parts) == 0 {
 		test := w.code.SequenceTests[d.Expr]
 		w.sequences[d] = w.prepareDomainElement(id, test.Element, from)
 		return
@@ -52,6 +52,24 @@ func (w *domainProbe) domainMember(id int, x value.Word, d *p.DomainTest, from s
 	w.poll()
 	switch d.Op {
 	case p.InSequence:
+		if len(d.Parts) != 0 {
+			if value.KindOf(x) == value.Atom {
+				return false
+			}
+			if value.KindOf(x) == value.Text {
+				if w.code.Strings[x>>2] == "" {
+					return true
+				}
+				w.unsupported(id, "string in symbolic sequence domain")
+			}
+			a := w.seq(id, x)
+			for j := 1; j < len(a); j += 2 {
+				if !w.domainMember(id, a[j], &d.Parts[0], from) {
+					return false
+				}
+			}
+			return true
+		}
 		element := w.sequences[d]
 		return element.sequence(w.Worker, x, w.code.SequenceTests[d.Expr].Depth)
 	case p.InInt, p.InNat:

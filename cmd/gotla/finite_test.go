@@ -389,6 +389,25 @@ OK == LET s == {<<x,j>> : j \in 1..4}
           a == CHOOSE q \in t: q[2]=4
           f == [i,j \in 1..2 |-> <<x,i,j>>]
       IN t={<<x,2>>,<<x,3>>,<<x,4>>} /\ a= <<x,4>> /\ f[2,1]= <<x,2,1>> /\ Cardinality(DOMAIN f)=4`, "INVARIANT OK", 3, ""},
+		{"sequence of symbolic record unions", cycle + `Message == [type: {"tok"}, q: Int] \cup [type: {"pl"}]
+Token == [type |-> "tok", q |-> x-1]
+Inbox == <<Token, [type |-> "pl"]>>
+OK == /\ <<Inbox>> \in Seq(Seq(Message))
+      /\ [i \in {x} |-> Inbox] \in [{x} -> Seq(Message)]
+      /\ <<Token, [type |-> "bad"]>> \notin Seq(Message)
+      /\ {<<>>,Inbox} \subseteq Seq(Message)
+      /\ <<[q |-> -1]>> \notin Seq([q: Nat])`, "INVARIANT OK", 3, ""},
+		{"filtered graph powerset", cycle + `Graphs == {E \in SUBSET (SUBSET (1..5)) : \A e \in E : Cardinality(e)=2}
+OK == Cardinality(Graphs)=1024 /\ {} \in Graphs /\ {{1,2},{2,5}} \in Graphs
+      /\ {{1}} \notin Graphs /\ {{1,2,3}} \notin Graphs`, "INVARIANT OK", 3, ""},
+		{"filter depends on whole graph", cycle + `Graphs == {E \in SUBSET (SUBSET (1..2)) : \A e \in E : Cardinality(E)=1}
+OK == Cardinality(Graphs)=5`, "INVARIANT OK", 3, ""},
+		{"forwarded binary builtins", cycle + `Apply(Op(_,_),a,b) == Op(a,b)
+Forward(Op(_,_),a,b) == Apply(Op,a,b)
+OK == /\ Forward(+,x,3) = x+3
+      /\ Forward(<,x,x+1)
+      /\ ~Forward(<,x+1,x)
+      /\ Apply(\div,7,3) = 2`, "INVARIANT OK", 3, ""},
 		{"lambda standard signatures", cycle + `Keep(s) == SelectSeq(s,LAMBDA v:v>0)
 Order(s) == SortSeq(s,LAMBDA u,v:u<v)
 OK == TRUE`, "INVARIANT OK", 3, ""},
@@ -837,7 +856,10 @@ Safe == [][y' < 2]_<<x,y>>`, "VIEW V\nPROPERTY Safe")
 		for _, tc := range []struct {
 			expr string
 			exit int
-		}{{"TRUE", 0}, {"BagToSet(SetToBag({x}))={x}", 2}, {"RandomSubset(1,{x})={x}", 2}} {
+		}{{"TRUE", 0}, {`SetToBag({})=EmptyBag /\ DOMAIN EmptyBag={}`, 0},
+			{`SetToBag({x,x,x+1})=[i \in x..x+1 |-> 1]`, 0},
+			{`SetToBag({[msg |-> x]})[[msg |-> x]]=1`, 0},
+			{"BagToSet(SetToBag({x}))={x}", 2}, {"RandomSubset(1,{x})={x}", 2}} {
 			c.write("Probe.tla", "---- MODULE Probe ----\nEXTENDS Integers, Bags, Randomization\n"+cycle+"F(a) == a\nUnused == BagOfAll(F,SetToBag({x})) (-) SetToBag({x})\nOK == "+tc.expr+"\n====\n")
 			out, _ := run(t, c, tc.exit, "--json")
 			var got observation
@@ -942,6 +964,24 @@ OK == [][Post(LAMBDA a:a'=x')]_x`, "exceeds its allowed level"},
 				}
 			})
 		}
+	})
+	t.Run("unnamed instance retains inner substitutions and standard operators", func(t *testing.T) {
+		c := project(t, "", "")
+		c.write("Probe.tla", `---- MODULE Probe ----
+INSTANCE Middle WITH SeqValue <- <<7,8>>
+ASSUME Len(FromBase) = 2 /\ FromBase[2] = 8
+====`)
+		c.write("Middle.tla", `---- MODULE Middle ----
+CONSTANT SeqValue
+INSTANCE Base WITH Input <- SeqValue
+====`)
+		c.write("Base.tla", `---- MODULE Base ----
+EXTENDS Sequences
+CONSTANT Input
+FromBase == Input
+====`)
+		c.write("Probe.cfg", "")
+		check(t, c, 0)
 	})
 	t.Run("repeated local instance via extends", func(t *testing.T) {
 		c := project(t, cycle+`LOCAL INSTANCE Wrapper
