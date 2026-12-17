@@ -39,6 +39,9 @@ func Tokens(ctx context.Context, t s.Tokens) (tree *s.Tree, err *source.Error) {
 		}
 	}()
 	tree.Root = p.module()
+	for strings.HasPrefix(p.cur(), "----") && p.Text(p.pos+1) == "MODULE" {
+		tree.Companions = append(tree.Companions, p.module())
+	}
 	if p.cur() != "" {
 		p.fail("unexpected token after module")
 	}

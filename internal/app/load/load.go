@@ -20,14 +20,15 @@ type Loader struct {
 
 type discovery struct {
 	Loader
-	ctx   context.Context
-	dir   string
-	graph *s.Graph
-	units map[string]*s.Unit
+	ctx        context.Context
+	dir        string
+	graph      *s.Graph
+	units      map[string]*s.Unit
+	companions map[string]*s.Unit
 }
 
 func (l Loader) Load(ctx context.Context, path string) (*s.Graph, *source.Error) {
-	d := discovery{l, ctx, filepath.Dir(path), &s.Graph{Files: map[string]*s.Tree{}, Standard: map[string]bool{}}, map[string]*s.Unit{}}
+	d := discovery{l, ctx, filepath.Dir(path), &s.Graph{Files: map[string]*s.Tree{}, Standard: map[string]bool{}}, map[string]*s.Unit{}, map[string]*s.Unit{}}
 	name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	root, e := d.file(path, name, source.Span{})
 	if e != nil {
@@ -47,6 +48,12 @@ func (d *discovery) file(path, name string, at source.Span) (*s.Unit, *source.Er
 	if len(d.units) >= 1024 {
 		return nil, at.Error("unsupported", "too many modules")
 	}
+	// Discover companion dependencies on demand. Register before
+	// walking the imports so the resolver can diagnose cycles.
+	if u := d.companions[name]; u != nil {
+		d.units[name] = u
+		return u, d.discover(u)
+	}
 	f, e := d.Read(d.ctx, path)
 	if e != nil {
 		if at.File != nil && e.Kind == "missing" {
@@ -64,6 +71,13 @@ func (d *discovery) file(path, name string, at source.Span) (*s.Unit, *source.Er
 	d.graph.Files[name] = t
 	u := unit(t, t.Root, nil)
 	d.units[name] = u
+	for _, id := range t.Companions {
+		n := t.Name(id)
+		if d.units[n] != nil || d.companions[n] != nil {
+			return nil, t.At(id).Error("semantic-error", "duplicate module %s", n)
+		}
+		d.companions[n] = unit(t, id, nil)
+	}
 	if e = d.discover(u); e != nil {
 		return nil, e
 	}

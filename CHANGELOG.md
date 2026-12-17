@@ -4,6 +4,8 @@
 
 ### Added
 
+- Load companion modules directly after the main module in the same file. Check membership in parameterized record types with sequence fields.
+
 - Check sequences of records with infinite field domains, including unions of message types. Use `EmptyBag` and `SetToBag` in models with multisets.
 - Enumerate graphs from a powerset filtered by the cardinality of every edge, including all 1,024 simple graphs on five nodes.
 - Pass built-in arithmetic and comparison operators to higher-order definitions. Nested unnamed `INSTANCE` imports preserve substitutions and expose inherited standard operators.

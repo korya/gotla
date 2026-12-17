@@ -402,6 +402,10 @@ OK == Cardinality(Graphs)=1024 /\ {} \in Graphs /\ {{1,2},{2,5}} \in Graphs
       /\ {{1}} \notin Graphs /\ {{1,2,3}} \notin Graphs`, "INVARIANT OK", 3, ""},
 		{"filter depends on whole graph", cycle + `Graphs == {E \in SUBSET (SUBSET (1..2)) : \A e \in E : Cardinality(E)=1}
 OK == Cardinality(Graphs)=5`, "INVARIANT OK", 3, ""},
+		{"parameterized symbolic record", cycle + `Array(T) == [elems: Seq(T)]
+OK == /\ [elems |-> <<x>>] \in Array({x})
+      /\ [elems |-> <<x>>] \notin Array({x+1})
+      /\ {[elems |-> <<>>]} \subseteq Array({x})`, "INVARIANT OK", 3, ""},
 		{"forwarded binary builtins", cycle + `Apply(Op(_,_),a,b) == Op(a,b)
 Forward(Op(_,_),a,b) == Apply(Op,a,b)
 OK == /\ Forward(+,x,3) = x+3
@@ -963,6 +967,28 @@ OK == [][Post(LAMBDA a:a'=x')]_x`, "exceeds its allowed level"},
 					t.Fatalf("%.512s", out)
 				}
 			})
+		}
+	})
+	t.Run("multiple top-level modules in one source file", func(t *testing.T) {
+		c := project(t, "", "INVARIANT OK")
+		c.write("Probe.tla", `---- MODULE Probe ----
+EXTENDS Middle, Common
+VARIABLE x
+Init == x=Start
+Next == x'=Step(x)
+OK == x \in 0..2
+====
+---- MODULE Middle ----
+EXTENDS Common
+Step(v) == (v+1)%3
+====
+---- MODULE Common ----
+EXTENDS Naturals
+Start == 0
+====
+trailing " prose`)
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
 		}
 	})
 	t.Run("unnamed instance retains inner substitutions and standard operators", func(t *testing.T) {

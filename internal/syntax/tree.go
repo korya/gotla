@@ -114,8 +114,9 @@ func (t *Tokens) Reconstruct() string {
 
 type Tree struct {
 	Tokens
-	Nodes []Node
-	Root  ID
+	Nodes      []Node
+	Root       ID
+	Companions []ID // Other top-level modules in the same source snapshot.
 }
 
 func (t *Tree) Name(i ID) string { return t.Text(t.Nodes[i].Head) }

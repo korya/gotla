@@ -9,6 +9,21 @@ import (
 	"github.com/korya/gotla/internal/value"
 )
 
+// Test membership inside the call scope when a definition returns a
+// symbolic set. Evaluating it as a value would enumerate an infinite set.
+func (c *compiler) symbolicCall(n node, depth int) bool {
+	if n.kind() != s.Call {
+		return false
+	}
+	op := c.operator(n.first())
+	x := op.symbol
+	if x.Module == nil || x.Kind != s.Definition || x.Recursive || op.captured != nil {
+		return false
+	}
+	body := node{x.Module, x.Module.Unit.Tree.Last(x.ID), op.env}
+	return c.domainShape(body, depth+1).symbolic
+}
+
 // Only inspect constructors in predicate position. Looking through a
 // reference must honor both configuration overrides and INSTANCE bindings.
 type domainShape struct {

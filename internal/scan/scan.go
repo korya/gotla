@@ -198,6 +198,15 @@ func Scan(ctx context.Context, f *source.File, module bool) (syntax.Tokens, *sou
 			if strings.HasPrefix(s[a:i], "====") {
 				depth--
 				if depth <= 0 {
+					// Another top-level module can follow the terminator.
+					// Keep arbitrary trailing prose outside the token stream.
+					rest := strings.TrimLeft(s[i:], " \t\r\n\f")
+					if strings.HasPrefix(rest, "----") {
+						after := strings.TrimLeft(strings.TrimLeft(rest, "-"), " \t\r\n")
+						if strings.HasPrefix(after, "MODULE") && len(after) > 6 && !word(after[6]) {
+							continue
+						}
+					}
 					if i < len(s) {
 						t.Protected = append(t.Protected, source.Range{Start: uint32(i), End: uint32(len(s))})
 					}
