@@ -1,10 +1,10 @@
 # Verify TLC agreements and replay counterexamples
 
-Verify that both checkers addressed the requested properties and that each counterexample follows the model. Start with the 11 outstanding violations, then review the 97 remaining passes.
+Verify that both checkers addressed the requested properties and that each counterexample follows the model. The [first implementation](../../experiments/milestone-6.5/results.md#independent-replay) requalified the three previous cases and verified three more violations. Eight violations and 97 passes remain for review.
 
 ## Approach summary
 
-The [frozen survey](../../experiments/milestone-6.5/temporal-symmetry/summary.md) has 111 agreements, including three with independent verification. A matching verdict can hide a missing check or an impossible transition. Review each configuration against its pinned sources and compare both tools with those expectations. Replay their traces separately using small Go rules derived from each model.
+The [previous survey](../../experiments/milestone-6.5/temporal-symmetry/summary.md) recorded 111 agreements, including three with independent verification. A matching verdict can hide a missing check or an impossible transition. Review each configuration against its pinned sources and compare both tools with those expectations. Replay their traces separately using small Go rules derived from each model.
 
 A shared reader handles the finite values printed by both tools. This requires maintaining model rules but avoids asking the checker under test to validate its own behavior. Reuse the frozen TLC evidence and collect fresh gotla evidence for each published review set. Keep the native CLI and release suite unchanged.
 
@@ -167,7 +167,7 @@ The first river crossing illustrates why the paths can differ. TLC transported `
 - `AGENTS.md:97–106` governs submission. Use `skip-changelog` for this internal work when it has no user-visible effect. Explain the exemption in the PR.
 - No database, service, port, migration, network protocol or new dependency enters this plan. The harness uses local files and existing command adapters.
 
-The codebase sweep found one survey dispatch path in `cmd/reference/survey_report_test.go:68–145`. The registry and `TestSurveyReviews` assume three entries. `internal/conformance/adapter/decode.go:139–179` handles scalar fixtures. `internal/conformance/replay/replay.go:28–43` serves the release checks. Preserve those callers and their tests. The recent clock mapping already handles the ambiguous reference diagnostic.
+Before implementation, the codebase sweep found one survey dispatch path in `cmd/reference/survey_report_test.go:68–145`. The registry and `TestSurveyReviews` originally assumed three entries. `internal/conformance/adapter/decode.go:139–179` handles scalar fixtures. `internal/conformance/replay/replay.go:28–43` serves the release checks. Preserve those callers and their tests. The recent clock mapping already handles the ambiguous reference diagnostic.
 
 ## Test plan
 
@@ -204,4 +204,4 @@ The codebase sweep found one survey dispatch path in `cmd/reference/survey_repor
 
 ## Open questions
 
-No product or architecture change needs a separate decision. The proposed first delivery covers the three failure kinds and keeps unsupported cases visible. Implementation awaits approval of this sequence.
+No product or architecture change needs a separate decision. The first delivery covers the three failure kinds in step 4. Continue with the remaining invariant violations in step 5, then the passes in step 7.

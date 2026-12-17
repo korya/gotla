@@ -310,7 +310,11 @@ Collect a reference once per profile. Keep the printed directory basename and re
 GOTLA_COMPAT=reference go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-Build a clean committed candidate from this checkout so that the binding inspection matches the binary. The survey checks the embedded revision, platform and Go version. Save the candidate receipt the same way.
+The [review manifest](../testdata/compatibility/reviews.json) binds each reviewed module and configuration to the pinned catalog. To add a review, read the source, configuration and both TLC captures first. Record the modules, effective constants, overrides, requested checks and expected completion. Record the source positions of inherited obligations and instance substitutions. For fairness, identify the subscript and action as well as the strength.
+
+For a violation, add a versioned rule under [replay](../internal/conformance/replay/). Check both witnesses independently. Include a legal alternative and mutations that change an edge or the failing condition. Extend `TestSurveyReviews` with the exact pair and register new critical tests and benchmarks in [workloads.json](../internal/testcheck/workloads.json). Keep the original release fixtures intact.
+
+Build a clean committed candidate from this checkout so that the binding inspection matches the binary. The survey checks the embedded revision, platform and Go version. Save the candidate receipt the same way. Changing a review requires a new candidate capture. You can reuse the frozen reference while its inputs and profile stay unchanged.
 
 ```sh
 go build -trimpath -buildvcs=true -o "$GOTLA_COMPAT_DIR/gotla" ./cmd/gotla
@@ -318,7 +322,7 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
   go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [latest compatibility report](../experiments/milestone-6.5/response/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+For offline reporting use the two saved `directory:sha256` values. The [latest compatibility report](../experiments/milestone-6.5/independent-replay/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'
@@ -326,7 +330,7 @@ export GOTLA_CANDIDATE_RUN='candidate-<id>:<receipt sha256>'
 GOTLA_COMPAT=report go test -count=1 -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-Publish only the generated `summary.md` and `pairs.csv` after reviewing the diagnostics. Keep the logs, executables and original inputs outside git. Compare builds against a single reference receipt. Join by module and configuration and inspect gains and losses individually. A changed profile or new reference receipt starts a separate baseline. The release gates remain independent.
+Generate the report twice and compare both files byte for byte. Publish only the generated `summary.md` and `pairs.csv` after reviewing the diagnostics. Keep the logs, executables and original inputs outside git. Compare builds against a single reference receipt. Join by module and configuration and inspect gains and losses individually. A changed profile or new reference receipt starts a separate baseline. The release gates remain independent.
 
 ## Run public references
 
