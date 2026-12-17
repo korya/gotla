@@ -58,6 +58,8 @@ Retain every attempt and give retries distinct profiles. Apply the same retry po
 
 ### 3. Decide each case independently
 
+Follow the [independent verification blueprint](independent-verification.md) to review bindings, replay both tools’ witnesses and assess passing runs.
+
 Add pure comparison functions and typed case results in `internal/conformance/compatibility/`. Keep reference qualification independent of gotla. Extend the development adapters only behind contracts that retain all existing fixture results.
 
 Validate the raw result before normalizing it, following `cmd/reference/safety_test.go:160–177`. Check the JSON version, exit status, required fields, source steps, value sequence and completed and pending lists. For terminal verdicts the lists must partition all requests. Distinguish the two deadlock names. A pass needs an explicit count even when zero. Independently confirm zero-state and empty-check cases.
