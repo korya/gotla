@@ -172,5 +172,13 @@ func (w *Worker) releaseBody(mark, slot int) {
 			}
 		}
 	}
+	// Drop borrowed results before the pool can reuse their handles.
+	if w.exec != nil && w.exec.recursion != nil && w.exec.recursion.owner != 0 {
+		for j, e := range w.exec.recursion.entries {
+			if e.result.BorrowedSince(mark) {
+				w.exec.recursion.entries[j] = recursiveResult{}
+			}
+		}
+	}
 	w.Pool.Reset(mark)
 }

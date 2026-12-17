@@ -9,6 +9,7 @@ import (
 // All mutable state belongs to one worker, including lookup hints. The
 // plan and the program it describes can be shared by independent workers.
 type execution struct {
+	recursion    *recursiveMemo
 	objects      []objectEntry
 	savedObjects int
 	constants    []value.Word
@@ -32,6 +33,9 @@ func NewPlanned(plan *p.Plan) *Worker {
 		return w
 	}
 	w.exec = &execution{plan: plan}
+	if len(plan.RecursiveMemo) != 0 {
+		w.exec.recursion = new(recursiveMemo)
+	}
 
 	w.planStatic()
 	w.planDomains()

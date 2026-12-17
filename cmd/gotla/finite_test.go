@@ -306,6 +306,21 @@ OK == Get(F,2)=x+1`, "INVARIANT OK", 3, ""},
                 IF S = {} THEN 0 ELSE LET k == CHOOSE i \in S: TRUE
                                       IN k + Sum[S \ {k}]
       IN Sum[{1,2,3}] = 6`, "INVARIANT OK", 3, ""},
+		{"recursive memo captures and states", cycle + `Twice(v) == LET F[n \in Nat] == IF n=0 THEN x+v ELSE F[n-1]+F[n-1]
+            IN F[5]
+OK == \A i \in 1..4: Twice(i)=32*(x+i)`, "INVARIANT OK", 3, ""},
+		{"recursive memo mapping", cycle + `F[n \in Nat] == [i \in 1..2 |-> IF n=0 THEN x+i ELSE F[n-1][i]+F[n-1][i]]
+OK == F[3][2]=8*(x+2)`, "INVARIANT OK", 3, ""},
+		{"recursive memo collision", cycle + `F[n \in Int] == IF n=0 THEN F[-1]+F[31]+F[-1] ELSE n+x
+OK == F[0]=29+3*x`, "INVARIANT OK", 3, ""},
+		{"recursive memo nested calls", cycle + `F[n \in Nat] == IF n=0 THEN x ELSE F[n-1]+F[n-1]
+G[n \in Nat] == IF n=0 THEN F[2] ELSE G[n-1]+G[n-1]+F[n]
+OK == G[2]=24*x`, "INVARIANT OK", 3, ""},
+		{"recursive memo preserves output", cycle + `F[n \in Nat] == IF n=0 THEN Print(x,1) ELSE F[n-1]+F[n-1]
+OK == F[1]=2`, "INVARIANT OK", 3, "0  1;0  1;1  1;1  1;2  1;2  1"},
+		{"recursive memo preserves lazy output", cycle + `Twice(a) == LET F[n \in Nat] == IF n=0 THEN a ELSE F[n-1]+F[n-1]
+            IN F[2]
+OK == Twice(Print(x,1))=4`, "INVARIANT OK", 3, "0  1;1  1;2  1"},
 		{"recursive natural alias", cycle + `Fib[n \in Nat] == IF n<2 THEN 1 ELSE Fib[n-1]+Fib[n-2]
 OK == LET T == Fib IN T[8]=34`, "INVARIANT OK", 3, ""},
 		{"recursive captured state", cycle + `Sum(a) == LET F[k \in 0..x] == IF k=0 THEN a ELSE LET j == k-1 IN F[j]+k
@@ -878,6 +893,12 @@ OK == F[1,1]=0`, "requires 1", 3},
 OK == F[x,0]=0`, "unknown operator i", 3},
 			{"infinite value", `F[n \in Nat] == IF n=0 THEN 0 ELSE F[n-1]
 OK == DOMAIN F = {}`, "Nat", 2},
+			{"recursive memo depth", `F[n \in Nat] == IF n=0 THEN 0 ELSE IF n=256 THEN F[0]+F[255] ELSE F[n-1]
+OK == F[256]=0`, "recursion depth", 2},
+			{"recursive memo domain", `F[n \in Nat] == IF n=0 THEN 0 ELSE F[0]+F[-1]
+OK == F[1]=0`, "outside function domain", 3},
+			{"recursive memo later failure", `F[n \in Nat] == IF n=0 THEN 0 ELSE F[0]+F[0]+(1 \div x)
+OK == F[1]=0`, "positive divisor", 3},
 			{"runaway recursion", `F[n \in Nat] == F[n]
 OK == F[x]=0`, "recursion depth", 2},
 		} {

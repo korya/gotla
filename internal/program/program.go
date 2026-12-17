@@ -209,13 +209,14 @@ type Call struct {
 // Plan owns a read-only view of the program. Rewrites keep instruction
 // indices, frames, operands and source locations aligned with the original.
 type Plan struct {
-	Program    *Program
-	Functions  []int // zero means no slot
-	Slots      int
-	Calls      map[int][]int
-	Fields     bool
-	DirectSets bool
-	Tests      [][2]int // up to two free local slots, -1 for absent
-	Objects    []ObjectInputs
-	Guards     map[int][]GuardArm // indexed by existential expression
+	Program       *Program
+	RecursiveMemo []bool // indexed function frames with overlapping recursive calls
+	Functions     []int  // zero means no slot
+	Slots         int
+	Calls         map[int][]int
+	Fields        bool
+	DirectSets    bool
+	Tests         [][2]int // up to two free local slots, -1 for absent
+	Objects       []ObjectInputs
+	Guards        map[int][]GuardArm // indexed by existential expression
 }

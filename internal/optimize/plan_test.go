@@ -237,3 +237,31 @@ func BenchmarkRejectFreeLocal(b *testing.B) {
 		}
 	}
 }
+
+func TestRecursivePlan(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		edit func(*p.Program)
+		want bool
+	}{
+		{"repeated natural keys", func(*p.Program) {}, true},
+		{"integer keys", func(c *p.Program) { c.Bounds[0].Domain = p.DomainInt }, true},
+		{"one self call", func(c *p.Program) { c.Code[2] = p.Instr{} }, false},
+		{"ordinary lookup", func(c *p.Program) { c.Indexed[0].Recursive = false }, false},
+		{"finite domain", func(c *p.Program) { c.Bounds[0].Domain = 0 }, false},
+		{"effect in body", func(c *p.Program) { c.Code[3].Effect = true }, false},
+		{"tuple", func(c *p.Program) { c.Bounds[0].Tuple = true }, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &p.Program{Composite: true, Locals: 1, Bounds: []p.Bound{{Domain: p.DomainNat, Slots: []int{0}}},
+				Indexed: []p.IndexedFunction{{Frame: p.Frame{End: 1, Body: 3}, Width: 1, Recursive: true, Groups: []int{0}}},
+				Code:    []p.Instr{{}, {Op: p.IndexCall}, {Op: p.IndexCall}, {Op: p.Add, A: 1, B: 2}, {Op: p.IndexCall}},
+			}
+			tc.edit(c)
+			plan, err := Analyze(t.Context(), c)
+			if err != nil || (len(plan.RecursiveMemo) != 0 && plan.RecursiveMemo[0]) != tc.want {
+				t.Fatal(plan, err)
+			}
+		})
+	}
+}
