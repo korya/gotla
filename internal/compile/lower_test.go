@@ -87,6 +87,68 @@ func TestLower(t *testing.T) {
 	}
 }
 
+func TestInitialConjuncts(t *testing.T) {
+	m := fixture()
+	init := m.Behavior[0]
+	init.Request.Directive = "SPECIFICATION"
+	m.Behavior[0] = init
+	m.Behavior = append(m.Behavior, init)
+	code, err := Lower(t.Context(), m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code.Init != 0 || code.Next != 3 || len(code.Steps) != 2 ||
+		code.Flow[0].Op != p.Bind || code.Flow[1].Op != p.Bind || code.Flow[2].Op != p.Emit {
+		t.Fatal(code.Flow, code.Steps)
+	}
+	m.Project.Root.Levels[init.Expr.ID] = r.Constant
+	if _, err := Lower(t.Context(), m); err == nil {
+		t.Fatal("constant predicates cannot supply the initial state")
+	}
+}
+
+// Pass the action x'=1 through Wrap(A) == A. Its use must bind x,
+// not test a candidate that the caller has not yet assigned.
+func wrappedAction() *model.Model {
+	m := fixture()
+	mod := m.Project.Root
+	tree := mod.Unit.Tree
+	tree.Nodes = append(tree.Nodes,
+		s.Node{Kind: s.Definition, Child: 10},
+		s.Node{Kind: s.Parameter, Next: 11},
+		s.Node{Kind: s.Ref},
+		s.Node{Kind: s.Call, Child: 13},
+		s.Node{Kind: s.Ref, Next: 5},
+	)
+	mod.Levels = append(mod.Levels, r.Constant, r.Constant, r.Constant, r.Action, r.Constant)
+	arg := &r.Symbol{Module: mod, ID: 10, Kind: s.Parameter}
+	mod.Refs[11] = r.Reference{Target: arg}
+	mod.Refs[13] = r.Reference{Target: &r.Symbol{Module: mod, ID: 9, Kind: s.Definition, Arity: 1, Formals: []*r.Symbol{arg}}}
+	m.Behavior[1].Expr.ID = 12
+	return m
+}
+
+func TestActionArgument(t *testing.T) {
+	code, err := Lower(t.Context(), wrappedAction())
+	if err != nil {
+		t.Fatal(err)
+	}
+	flow := code.Flow[code.Next:]
+	if len(flow) != 3 || flow[0].Op != p.Reset || flow[1].Op != p.Bind || flow[1].A != 0 || flow[2].Op != p.Emit {
+		t.Fatal(flow)
+	}
+}
+
+func BenchmarkActionArgument(b *testing.B) {
+	m := wrappedAction()
+	ctx := b.Context()
+	for b.Loop() {
+		if code, err := Lower(ctx, m); err != nil || len(code.Steps) != 2 {
+			b.Fatal(code, err)
+		}
+	}
+}
+
 func BenchmarkLower(b *testing.B) {
 	m := fixture()
 	ctx := b.Context()

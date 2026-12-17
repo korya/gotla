@@ -11,6 +11,18 @@ import (
 func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	pool := w.Pool
 	switch i.Op {
+	case p.Assert:
+		// TLC evaluates both arguments, even on success. A failed assertion
+		// stops the run instead of disabling this branch of the action.
+		ok, message := w.get(i.A, from), w.get(i.B, from)
+		if ok != value.True {
+			text, fits := pool.BoundedText(message, 4096)
+			if !fits {
+				w.bad(id, "Assert failed (message exceeds 4096 bytes)")
+			}
+			w.bad(id, "Assert failed: "+text)
+		}
+		return value.True
 	case p.RandomElement:
 		// A sampled successor or invariant cannot establish an exhaustive
 		// result. Only variable-free models evaluate random expressions.

@@ -4,6 +4,8 @@
 
 ### Added
 
+- `SPECIFICATION` can combine several initial predicates. Action arguments can assign successor values through nested operators, including `UNCHANGED` clauses.
+- `gotla check` evaluates TLC's `Assert` operator. Failed assertions stop the check with a diagnostic at the call site.
 - `gotla check` concatenates sequences with `\circ` or `\o`, extracts ranges with `SubSeq` and filters sequences with `SelectSeq`. Tuples and functions indexed from 1 are supported. String inputs to `SubSeq` and `SelectSeq` report an incomplete check.
 - `CASE` arms in initial and next-state actions can now assign variables, including through actions that use `UNCHANGED`.
 - `gotla check` evaluates `:>` and left-biased function overrides with `@@`. Variable-free checks support `RandomElement` on finite sets and disclose sampled inputs. Stateful checks that demand a random choice remain incomplete.

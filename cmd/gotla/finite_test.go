@@ -106,6 +106,32 @@ func TestFiniteCLI(t *testing.T) {
 		count          int
 		values         string
 	}{
+		{"nested actions capture caller", `VARIABLES x,y
+Init == x=0 /\ y=0
+Keep(A) == A /\ UNCHANGED y
+Apply(A) == A
+Forward(A) == Apply(A)
+Move(i) == Forward(Keep(x'=i))
+Next == \E i \in 0..2: Move(i)
+OK == y=0 /\ ENABLED Move(1)`, "INVARIANT OK", 3, ""},
+		{"same wrapper nested", `VARIABLES x,y
+Init == x=0 /\ y=0
+Wrap(A, v) == A /\ UNCHANGED v
+Next == Wrap(Wrap(x'=1-x, y), y)`, "", 2, ""},
+		{"unchanged computed guard", `VARIABLES x,y
+Init == x=0 /\ y=1
+Next == x' \in 0..3 /\ UNCHANGED <<y, (x+y)%2>>
+OK == x \in {0,2} /\ y=1`, "INVARIANT OK", 2, ""},
+		{"unchanged boolean in action", `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == x' \in 0..1 /\ y'=IF UNCHANGED x THEN y ELSE 1-y
+OK == x=y`, "INVARIANT OK", 2, ""},
+		{"unchanged action as predicate", `VARIABLES x,y
+Init == x=0 /\ y=0
+Update(A) == x' \in 0..1 /\ y'=IF A THEN y ELSE 1-y
+Next == Update(UNCHANGED x)
+OK == x=y`, "INVARIANT OK", 2, ""},
+		{"assert evaluates message", cycle + `OK == Assert(x<=2, PrintT(x))`, "INVARIANT OK", 3, "0;1;2"},
 		{"empty lists and surplus assignment", cycle, "CONSTANTS unused = unused\nINVARIANTS\nPROPERTIES\nCONSTANTS", 3, ""},
 		{"recursive let and infix operators", cycle + `a ** b == a + b
 a \preceq b == a <= b
@@ -584,6 +610,52 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			}
 		})
 	}
+	t.Run("initial conjuncts", func(t *testing.T) {
+		const src = `VARIABLES x,y
+Start == x \in 0..2
+Next == UNCHANGED <<x,y>>
+Base == Start /\ [][Next]_<<x,y>>
+Spec == PrintT(7) /\ Base /\ y = x+1 /\ x # 1 /\ PrintT(y)
+Impossible == Spec /\ x = 1
+OK == y=x+1 /\ x#1
+Bad == y<3`
+		c := project(t, src, "")
+		c.write("Probe.cfg", "SPECIFICATION Spec\nINVARIANT OK\n")
+		got := check(t, c, 0)
+		if got.Count != 2 || !slices.Equal(got.Values, []string{"7", "1", "3"}) || !slices.Contains(got.Completed, "OK") {
+			t.Fatal(got)
+		}
+		c.write("Probe.cfg", "SPECIFICATION Impossible\n")
+		if got := check(t, c, 0); got.Count != 0 {
+			t.Fatal(got)
+		}
+		c.write("Probe.cfg", "SPECIFICATION Spec\nINVARIANT Bad\n")
+		bad := check(t, c, 1)
+		if bad.Property != "Bad" || bad.Trace == nil || len(bad.Trace.States) != 1 || bad.Trace.States[0]["y"] != "3" || bad.Trace.Steps[0].Action != "Start" {
+			t.Fatal(bad)
+		}
+	})
+	t.Run("assert stops a branch", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x=0
+Next == (Assert(x=0, <<"bad",x>>) /\ x'=1) \/ UNCHANGED x`, "")
+		got := check(t, c, 3)
+		if got.Kind != "evaluation" || got.Line != 5 || !strings.Contains(got.Message, `Assert failed: <<"bad", 1>>`) {
+			t.Fatal(got)
+		}
+	})
+	t.Run("action argument trace", func(t *testing.T) {
+		c := project(t, `VARIABLES x,y
+Init == x=0 /\ y=1
+Keep(A) == A /\ UNCHANGED y
+Wrap(A) == x=0 /\ A
+Next == Wrap(Keep(x' \in 1..2)) \/ UNCHANGED <<x,y>>
+Bad == x#2`, "INVARIANT Bad")
+		got := check(t, c, 1)
+		if got.Property != "Bad" || got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.States[1]["x"] != "2" || got.Trace.States[1]["y"] != "1" {
+			t.Fatal(got)
+		}
+	})
 	t.Run("enabled errors", func(t *testing.T) {
 		for _, tc := range []struct {
 			name, expr, why string

@@ -3,6 +3,7 @@ package eval
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	p "github.com/korya/gotla/internal/program"
@@ -82,6 +83,25 @@ func TestOperands(t *testing.T) {
 		if _, err := counter().expr(3, state.View{x}); err == nil {
 			t.Fatal(x)
 		}
+	}
+}
+
+func TestAssert(t *testing.T) {
+	code := &p.Program{Composite: true, Strings: []string{"detail"}, Locations: make([]source.Location, 3),
+		Code: []p.Instr{{Value: value.True}, {Value: value.String(0)}, {Op: p.Assert, A: 0, B: 1}}}
+	w := New(code)
+	if ok, err := w.Predicate(2, nil); err != nil || !ok {
+		t.Fatal(ok, err)
+	}
+	for _, condition := range []value.Word{value.False, 0} {
+		code.Code[0].Value = condition
+		if _, err := w.Predicate(2, nil); err == nil || !strings.Contains(err.Error(), `Assert failed: "detail"`) {
+			t.Fatal(err)
+		}
+	}
+	code.Strings[0] = strings.Repeat("a", 4097)
+	if _, err := w.Predicate(2, nil); err == nil || !strings.Contains(err.Error(), "exceeds") {
+		t.Fatal(err)
 	}
 }
 

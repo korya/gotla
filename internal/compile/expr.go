@@ -19,6 +19,7 @@ var binary = map[string]p.Op{
 	`\cap`: p.Intersect, `\intersect`: p.Intersect, `\cup`: p.Union, `\union`: p.Union, `\`: p.Difference, `\X`: p.Product, `\times`: p.Product, `\o`: p.Concat, `\circ`: p.Concat, "@@": p.Override,
 }
 var standard = map[string]p.Op{
+	"Assert": p.Assert,
 	"PrintT": p.Print, "Print": p.PrintValue, "Cardinality": p.Size, "Append": p.Append, "Len": p.Length, "Head": p.Head, "Tail": p.Tail,
 }
 
@@ -157,6 +158,16 @@ func (c *compiler) finiteness(call, arg node, phase mode, depth int) int {
 	return c.add(call, p.Instr{Op: p.IsFiniteSet, A: c.expr(arg, phase, depth)})
 }
 
+func (c *compiler) sameValue(n, operand node, phase mode, depth int) int {
+	after := post
+	if phase == transition {
+		after = seed
+	} else if phase != pair {
+		n.unsupported("UNCHANGED expression")
+	}
+	return c.add(n, p.Instr{Op: p.Equal, A: c.expr(operand, phase, depth), B: c.expr(operand, after, depth)})
+}
+
 func (c *compiler) expression(n node, phase mode, depth int) int {
 	n = c.resolve(n, depth)
 	a := n.first()
@@ -176,6 +187,9 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			n.unsupported(n.name())
 		}
 		if b, ok := c.bindings[key{x.Module, x.ID}]; ok {
+			if b.action != nil {
+				return c.expandAction(b.action, phase, depth, false)
+			}
 			if b.domain != nil {
 				n.unsupported("symbolic domain enumeration")
 			}
@@ -278,10 +292,7 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		case "ENABLED":
 			return c.enabled(n, phase, depth+1)
 		case "UNCHANGED":
-			if phase != pair {
-				n.unsupported("UNCHANGED expression")
-			}
-			return c.add(n, p.Instr{Op: p.Equal, A: sub(a), B: c.expr(a, post, depth+1)})
+			return c.sameValue(n, a, phase, depth+1)
 		case "-":
 			return c.add(n, p.Instr{Op: p.Sub, A: c.add(n, p.Instr{}), B: sub(a)})
 		case "~", `\neg`, `\lnot`:
@@ -299,7 +310,7 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		}
 		act := sub(a)
 		v := a.next()
-		same := c.add(v, p.Instr{Op: p.Equal, A: sub(v), B: c.expr(v, post, depth+1)})
+		same := c.sameValue(v, v, phase, depth+1)
 		return c.list(n, p.Or, []int{act, same})
 	case s.Binary, s.List:
 		if n.kind() == s.Binary && n.ref().Target != nil {
