@@ -59,7 +59,7 @@
   },
   "internal/scan": {"Tests":["TestScan"],"Benchmarks":{"BenchmarkScan":"Tokenize 100 expressions with nested comments"}},
   "internal/parser": {
-    "Tests": ["TestRoundTrip","TestLambdaSyntax","TestUnionAliases","TestLayout","TestProof","TestStructuredProof"],
+    "Tests": ["TestRoundTrip","TestLambdaSyntax","TestAssociativeAliases","TestLayout","TestProof","TestStructuredProof"],
     "Benchmarks": {"BenchmarkStructuredProof":"Parse six labeled and unlabeled proof steps","BenchmarkParse":"Parse prepared tokens from the Switch translation"}
   },
   "internal/config": {
@@ -95,8 +95,9 @@
     "Benchmarks": {"BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestLower","TestLambdaLower","TestFairTemplates","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
-    "Benchmarks": {"BenchmarkLambdaLower":"Lower a captured predicate passed to a higher-order operator",
+    "Tests": ["TestLower","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
+    "Benchmarks": {"BenchmarkSequenceLower":"Lower SelectSeq with a unary lambda predicate",
+      "BenchmarkLambdaLower":"Lower a captured predicate passed to a higher-order operator",
       "BenchmarkFairLower/1":"Lower two clauses over 1 participants",
       "BenchmarkFairLower/8":"Lower two clauses over 8 participants",
       "BenchmarkFairLower/65":"Lower two clauses over 65 participants",
@@ -107,13 +108,14 @@
     "Benchmarks": {"BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestDomainMembership","TestIndexedFunction","TestFunctionLookup","TestFunctionPreparation","TestSymmetryDomains","TestEnumeration","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestSequenceMembership","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Tests": ["TestDomainMembership","TestIndexedFunction","TestFunctionLookup","TestFunctionPreparation","TestSymmetryDomains","TestEnumeration","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
     "Benchmarks": {"BenchmarkDomainMembership":"Check 32 function keys and natural-number values",
       "BenchmarkFunctionLookupSmall":"Check a single key in a four-element domain",
       "BenchmarkFunctionLookupLarge":"Check a single key in a billion-element range",
       "BenchmarkRepeatedLookup":"Read a filtered set again with the same state and key",
       "BenchmarkIndexedFunction":"Sum 32 natural numbers through recursive function applications",
       "BenchmarkSymmetryDomains":"Validate disjoint symmetry domains of size three and four",
+      "BenchmarkSequenceOperations":"Slice 64 elements and retain 48 matching entries in order",
       "BenchmarkSequenceMembership":"Check a 32-element sequence in a state variable against Seq(Nat)",
       "BenchmarkIsFiniteSet":"Check a two-member set stored in a state variable",
       "BenchmarkFairExpansion/1":"Instantiate 1 bound fair actions",

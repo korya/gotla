@@ -152,6 +152,32 @@ func (c *compiler) action(n node, phase mode, depth int) {
 			c.bound(n, phase, depth, true)
 			return
 		}
+	case s.Case:
+		// As with IF, a selected arm can bind variables and generate several
+		// successors. Never try a later arm if the selected action is disabled.
+		var ends []int
+		var fallback node
+		for arm := a; arm.i != 0; arm = arm.next() {
+			if arm.name() == "OTHER" {
+				fallback = arm.last()
+				continue
+			}
+			test := c.expr(arm.first(), phase, depth+1)
+			skip := c.emit(p.Instr{Op: p.Branch, B: test})
+			c.action(arm.last(), phase, depth+1)
+			ends = append(ends, c.emit(p.Instr{Op: p.Jump}))
+			c.out.Flow[skip].A = len(c.out.Flow)
+		}
+		if fallback.i != 0 {
+			c.action(fallback, phase, depth+1)
+		} else {
+			// An empty conditional raises the usual unmatched CASE error.
+			c.emit(p.Instr{Op: p.Guard, B: c.add(n, p.Instr{Op: p.Conditional})})
+		}
+		for _, pc := range ends {
+			c.out.Flow[pc].A = len(c.out.Flow)
+		}
+		return
 	case s.If:
 		j := c.emit(p.Instr{Op: p.Branch, B: c.expr(a, phase, depth+1)})
 		c.action(a.next(), phase, depth+1)

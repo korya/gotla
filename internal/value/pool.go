@@ -177,6 +177,14 @@ func (p *Pool) FinishSet(v Word) Word {
 	return v
 }
 
+// FinishTuple publishes the filled prefix of a fresh mapping allocated
+// for up to len(items)/2 elements. The caller supplies consecutive keys.
+func (p *Pool) FinishTuple(v Word, count int) Word {
+	slot := &p.scratch[(v^temporary)>>4]
+	slot.items = slot.items[:2*count]
+	return v
+}
+
 func (p *Pool) Tuple(items []Word) Word {
 	v, a := p.Alloc(Mapping, len(items)*2)
 	for j, x := range items {

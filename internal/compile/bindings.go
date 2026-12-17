@@ -115,7 +115,7 @@ func (c *compiler) resolve(n node, depth int) node {
 // Allocate distinct slots for each inlined call. Reset the lazy values on
 // entry, including on repeated evaluation within a quantifier.
 func (c *compiler) scope(n node, phase mode, d int, action bool) int {
-	return c.scoped(n, phase, d, action, nil)
+	return c.scoped(n, phase, d, action, nil, nil)
 }
 
 type application struct {
@@ -123,8 +123,14 @@ type application struct {
 	key  int
 }
 
-// Keep the operator's arguments in scope when indexing its result.
-func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *application) int {
+// SelectSeq supplies a compiled element in place of a source argument.
+type predicateCall struct {
+	target   operator
+	argument int
+}
+
+// Keep substitutions, lazy arguments and recursion in one call path.
+func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *application, predicate *predicateCall) int {
 	if c.bindings == nil {
 		c.bindings = map[key]binding{}
 	}
@@ -176,12 +182,17 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, lookup *applic
 			}
 		}
 	} else {
-		op := n.first()
-		firstArg := op.next()
-		if n.kind() == s.Binary {
-			op, firstArg = n, op
+		var target operator
+		var firstArg node
+		switch {
+		case predicate != nil:
+			target = predicate.target
+			args = []int{predicate.argument}
+		case n.kind() == s.Binary:
+			target, firstArg = c.operator(n), n.first()
+		default:
+			target, firstArg = c.operator(n.first()), n.first().next()
 		}
-		target := c.operator(op)
 		x, env := target.symbol, target.env
 		if x.Module == nil {
 			id := c.builtin(n, x, phase, d)

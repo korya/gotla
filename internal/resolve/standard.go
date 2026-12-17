@@ -10,7 +10,7 @@ import (
 var catalog = map[string][][]string{
 	"Naturals":   {{"Nat"}, {}, {"+", "-", "*", "^", "%", "\\div", "..", "<", ">", "<=", ">=", "=<", "\\leq", "\\geq"}},
 	"Integers":   {{"Int"}},
-	"Sequences":  {{}, {"Seq", "Len", "Head", "Tail"}, {"Append", "SelectSeq", "\\o"}, {"SubSeq"}},
+	"Sequences":  {{}, {"Seq", "Len", "Head", "Tail"}, {"Append", "SelectSeq", "\\o", "\\circ"}, {"SubSeq"}},
 	"FiniteSets": {{}, {"IsFiniteSet", "Cardinality"}},
 	"TLC":        {{"JavaTime", "Any"}, {"PrintT", "TLCGet", "Permutations", "TLCEval", "RandomElement", "ToString"}, {"Print", "Assert", "TLCSet", "SortSeq", ":>", "@@"}},
 }

@@ -93,8 +93,8 @@ func TestLayout(t *testing.T) {
 	}
 }
 
-func TestUnionAliases(t *testing.T) {
-	for _, ops := range [][2]string{{`\cup`, `\union`}, {`\union`, `\cup`}, {`\union`, `\union`}} {
+func TestAssociativeAliases(t *testing.T) {
+	for _, ops := range [][2]string{{`\cup`, `\union`}, {`\union`, `\cup`}, {`\union`, `\union`}, {`\o`, `\circ`}, {`\circ`, `\o`}} {
 		f, _ := source.New("M.tla", "---- MODULE M ----\nP == A "+ops[0]+" B "+ops[1]+" C\n====")
 		tree, err := Parse(t.Context(), f)
 		if err != nil {
@@ -106,7 +106,7 @@ func TestUnionAliases(t *testing.T) {
 			t.Fatalf("lost source spelling or left association for %v", ops)
 		}
 	}
-	for _, expr := range []string{`A \union B \cap C`, `A \cap B \union C`, `A \union B \ C`} {
+	for _, expr := range []string{`A \union B \cap C`, `A \cap B \union C`, `A \union B \ C`, `A \circ B * C`} {
 		f, _ := source.New("M.tla", "---- MODULE M ----\nP == "+expr+"\n====")
 		if _, err := Parse(t.Context(), f); err == nil || !strings.Contains(err.Message, "conflicting operator precedence") {
 			t.Fatalf("%s: %v", expr, err)

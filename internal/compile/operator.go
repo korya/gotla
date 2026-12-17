@@ -4,6 +4,7 @@ import (
 	p "github.com/korya/gotla/internal/program"
 	r "github.com/korya/gotla/internal/resolved"
 	s "github.com/korya/gotla/internal/syntax"
+	"github.com/korya/gotla/internal/value"
 )
 
 // Operator arguments are compile-time substitutions. Only the expressions
@@ -51,6 +52,26 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 	a := n.first()
 	if x.Name == "IsFiniteSet" {
 		return c.finiteness(n, a.next(), phase, depth+1)
+	}
+	if x.Name == "SubSeq" || x.Name == "SelectSeq" {
+		c.out.Composite = true
+		seq := c.expr(a.next(), phase, depth+1)
+		if x.Name == "SubSeq" {
+			lo := c.expr(a.next().next(), phase, depth+1)
+			hi := c.expr(n.last(), phase, depth+1)
+			return c.list(n, p.SubSeq, []int{seq, lo, hi})
+		}
+		// TLC 2.19 can invoke a named definition or a lambda here, but not
+		// a bare standard operator. An empty sequence never invokes it.
+		pred := c.operator(n.last())
+		ins := p.Instr{Op: p.SelectSeq, A: seq, B: -1}
+		if pred.symbol.Module != nil {
+			slot := c.local()
+			ins.Value = value.Word(slot)
+			arg := c.add(n, p.Instr{Op: p.Local, A: slot})
+			ins.B = c.scoped(n.last(), phase, depth+1, false, nil, &predicateCall{pred, arg})
+		}
+		return c.add(n, ins)
 	}
 	op := standard[x.Name]
 	if op == 0 {
