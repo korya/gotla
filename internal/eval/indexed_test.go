@@ -141,3 +141,82 @@ func benchmarkLookup(b *testing.B, limit int) {
 		}
 	}
 }
+
+// F[0] = x, F[n] = F[n-1] + F[n-1]. Use the same instruction for both
+// operands to exercise the runtime independently of plan selection.
+func recursiveDouble(memo bool) *Worker {
+	c := indexedSum().code
+	c.Code[6].B = 5
+	plan := &p.Plan{Program: c}
+	if memo {
+		plan.RecursiveMemo = []bool{true}
+	}
+	return NewPlanned(plan)
+}
+
+func TestRecursiveMemo(t *testing.T) {
+	w := recursiveDouble(true)
+	call := func(n, x int) (v value.Word, err error) {
+		defer catch(&err)
+		return w.get(10, state.View{value.Int(n), value.Int(x)}), nil
+	}
+	for _, n := range []int{0, 1, 9, 12, 256, -1, 7} {
+		for _, x := range []int{0, 1, 3} {
+			v, err := call(n, x)
+			if n < 0 || n >= 256 {
+				if err == nil {
+					t.Fatal("missing error", n)
+				}
+			} else if err != nil || v != value.Int(x<<n) {
+				t.Fatal(n, x, v, err)
+			}
+			if *w.exec.recursion != (recursiveMemo{}) || w.depth != 0 || len(w.domains) != 0 {
+				t.Fatal("leaked cache or frame")
+			}
+		}
+	}
+	// Replacing addition with pairing makes the work observable. Both
+	// children of the outer tuple should borrow the same completed tuple.
+	w.code.Args = append(w.code.Args, 5, 5)
+	w.code.Code[6] = p.Instr{Op: p.Tuple, A: 3, B: 5}
+	for _, x := range []int{1, 2} {
+		v, err := call(2, x)
+		if err != nil {
+			t.Fatal(err)
+		}
+		items := w.Pool.Items(v)
+		if items[1] != items[3] || w.Pool.Items(items[1])[1] != value.Int(x) {
+			t.Fatal("expected reuse only within one invocation", items)
+		}
+		w.Pool.Reset(0)
+	}
+	// Reclaim a composite inside a quantifier. The pool reuses the
+	// same handle for a different value on the next iteration.
+	m := w.exec.recursion
+	m.owner = 1
+	x, _ := w.Pool.Alloc(value.Set, 1)
+	m.entries[0] = recursiveResult{result: x, depth: 1}
+	w.releaseBody(0, 0)
+	y, _ := w.Pool.Alloc(value.Set, 1)
+	if x != y || m.entries[0].depth != 0 {
+		t.Fatal("stale borrowed result")
+	}
+}
+
+func BenchmarkRecursiveMemo(b *testing.B) {
+	for _, tc := range []struct {
+		name string
+		memo bool
+	}{{"control", false}, {"planned", true}} {
+		b.Run(tc.name, func(b *testing.B) {
+			w := recursiveDouble(tc.memo)
+			from := state.View{value.Int(10), value.Int(3)}
+			b.ReportAllocs()
+			for b.Loop() {
+				if w.get(10, from) != value.Int(3072) {
+					b.Fatal("wrong recursive value")
+				}
+			}
+		})
+	}
+}

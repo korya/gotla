@@ -19,6 +19,7 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 		return plan, nil
 	}
 	a := analysis{ctx: ctx, original: code, plan: plan, budget: 16 * len(code.Code)}
+	a.recursion()
 	a.functions()
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -31,6 +32,45 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 		return nil, err
 	}
 	return plan, nil
+}
+
+// Each lexical application gets its own frame. Its self-references precede
+// the body on the instruction tape, while the outer application follows it.
+// Leave single-call recursion and effectful bodies on the ordinary path.
+func (a *analysis) recursion() {
+	c := a.original
+	var remaining []uint8
+	for j, f := range c.Indexed {
+		if !f.Recursive || f.Width != 1 || len(f.Groups) != 1 || c.Code[f.Body].Effect {
+			continue
+		}
+		b := c.Bounds[f.Groups[0]]
+		if b.Tuple || b.Domain != p.DomainNat && b.Domain != p.DomainInt {
+			continue
+		}
+		if remaining == nil {
+			remaining = make([]uint8, len(c.Indexed))
+		}
+		remaining[j] = 2 // require at least two self-references
+	}
+	if remaining == nil {
+		return
+	}
+	for id, i := range c.Code {
+		if id%256 == 0 && a.ctx.Err() != nil {
+			return
+		}
+		if i.Op != p.IndexCall || remaining[i.A] == 0 || id >= c.Indexed[i.A].Body {
+			continue
+		}
+		remaining[i.A]--
+		if remaining[i.A] == 0 {
+			if a.plan.RecursiveMemo == nil {
+				a.plan.RecursiveMemo = make([]bool, len(c.Indexed))
+			}
+			a.plan.RecursiveMemo[i.A] = true
+		}
+	}
 }
 
 type analysis struct {

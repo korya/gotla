@@ -105,15 +105,17 @@
       "BenchmarkInstructionGrowth":"Emit 31000 aligned instructions and locations","BenchmarkSubstitutions":"Resolve two nested substitutions and both constraint roles","BenchmarkTemporalLower":"Lower two temporal goals under weak fairness","BenchmarkLower":"Lower two assignment expressions into six instructions"}
   },
   "internal/optimize": {
-    "Tests": ["TestAnalysis","TestFunctions","TestCalls","TestAnalysisLimits","TestStructuralKeys","TestCallDependencies","TestFilterPaths","TestDispatchPaths","TestObjectDependencies","TestIndexedDependencies","TestGuardDependencies"],
+    "Tests": ["TestAnalysis","TestRecursivePlan","TestFunctions","TestCalls","TestAnalysisLimits","TestStructuralKeys","TestCallDependencies","TestFilterPaths","TestDispatchPaths","TestObjectDependencies","TestIndexedDependencies","TestGuardDependencies"],
     "Benchmarks": {"BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestDomainMembership","TestIndexedFunction","TestFunctionLookup","TestFunctionPreparation","TestSymmetryDomains","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Tests": ["TestDomainMembership","TestIndexedFunction","TestRecursiveMemo","TestFunctionLookup","TestFunctionPreparation","TestSymmetryDomains","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
     "Benchmarks": {"BenchmarkDomainMembership":"Check 32 function keys and natural-number values",
       "BenchmarkFunctionLookupSmall":"Check a single key in a four-element domain",
       "BenchmarkFunctionLookupLarge":"Check a single key in a billion-element range",
       "BenchmarkRepeatedLookup":"Read a filtered set again with the same state and key",
+      "BenchmarkRecursiveMemo/control":"Evaluate overlapping recursive calls at depth ten without reuse",
+      "BenchmarkRecursiveMemo/planned":"Evaluate overlapping recursive calls at depth ten with reuse",
       "BenchmarkIndexedFunction":"Sum 32 natural numbers through recursive function applications",
       "BenchmarkSymmetryDomains":"Validate disjoint symmetry domains of size three and four",
       "BenchmarkCartesianProduct":"Enumerate 64 triples from three four-element sets",

@@ -20,8 +20,21 @@ type keyDomain struct {
 	elementDomain
 }
 
-// Share the domain with recursive calls, never the value returned for a
-// key. The body can read the current state, capture locals or emit output.
+// A worker borrows results only while one outer application is on the
+// stack. The domain stack position identifies that invocation. Nested
+// functions and separate calls can see different states or captured locals.
+type recursiveMemo struct {
+	owner   int // one-based domain stack position, zero when inactive
+	entries [32]recursiveResult
+}
+
+type recursiveResult struct {
+	key, result value.Word
+	depth       int // zero means vacant
+}
+
+func (m *recursiveMemo) reset() { *m = recursiveMemo{} }
+
 func (w *Worker) indexed(id int, i p.Instr, from state.View) value.Word {
 	f := &w.code.Indexed[i.A]
 	if f.Local != 0 && !w.post {
@@ -55,9 +68,24 @@ func (w *Worker) indexed(id int, i p.Instr, from state.View) value.Word {
 		}
 	}
 	key := w.get(i.B, from)
+	var entry *recursiveResult
 	// Ordinary call sites have their own slots. Only a self-reference
 	// can re-enter the same body before the caller has returned.
 	if f.Recursive {
+		if w.exec != nil && w.exec.recursion != nil && !w.post && !w.probing {
+			memo := w.exec.recursion
+			if w.depth == 0 && w.exec.plan.RecursiveMemo[i.A] {
+				memo.owner = start + 1
+				defer memo.reset()
+			} else if memo.owner == start+1 {
+				entry = &memo.entries[(key>>2)%value.Word(len(memo.entries))]
+				// A deeper call might hit the recursion limit even though
+				// the same key succeeded earlier at a shallower depth.
+				if entry.depth >= w.depth && entry.key == key {
+					return entry.result
+				}
+			}
+		}
 		mark := w.enter(f.Frame)
 		defer w.leave(f.Frame, mark)
 	}
@@ -94,7 +122,11 @@ func (w *Worker) indexed(id int, i p.Instr, from state.View) value.Word {
 			w.locals[slot] = item
 		}
 	}
-	return w.get(f.Body, from)
+	result := w.get(f.Body, from)
+	if entry != nil {
+		*entry = recursiveResult{key, result, w.depth - 1}
+	}
+	return result
 }
 
 // PrepareFunctions retains only complete tables. A bad unused key does

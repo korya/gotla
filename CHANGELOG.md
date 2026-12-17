@@ -10,6 +10,10 @@
 - `CASE` arms in initial and next-state actions can now assign variables, including through actions that use `UNCHANGED`.
 - `gotla check` evaluates `:>` and left-biased function overrides with `@@`. Variable-free checks support `RandomElement` on finite sets and disclose sampled inputs. Stateful checks that demand a random choice remain incomplete.
 
+### Changed
+
+- `gotla check` reuses repeated recursive function results within a single call for eligible functions over `Nat` or `Int`. This speeds up transitive closure checks such as Echo.
+
 ### Fixed
 
 - Qualified references such as `P(graph)!Reachable` now bind each instance argument at its use. As in TLC, `INSTANCE` imports definitions without adding the module's assumptions to the caller. `EXTENDS` still inherits assumptions.
