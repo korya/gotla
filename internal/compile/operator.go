@@ -28,7 +28,7 @@ func (c *compiler) operator(op node) operator {
 		if b := c.bindings[key{x.Module, x.ID}]; b.operator != nil {
 			return *b.operator
 		}
-		if target := c.assignments[x].Replacement; target != nil {
+		if target := c.assignments[x].Replacement; target != nil && !c.originalDefinition(op, x) {
 			x, env = target, target.Context
 			continue
 		}
@@ -41,6 +41,7 @@ func (c *compiler) operator(op node) operator {
 		}
 		arg := root(sub)
 		x = c.symbol(arg)
+		op = arg
 		env = r.Compose(arg.ref().Env, arg.env)
 	}
 	return operator{symbol: x, env: env}

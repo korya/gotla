@@ -145,7 +145,7 @@ type IndexedFunction struct {
 // are evaluated once per test and held in worker-local slots.
 type DomainTest struct {
 	Op         Op
-	Expr, Slot int        // finite set, function keys, or filter body and bound variable
+	Expr, Slot int        // operand and local slot. InSequence uses Expr to index SequenceTests.
 	Key        value.Word // field name inside a record space
 	Parts      []DomainTest
 	Order      []int // record field test order

@@ -28,6 +28,10 @@ func (c *compiler) domainShape(n node, depth int) domainShape {
 	}
 	a := n.first()
 	switch n.kind() {
+	case s.Call:
+		if c.sequenceCall(n) {
+			d.op, d.symbolic = p.InSequence, true
+		}
 	case s.FunctionSet:
 		d.op = p.FunctionSpace
 		add(n.last())
@@ -108,6 +112,16 @@ func (c *compiler) domain(d domainShape, phase mode, depth int, shared bool) p.D
 		d.parts = nil
 	}
 	t := p.DomainTest{Op: d.op}
+	if d.op == p.InSequence {
+		// A sequence space inside a record or function is a leaf. Retain
+		// the same element and nesting rules as direct Seq membership.
+		t.Expr, _ = c.sequenceTest(d.node, false, phase, depth+1)
+		seq := &c.out.SequenceTests[t.Expr]
+		if shared && seq.Element >= 0 {
+			seq.Element = c.add(d.node, p.Instr{Op: p.Save, A: c.local(), B: seq.Element, Effect: c.out.Code[seq.Element].Effect})
+		}
+		return t
+	}
 	if d.op == p.Contains || d.op == p.FunctionSpace {
 		operand := d.node
 		if d.op == p.FunctionSpace {

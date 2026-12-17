@@ -141,6 +141,12 @@ func (g *graph) module(u *s.Unit, outer *scope, at source.Span) *r.Module {
 				if x.Kind == s.Variable || x.Kind == s.Constant || x.Module == nil {
 					continue
 				}
+				// A local import without substitutions can reuse the original
+				// symbol, even when EXTENDS brought it in by another path.
+				if local && len(env.Bindings) == 0 {
+					q.add(x, w.At(k))
+					continue
+				}
 				copy := *x
 				copy.Context = env
 				q.add(&copy, w.At(k))
