@@ -1,6 +1,6 @@
 # Verify TLC agreements and replay counterexamples
 
-Verify that both checkers addressed the requested properties and that each counterexample follows the model. The [first implementation](../../experiments/milestone-6.5/results.md#independent-replay) requalified the three previous cases and verified three more violations. Eight violations and 97 passes remain for review.
+Verify that both checkers addressed the requested properties and that each counterexample follows the model. The [first implementation](../../experiments/milestone-6.5/results.md#independent-replay) requalified the three previous cases and verified three more violations. The [second implementation](../../experiments/milestone-6.5/results.md#deterministic-configurations) verified the other eight violations and 96 of the 97 remaining passes. The sampled graph model lacks evidence of the draws.
 
 ## Approach summary
 
@@ -204,4 +204,4 @@ Before implementation, the codebase sweep found one survey dispatch path in `cmd
 
 ## Open questions
 
-No product or architecture change needs a separate decision. The first delivery covers the three failure kinds in step 4. Continue with the remaining invariant violations in step 5, then the passes in step 7.
+No product or architecture change needs a separate decision. The frozen survey has one unverified agreement. A future experiment could record graph samples from both tools or exhaust the full input domain. A change to the inputs or reference profile needs a separate report.
