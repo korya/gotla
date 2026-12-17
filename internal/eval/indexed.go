@@ -103,7 +103,7 @@ func (w *Worker) indexed(id int, i p.Instr, from state.View) value.Word {
 func (w *Worker) PrepareFunctions() error {
 	for _, id := range w.code.Precompute {
 		if err := w.tryTable(id); err != nil {
-			if e, ok := err.(*source.Error); !ok || (e.Kind != "evaluation" && e.Kind != "unsupported") {
+			if !tableFailure(err) {
 				return err
 			}
 		}
@@ -114,7 +114,43 @@ func (w *Worker) PrepareFunctions() error {
 func (w *Worker) tryTable(id int) (err error) {
 	defer catch(&err)
 	defer w.Pool.Reset(w.Pool.Mark())
+	if w.exec != nil && w.exec.active {
+		// The attempt releases its scratch before the predicate ends.
+		w.exec.active = false
+		defer func() { w.exec.active = true }()
+	}
 	w.checkNow()
 	w.get(id, nil)
 	return nil
+}
+
+// Only complete tables can populate a fixed slot. A partial function
+// falls back to a checked application without retrying the whole table.
+func (w *Worker) constantLookup(id int, i p.Instr, from state.View) (value.Word, error) {
+	table := w.code.Code[i.A]
+	if w.partial == nil || !w.partial[table.B] {
+		if err := w.tryTable(i.A); err == nil {
+			return w.lookup(id, w.fixed[table.B], w.get(i.B, from)), nil
+		} else if !tableFailure(err) {
+			return 0, err
+		}
+		if w.partial == nil {
+			w.partial = make([]bool, w.code.Fixed)
+		}
+		w.partial[table.B] = true
+	}
+	fn := w.code.Code[table.A]
+	b := w.code.Bounds[w.code.Args[fn.A]]
+	d := w.prepareDomainElement(id, b.Domain, from)
+	key := w.get(i.B, from)
+	if !d.contains(w, key) {
+		w.bad(id, "key outside function domain")
+	}
+	w.locals[b.Slots[0]] = key
+	return w.expr(w.code.Args[fn.B-1], from)
+}
+
+func tableFailure(err error) bool {
+	e, ok := err.(*source.Error)
+	return ok && (e.Kind == "evaluation" || e.Kind == "unsupported")
 }

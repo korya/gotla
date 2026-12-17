@@ -59,7 +59,7 @@ const (
 	Power
 	Product
 	Domain
-	Apply
+	Apply // Value 1 permits a checked single-key fallback for a small fixed table.
 	Update
 	Size
 	IsFiniteSet

@@ -22,6 +22,7 @@ type bindings struct {
 	temporalScratch []value.Word
 	fixed           []value.Word
 	ready           []bool
+	partial         []bool // small constant tables that failed to materialize
 	finite          []bool // independent of materialized constant values
 	depth           int
 	domains         []keyDomain

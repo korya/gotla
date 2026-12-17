@@ -119,6 +119,9 @@ func (c *compiler) apply(n node, key int, phase mode, depth int) int {
 	a := n.first()
 	f := c.functionTarget(a, phase, depth+1)
 	if f.kind() == s.Function {
+		if table := c.lookupTable(a, f, phase, depth+1); table != 0 {
+			return c.add(n, p.Instr{Op: p.Apply, A: table, B: key, Value: 1})
+		}
 		return c.indexed(f, n, key, phase, depth+1)
 	}
 	if f.kind() == s.Call {

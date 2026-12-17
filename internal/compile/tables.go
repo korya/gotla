@@ -85,3 +85,85 @@ func (c *compiler) printsTable(f node) (ok bool) {
 	}
 	return probe.out.Effects
 }
+
+// Reuse the existing fixed lookup and dependency paths for small closed
+// tables. Only a single ordinary parameter can use the scalar fallback.
+func (c *compiler) lookupTable(a node, f functionUse, phase mode, d int) int {
+	if f.local != 0 || f.env != nil || f.m.Levels[f.i] != r.Constant || f.m.RecursiveFunctions[f.i] || c.table(f.node) != 0 {
+		return 0
+	}
+	x := c.symbol(a)
+	if !cacheable(a, x) {
+		return 0
+	}
+	b := f.first()
+	if b.next().i != f.last().i || b.name() == "<<" || b.first().next().i != b.last().i {
+		return 0
+	}
+	if c.literalKeys(b.last(), d, 32) < 0 {
+		return 0
+	}
+	id := c.expr(a, phase, d)
+	i := c.out.Code[id]
+	if i.Op != p.Fixed || i.Effect || c.out.Code[i.A].Op != p.Function {
+		return 0
+	}
+	fn := c.out.Code[i.A]
+	if !c.simpleValue(c.out.Args[fn.B-1], 16) {
+		return 0
+	}
+	return id
+}
+
+// Never speculate on a loop, recursive call or large derived collection.
+// Nested lookups must themselves have passed the small table checks.
+func (c *compiler) simpleValue(id, depth int) bool {
+	if depth == 0 {
+		return false
+	}
+	i := c.out.Code[id]
+	switch i.Op {
+	case p.Literal, p.Local:
+		return true
+	case p.Fixed:
+		return c.simpleValue(i.A, depth-1)
+	case p.Apply:
+		return i.Value != 0 && c.simpleValue(i.B, depth-1)
+	case p.Conditional, p.Set, p.Tuple:
+		if i.B-i.A > 64 {
+			return false
+		}
+		for _, a := range c.out.Args[i.A:i.B] {
+			if !c.simpleValue(a, depth-1) {
+				return false
+			}
+		}
+		return true
+	case p.Equal, p.NotEqual, p.Add, p.Sub, p.Div:
+		return c.simpleValue(i.A, depth-1) && c.simpleValue(i.B, depth-1)
+	}
+	return false
+}
+
+// Count an upper bound without enumerating ranges or derived sets.
+func (c *compiler) literalKeys(n node, d, left int) int {
+	n = c.resolve(n, d)
+	switch n.kind() {
+	case s.Set:
+		for k := n.first(); k.i != 0; k = k.next() {
+			if k.kind() != s.Literal || left == 0 {
+				return -1
+			}
+			left--
+		}
+		return left
+	case s.Binary:
+		if n.name() == `\cup` {
+			left = c.literalKeys(n.first(), d+1, left)
+			if left >= 0 {
+				return c.literalKeys(n.last(), d+1, left)
+			}
+		}
+	}
+	return -1
+}
