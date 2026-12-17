@@ -135,9 +135,9 @@ The [compatibility survey](experiments/milestone-6.5/results.md) covers 188 modu
 | Gaps among conclusive pairs | 0 |
 | No conclusive TLC result | 77 |
 
-Look up a specific model in the [per-model results](experiments/milestone-6.5/operators/pairs.csv). [v0.2.0](experiments/milestone-6.5/lambda/pairs.csv) matched 97 pairs. The development build adds 14 matches, including [five passes and one liveness counterexample](experiments/milestone-6.5/results.md#six-additional-agreements) in the frozen survey. One graph configuration uses random samples, so a matching verdict can cover different graphs.
+Look up a specific model in the [per-model results](experiments/milestone-6.5/runtime/pairs.csv). [v0.2.0](experiments/milestone-6.5/lambda/pairs.csv) matched 97 pairs. The development build adds 14 matches, including [five passes and one liveness counterexample](experiments/milestone-6.5/results.md#six-additional-agreements) in the frozen survey. One graph configuration uses random samples, so a matching verdict can cover different graphs.
 
-[Separate retries](experiments/milestone-6.5/operators/retries/summary.md) with longer deadlines, extra modules or a different TLC version produced 31 repeatable results among the other 77 pairs. The development build matched 25. Both tools passed one more model, MCKVsnap, with different state counts. Five checks remain incomplete.
+[Separate retries](experiments/milestone-6.5/runtime/retries/summary.md) with longer deadlines, extra modules or a different TLC version produced 31 repeatable results among the other 77 pairs. The development build matched 27. Both tools passed one more model, MCKVsnap, with different state counts. Three checks remain incomplete.
 
 ### What v0.2.0 can check
 
