@@ -27,7 +27,14 @@ func standard(n string, scope map[string]*r.Symbol) {
 	}
 	for arity, names := range catalog[n] {
 		for _, name := range names {
-			scope[name] = &r.Symbol{Name: name, Arity: arity, Kind: s.Definition}
+			x := &r.Symbol{Name: name, Arity: arity, Kind: s.Definition}
+			switch name {
+			case "SelectSeq":
+				x.Parameters = []int{0, 1}
+			case "SortSeq":
+				x.Parameters = []int{0, 2}
+			}
+			scope[name] = x
 		}
 	}
 }
