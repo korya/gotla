@@ -16,7 +16,7 @@ var binary = map[string]p.Op{
 	"<": p.Less, "<=": p.LessEqual, "=<": p.LessEqual, `\leq`: p.LessEqual, ">": p.Greater, ">=": p.GreaterEqual, `\geq`: p.GreaterEqual,
 	"=>": p.Implies, "<=>": p.Equivalent, `\equiv`: p.Equivalent,
 	"..": p.Range, `\in`: p.Contains, `\notin`: p.Contains, `\subseteq`: p.Subset,
-	`\cap`: p.Intersect, `\intersect`: p.Intersect, `\cup`: p.Union, `\union`: p.Union, `\`: p.Difference, `\X`: p.Product, `\times`: p.Product, `\o`: p.Concat, `\circ`: p.Concat,
+	`\cap`: p.Intersect, `\intersect`: p.Intersect, `\cup`: p.Union, `\union`: p.Union, `\`: p.Difference, `\X`: p.Product, `\times`: p.Product, `\o`: p.Concat, `\circ`: p.Concat, "@@": p.Override,
 }
 var standard = map[string]p.Op{
 	"PrintT": p.Print, "Print": p.PrintValue, "Cardinality": p.Size, "Append": p.Append, "Len": p.Length, "Head": p.Head, "Tail": p.Tail,
@@ -310,6 +310,9 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			return c.list(n, p.And, many(a))
 		case `\/`:
 			return c.list(n, p.Or, many(a))
+		case ":>":
+			c.out.Composite = true
+			return c.list(n, p.Record, many(a))
 		case `\in`, `\notin`, `\subseteq`:
 			rhs := c.resolve(a.next(), depth+1)
 			ins := p.Instr{Op: binary[n.name()], A: sub(a)}
@@ -335,6 +338,24 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		op := binary[n.name()]
 		if op == 0 {
 			n.unsupported(n.name())
+		}
+		if op == p.Product && a.kind() == s.Binary && binary[a.name()] == p.Product {
+			// Only an unparenthesized chain denotes a flat tuple. A Group
+			// or definition boundary keeps the inner product as one factor.
+			var factors []node
+			for n1 := n; ; n1 = n1.first() {
+				if n1.kind() != s.Binary || binary[n1.name()] != p.Product {
+					factors = append(factors, n1)
+					break
+				}
+				factors = append(factors, n1.last())
+			}
+			args := make([]int, len(factors))
+			for j := range args {
+				args[j] = sub(factors[len(factors)-1-j])
+			}
+			c.out.Composite = true
+			return c.list(n, p.Cartesian, args)
 		}
 		if op >= p.Range {
 			c.out.Composite = true

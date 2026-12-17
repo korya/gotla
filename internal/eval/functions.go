@@ -234,3 +234,37 @@ func (w *Worker) update(id int, args []int, from state.View) value.Word {
 	}
 	return replace(base, args[1:len(args)-2])
 }
+
+// Both mappings have sorted unique keys. On a collision @@ uses the left
+// value, including when the operands are records or sequences.
+func (w *Worker) override(id int, left, right value.Word) value.Word {
+	a, b := w.items(id, left, value.Mapping), w.items(id, right, value.Mapping)
+	if len(a) == 0 {
+		return right
+	}
+	if len(b) == 0 {
+		return left
+	}
+	if len(a)+len(b) > 2*maxElements {
+		w.unsupported(id, "function size")
+	}
+	v, out := w.Pool.Alloc(value.Mapping, len(a)+len(b))
+	n := 0
+	for len(a) > 0 && len(b) > 0 {
+		w.poll()
+		cmp := w.Pool.Compare(a[0], b[0])
+		if cmp <= 0 {
+			out[n], out[n+1] = a[0], a[1]
+			a = a[2:]
+		} else {
+			out[n], out[n+1] = b[0], b[1]
+		}
+		if cmp >= 0 {
+			b = b[2:]
+		}
+		n += 2
+	}
+	n += copy(out[n:], a)
+	n += copy(out[n:], b)
+	return w.Pool.FinishMapping(v, n/2)
+}

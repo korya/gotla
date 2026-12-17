@@ -6,6 +6,12 @@
 
 - `gotla check` concatenates sequences with `\circ` or `\o`, extracts ranges with `SubSeq` and filters sequences with `SelectSeq`. Tuples and functions indexed from 1 are supported. String inputs to `SubSeq` and `SelectSeq` report an incomplete check.
 - `CASE` arms in initial and next-state actions can now assign variables, including through actions that use `UNCHANGED`.
+- `gotla check` evaluates `:>` and left-biased function overrides with `@@`. Variable-free checks support `RandomElement` on finite sets and disclose sampled inputs. Stateful checks that demand a random choice remain incomplete.
+
+### Fixed
+
+- Qualified references such as `P(graph)!Reachable` now bind each instance argument at its use. As in TLC, `INSTANCE` imports definitions without adding the module's assumptions to the caller. `EXTENDS` still inherits assumptions.
+- Chained Cartesian products now generate flat tuples. Use parentheses for nested pairs. Product membership evaluates every factor so an early mismatch cannot hide a later evaluation error.
 
 ## [0.2.0] - 2026-12-17
 

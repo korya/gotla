@@ -6,7 +6,7 @@ import (
 	"github.com/korya/gotla/internal/value"
 )
 
-// One prepared domain per sequence predicate or recursive key group.
+// A sequence element, Cartesian factor or recursive key domain.
 // Evaluate S even for <<>> so errors and model output survive.
 type elementDomain struct {
 	id, element int
@@ -38,7 +38,7 @@ func (w *Worker) prepareDomainElement(id, element int, from state.View) elementD
 			for j, arg := range w.code.Args[i.A:i.B] {
 				d.literal[j] = w.get(arg, from)
 			}
-		case !i.Effect && (i.Op == p.Power || i.Op == p.FunctionSpace || i.Op == p.RecordSpace || i.Op == p.Product):
+		case !i.Effect && (i.Op == p.Power || i.Op == p.FunctionSpace || i.Op == p.RecordSpace || i.Op == p.Product || i.Op == p.Cartesian):
 			// Validate the operands even for an empty sequence. Use the
 			// ordinary structural membership path for each actual element.
 			w.checkFinite(id, ref, from)
@@ -152,7 +152,7 @@ func (d *elementDomain) contains(w *Worker, x value.Word) bool {
 			}
 		}
 		return false
-	case p.Power, p.FunctionSpace, p.RecordSpace, p.Product:
+	case p.Power, p.FunctionSpace, p.RecordSpace, p.Product, p.Cartesian:
 		return w.member(x, d.element, d.from)
 	}
 	set := w.items(d.id, d.set, value.Set)
@@ -169,6 +169,9 @@ func (d *elementDomain) incompatible(w *Worker) {
 	if op := w.code.Code[d.id].Op; op == p.IndexCall || op == p.Apply {
 		w.bad(d.id, "incompatible function key")
 	}
+	if op := w.code.Code[d.id].Op; op == p.Product || op == p.Cartesian {
+		w.bad(d.id, "incompatible Cartesian product element")
+	}
 	w.bad(d.id, "incompatible sequence element")
 }
 
@@ -184,7 +187,7 @@ func (d *elementDomain) character(w *Worker, char string) bool {
 	}
 	set := d.literal
 	switch d.op {
-	case p.Power, p.FunctionSpace, p.RecordSpace, p.Product:
+	case p.Power, p.FunctionSpace, p.RecordSpace, p.Product, p.Cartesian:
 		w.bad(d.id, "incompatible sequence element")
 	case p.Set:
 		// Keep the original order of the literal.
@@ -260,5 +263,5 @@ func (w *Worker) selectSeq(id int, i p.Instr, from state.View) value.Word {
 			kept++
 		}
 	}
-	return w.Pool.FinishTuple(result, kept)
+	return w.Pool.FinishMapping(result, kept)
 }

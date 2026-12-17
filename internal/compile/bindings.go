@@ -92,9 +92,8 @@ func (c *compiler) resolve(n node, depth int) node {
 			}
 		}
 		if env != nil {
-			if sub, ok := env.Bindings[x]; ok {
+			if sub, ok := env.Substitute(x); ok {
 				n = root(sub)
-				n.env = r.Compose(n.env, env.Parent)
 				continue
 			}
 		}

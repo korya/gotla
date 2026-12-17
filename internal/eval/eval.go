@@ -42,6 +42,7 @@ type Worker struct {
 	*bindings
 	post      bool
 	Context   context.Context
+	Sampled   bool // A constant check demanded a random element.
 	Pool      *value.Pool
 	Print     func(value.Word) error
 	PrintPair func(value.Word, value.Word) error

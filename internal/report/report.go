@@ -21,6 +21,9 @@ func Write(w io.Writer, r result.Result, machine bool) error {
 	switch r.Outcome {
 	case "pass":
 		text = fmt.Sprintf("Pass: %d distinct states", r.Count)
+		if r.Message != "" {
+			text += "\n" + r.Message
+		}
 		if len(r.Completed) > 0 {
 			text += "\nCompleted: " + strings.Join(r.Completed, ", ")
 		}

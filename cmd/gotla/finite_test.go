@@ -423,6 +423,33 @@ Log == /\ {y \in S : y < 3} = {1,2}
        /\ Cardinality([a : S, b : S]) = 9
        /\ DOMAIN [i \in S |-> x] = S
        /\ PrintT(CHOOSE y \in S : y=x+1)`, "INVARIANT Log", 3, "1;2;3"},
+		{"cartesian tuple sums", cycle + `RECURSIVE Sum(_)
+Sum(s) == IF s = <<>> THEN 0 ELSE Head(s)+Sum(Tail(s))
+Triples == (0..1) \X (1..2) \times {x}
+OK == /\ Cardinality(Triples) = 4
+      /\ \A t \in Triples : Len(t) = 3 /\ Sum(t) = t[1]+t[2]+x
+      /\ <<0,2,x>> \in (0..1) \times (1..2) \X {x}
+      /\ <<0,2>> \notin {0} \X {2} \X {x}
+      /\ <<0,2,1>> \notin {0} \X {2} \X {0}
+      /\ ({} \X {x} \X {1}) = {}`, "INVARIANT OK", 3, ""},
+		{"cartesian grouping", cycle + `Pair == {x} \X {1}
+OK == /\ (({x} \X {1}) \X {2}) = {<<<<x,1>>,2>>}
+      /\ ({x} \X ({1} \X {2})) = {<<x,<<1,2>>>>}
+      /\ (Pair \X {2}) = {<<<<x,1>>,2>>}
+      /\ ({x} \X {1} \X {2} \X {3}) = {<<x,1,2,3>>}`, "INVARIANT OK", 3, ""},
+		{"cartesian structural membership", cycle + `OK == /\ <<x,1,2>> \in (0..1000000000) \X {1} \X {2}
+      /\ {<<x,1,2>>} \subseteq (0..1000000000) \X {1} \X {2}
+      /\ <<<<x,1,2>>>> \in Seq((0..1000000000) \X {1} \X {2})
+      /\ IsFiniteSet((0..1000000000) \X {1} \X {2})`, "INVARIANT OK", 3, ""},
+		{"cartesian choices", `VARIABLE q
+Init == q \in {1,2} \X {3,4} \X {5,6}
+Next == UNCHANGED q
+OK == Len(q)=3 /\ q[3] > q[2] /\ q[2] > q[1]`, "INVARIANT OK", 8, ""},
+		{"function overrides", cycle + `OK == /\ (2 :> x+1 @@ 1 :> x @@ 2 :> 9) = <<x,x+1>>
+      /\ (<<>> @@ x :> 2)[x] = 2
+      /\ ((x :> 3) @@ <<>>)[x] = 3
+      /\ ([a |-> x] @@ [a |-> 5,b |-> 2]) = [a |-> x,b |-> 2]
+      /\ ({x} :> 7 @@ {x} :> 4)[{x}] = 7`, "INVARIANT OK", 3, ""},
 		{"sequence aliases and slices", cycle + `S == <<2,0,1,2>>
 Drop(s,i) == SubSeq(s,1,i-1) \circ SubSeq(s,i+1,Len(s))
 OK == /\ <<2>> \o <<0>> \circ <<1,2>> = S
@@ -604,6 +631,104 @@ OK == [][Post(LAMBDA a:a'=x')]_x`, "exceeds its allowed level"},
 					t.Fatalf("%.512s", out)
 				}
 			})
+		}
+	})
+	t.Run("instance parameter scope", func(t *testing.T) {
+		c := project(t, cycle+`P(c) == INSTANCE Inner
+Q(k) == INSTANCE Inner WITH c <- k+1
+OK == /\ P(x)!F = x /\ Q(x)!F = x+1
+      /\ \A i \in 0..2 : P(i)!Add(x)=i+x /\ Q(i)!Add(x)=i+x+1
+      /\ P(4)!F=4 /\ P(5)!F=5`, "INVARIANT OK")
+		c.write("Inner.tla", `---- MODULE Inner ----
+EXTENDS Naturals
+CONSTANT c
+ASSUME c=1
+F == c
+Add(a) == c+a
+====`)
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("instance state violation", func(t *testing.T) {
+		c := project(t, cycle+`P(c) == INSTANCE Inner
+OK == P(x)!Zero`, "INVARIANT OK")
+		c.write("Inner.tla", `---- MODULE Inner ----
+CONSTANT c
+Zero == c=0
+====`)
+		if got := check(t, c, 1); got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.States[1]["x"] != "1" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("instance parameter theorem", func(t *testing.T) {
+		c := project(t, `P(c) == INSTANCE Inner
+ASSUME \A f \in [{1,2} -> SUBSET {1,2}] : P(f)!NoEdges`, "")
+		c.write("Probe.cfg", "\n")
+		c.write("Inner.tla", `---- MODULE Inner ----
+CONSTANT c
+THEOREM NoEdges == c[1]={} OBVIOUS
+====`)
+		if got := check(t, c, 3); got.Kind != "assumption" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("instance operator formal", func(t *testing.T) {
+		c := project(t, cycle+`P(Op(_)) == INSTANCE Inner
+OK == P(LAMBDA a: a+x)!Apply(1)=1+x`, "INVARIANT OK")
+		c.write("Inner.tla", `---- MODULE Inner ----
+CONSTANT Op(_)
+Apply(a) == Op(a)
+====`)
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	for _, expr := range []string{
+		`<<>> \notin {1} \X {2} \X {1 \div 0}`,
+		`<<1,2,3>> \notin {2} \X {2} \X {1 \div 0}`,
+		`{} \subseteq {1} \X {2} \X {1 \div 0}`,
+		`<<1,2,3>> \notin {1} \X {2} \X {"x"}`,
+		`1 \notin {1} \X {2}`,
+		`[a |-> 1] \notin {1} \X {2} \X {3}`,
+	} {
+		t.Run("cartesian error "+expr, func(t *testing.T) {
+			got := check(t, project(t, cycle+"OK == "+expr, "INVARIANT OK"), 3)
+			if got.Kind != "evaluation" || got.Line != 6 {
+				t.Fatal(got)
+			}
+		})
+	}
+	t.Run("random graph constants", func(t *testing.T) {
+		c := project(t, `Nodes == {1,2,3}
+Draw(i) ==
+    LET RECURSIVE Fill(_,_)
+        Fill(f,d) == IF d={} THEN f
+                     ELSE LET n == CHOOSE j \in d : TRUE
+                              s == RandomElement(SUBSET Nodes)
+                          IN Fill(f @@ (n :> s),d \ {n})
+    IN Fill(<<>>,Nodes)
+Graphs == {Draw(i) : i \in 1..5}
+ASSUME Graphs /= {} /\ Graphs \subseteq [Nodes -> SUBSET Nodes]`, "")
+		c.write("Probe.cfg", "\n")
+		if got := check(t, c, 0); got.Count != 0 || !strings.Contains(got.Message, "sampled inputs") {
+			t.Fatal(got)
+		}
+		if out, _ := run(t, c, 0); !strings.Contains(out, "sampled inputs") {
+			t.Fatal(out)
+		}
+	})
+	t.Run("random stateful incomplete", func(t *testing.T) {
+		c := project(t, cycle+`OK == RandomElement({x})=x`, "INVARIANT OK")
+		if got := check(t, c, 2); got.Cause != "unsupported:RandomElement in stateful model" || len(got.Pending) == 0 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("random unreachable", func(t *testing.T) {
+		c := project(t, `ASSUME TRUE \/ RandomElement({})=1`, "")
+		c.write("Probe.cfg", "\n")
+		if got := check(t, c, 0); got.Message != "" {
+			t.Fatal(got)
 		}
 	})
 	t.Run("lambda instance substitution", func(t *testing.T) {
@@ -912,6 +1037,8 @@ ASSUME T`, "")
 		{"false assumption", "ASSUME FALSE", "", "false assumption"},
 		{"false property", "K == FALSE", "PROPERTY K", "constant invariant is false"},
 		{"false theorem used in assumption", "THEOREM T == FALSE OBVIOUS\nASSUME T", "", "false assumption"},
+		{"random empty set", "ASSUME RandomElement({})=1", "", "nonempty set"},
+		{"invalid function override", "ASSUME (2 @@ (1 :> 2)) = <<>>", "", "invalid collection operand"},
 		{"undefined power", "ASSUME 0^0 = 1", "", "0^0 is undefined"},
 		{"negative power", "ASSUME 2^(-1) = 0", "", "nonnegative exponent"},
 		{"overflow", "ASSUME 2^31 > 0", "", "exponentiation overflow"},

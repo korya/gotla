@@ -71,8 +71,8 @@
     "Benchmarks": {"BenchmarkDiscovery":"Four modules sharing one dependency through a fake reader"}
   },
   "internal/resolve": {
-    "Tests": ["TestResolve","TestLambdaScope"],
-    "Benchmarks": {"BenchmarkResolve":"Resolve two uses of a state variable in a prepared action"}
+    "Tests": ["TestResolve","TestLambdaScope","TestInstanceArguments"],
+    "Benchmarks": {"BenchmarkInstanceArguments":"Resolve two uses of a parameterized module instance","BenchmarkResolve":"Resolve two uses of a state variable in a prepared action"}
   },
   "internal/bind": {
     "Tests": ["TestFairBinding","TestBindings","TestReplacementOrder"],
@@ -108,13 +108,14 @@
     "Benchmarks": {"BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestDomainMembership","TestIndexedFunction","TestFunctionLookup","TestFunctionPreparation","TestSymmetryDomains","TestEnumeration","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Tests": ["TestDomainMembership","TestIndexedFunction","TestFunctionLookup","TestFunctionPreparation","TestSymmetryDomains","TestEnumeration","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestSelectorScratch","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
     "Benchmarks": {"BenchmarkDomainMembership":"Check 32 function keys and natural-number values",
       "BenchmarkFunctionLookupSmall":"Check a single key in a four-element domain",
       "BenchmarkFunctionLookupLarge":"Check a single key in a billion-element range",
       "BenchmarkRepeatedLookup":"Read a filtered set again with the same state and key",
       "BenchmarkIndexedFunction":"Sum 32 natural numbers through recursive function applications",
       "BenchmarkSymmetryDomains":"Validate disjoint symmetry domains of size three and four",
+      "BenchmarkCartesianProduct":"Enumerate 64 triples from three four-element sets",
       "BenchmarkSequenceOperations":"Slice 64 elements and retain 48 matching entries in order",
       "BenchmarkSequenceMembership":"Check a 32-element sequence in a state variable against Seq(Nat)",
       "BenchmarkIsFiniteSet":"Check a two-member set stored in a state variable",

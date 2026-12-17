@@ -131,6 +131,9 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		out = result.Result{Outcome: "incomplete", Cause: "state-limit", Pending: p.Checks}
 		err = nil
 	}
+	if out.Outcome == "pass" && worker.Sampled {
+		out.Message = "RandomElement was used. This result covers only the sampled inputs."
+	}
 	if !events.Empty() {
 		out.Events = events
 	}
