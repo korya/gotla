@@ -215,6 +215,8 @@ The compiler can attach a [finite filter description](milestones/finite-spaces.m
 
 A direct initial assignment borrows one record through the synchronous search callback. Search promotes admitted values before the callback returns. The worker rolls back the assignment, restores the locals and checks for borrowed scratch before reuse. Membership binds only the supplied candidate. Neither operation caches a partial set.
 
+Membership lowering resolves the domain shape before choosing a structural check. For a named call or filter, the compiler keeps the original symbol so repeated uses can share a fixed value. Each worker evaluates a closed constant on first demand. A state read, a captured local or model output prevents ordinary constant reuse.
+
 An ordered function filter builds a concrete set because its caller may enumerate or print it. The worker visits only prefixes that can reach the required sum. It checks the original predicate at each leaf and charges work and retained keys separately. The enclosing constant becomes ready only after the complete set returns.
 
 The optimizer copies the instruction slice on the first rewrite. It preserves instruction IDs and follows the original body for diagnostics. Stable references can bypass redundant argument slots. Recursive parameters keep their own slots. The planner chooses the lookup, comparison and Boolean paths once.

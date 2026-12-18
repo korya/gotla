@@ -113,6 +113,43 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("named set returned by a call", func(t *testing.T) {
+		const src = cycle + `Make(n) == UNION {0..i : i \in 0..n}
+Corpus == Make(2)
+Valid == x \in Corpus /\ (x+3) \notin Corpus
+Small == x \in Make(1)`
+		c := project(t, src, "INVARIANT Valid")
+		p := compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg"))
+		var operands []int
+		for _, ins := range p.Code {
+			if ins.Op == program.Contains {
+				operands = append(operands, ins.B)
+			}
+		}
+		if len(operands) != 2 || operands[0] != operands[1] || p.Code[operands[0]].Op != program.Fixed {
+			t.Fatalf("membership did not share one fixed set: %v", operands)
+		}
+		if got := check(t, c, 0); got.Count != 3 || !slices.Contains(got.Completed, "Valid") {
+			t.Fatal(got)
+		}
+		if got := check(t, project(t, src, "INVARIANT Small"), 1); got.Property != "Small" || got.Trace == nil || len(got.Trace.States) != 3 || got.Trace.States[2]["x"] != "2" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("membership preserves state, effects and lazy errors", func(t *testing.T) {
+		const src = cycle + `Make(n) == {n}
+CurrentSet == Make(x)
+Printed == Make(Print(7, 0))
+Bad == Make(1 \div 0)
+Valid == x \in CurrentSet /\ 0 \in Printed /\ (x < 3 \/ x \in Bad)
+Demand == x < 2 \/ x \in Bad`
+		if got := check(t, project(t, src, "INVARIANT Valid"), 0); got.Count != 3 || !slices.Equal(got.Values, []string{"7  0", "7  0", "7  0"}) {
+			t.Fatal(got)
+		}
+		if got := check(t, project(t, src, "INVARIANT Demand"), 3); got.Kind != "evaluation" || !strings.Contains(got.Message, "positive divisor") {
+			t.Fatal(got)
+		}
+	})
 	t.Run("bounded initial records", func(t *testing.T) {
 		const src = `VARIABLE x
 D == [z : 0..3000, a : 0..3000]

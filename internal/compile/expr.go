@@ -350,8 +350,10 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			} else if subset {
 				c.out.Composite = true
 				ins.B = sub(a.next())
-			} else if rhs.kind() == s.Filter {
-				ins.B = sub(a.next()) // share a closed filter with its enumeration
+			} else if rhs.kind() == s.Filter || rhs.kind() == s.Call {
+				// Resolve the shape for the structural checks above, but keep
+				// the original symbol for lazy reuse of a closed set.
+				ins.B = sub(a.next())
 			} else if rhs.name() == "BOOLEAN" {
 				ins.Op = p.Boolean
 			} else {
