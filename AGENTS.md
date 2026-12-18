@@ -91,6 +91,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | Safety | [3. Search and counterexamples](docs/milestones/milestone-3.md) · [4. Actions, values and output](docs/milestones/milestone-4.md) |
 | Performance | [4.5. Interpreter optimization](docs/milestones/milestone-4.5.md) |
 | Temporal checks | [5. Liveness and fairness](docs/milestones/milestone-5.md) · [Quantified fairness](docs/milestones/quantified-fairness.md) |
+| Symmetry storage | [Pack concrete representatives while preserving replay](docs/milestones/packed-representatives.md) |
 | Finite sets | [Stream initial records, check filtered membership and prune ordered functions](docs/milestones/finite-spaces.md) |
 | Distribution | [6. macOS qualification](docs/milestones/milestone-6.md) · [Release automation](docs/milestones/release-automation.md) |
 | Compatibility | [6.5. TLC survey and verification](docs/milestones/milestone-6.5.md) · [Review bindings and replay counterexamples](docs/milestones/independent-verification.md) |

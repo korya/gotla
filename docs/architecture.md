@@ -326,6 +326,10 @@ Unrecognized shapes and rows outside the scratch limits use the usual permutatio
 
 `Lookup` returns the first concrete state that reached the key. This keeps each trace edge legal and lets action checks inspect actual successors. A quotient edge can connect representatives whose original names differ. Temporal counterexamples therefore still require concrete exploration under `SYMMETRY` ([TLA-015](product.md#tla-015-liveness-traces)).
 
+Each orbit has a four-byte entry in the [representative index](../internal/store/representatives.go). Zero selects the canonical row. A positive entry selects a one-based row in separate blocks of retained words. Only fresh IDs consume index slots. Only a nonidentity winner needs an extra row.
+
+Both sequences use the [state store’s block addressing](../internal/store/store.go). Their blocks grow independently from 16 to 4,096 rows. Existing rows stay in place while the search admits successors. The canonical block bounds the size of any saved block because saved rows never outnumber admitted states. The [measurements](../experiments/milestone-6.5/symmetry/packed.md#production-results) compare memory and lookup costs.
+
 For `<>P`, `[]<>P` and `<>[]P`, `temporal.Progress` tries a sufficient condition for a pass. As in safety reduction, the configured permutations must preserve the transition system, constraints and safety checks. This is a user declaration. Gotla does not establish it.
 
 1. Record whether each orbit has a generated edge to itself. If an admitted edge decreases the discovery ID, restart with the concrete graph. Otherwise the orbit IDs along any infinite behavior are bounded and nondecreasing. The behavior eventually stays in one orbit.

@@ -6,6 +6,8 @@ The [finite CLI cases](../cmd/gotla/finite_test.go) also cover projected safety 
 
 The finite CLI symmetry cases check a subset and a total function over the same three clients. A complete search finds four orbits. A limit of three leaves the checks pending. A failing invariant must show the same clients removed from the set and updated in the function along the concrete trace ([TLA-014](product.md#tla-014-safety-traces)).
 
+The [packed storage](milestones/packed-representatives.md) case follows a single owner across two block boundaries. The invariant fails at phase 50. All 51 states keep owner `a`, even when the canonical key would switch owners. The initial step is `Init` and the next 50 steps are `Next`. With a 49-state limit the CLI exits 2 with `state-limit` and leaves both checks pending ([TLA-003](product.md#tla-003-incomplete-runs)).
+
 For [large filtered sets](milestones/finite-spaces.md), the finite CLI cases compare both workers and check unchanged input files. They exercise initial state caps, safety and fair loop traces, named membership, ordered output and eager errors. The reduced CarTalkPuzzle case checks 478 partitions and the exact singleton solution printed by TLC. It exceeds the ordinary product limit.
 
 Run the [three original configurations](../experiments/milestone-6.5/finite-spaces/results.md) separately. Require two exhaustive, byte-identical JSON results per input. Keep these runs separate from both the counted local trials and the frozen TLC comparisons.

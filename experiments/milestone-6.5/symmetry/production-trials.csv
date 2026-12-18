@@ -1,0 +1,86 @@
+series,workload,build,trial,limit,exit,cause,pending,completed,distinct,cpu_s,wall_s,peak_MiB
+complete,KVS Large,baseline,1,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.6386,0.6409,14.56
+complete,KVS Large,baseline,2,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.6519,0.7011,15.42
+complete,KVS Large,baseline,3,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.6513,0.6573,14.67
+complete,KVS Large,baseline,4,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.6623,0.6758,15.16
+complete,KVS Large,baseline,5,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.6205,0.6205,14.69
+complete,KVS Large,packed,1,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.6369,0.6378,12.72
+complete,KVS Large,packed,2,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.638,0.6398,12.69
+complete,KVS Large,packed,3,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.6467,0.6504,13.11
+complete,KVS Large,packed,4,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.6686,0.7028,12.77
+complete,KVS Large,packed,5,0,0,,,TypeInvariant|TxLifecycle|deadlock,36720,0.6259,0.6282,13.31
+complete,KVS Large,Manyan,1,0,0,,,,36720,0.2418,0.2444,5.33
+complete,KVS Large,Manyan,2,0,0,,,,36720,0.2395,0.2432,5.27
+complete,KVS Large,Manyan,3,0,0,,,,36720,0.241,0.2452,5.31
+complete,KVS Large,Manyan,4,0,0,,,,36720,0.2513,0.2733,5.31
+complete,KVS Large,Manyan,5,0,0,,,,36720,0.2385,0.2427,5.27
+complete,KVS Medium,baseline,1,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,1.1086,1.1094,17.12
+complete,KVS Medium,baseline,2,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,1.1135,1.1126,18.98
+complete,KVS Medium,baseline,3,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,1.1106,1.1099,18.67
+complete,KVS Medium,baseline,4,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,1.1337,1.1353,19.03
+complete,KVS Medium,baseline,5,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,1.4293,1.4281,19.33
+complete,KVS Medium,packed,1,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,1.0988,1.1006,14.09
+complete,KVS Medium,packed,2,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,1.0866,1.0882,13.75
+complete,KVS Medium,packed,3,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,1.1122,1.114,13.89
+complete,KVS Medium,packed,4,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,1.1208,1.122,14.0
+complete,KVS Medium,packed,5,0,0,,,TypeInvariant|TxLifecycle|deadlock,65520,2.3764,2.9652,14.39
+complete,KVS Medium,Manyan,1,0,0,,,,65520,0.4182,0.4211,6.06
+complete,KVS Medium,Manyan,2,0,0,,,,65520,0.4166,0.4196,6.06
+complete,KVS Medium,Manyan,3,0,0,,,,65520,0.4219,0.4248,6.05
+complete,KVS Medium,Manyan,4,0,0,,,,65520,0.4268,0.4303,6.05
+complete,KVS Medium,Manyan,5,0,0,,,,65520,0.4181,0.4226,6.05
+complete,MultiPaxos,baseline,1,0,0,,,TypeOK|Linearizability|deadlock,343796,7.3728,8.2439,80.06
+complete,MultiPaxos,baseline,2,0,0,,,TypeOK|Linearizability|deadlock,343796,7.2318,7.7865,83.72
+complete,MultiPaxos,baseline,3,0,0,,,TypeOK|Linearizability|deadlock,343796,7.1129,7.1376,77.02
+complete,MultiPaxos,baseline,4,0,0,,,TypeOK|Linearizability|deadlock,343796,7.2365,7.2348,83.91
+complete,MultiPaxos,baseline,5,0,0,,,TypeOK|Linearizability|deadlock,343796,8.7432,11.0754,82.62
+complete,MultiPaxos,packed,1,0,0,,,TypeOK|Linearizability|deadlock,343796,7.0938,7.1412,56.92
+complete,MultiPaxos,packed,2,0,0,,,TypeOK|Linearizability|deadlock,343796,7.0574,7.0664,63.3
+complete,MultiPaxos,packed,3,0,0,,,TypeOK|Linearizability|deadlock,343796,7.2016,7.2083,61.42
+complete,MultiPaxos,packed,4,0,0,,,TypeOK|Linearizability|deadlock,343796,7.1741,7.1875,56.67
+complete,MultiPaxos,packed,5,0,0,,,TypeOK|Linearizability|deadlock,343796,13.201,14.6856,59.16
+complete,MultiPaxos,Manyan,1,0,0,,,,343796,4.069,4.0823,39.89
+complete,MultiPaxos,Manyan,2,0,0,,,,343796,4.1352,4.1473,39.78
+complete,MultiPaxos,Manyan,3,0,0,,,,343796,4.1056,4.173,38.09
+complete,MultiPaxos,Manyan,4,0,0,,,,343796,4.1453,4.3863,39.02
+complete,MultiPaxos,Manyan,5,0,0,,,,343796,8.0315,8.0841,39.88
+cap,KVS Large,baseline,1,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,4.6239,4.6195,77.61
+cap,KVS Large,baseline,2,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,4.6899,4.7275,79.81
+cap,KVS Large,baseline,3,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,4.6222,4.619,76.78
+cap,KVS Large,baseline,4,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,4.7676,4.7542,77.06
+cap,KVS Large,baseline,5,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,9.2347,9.5996,76.14
+cap,KVS Large,packed,1,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,4.5544,4.5784,53.17
+cap,KVS Large,packed,2,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,4.5867,4.5898,53.31
+cap,KVS Large,packed,3,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,4.6479,4.6699,54.44
+cap,KVS Large,packed,4,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,4.7203,4.7208,53.48
+cap,KVS Large,packed,5,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,8.5478,8.6237,52.0
+cap,KVS Medium,baseline,1,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,3.5573,3.5521,72.69
+cap,KVS Medium,baseline,2,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,3.6791,3.8307,73.02
+cap,KVS Medium,baseline,3,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,3.7411,4.0567,72.52
+cap,KVS Medium,baseline,4,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,3.6825,3.6866,75.58
+cap,KVS Medium,baseline,5,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,6.9591,7.0947,76.14
+cap,KVS Medium,packed,1,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,3.5557,3.6174,45.14
+cap,KVS Medium,packed,2,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,3.6896,4.2181,45.34
+cap,KVS Medium,packed,3,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,3.6033,3.63,45.39
+cap,KVS Medium,packed,4,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,3.7032,4.5545,44.66
+cap,KVS Medium,packed,5,400000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,6.8335,6.8701,44.23
+cap,MultiPaxos,baseline,1,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,10.8441,10.8415,204.44
+cap,MultiPaxos,baseline,2,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,11.1074,11.1606,197.45
+cap,MultiPaxos,baseline,3,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,10.929,10.9291,204.91
+cap,MultiPaxos,baseline,4,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,10.7102,10.7046,198.05
+cap,MultiPaxos,baseline,5,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,14.9351,14.9279,197.41
+cap,MultiPaxos,packed,1,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,10.7992,10.7922,184.34
+cap,MultiPaxos,packed,2,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,11.0647,11.3118,193.09
+cap,MultiPaxos,packed,3,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,10.9861,11.1449,183.91
+cap,MultiPaxos,packed,4,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,12.8762,14.7802,181.98
+cap,MultiPaxos,packed,5,400000,2,state-limit,TypeOK|Linearizability|deadlock,,,12.9168,13.1702,181.61
+million,KVS Large,baseline,1,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,12.9397,12.997,178.12
+million,KVS Large,baseline,2,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,12.9777,12.95,179.09
+million,KVS Large,baseline,3,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,13.3053,13.8352,178.58
+million,KVS Large,baseline,4,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,13.0826,14.0823,178.8
+million,KVS Large,baseline,5,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,13.6752,13.6312,178.89
+million,KVS Large,packed,1,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,13.1594,15.8735,101.48
+million,KVS Large,packed,2,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,13.0577,13.2076,104.34
+million,KVS Large,packed,3,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,13.0976,13.2465,102.94
+million,KVS Large,packed,4,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,12.844,13.5546,99.47
+million,KVS Large,packed,5,1000000,2,state-limit,TypeInvariant|TxLifecycle|deadlock,,,13.5001,13.559,105.22
