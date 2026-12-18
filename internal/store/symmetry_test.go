@@ -179,3 +179,85 @@ func TestOrbitImages(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The state IDs and the sequence of nonidentity winners cross block
+// boundaries at different times. Retain old views while both grow.
+func TestRepresentativeGrowth(t *testing.T) {
+	const count = 16387
+	for _, pattern := range []struct {
+		name  string
+		saved func(int) bool
+	}{
+		{"identity", func(int) bool { return false }},
+		{"renamed", func(int) bool { return true }},
+		{"alternating", func(i int) bool { return i%2 == 1 }},
+		{"sparse", func(i int) bool { return i == 16 || i == 8176 || i == count-1 }},
+	} {
+		t.Run(pattern.name, func(t *testing.T) {
+			p := &value.Pool{Strings: []string{"a", "b"}}
+			a, b := value.Model(0), value.Model(1)
+			s := WithSymmetry(WithPool(New(t.Context(), 2, count), p), [][]value.Word{{a, b}})
+			row := func(i int, opposite bool) state.View {
+				atom := a
+				if pattern.saved(i) != opposite {
+					atom = b
+				}
+				return state.View{value.Int(i), p.Tuple([]value.Word{p.Set([]value.Word{atom})})}
+			}
+			held := make([]state.View, count)
+			for i := range held {
+				id, fresh, err := s.Intern(row(i, false))
+				if err != nil || !fresh || id != state.ID(i+1) {
+					t.Fatal(i, id, fresh, err)
+				}
+				p.Reset(0)
+				held[i], err = s.Lookup(id)
+				if err != nil {
+					t.Fatal(i, err)
+				}
+			}
+			if _, fresh, err := s.Intern(row(count, false)); err != ErrCapacity || fresh {
+				t.Fatal(fresh, err)
+			}
+			p.Reset(0)
+			for i := count - 1; i >= 0; i-- {
+				id, fresh, err := s.Intern(row(i, true))
+				if err != nil || fresh || id != state.ID(i+1) {
+					t.Fatal(i, id, fresh, err)
+				}
+				p.Reset(0)
+				got, err := s.Lookup(id)
+				if err != nil {
+					t.Fatal(i, err)
+				}
+				want := row(i, false)
+				for _, v := range []state.View{held[i], got} {
+					if len(v) != 2 || cap(v) != 2 || v[0] != want[0] || v[1].Temporary() || !p.Equal(v[1], want[1]) {
+						t.Fatalf("state %d lost its first representative: %v", id, v)
+					}
+				}
+				p.Reset(0)
+			}
+			for _, i := range []int{0, 15, 16, 47, 48, 4079, 4080, 8175, 8176, count - 1} {
+				images := []state.View{row(i, false), row(i, true)}
+				n := 0
+				err := s.Images(state.ID(i+1), func(v state.View) error {
+					if n >= len(images) || v[0] != images[n][0] || !p.Equal(v[1], images[n][1]) {
+						t.Fatal(i, n, v)
+					}
+					n++
+					return nil
+				})
+				if err != nil || n != len(images) {
+					t.Fatal(i, n, err)
+				}
+				p.Reset(0)
+			}
+			for _, id := range []state.ID{0, count + 1, ^state.ID(0)} {
+				if _, err := s.Lookup(id); err == nil {
+					t.Fatal("invalid state", id)
+				}
+			}
+		})
+	}
+}
