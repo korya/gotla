@@ -82,6 +82,18 @@ func TestFiniteCLI(t *testing.T) {
 	}
 	check := func(t *testing.T, c *projectCLI, code int, args ...string) observation {
 		t.Helper()
+		for _, name := range []string{"Probe.tla", "Probe.cfg"} {
+			before, err := os.ReadFile(c.path(name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() {
+				after, err := os.ReadFile(c.path(name))
+				if err != nil || !bytes.Equal(before, after) {
+					t.Errorf("changed input %s: %v", name, err)
+				}
+			}()
+		}
 		out, diag := run(t, c, code, append(args, "--json")...)
 		var got observation
 		if json.Unmarshal([]byte(out), &got) != nil || diag != "" || got.Version != 1 || got.Exhaustive != (code == 0) {
@@ -101,6 +113,160 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("bounded initial records", func(t *testing.T) {
+		const src = `VARIABLE x
+D == [z : 0..3000, a : 0..3000]
+Starts == {r \in D : r.z+r.a \in 1..25}
+Init == x \in Starts
+Next == UNCHANGED x
+Valid == x.a+x.z \in 1..25
+Safe == x.z # 2
+Live == <>(x.z = 0)
+Spec == Init /\ [][Next]_x /\ WF_x(Next)`
+		c := project(t, src, "INVARIANT Valid")
+		for _, cap := range []int{349, 350, 351} {
+			status := 0
+			if cap < 350 {
+				status = 2
+			}
+			r := check(t, c, status, "--max-states", strconv.Itoa(cap))
+			if status == 0 && r.Count != 350 || status == 2 && (r.Cause != "state-limit" || !slices.Contains(r.Pending, "Valid")) {
+				t.Fatal(r)
+			}
+		}
+		for _, cfg := range []string{"INVARIANT Safe", "PROPERTY Live"} {
+			model := project(t, src, cfg)
+			model.write("Probe.cfg", "SPECIFICATION Spec\n"+cfg+"\n")
+			r := check(t, model, 1)
+			if r.Trace == nil || len(r.Trace.States) == 0 {
+				t.Fatal(r)
+			}
+			if cfg == "INVARIANT Safe" {
+				if len(r.Trace.States) != 1 || r.Trace.States[0]["x"] != "[a |-> 0, z |-> 2]" {
+					t.Fatal(r.Trace)
+				}
+			} else {
+				if r.Trace.Loop < 1 || r.Trace.Loop > len(r.Trace.States) {
+					t.Fatal(r.Trace)
+				}
+				for _, row := range r.Trace.States {
+					if row["x"] != "[a |-> 0, z |-> 1]" {
+						t.Fatal(r.Trace)
+					}
+				}
+			}
+		}
+	})
+	t.Run("filtered membership", func(t *testing.T) {
+		for _, src := range []string{
+			`R == 0..3000
+D == [a : R, b : R]
+S == {r \in D : r.a + r.b \in 1..3000}
+Init == x = [a |-> 1, b |-> 0]
+OK == x \in S /\ x \in {z \in D : z.b+z.a \in 1..1} /\ [a |-> 0, b |-> 0] \notin S /\ [a |-> 1] \notin S`,
+			`Keys == 1..5
+Vals == 1..121
+D == [Keys -> Vals]
+S == {f \in D : f[1] = 1}
+Init == x = <<1,2,3,4,5>>
+OK == x \in S /\ x \in {z \in D : z[2] = 2} /\ <<2,2,3,4,5>> \notin S /\ <<1,2,3,4,122>> \notin S`,
+		} {
+			c := project(t, "VARIABLE x\n"+src+"\nNext == UNCHANGED x", "INVARIANT OK")
+			if r := check(t, c, 0); r.Count != 1 || len(r.Pending) != 0 {
+				t.Fatal(r)
+			}
+		}
+	})
+	t.Run("record bounds and action fallback", func(t *testing.T) {
+		for _, tc := range []struct {
+			domain, sum string
+			count       int
+		}{
+			{`[a : 0..1000000000000,b : 0..0]`, `1000000000000..1000000000000`, 1},
+			{`[a : 0..0,b : 0..0,c : 0..1]`, `0..0`, 2},
+			{`[a : (-2)..1,b : 0..1]`, `(-1)..0`, 4},
+		} {
+			c := project(t, `VARIABLE x
+Init == x \in {r \in `+tc.domain+` : r.a+r.b \in `+tc.sum+`}
+Next == UNCHANGED x`, "")
+			if r := check(t, c, 0); int(r.Count) != tc.count {
+				t.Fatal(tc, r)
+			}
+		}
+		for _, init := range []string{
+			`Init == x = [a |-> 0,b |-> 1] /\ x \in S
+Next == UNCHANGED x`,
+			`Init == x = [a |-> 0,b |-> 1]
+Next == x'=x /\ x' \in S`,
+		} {
+			c := project(t, `VARIABLE x
+S == {r \in [a:0..3000,b:0..3000] : r.a+r.b \in 1..2}
+`+init, "")
+			if r := check(t, c, 2); r.Cause != "unsupported:function space size" {
+				t.Fatal(r)
+			}
+		}
+	})
+	t.Run("membership preserves eager failures and ordered effects", func(t *testing.T) {
+		const src = `VARIABLE x
+Init == x = <<1>>
+Next == UNCHANGED x
+OK == x \in {f \in [1..1 -> 1..2] : `
+		c := project(t, src+`PrintT(f[1]) /\ PrintT(f[1]) /\ f[1]=1}`, "INVARIANT OK")
+		if r := check(t, c, 0); strings.Join(r.Values, ",") != "1,1,2,2" {
+			t.Fatal(r)
+		}
+		c = project(t, src+`f[1]=1 \/ 1 \div (2-f[1]) = 0}`, "INVARIANT OK")
+		if r := check(t, c, 3); r.Kind != "evaluation" || r.Line != 6 || !strings.Contains(r.Message, "positive divisor") {
+			t.Fatal(r)
+		}
+		c = project(t, src+`f[1]=1} \/ 1 \div 0 = 1`, "INVARIANT OK")
+		if r := check(t, c, 0); r.Count != 1 {
+			t.Fatal(r)
+		}
+		c = project(t, strings.Replace(src, "1..1 ->", "1..1000000000000 ->", 1)+`f[1]=1}`, "INVARIANT OK")
+		if r := check(t, c, 2); r.Cause != "unsupported:collection size" {
+			t.Fatal(r)
+		}
+	})
+	const partitions = `RECURSIVE Total(_,_)
+Total(v,S) == IF S={} THEN 0 ELSE LET k == CHOOSE i \in S : TRUE IN v[k]+Total(v,S \ {k})
+Parts == {v \in [1..4 -> 1..40] : Total(v,1..4)=40 /\ \A i \in 1..4 : \A j \in (i+1)..4 : v[i] <= v[j]}`
+	t.Run("unproven ordered filters", func(t *testing.T) {
+		for _, tc := range []struct{ old, new string }{
+			{"THEN 0", "THEN 1"},
+			{"CHOOSE i \\in S : TRUE", "CHOOSE i \\in S : i = 1"},
+			{`S \ {k}`, `S \ {1}`},
+			{`Total(v,S \`, `Total(<<1,2,3,4>>,S \`},
+			{`Total(v,1..4)`, `Total(v,1..3)`},
+			{`i \in 1..4`, `i \in 2..4`},
+			{`(i+1)..4`, `(i+2)..4`},
+			{`v[i] <= v[j]`, `v[i] <= v[i]`},
+			{`v[i] <= v[j]`, `v[i] <= v[j] /\ v[1]=1`},
+			{`v[i] <= v[j]`, `PrintT(i) /\ v[i] <= v[j]`},
+		} {
+			src := strings.Replace(partitions, tc.old, tc.new, 1)
+			if src == partitions {
+				t.Fatal(tc)
+			}
+			c := project(t, src+"\nASSUME PrintT(Parts)", "")
+			c.write("Probe.cfg", "\n")
+			if r := check(t, c, 2); r.Cause != "unsupported:function space size" || r.Line != 5 || len(r.Values) != 0 {
+				t.Fatal(tc, r)
+			}
+		}
+	})
+	t.Run("ordered partitions and model output", func(t *testing.T) {
+		c := project(t, partitions+`
+Covers(v) == \A w \in 1..40 : \E a,b \in SUBSET (1..4) : a \cap b={} /\ w+Total(v,a)=Total(v,b)
+ASSUME Cardinality(Parts)=478
+ASSUME PrintT(<<"$!@$!@$!@$!@$!", {v \in Parts : Covers(v)}>>)`, "")
+		c.write("Probe.cfg", "\n")
+		r := check(t, c, 0)
+		if r.Count != 0 || !slices.Equal(r.Values, []string{`<<"$!@$!@$!@$!@$!", {<<1, 3, 9, 27>>}>>`}) {
+			t.Fatal(r)
+		}
+	})
 	t.Run("retained composites across growth and rollback", func(t *testing.T) {
 		const src = `VARIABLE x
 Root == <<0, {0}>>

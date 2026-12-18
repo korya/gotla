@@ -335,6 +335,11 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			}
 			goto resume
 		case p.Each:
+			if action == state.Initial && w.code.FiniteFilters != nil {
+				if handled, err := w.initialRecords(i.A, pc, emit); handled {
+					return err
+				}
+			}
 			undo := len(w.undo)
 			var stop error
 			w.iterate(i.A, from, nil, false, func(_ value.Word) bool {

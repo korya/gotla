@@ -109,6 +109,11 @@ func (w *Worker) member(x value.Word, id int, from state.View) bool {
 		}
 		return found
 	}
+	if w.code.FiniteFilters != nil && (i.Op == p.Filter || i.Op == p.Fixed) {
+		if result, ok := w.filteredMember(x, id, from); ok {
+			return result
+		}
+	}
 	switch i.Op {
 	case p.Range:
 		lo := w.integer(id, w.get(i.A, from))
@@ -133,20 +138,7 @@ func (w *Worker) member(x value.Word, id int, from state.View) bool {
 	case p.Power:
 		return value.KindOf(x) == value.Set && w.subset(w.Pool.Items(x), i.A, from)
 	case p.FunctionSpace:
-		if value.KindOf(x) != value.Mapping {
-			return false
-		}
-		a := w.Pool.Items(x)
-		keys := w.items(id, w.get(i.A, from), value.Set)
-		if len(a) != len(keys)*2 {
-			return false
-		}
-		for j, k := range keys {
-			if !w.equal(a[2*j], k) || !w.member(a[2*j+1], i.B, from) {
-				return false
-			}
-		}
-		return true
+		return w.functionMember(x, id, i.A, i.B, from)
 	case p.RecordSpace:
 		if value.KindOf(x) != value.Mapping || len(w.Pool.Items(x)) != i.B-i.A {
 			return false
@@ -318,4 +310,21 @@ func (w *Worker) power(id int, a []value.Word) value.Word {
 	result, out := w.Pool.Alloc(value.Set, 1<<len(a))
 	w.subsets(id, a, func(v value.Word) { out[0] = v; out = out[1:] })
 	return result
+}
+
+func (w *Worker) functionMember(x value.Word, id, domain, values int, from state.View) bool {
+	if value.KindOf(x) != value.Mapping {
+		return false
+	}
+	a := w.Pool.Items(x)
+	keys := w.items(id, w.get(domain, from), value.Set)
+	if len(a) != len(keys)*2 {
+		return false
+	}
+	for j, k := range keys {
+		if !w.equal(a[2*j], k) || !w.member(a[2*j+1], values, from) {
+			return false
+		}
+	}
+	return true
 }
