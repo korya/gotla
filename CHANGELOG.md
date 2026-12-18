@@ -9,6 +9,7 @@
 
 ### Performance
 
+- Speed up checks with `SYMMETRY` by reusing renamed values and skipping redundant permutations of interchangeable IDs in sets and functions.
 - Reuse constant sets returned by named operators across membership checks. This avoids rebuilding the same set for every state in LeastCircularSubstring.
 - Select the matching action directly when process steps start with distinct program counter labels, speeding up models such as DijkstraMutex and Slush.
 
