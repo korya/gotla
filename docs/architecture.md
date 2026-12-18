@@ -351,7 +351,11 @@ The proof can reject a valid optimization. For example, an eventuality may alrea
 
 `internal/search` owns a breadth-first frontier of state IDs. The store assigns consecutive IDs starting at one. A head and a tail identify the queued range without a separate array.
 
-Search records a parent ID and incoming action in a separate trace table keyed by each new state ID. The visited store knows nothing about paths. Initial states have no parent. Reconstruct a safety trace by following parents backwards, then append the actual failing transition when needed.
+For each fresh state, search appends the predecessor ID and incoming action to the [trace table](../internal/trace/trace.go). State ID `k` owns slot `k-1`. Initial states use predecessor zero. The visited store knows nothing about paths. A repeated destination keeps its first parent. A failing transition to a repeated or excluded destination supplies its actual final step separately.
+
+Each traversal owns one [append-only table](../internal/blocks/table.go) through `trace.Table`. The first append allocates 256 records. Further allocations add 2, 4, 8 and then 16 pages at a time. Only the directory copies pointers during growth. A batch holds at most 32 KiB of eight-byte links and leaves at most 4,095 spare slots. Total memory still grows with the number of states.
+
+Trace reconstruction validates the parent chain and counts its links before filling the result backwards. Successful checks never follow these links. Temporal witnesses use the monitor's walk. Keep `blocks.Table` for append-heavy sequences with unknown length and a single owner. A caller needing rollback or frequent reads should measure those costs separately. See the [comparison](../experiments/milestone-6.5/retention/hybrid-blocks/README.md#production-results) and run `go test -bench . -benchmem ./internal/blocks` to measure appends and dependent reads.
 
 ```mermaid
 flowchart LR

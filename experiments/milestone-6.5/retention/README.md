@@ -2,7 +2,7 @@
 
 The candidate allocates small permanent sets and functions from shared 4,096-word blocks. It keeps direct slice access, compares stable values by identity within a pool and compares borrowed values structurally. This reduced heap allocations by **87.8%** in a fixed-work Sailfish probe. Total allocated bytes fell by only 0.6%. Whole-model checking time changed much less than allocation count.
 
-The [metadata follow-up](entry-blocks.md#production-results) measures separate blocks for the entries that refer to those payloads.
+The [metadata follow-up](entry-blocks.md#production-results) measures separate blocks for the entries that refer to those payloads. The [trace comparison](hybrid-blocks/README.md#production-results) explains why only parent links use the generic page table.
 
 ## Where the work goes
 
