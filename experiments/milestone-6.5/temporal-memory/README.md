@@ -1,12 +1,12 @@
 # Memory use in temporal checks
 
-**Recommendation.** Store the graph in blocks of compact records, grow the first blocks on demand and keep labels in separate arrays. This substantially reduced peak memory on large models. The measurements give little reason to expect a large speedup. The experiment used Go build overlays on `b206bde`. It leaves the shipped checker unchanged.
+The [integrated checker](integrated.md) uses compact records, separate label arrays and blocks that start small. This page records the earlier experiments on `b206bde`. “Current” in the tables below refers to that baseline. All prototype builds used Go overlays.
 
 ## What changed in memory
 
 The [original profile](../extended/README.md#large-state-spaces) attributed about 86% of allocated bytes to recording transitions during eight seconds of EWD998Chan. That percentage counts replaced backing arrays and says little about how much memory the final graph needs. Two things explain the difference.
 
-1. [Graph.Record](../../../internal/temporal/graph.go) reserves space for three Go slice headers before it knows the labels. Each header takes 24 bytes on this Mac. The labels themselves already live in shared arrays once safety exploration finishes.
+1. The baseline reserved two Go slice headers per vertex and one per transition before it knew the labels. Each header takes 24 bytes on this Mac. The labels themselves already lived in shared arrays after safety exploration.
 2. Appending records to two growing slices periodically allocates larger backing arrays and copies the previous records. Both generations of an array can occupy memory during growth. The garbage collector also has to scan pointers in the headers.
 
 ```text
@@ -102,9 +102,8 @@ For one state the growing first block took 51–52 ns per operation versus 44–
 
 The fifth prototype passed the temporal package and boundary tests. It reproduced the same JSON for YoYoAllGraphs and SpanTreeTest5Nodes. One complete SpanTreeTest5Nodes run used 75.44 MiB peak RSS, 13.477 CPU seconds and 13.484 elapsed seconds. The main tables use fixed blocks throughout.
 
-## Before adopting the change
+## From prototype to implementation
 
-- Keep the representation behind the temporal reader. The prototype uses a concrete fast path for indexed access. Replace that with a row interface supporting length and indexed reads, and keep fixture readers interchangeable.
-- Keep each action ID paired with its concrete target. Add permanent tests for a vertex whose outgoing edges span multiple blocks, a projected closing edge and a terminal vertex with only a stutter. Retain overflow guards and the quantified label budget.
-- Grow the first blocks on demand. Compare the small-model cost and whole-process memory again after integration.
-- Measure models with many fairness bindings separately. Their labels still scale with the number of predicates and actions. Keep bit packing as a separate decision until those bytes dominate a measured run.
+The [graph reader](../../../internal/temporal/graph.go) exposes the number of outgoing edges and indexed reads. The monitor works the same way with the production graph and test fixtures. The first blocks grow on demand. The [integrated measurements](integrated.md) include checks for projected closing edges, terminal stutters and many fairness bindings.
+
+Label storage still scales with the number of predicates and actions. Measure those bytes on models with many bindings before deciding whether to pack Boolean labels into bits.
