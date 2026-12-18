@@ -21,6 +21,9 @@ type Symmetric struct {
 	best           state.View
 	memo           map[value.Word]value.Word
 	order          keyOrder
+	cache          renameCache
+	permutation    int // zero disables caching during borrowed image enumeration
+	columns        bool
 }
 
 // WithSymmetry takes disjoint, bounded groups validated by the evaluator.
@@ -41,6 +44,8 @@ func WithSymmetry(c *Composite, groups [][]value.Word) *Symmetric {
 		}
 		s.ends = append(s.ends, len(image))
 	}
+	s.columns = len(groups) == 1 && len(image) >= 3 && len(image) <= maxColumns &&
+		c.width <= maxColumnFields && slices.IsSortedFunc(s.symbols, c.pool.Compare)
 	s.counts = make([]int, len(image))
 	s.image = make([]value.Word, len(image))
 	// Swaps stay inside one group. The first leaf is the identity.
@@ -124,17 +129,22 @@ func (s *Symmetric) Intern(row state.View) (state.ID, bool, error) {
 	mark := s.pool.Mark()
 	defer s.pool.Reset(mark)
 	clear(s.counts)
+	first, end := 0, len(s.permutations)
 	if s.count(row, 1<<16) < 0 {
 		for i := range s.counts {
 			s.counts[i] = 1
 		}
+	} else if s.columns {
+		if index := s.columnPermutation(row); index >= 0 {
+			first, end = index, index+1
+		}
 	}
 	winner := -1
-	for index, perm := range s.permutations {
+	for index := first; index < end; index++ {
 		if err := s.ctx.Err(); err != nil {
 			return 0, false, err
 		}
-		if !s.selectImage(perm) {
+		if !s.selectImage(s.permutations[index]) {
 			continue
 		}
 		if index == 0 {
@@ -142,6 +152,7 @@ func (s *Symmetric) Intern(row state.View) (state.ID, bool, error) {
 			winner = index
 			continue
 		}
+		s.permutation = index
 		if winner >= 0 && !s.less(row) {
 			continue
 		}
@@ -191,6 +202,13 @@ func (s *Symmetric) rename(x value.Word) value.Word {
 	if k < value.Set {
 		return x
 	}
+	if s.permutation == 0 || x.Temporary() {
+		return s.renameComposite(x, k)
+	}
+	return s.cachedRename(x, k)
+}
+
+func (s *Symmetric) renameComposite(x value.Word, k value.Kind) value.Word {
 	if v, ok := s.memo[x]; ok {
 		return v
 	}
@@ -245,6 +263,7 @@ func (s *Symmetric) Images(id state.ID, visit func(state.View) error) error {
 	}
 	mark := s.pool.Mark()
 	defer s.pool.Reset(mark)
+	s.permutation = 0
 	for i, perm := range s.permutations {
 		if err := s.ctx.Err(); err != nil {
 			return err

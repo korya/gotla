@@ -2023,6 +2023,42 @@ Both == Permutations(A) \union Permutations(B)
 				t.Fatal(got)
 			}
 		})
+		t.Run("symmetric subset and total function", func(t *testing.T) {
+			const src = `CONSTANT A
+VARIABLES pending, done
+Init == pending = A /\ done = [i \in A |-> 0]
+Next == IF pending = {} THEN UNCHANGED <<pending, done>>
+        ELSE \E i \in pending:
+             /\ pending' = pending \ {i}
+             /\ done' = [done EXCEPT ![i] = 1]
+Consistent == \A i \in A: done[i] = (IF i \in pending THEN 0 ELSE 1)
+Early == Cardinality(pending) # 1
+Sym == Permutations(A)`
+			const config = "CONSTANT A = {a,b,c}\nSYMMETRY Sym\nINVARIANT Consistent\n"
+			c := project(t, src, config)
+			if got := check(t, c, 0, "--max-states", "4"); got.Count != 4 || !slices.Contains(got.Completed, "Consistent") {
+				t.Fatal(got)
+			}
+			if got := check(t, c, 2, "--max-states", "3"); got.Cause != "state-limit" || len(got.Completed) != 0 {
+				t.Fatal(got)
+			}
+			// The reduced keys put pending IDs first. The trace must
+			// still remove a, then b, and update those same IDs.
+			got := check(t, project(t, src, config+"INVARIANT Early"), 1)
+			if got.Property != "Early" || got.Trace == nil || len(got.Trace.States) != 3 {
+				t.Fatal(got)
+			}
+			for i, want := range []struct{ pending, done string }{
+				{"{a, b, c}", "(a :> 0 @@ b :> 0 @@ c :> 0)"},
+				{"{b, c}", "(a :> 1 @@ b :> 0 @@ c :> 0)"},
+				{"{c}", "(a :> 1 @@ b :> 1 @@ c :> 0)"},
+			} {
+				v := got.Trace.States[i]
+				if v["pending"] != want.pending || v["done"] != want.done {
+					t.Fatal(got.Trace)
+				}
+			}
+		})
 		t.Run("concrete parent path", func(t *testing.T) {
 			// The second state's most frequent atom is the other client.
 			// Returning a canonical row here would change the owner mid-trace.
