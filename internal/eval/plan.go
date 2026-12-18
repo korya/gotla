@@ -13,6 +13,7 @@ type execution struct {
 	objects      []objectEntry
 	pairChoices  []choiceResult
 	savedObjects int
+	filterWords  int
 	constants    []value.Word
 	positions    map[int][]uint8
 

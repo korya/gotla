@@ -1,5 +1,7 @@
 # Extended compatibility checks
 
+A [later run on MCInnerSerial](../powersets/README.md#original-mcinnerserial) brings the retry count to 36 and leaves 41 open. The numbers below describe the earlier build.
+
 Two more configurations have repeatable comparisons with TLC. The [frozen survey](summary.md) at `11e582d` still has 111/111 matching verdicts and 110 independent verifications. Both generated reports agreed. All 188 [configuration keys and classifications](pairs.csv) match the [closeout](../qualification/pairs.csv). Separate retries now cover 35 of the other 77 configurations. We keep these results separate because deadlines, library staging and reference versions differ.
 
 The full acceptance suite passed 90/90 trials. The package checks, benchmark checks, focused race tests and `go vet` passed. See [TLA-001 through TLA-003](../../../docs/product.md#tla-001-existing-project-inputs) for input, verdict and incomplete-run requirements.

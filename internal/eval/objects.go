@@ -13,6 +13,8 @@ const (
 	maxObjects     = 1 << objectBits
 	maxPromotions  = 2 * maxObjects
 	maxObjectWords = 96
+	maxFilterWords = 512
+	filterBudget   = 1 << 16
 )
 
 type objectKey struct {
@@ -46,6 +48,11 @@ func (w *Worker) eligible(id int, from state.View) (objectKey, uint64, bool) {
 				return objectKey{}, 0, false
 			}
 			a = from[d.Slot]
+		case p.Candidate:
+			if !w.set[d.Slot] {
+				return objectKey{}, 0, false
+			}
+			a = w.keepFilter(w.row[d.Slot], maxObjectWords)
 		case p.After:
 			if w.after == nil {
 				return objectKey{}, 0, false
@@ -79,6 +86,26 @@ func (w *Worker) smallTree(x value.Word, left *int) bool {
 	return true
 }
 
+// A candidate can be a scratch value whose handle will be reused after
+// rollback. Intern the complete tree or decline caching. Charge both keys
+// and results against one worker budget, even if their bucket is evicted.
+func (w *Worker) keepFilter(x value.Word, limit int) value.Word {
+	if !x.Temporary() {
+		return x
+	}
+	budget := min(limit, filterBudget-w.exec.filterWords)
+	left := budget
+	if !w.smallTree(x, &left) {
+		return x
+	}
+	before := w.Pool.Retained()
+	x = w.Pool.Keep(x)
+	if w.Pool.Retained() != before {
+		w.exec.filterWords += budget - left
+	}
+	return x
+}
+
 func (w *Worker) object(id int, i p.Instr, from state.View) value.Word {
 	e := w.exec
 	if i.Op == p.Choose && w.after != nil {
@@ -109,6 +136,13 @@ func (w *Worker) object(id int, i p.Instr, from state.View) value.Word {
 		return slot.result
 	}
 	x := w.complex(id, i, from)
+	if i.Op == p.Filter {
+		x = w.keepFilter(x, maxFilterWords)
+		if !x.Temporary() {
+			*slot = objectEntry{key, x}
+		}
+		return x
+	}
 	if !x.Temporary() {
 		*slot = objectEntry{key, x}
 		return x
