@@ -105,7 +105,7 @@
     "Benchmarks": {"BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestResponseLower","TestTemporalLower","TestSubstitutions","TestInstructionGrowth"],
+    "Tests": ["TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestResponseLower","TestTemporalLower","TestFullNext","TestSubstitutions","TestInstructionGrowth"],
     "Benchmarks": {"BenchmarkActionArgument":"Lower a wrapped assignment as a successor action",
       "BenchmarkSequenceLower":"Lower SelectSeq with a unary lambda predicate",
       "BenchmarkConditionalSymmetry":"Lower a conditional permutation helper with a formal argument",
@@ -151,7 +151,7 @@
     "Benchmarks": {"BenchmarkCheck":"Check one invariant and one initial predicate on a prepared seed"}
   },
   "internal/temporal": {
-    "Tests": ["TestProgress","TestProgressErrors","TestSuffixAction","TestBoundedLoops","TestStability","TestStabilityWitness","TestAlternativeWitness","TestTemporalPatterns","TestProjectedEdges","TestGraphBlocks","TestGraph","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
+    "Tests": ["TestProgress","TestProgressErrors","TestSuffixAction","TestBoundedLoops","TestStability","TestStabilityWitness","TestAlternativeWitness","TestTemporalPatterns","TestProjectedEdges","TestGraphBlocks","TestGraph","TestFullNextLabels","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
     "Benchmarks": {
       "BenchmarkProgress":"Check six images at each of 512 ordered orbits under weak fairness",
       "BenchmarkFairGraph/label/1":"Measure label cost for 1 bound actions on a 512-state ring",

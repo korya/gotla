@@ -519,3 +519,34 @@ func BenchmarkConditionalSymmetry(b *testing.B) {
 		}
 	}
 }
+
+func TestFullNext(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		edit  func(*model.Model)
+		reuse bool
+	}{
+		{"identical", func(*model.Model) {}, true},
+		{"different action", func(m *model.Model) {
+			tr := m.Project.Root.Unit.Tree
+			tr.Nodes = append(tr.Nodes, tr.Nodes[5])
+			m.Behavior[1].Expr.ID = s.ID(len(tr.Nodes) - 1)
+			m.Project.Root.Levels = append(m.Project.Root.Levels, r.Action)
+		}, false},
+		{"view", func(m *model.Model) { m.View = &r.Expr{Module: m.Project.Root, ID: 3} }, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := temporalFixture()
+			tc.edit(m)
+			code, err := Lower(t.Context(), m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, action := range code.Temporal.Actions {
+				if action.FullNext != tc.reuse {
+					t.Fatal(action)
+				}
+			}
+		})
+	}
+}

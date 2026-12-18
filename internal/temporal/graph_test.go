@@ -316,3 +316,49 @@ func BenchmarkViewRecord(b *testing.B) {
 		}
 	}
 }
+
+func TestFullNextLabels(t *testing.T) {
+	// The first state can move. The second admits only a self-loop.
+	// The last has no admitted successors but can move outside the graph.
+	var g Graph
+	for _, err := range []error{g.Record(0, 1, 0, true), g.Record(1, 2, 1, true), g.Record(1, 1, 2, false), g.Record(1, 3, 3, true), g.Record(2, 2, 1, false)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	spec := &p.Temporal{Actions: []p.FairAction{{FullNext: true}, {}}}
+	var probes, occurrences int
+	e := Evaluator{
+		Lookup: func(id state.ID) (state.View, error) { return state.View{value.Int(int(id))}, nil },
+		Enabled: func(a p.FairAction, row state.View) (bool, error) {
+			if a.FullNext {
+				probes++
+				if row[0] == value.Int(1) {
+					t.Fatal("repeated enabling search")
+				}
+			}
+			return row[0] != value.Int(2), nil
+		},
+		Occurs: func(a p.FairAction, from, to state.View) (bool, error) {
+			if a.FullNext {
+				t.Fatal("reevaluated generated step")
+			}
+			occurrences++
+			return to[0] == value.Int(3), nil
+		},
+	}
+	if err := g.Label(t.Context(), spec, e); err != nil {
+		t.Fatal(err)
+	}
+	if probes != 2 || occurrences != 2 || !g.Facts(1).Enabled[0] || g.Facts(2).Enabled[0] || !g.Facts(3).Enabled[0] {
+		t.Fatal(probes, occurrences)
+	}
+	for k, want := range [][]bool{{false, false}, {true, false}, {false, false}, {true, true}} {
+		if got := g.Edge(1, k).Taken; !slices.Equal(got, want) {
+			t.Fatal(k, got)
+		}
+	}
+	if g.Edge(2, 1).Taken[0] || g.Edge(3, 0).Taken[0] {
+		t.Fatal("stutter changed the subscript")
+	}
+}

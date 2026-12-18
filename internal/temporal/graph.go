@@ -221,6 +221,12 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 			if a.OccurrenceOnly {
 				continue
 			}
+			// A changing successor proves enabledness. The converse fails
+			// when constraints exclude a successor. Probe uncertain rows.
+			if a.FullNext && v.first+1 < v.end && g.edges.at(v.first+1).to != id {
+				facts.Enabled[k] = true
+				continue
+			}
 			if facts.Enabled[k], err = e.Enabled(a, row); err != nil {
 				return err
 			}
@@ -255,6 +261,10 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 				}
 			}
 			for k, a := range t.Actions {
+				if a.FullNext && edge.to != id {
+					taken[k] = true
+					continue
+				}
 				if taken[k], err = e.Occurs(a, row, dst); err != nil {
 					return err
 				}

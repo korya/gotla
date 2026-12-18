@@ -363,6 +363,8 @@ For strong fairness, a component with no occurrence can only contain a fair loop
 
 Fairness concerns a step satisfying `A` that changes the specified variables. Evaluate enabledness from the action's semantics and occurrence from the state pair. An action label alone cannot establish either condition.
 
+For fairness on the exact resolved next action, the compiler can mark `FullNext` when the subscript contains every variable exactly once. This requires a concrete graph, no quantified or instance binding and consistent assignment kinds across the generator. A changing generated edge then proves occurrence and enabledness. If the first generated edge stutters or the row has no generated edge, run the ordinary enabledness search. Constraints can hide changing successors. Synthetic stutters and concrete self-loops never witness a changing step. Keep the original evaluator instructions for every fallback.
+
 | Assumption | A repeating behavior that never takes the required step is allowed when… |
 | --- | --- |
 | Weak fairness | The step is disabled in at least one state of the loop. |

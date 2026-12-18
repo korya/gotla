@@ -16,6 +16,7 @@ import (
 )
 
 type compiler struct {
+	nextAction   node // resolved identity, retained only during lowering
 	assuming     bool
 	finishing    bool
 	enabling     bool
@@ -174,7 +175,10 @@ func (c *compiler) unchanged(n, operand node, depth int) {
 }
 
 func (c *compiler) action(n node, phase mode, depth int) {
-	n = c.resolve(n, depth)
+	c.resolvedAction(c.resolve(n, depth), phase, depth)
+}
+
+func (c *compiler) resolvedAction(n node, phase mode, depth int) {
 	if x := c.symbol(n); x != nil {
 		if arg := c.bindings[key{x.Module, x.ID}].action; arg != nil {
 			c.expandAction(arg, phase, depth, true)
@@ -359,6 +363,9 @@ func (c *compiler) behavior(ob model.Obligation, phase mode, conjuncts []r.Expr)
 		}
 	}
 	n = c.resolve(n, 0)
+	if phase == transition {
+		c.nextAction = n
+	}
 	start := len(c.out.Flow)
 	c.out.Steps = append(c.out.Steps, p.Step{Name: strings.Clone(name), At: n.at().Location()})
 	if len(conjuncts) > 1 {
