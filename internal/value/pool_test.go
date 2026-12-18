@@ -70,14 +70,14 @@ func TestPool(t *testing.T) {
 	target := []Word{Int(42)}
 	h := Hash(target) ^ uint64(Set)
 	other := p.Keep(p.Set([]Word{Int(41)}))
-	p.index[h] = other
+	forceHash(t, &p, other, h)
 	mark := p.Retained()
 	id := p.Keep(p.Set(target))
 	if id == other || p.Keep(p.Set(target)) != id {
 		t.Fatal("collision")
 	}
 	p.Rollback(mark)
-	if p.index[h] != other {
+	if p.index.head(h) != other {
 		t.Fatal("lost bucket")
 	}
 	key := p.Set([]Word{Int(2), Int(1)})

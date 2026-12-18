@@ -101,8 +101,9 @@
     "Benchmarks": {"BenchmarkSANY":"Decode an offline SANY XML document with one declaration"}
   },
   "internal/value": {
-    "Tests": ["TestWords","TestInternText","TestRelations","TestRelationRollback","TestRelationProbes","TestRelationFallbacks","TestRetainedValues","TestRetainedRollback","TestEntryTable","TestDiscardedHandle","TestRetainedCollisionRollback","TestRelationBlockReuse","TestUnion","TestPool","TestCompositeOrder","TestLookupHints"],
+    "Tests": ["TestWords","TestInternText","TestRelations","TestRelationRollback","TestRelationProbes","TestRelationFallbacks","TestRetainedValues","TestRetainedRollback","TestEntryTable","TestDiscardedHandle","TestRetainedCollisionRollback","TestBucketSplits","TestSplitRollback","TestRelationBlockReuse","TestUnion","TestPool","TestCompositeOrder","TestLookupHints"],
     "Benchmarks": {"BenchmarkRelationFilter":"Filter sixteen right endpoints by a row of a stored relation","BenchmarkRetainedEntries/read":"Read and verify 16384 retained singleton sets",
+      "BenchmarkRetainedLookup":"Look up 16384 retained singleton sets using fresh scratch values",
       "BenchmarkRetainedEntries/insert":"Retain 16384 distinct singleton sets in a fresh pool",
       "BenchmarkRetainedEntries/rollback":"Retain and roll back 4097 singleton sets in a reused pool",
       "BenchmarkRetainedEntries/tiny":"Retain one singleton set in a fresh pool",

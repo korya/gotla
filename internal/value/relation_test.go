@@ -45,9 +45,13 @@ func TestRelations(t *testing.T) {
 	}
 	// Force an exact comparison against a different compressed relation.
 	h := Hash(pairs[:8]) ^ uint64(Set)
-	p.index[h] = hi
+	other := p.Keep(p.Set(pairs[1:9]))
+	if other&relationFlag == 0 {
+		t.Fatal("expected a packed relation")
+	}
+	forceHash(t, &p, other, h)
 	lo := p.Keep(p.Set(pairs[:8]))
-	if lo == hi || p.Keep(p.Set(pairs[:8])) != lo || !slices.Equal(p.Items(lo), pairs[:8]) {
+	if lo == other || p.Keep(p.Set(pairs[:8])) != lo || !slices.Equal(p.Items(lo), pairs[:8]) {
 		t.Fatal("hash collision")
 	}
 }

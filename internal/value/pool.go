@@ -69,7 +69,7 @@ type Pool struct {
 	kept         entryTable
 	payload      []Word
 	normalized   []Word
-	index        map[uint64]Word
+	index        valueIndex
 	relations    *relationIndex
 }
 
@@ -326,13 +326,15 @@ func (p *Pool) Keep(x Word) Word {
 	// words so that the bucket is independent of the storage format.
 	var mask [2]Word
 	packed := k == Set && len(a) >= 8 && len(a) <= relationSize && p.packRelation(a, &mask)
-	head := p.index[h]
-	for id := head; id != 0; id = p.kept.at(stableIndex(id)).next {
-		if k != KindOf(id) {
+	for next := p.index.head(h); next != 0; {
+		id := next
+		e := p.kept.at(stableIndex(id))
+		next = e.next
+		if e.hash != h || KindOf(id) != k {
 			continue
 		}
 		if packed && id&relationFlag != 0 {
-			if !slices.Equal(mask[:], p.kept.at(stableIndex(id)).items) {
+			if !slices.Equal(mask[:], e.items) {
 				continue
 			}
 		} else if !slices.Equal(a, p.Items(id)) {
@@ -341,16 +343,12 @@ func (p *Pool) Keep(x Word) Word {
 		slot.canonical = id
 		return id
 	}
-	if p.index == nil {
-		p.index = make(map[uint64]Word)
-	}
 	id := handle(p.kept.n, k)
 	if packed {
 		id |= relationFlag
 		a = mask[:]
 	}
-	p.kept.append(entry{p.retainWords(a), h, head})
-	p.index[h] = id
+	p.index.insert(&p.kept, id, entry{items: p.retainWords(a), hash: h})
 	slot.canonical = id
 	return id
 }
@@ -369,11 +367,7 @@ func (p *Pool) Rollback(n int) {
 	}
 	for p.kept.n > n {
 		e := p.kept.at(p.kept.n - 1)
-		if e.next == 0 {
-			delete(p.index, e.hash)
-		} else {
-			p.index[e.hash] = e.next
-		}
+		p.index.removeLatest(e)
 		// Rewind the active block only. Older blocks and oversized
 		// allocations are released with their last surviving entry.
 		if len(e.items) > 0 && len(p.payload) > 0 && &e.items[len(e.items)-1] == &p.payload[len(p.payload)-1] {

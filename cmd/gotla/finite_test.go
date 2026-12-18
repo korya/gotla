@@ -399,9 +399,13 @@ NoReturn == [][x[1] # 1024 \/ x' # Root]_x`
 		if got := check(t, c, 0); got.Outcome != "pass" || got.Count != 1025 || !slices.Equal(got.Completed, checks) || len(got.Pending) != 0 {
 			t.Fatal(got)
 		}
-		limited := check(t, c, 2, "--max-states", "1000")
-		if limited.Outcome != "incomplete" || limited.Cause != "state-limit" || len(limited.Completed) != 0 || !slices.Equal(limited.Pending, checks) {
-			t.Fatal(limited)
+		// Two retained composites per state. Reject the next admission
+		// just as the value index starts growing, and again much later.
+		for _, limit := range []string{"12", "13", "1000"} {
+			limited := check(t, c, 2, "--max-states", limit)
+			if limited.Outcome != "incomplete" || limited.Cause != "state-limit" || len(limited.Completed) != 0 || !slices.Equal(limited.Pending, checks) {
+				t.Fatal(limit, limited)
+			}
 		}
 		got := check(t, project(t, src, "INVARIANT Valid\nPROPERTY NoReturn"), 1)
 		if got.Outcome != "violation" || got.Kind != "action" || got.Property != "NoReturn" || got.Trace == nil ||

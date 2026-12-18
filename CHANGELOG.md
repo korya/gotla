@@ -9,6 +9,7 @@
 
 ### Performance
 
+- Reduce memory used to look up previously seen sets, tuples and functions during state exploration.
 - Reduce memory use on large `VIEW` searches by storing concrete states in blocks for expansion and replay.
 - Reduce peak memory when checks retain millions of distinct sets and functions. Growing the value pool no longer copies the entire table of retained values.
 - Reduce peak memory on large `SYMMETRY` searches by packing the original states used for counterexamples into blocks.
