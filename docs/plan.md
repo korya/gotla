@@ -121,6 +121,8 @@ The [finite-space follow-up](milestones/finite-spaces.md) completes [three more 
 
 The [symmetry store](milestones/packed-representatives.md) packs concrete representatives into blocks to reduce memory use. The [measurements](../experiments/milestone-6.5/symmetry/packed.md#production-results) leave compatibility counts unchanged.
 
+The [value pool](milestones/value-entry-blocks.md) stores metadata in blocks to reduce memory spikes when retaining millions of distinct sets and functions. The [measurements](../experiments/milestone-6.5/retention/entry-blocks.md#production-results) compare equal state limits separately from exhaustive runs.
+
 ### 7. Support Linux, formatting, and PlusCal translation
 
 Extend the [experimental Linux builds](../experiments/milestone-6/results.md#experimental-cross-builds) to full migration-suite coverage. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.

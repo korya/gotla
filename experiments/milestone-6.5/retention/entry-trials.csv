@@ -1,0 +1,56 @@
+configuration,build,trial,cap,exit,distinct,cpu_s,wall_s,peak_MiB
+MCNanoSmall,base,1,0,0,3003,0.03,0.032,10.08
+MCNanoSmall,base,2,0,0,3003,0.0287,0.0295,9.45
+MCNanoSmall,base,3,0,0,3003,0.0296,0.0304,9.42
+MCNanoSmall,base,4,0,0,3003,0.0293,0.0298,9.41
+MCNanoSmall,base,5,0,0,3003,0.0286,0.0296,9.62
+MCNanoSmall,guarded,1,0,0,3003,0.0298,0.0297,9.2
+MCNanoSmall,guarded,2,0,0,3003,0.0297,0.0303,9.36
+MCNanoSmall,guarded,3,0,0,3003,0.0289,0.0296,9.39
+MCNanoSmall,guarded,4,0,0,3003,0.0291,0.0294,9.11
+MCNanoSmall,guarded,5,0,0,3003,0.0284,0.0293,9.47
+MCNanoSmall,manyan,1,0,0,3003,0.0197,0.0216,5.12
+MCNanoSmall,manyan,2,0,0,3003,0.0191,0.0209,5.14
+MCNanoSmall,manyan,3,0,0,3003,0.0202,0.0221,5.11
+MCNanoSmall,manyan,4,0,0,3003,0.0196,0.0213,5.14
+MCNanoSmall,manyan,5,0,0,3003,0.0197,0.0215,5.09
+SlushSmall,base,1,0,0,274678,1.3699,1.3754,35.42
+SlushSmall,base,2,0,0,274678,1.3864,1.3882,35.92
+SlushSmall,base,3,0,0,274678,1.3786,1.381,35.64
+SlushSmall,base,4,0,0,274678,1.3735,1.3741,35.84
+SlushSmall,base,5,0,0,274678,1.3679,1.3703,35.69
+SlushSmall,guarded,1,0,0,274678,1.3826,1.384,35.41
+SlushSmall,guarded,2,0,0,274678,1.392,1.3929,35.12
+SlushSmall,guarded,3,0,0,274678,1.3857,1.3876,34.91
+SlushSmall,guarded,4,0,0,274678,1.4033,1.4422,35.06
+SlushSmall,guarded,5,0,0,274678,1.3875,1.3881,35.39
+SlushSmall,manyan,1,0,0,274678,0.9139,0.9174,19.75
+SlushSmall,manyan,2,0,0,274678,0.9218,0.9267,19.75
+SlushSmall,manyan,3,0,0,274678,0.943,0.9503,19.77
+SlushSmall,manyan,4,0,0,274678,0.9276,0.9312,19.73
+SlushSmall,manyan,5,0,0,274678,0.9385,0.9424,19.8
+TLCSailfish2 R=1..2,base,1,0,0,1143,0.035,0.0437,7.5
+TLCSailfish2 R=1..2,base,2,0,0,1143,0.0289,0.0302,7.44
+TLCSailfish2 R=1..2,base,3,0,0,1143,0.0299,0.031,7.41
+TLCSailfish2 R=1..2,base,4,0,0,1143,0.031,0.0323,7.45
+TLCSailfish2 R=1..2,base,5,0,0,1143,0.0308,0.0314,7.83
+TLCSailfish2 R=1..2,guarded,1,0,0,1143,0.032,0.0359,7.58
+TLCSailfish2 R=1..2,guarded,2,0,0,1143,0.029,0.0301,7.58
+TLCSailfish2 R=1..2,guarded,3,0,0,1143,0.0307,0.0319,7.77
+TLCSailfish2 R=1..2,guarded,4,0,0,1143,0.0319,0.033,7.53
+TLCSailfish2 R=1..2,guarded,5,0,0,1143,0.0297,0.0308,7.42
+TLCSailfish2 R=1..2,manyan,1,0,0,1143,0.0312,0.0336,4.69
+TLCSailfish2 R=1..2,manyan,2,0,0,1143,0.0309,0.0322,4.7
+TLCSailfish2 R=1..2,manyan,3,0,0,1143,0.0311,0.0333,4.7
+TLCSailfish2 R=1..2,manyan,4,0,0,1143,0.0313,0.0366,4.72
+TLCSailfish2 R=1..2,manyan,5,0,0,1143,0.0326,0.0341,4.67
+BPConProof,b1024,1,8117055,2,,35.393,41.471,1608.55
+BPConProof,b1024,2,8117055,2,,33.973,34.767,1580.36
+BPConProof,base,1,8117055,2,,33.826,34.798,2235.3
+BPConProof,base,2,8117055,2,,33.071,32.922,2359.91
+BPConProof,b4096,1,8117055,2,,34.206,34.854,1624.5
+BPConProof,guarded,1,8117055,2,,34.418,34.651,1644.45
+MCNanoLarge,b1024,1,1000000,2,,9.875,9.82,307.7
+MCNanoLarge,base,1,1000000,2,,10.016,9.973,346.5
+MCNanoLarge,b4096,1,1000000,2,,10.037,10.17,305.39
+MCNanoLarge,guarded,1,1000000,2,,10.199,10.527,300.83

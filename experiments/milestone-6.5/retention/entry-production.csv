@@ -1,0 +1,81 @@
+configuration,build,trial,cap,exit,distinct,cpu_s,wall_s,peak_MiB,completed,pending
+BPConProof,base,1,8117055,2,,35.1363,35.1938,2210.73,,Inv deadlock
+BPConProof,base,2,8117055,2,,33.9935,33.8737,2290.38,,Inv deadlock
+BPConProof,base,3,8117055,2,,34.685,34.0172,2276.31,,Inv deadlock
+BPConProof,base,4,8117055,2,,33.2154,33.0628,2251.17,,Inv deadlock
+BPConProof,base,5,8117055,2,,33.0904,33.1558,2281.17,,Inv deadlock
+BPConProof,candidate,1,8117055,2,,34.193,34.3921,1592.73,,Inv deadlock
+BPConProof,candidate,2,8117055,2,,34.4077,34.3799,1560.16,,Inv deadlock
+BPConProof,candidate,3,8117055,2,,34.439,34.5963,1559.47,,Inv deadlock
+BPConProof,candidate,4,8117055,2,,33.6859,33.6564,1644.58,,Inv deadlock
+BPConProof,candidate,5,8117055,2,,33.3945,33.3126,1569.59,,Inv deadlock
+MCNanoLarge,base,1,1000000,2,,10.1696,10.2547,346.75,,TypeInvariant SafetyInvariant deadlock
+MCNanoLarge,base,2,1000000,2,,10.1326,10.0614,348.25,,TypeInvariant SafetyInvariant deadlock
+MCNanoLarge,base,3,1000000,2,,10.0875,10.0022,350.58,,TypeInvariant SafetyInvariant deadlock
+MCNanoLarge,base,4,1000000,2,,10.1609,10.3674,348.22,,TypeInvariant SafetyInvariant deadlock
+MCNanoLarge,base,5,1000000,2,,10.0932,10.0574,346.38,,TypeInvariant SafetyInvariant deadlock
+MCNanoLarge,candidate,1,1000000,2,,10.1863,10.3016,299.33,,TypeInvariant SafetyInvariant deadlock
+MCNanoLarge,candidate,2,1000000,2,,10.1583,10.1226,306.48,,TypeInvariant SafetyInvariant deadlock
+MCNanoLarge,candidate,3,1000000,2,,10.1648,10.1853,305.73,,TypeInvariant SafetyInvariant deadlock
+MCNanoLarge,candidate,4,1000000,2,,10.1852,10.1722,301.92,,TypeInvariant SafetyInvariant deadlock
+MCNanoLarge,candidate,5,1000000,2,,10.1042,10.0833,309.19,,TypeInvariant SafetyInvariant deadlock
+MCNanoSmall,base,1,0,0,3003,0.0322,0.0343,9.42,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,base,2,0,0,3003,0.0305,0.0316,9.52,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,base,3,0,0,3003,0.0288,0.0294,9.36,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,base,4,0,0,3003,0.0282,0.0289,9.41,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,base,5,0,0,3003,0.0294,0.0319,9.55,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,candidate,1,0,0,3003,0.0292,0.0298,9.38,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,candidate,2,0,0,3003,0.0293,0.0293,9.36,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,candidate,3,0,0,3003,0.0289,0.03,9.2,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,candidate,4,0,0,3003,0.0282,0.0288,9.25,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,candidate,5,0,0,3003,0.0284,0.0293,9.27,TypeInvariant SafetyInvariant deadlock,
+MCNanoSmall,manyan,1,0,0,3003,0.0202,0.0224,5.11,,
+MCNanoSmall,manyan,2,0,0,3003,0.0193,0.0213,5.16,,
+MCNanoSmall,manyan,3,0,0,3003,0.0194,0.0213,5.08,,
+MCNanoSmall,manyan,4,0,0,3003,0.0198,0.0217,5.09,,
+MCNanoSmall,manyan,5,0,0,3003,0.0197,0.0214,5.08,,
+SlushSmall,base,1,0,0,274678,1.3864,1.3948,36.19,TypeInvariant deadlock,
+SlushSmall,base,2,0,0,274678,1.3699,1.3709,35.22,TypeInvariant deadlock,
+SlushSmall,base,3,0,0,274678,1.3785,1.3804,36.77,TypeInvariant deadlock,
+SlushSmall,base,4,0,0,274678,1.3537,1.3542,35.94,TypeInvariant deadlock,
+SlushSmall,base,5,0,0,274678,1.358,1.3633,36.27,TypeInvariant deadlock,
+SlushSmall,candidate,1,0,0,274678,1.414,1.4581,35.53,TypeInvariant deadlock,
+SlushSmall,candidate,2,0,0,274678,1.3927,1.3966,35.77,TypeInvariant deadlock,
+SlushSmall,candidate,3,0,0,274678,1.3848,1.3855,35.53,TypeInvariant deadlock,
+SlushSmall,candidate,4,0,0,274678,1.3794,1.381,35.59,TypeInvariant deadlock,
+SlushSmall,candidate,5,0,0,274678,1.3773,1.3802,35.2,TypeInvariant deadlock,
+SlushSmall,manyan,1,0,0,274678,0.931,0.9362,19.73,,
+SlushSmall,manyan,2,0,0,274678,0.93,0.9342,19.73,,
+SlushSmall,manyan,3,0,0,274678,0.932,0.9376,19.7,,
+SlushSmall,manyan,4,0,0,274678,0.9266,0.9315,19.72,,
+SlushSmall,manyan,5,0,0,274678,0.9187,0.9237,19.73,,
+TLCSailfish2 R=1..2,base,1,0,0,1143,0.0351,0.0477,7.42,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,base,2,0,0,1143,0.0295,0.0314,7.53,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,base,3,0,0,1143,0.029,0.0302,7.48,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,base,4,0,0,1143,0.0291,0.03,7.73,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,base,5,0,0,1143,0.0286,0.0306,7.61,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,candidate,1,0,0,1143,0.0311,0.0344,7.73,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,candidate,2,0,0,1143,0.0295,0.0302,7.56,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,candidate,3,0,0,1143,0.0297,0.0316,7.56,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,candidate,4,0,0,1143,0.0287,0.0298,7.55,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,candidate,5,0,0,1143,0.0288,0.03,7.52,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..2,manyan,1,0,0,1143,0.0351,0.0558,4.72,,
+TLCSailfish2 R=1..2,manyan,2,0,0,1143,0.0329,0.046,4.7,,
+TLCSailfish2 R=1..2,manyan,3,0,0,1143,0.0307,0.0326,4.72,,
+TLCSailfish2 R=1..2,manyan,4,0,0,1143,0.03,0.0323,4.66,,
+TLCSailfish2 R=1..2,manyan,5,0,0,1143,0.0306,0.0325,4.7,,
+TLCSailfish2 R=1..3,base,1,0,0,560415,28.4938,28.6048,160.69,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,base,2,0,0,560415,28.0196,28.1449,160.64,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,base,3,0,0,560415,28.2736,28.2694,160.61,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,base,4,0,0,560415,28.031,28.0661,161.05,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,base,5,0,0,560415,28.0163,27.9669,161.33,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,candidate,1,0,0,560415,28.7866,29.2089,121.3,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,candidate,2,0,0,560415,28.3543,28.4449,121.92,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,candidate,3,0,0,560415,28.3365,28.3875,122.83,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,candidate,4,0,0,560415,28.3883,28.3844,120.55,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,candidate,5,0,0,560415,28.4602,28.4664,120.84,TypeOK Agreement Liveness deadlock,
+TLCSailfish2 R=1..3,manyan,1,0,0,560415,29.822,30.1719,85.06,,
+TLCSailfish2 R=1..3,manyan,2,0,0,560415,29.7936,29.9388,90.69,,
+TLCSailfish2 R=1..3,manyan,3,0,0,560415,29.7529,29.915,90.16,,
+TLCSailfish2 R=1..3,manyan,4,0,0,560415,29.8493,30.031,90.16,,
+TLCSailfish2 R=1..3,manyan,5,0,0,560415,29.4269,29.4797,87.8,,
