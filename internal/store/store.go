@@ -17,13 +17,14 @@ var errWidth = errors.New("state width mismatch")
 var ErrCapacity = errors.New("state-limit")
 
 type Store struct {
-	ctx    context.Context
-	width  int
-	limit  uint32
-	hash   func([]value.Word) uint64
-	slots  []state.ID
-	blocks [][]value.Word
-	count  uint32
+	ctx           context.Context
+	width         int
+	concreteWidth int // A projected key and its representative grow together.
+	limit         uint32
+	hash          func([]value.Word) uint64
+	slots         []state.ID
+	blocks        [][]value.Word
+	count         uint32
 }
 
 func New(ctx context.Context, width int, limit uint32) *Store {
@@ -47,9 +48,16 @@ func (s *Store) row(id state.ID) state.View {
 	return s.blocks[b][start : start+s.width : start+s.width]
 }
 
-func (s *Store) Lookup(id state.ID) (state.View, error) {
+func (s *Store) checkID(id state.ID) error {
 	if id == 0 || uint32(id) > s.count {
-		return nil, errors.New("unknown state ID")
+		return errors.New("unknown state ID")
+	}
+	return nil
+}
+
+func (s *Store) Lookup(id state.ID) (state.View, error) {
+	if err := s.checkID(id); err != nil {
+		return nil, err
 	}
 	return s.row(id), nil
 }
@@ -118,7 +126,7 @@ func (s *Store) Intern(v state.View) (state.ID, bool, error) {
 	}
 	b, _, size := address(s.count)
 	if b == len(s.blocks) {
-		if s.width > math.MaxInt/8/size {
+		if max(s.width, s.concreteWidth) > math.MaxInt/8/size {
 			return 0, false, ErrCapacity
 		}
 		s.blocks = append(s.blocks, make([]value.Word, size*s.width))

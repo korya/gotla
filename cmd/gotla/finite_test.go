@@ -1439,6 +1439,26 @@ Log == PrintT(Sum(x+1))`, "INVARIANT Log", 3, "1;3;6"},
 			}
 		})
 	}
+	t.Run("view replays hidden values after crossing row blocks", func(t *testing.T) {
+		const src = `VARIABLES x, hidden
+Init == x=0 /\ hidden= <<0>>
+Next == IF x=0
+        THEN \E i \in 1..8200 : x'=i /\ hidden'= <<i>>
+        ELSE x'=0 /\ hidden'= <<x+1>>
+V == <<x>>
+Safe == [][hidden'[1] # 8201]_<<x,hidden>>`
+		c := project(t, src, "VIEW V\nPROPERTY Safe")
+		got := check(t, c, 1, "--max-states", "8201")
+		if got.Kind != "action" || got.Property != "Safe" || got.Trace == nil || len(got.Trace.States) != 3 {
+			t.Fatal(got)
+		}
+		for i, want := range [][2]string{{"0", "<<0>>"}, {"8200", "<<8200>>"}, {"0", "<<8201>>"}} {
+			row := got.Trace.States[i]
+			if row["x"] != want[0] || row["hidden"] != want[1] {
+				t.Fatal(i, row)
+			}
+		}
+	})
 	t.Run("view preserves concrete trace and checks duplicate edges", func(t *testing.T) {
 		c := project(t, `VARIABLES x,y
 Init == x=0 /\ y=0

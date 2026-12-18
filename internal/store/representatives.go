@@ -10,7 +10,7 @@ import (
 // one-based row numbers in the independently growing saved blocks.
 type representatives struct {
 	index [][]uint32
-	rows  [][]value.Word
+	rows  concreteRows
 	saved uint32
 }
 
@@ -28,15 +28,7 @@ func (r *representatives) record(id state.ID, original state.View, pool *value.P
 	// saved < id, so incrementing cannot wrap. Block sizes never decrease:
 	// the canonical store already checked a block at least this large for
 	// the same width. Multiply only the offset within a block by the width.
-	block, slot, count := address(r.saved)
-	width := len(original)
-	if block == len(r.rows) {
-		r.rows = append(r.rows, make([]value.Word, count*width))
-	}
-	dst := r.rows[block][slot*width : (slot+1)*width]
-	for i, x := range original {
-		dst[i] = pool.Keep(x)
-	}
+	r.rows.save(r.saved, original, pool)
 	r.saved++
 	r.index[b][off] = r.saved
 }
@@ -47,10 +39,31 @@ func (r *representatives) entry(id state.ID) uint32 {
 	return r.index[b][off]
 }
 
-// Clip capacity so an append cannot overwrite the next saved row.
 func (r *representatives) row(entry uint32, width int) state.View {
-	block, slot, _ := address(entry - 1)
+	return r.rows.at(entry-1, width)
+}
+
+// concreteRows stores immutable, fixed-width rows by zero-based ordinal.
+// VIEW saves every representative. Symmetry saves only nonidentity winners.
+type concreteRows [][]value.Word
+
+// Save consecutive rows only after the key store checked the block size.
+func (rows *concreteRows) save(i uint32, original state.View, pool *value.Pool) {
+	block, slot, count := address(i)
+	width := len(original)
+	if block == len(*rows) {
+		*rows = append(*rows, make([]value.Word, count*width))
+	}
+	dst := (*rows)[block][slot*width : (slot+1)*width]
+	for j, x := range original {
+		dst[j] = pool.Keep(x)
+	}
+}
+
+// Clip capacity so an append cannot overwrite the next saved row.
+func (rows concreteRows) at(i uint32, width int) state.View {
+	block, slot, _ := address(i)
 	start := slot * width
 	end := start + width
-	return r.rows[block][start:end:end]
+	return rows[block][start:end:end]
 }

@@ -308,7 +308,9 @@ This design combines [Manyan's direct hashing and selective encoding](https://gi
 
 The binder resolves `VIEW` to a state expression. A variable or tuple of distinct variables uses a slot index. A computed expression uses a separate evaluator sharing the value pool. The store interns the computed key before releasing temporary values. A view cannot be combined with symmetry reduction.
 
-`store.Projected` retains the first complete state for each key for expansion and replay. When temporal checks require an exact graph, each repeated key triggers a comparison of every concrete variable. By default a collision between distinct states stops the check before the graph records the edge. See the [store tests](../internal/store/view_test.go).
+`store.Projected` retains the first complete state for each key for expansion and replay. Each fresh ID addresses a full row in the [same block layout as symmetry representatives](../internal/store/representatives.go). The key store checks both widths before allocating a new block. Merged successors have no fresh ID and keep separate storage.
+
+When temporal checks require an exact graph, each repeated key triggers a comparison of every concrete variable. By default a collision between distinct states stops the check before the graph records the edge. See the [store tests](../internal/store/view_test.go).
 
 For [opt-in temporal checks](development.md#temporal-checks-with-view), the store retains each merged successor before the evaluator resets its scratch space. The graph indexes these exceptions by edge. State predicates and enabledness use the chosen representative. Action occurrences and `ALIAS` use the representative and the actual successor. This includes changes that map back to the same vertex.
 

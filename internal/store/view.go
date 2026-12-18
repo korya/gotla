@@ -26,7 +26,7 @@ type Projected struct {
 	width    int
 	slots    []int
 	key      state.View
-	concrete []state.View
+	concrete concreteRows
 	compute  func(state.View) (value.Word, error)
 	Policy   ViewPolicy
 	// Target is the retained successor when the last Intern merged a
@@ -43,6 +43,7 @@ func WithView(c *Composite, slots []int) *Projected {
 
 func projected(c *Composite, width int) *Projected {
 	index := WithPool(New(c.ctx, width, c.limit), c.pool)
+	index.concreteWidth = c.width
 	return &Projected{Composite: index, width: c.width, key: make(state.View, width)}
 }
 
@@ -72,10 +73,11 @@ func (s *Projected) Intern(row state.View) (state.ID, bool, error) {
 	}
 	id, fresh, err := s.Composite.Intern(s.key)
 	if fresh {
-		s.concrete = append(s.concrete, s.retain(row))
+		s.concrete.save(uint32(id-1), row, s.pool)
 	} else if err == nil && s.Policy != FirstRepresentative {
+		first := s.concrete.at(uint32(id-1), s.width)
 		for j, x := range row {
-			if !s.pool.Equal(x, s.concrete[id-1][j]) {
+			if !s.pool.Equal(x, first[j]) {
 				if s.Policy != RetainTarget {
 					return 0, false, ErrViewCollision
 				}
@@ -88,6 +90,7 @@ func (s *Projected) Intern(row state.View) (state.ID, bool, error) {
 	return id, fresh, err
 }
 
+// A merged edge can outlive the next lookup and has no fresh ID of its own.
 func (s *Projected) retain(row state.View) state.View {
 	v := make(state.View, len(row))
 	for j, x := range row {
@@ -97,8 +100,8 @@ func (s *Projected) retain(row state.View) state.View {
 }
 
 func (s *Projected) Lookup(id state.ID) (state.View, error) {
-	if _, err := s.Store.Lookup(id); err != nil {
+	if err := s.checkID(id); err != nil {
 		return nil, err
 	}
-	return s.concrete[id-1], nil
+	return s.concrete.at(uint32(id-1), s.width), nil
 }
