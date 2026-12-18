@@ -199,6 +199,16 @@ Use `--max-states` for large searches. The evaluator uses signed 62-bit integers
 
 Pure filters over `[D -> R]` and `UNION {[D -> R] : i \in S}` can test functions as they are generated and reuse storage for rejected candidates. For example, a finite override of `Seq` can generate sequences of several lengths and keep only the sorted ones. The scan allows up to 256 keys per mapping and 1,048,576 candidates. The retained key budget is also 1,048,576 with a minimum charge of one per accepted mapping before duplicate removal.
 
+Three [finite filter optimizations](milestones/finite-spaces.md) apply automatically. Each requires a single bound value and closed integer ranges. When the compiler cannot establish the exact form and its safety, the usual evaluator and limits apply.
+
+| Use | Supported form |
+| --- | --- |
+| Initial assignment | `Init == x \in {r \in D : r.a + r.b \in 1..n}` where `D` has exactly two integer fields. The checker streams records in canonical order. A state cap can stop the stream. |
+| Boolean membership | Test the same filtered records directly, or use `x \in {f \in [1..5 -> 1..121] : f[1] = 1}`. Named filters and `\notin` work too. Function keys must form an interval of at most 256 elements containing the tested index. |
+| Ordered functions | For `[1..P -> 1..N]` with positive constants, require the recursive sum over all keys to equal `N` and every earlier value to be at most every later one. The compiler checks the exact recursion and pairwise comparison used by CarTalkPuzzle. |
+
+For oversized ordered products, the checker allows 1,048,576 visited prefixes, counting the root and leaves. The separate retained key limit still applies. Exceeding either limit returns an incomplete check. Streaming initial states can still require significant memory for the visited states and temporal graph.
+
 Materialization has separate limits. For example, constructing a powerset supports up to 18 input elements. Checking membership can avoid constructing that powerset. Other limits include 256 nested recursive calls and a compilation expansion budget. Detected limits stop the run with an incomplete result.
 
 Temporal checks support these forms with state predicates `P`, `Q` and `R`. A named property may combine several checks with `/\`.
