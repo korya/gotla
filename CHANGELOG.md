@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- Check large initial record sets such as CoffeeCan1000Beans and CoffeeCan3000Beans without storing the full set. Test membership in supported filtered record and function sets directly.
+- Check CarTalkPuzzle Model_3 by skipping ordered functions that cannot reach the required sum. The original configuration and output stay unchanged.
+
 ## [0.3.0] - 2026-12-18
 
 gotla v0.3.0 supports more existing TLC configurations and reduces memory use during liveness checks. You can compose actions, customize counterexamples with `ALIAS` and check `POSTCONDITION` after a successful search.

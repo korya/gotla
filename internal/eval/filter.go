@@ -10,6 +10,11 @@ import (
 // enumerate one mapping at a time. Rejected mappings are scratch. The
 // final set restores canonical ordering and removes overlapping results.
 func (w *Worker) filterSpaces(id int, filter p.Instr, from state.View) (value.Word, bool) {
+	if f, ok := w.code.FiniteFilters[id]; ok && f.Ordered {
+		if set, handled := w.orderedSpace(id, f, from); handled {
+			return set, true
+		}
+	}
 	b := w.code.Bounds[w.code.Args[filter.A]]
 	if b.Tuple || len(b.Slots) != 1 {
 		return 0, false
