@@ -168,27 +168,27 @@ The [original survey](experiments/milestone-6.5/results.md) covers 188 module an
 | Comparison | Agreements with TLC |
 | --- | ---: |
 | [v0.2.0, original survey](experiments/milestone-6.5/lambda/pairs.csv) | 97/111 |
-| [Development build, same survey](experiments/milestone-6.5/qualification/pairs.csv) | **111/111** |
-| [Development build, separate retries](experiments/milestone-6.5/qualification/README.md#separate-retries) | **32/33** by default |
+| [Development build, same survey](experiments/milestone-6.5/extended/pairs.csv) | **111/111** |
+| [Development build, separate retries](experiments/milestone-6.5/extended/README.md#separate-retries) | **34/35** by default |
 
-We [independently verified 110 of the 111 agreements](experiments/milestone-6.5/results.md#deterministic-configurations). That includes 98 passes and all 12 violations. One model samples random graphs. Both tools reported a pass, but neither recorded which graphs it checked. Across all 188 pairs, verified coverage is **110/188 (58.5%)**.
+We [independently verified 110 of the 111 agreements](experiments/milestone-6.5/results.md#deterministic-configurations). That includes 98 passes and all 12 violations. One model samples random graphs. Both tools reported a pass, but neither recorded which graphs it checked. A [separate control](experiments/milestone-6.5/extended/README.md#graph-control) checks identical inputs in both tools. Across all 188 pairs, verified coverage is **110/188 (58.5%)**.
 
-Of the 77 pairs without a conclusive result in the original survey, [separate retries](experiments/milestone-6.5/qualification/README.md) recovered 33 repeatable TLC results. These include two new passes, BufferedRandomAccessFile with 3,316 states and TLCSailfish1 with 109,604. [44 pairs remain inconclusive](experiments/milestone-6.5/qualification/README.md#remaining-gaps-in-priority-order).
+Of the 77 pairs without a conclusive result in the original survey, [separate retries](experiments/milestone-6.5/extended/README.md#separate-retries) recovered 35 repeatable TLC results. MCbtree and EWD998PCal now agree on verdicts and distinct state counts. [42 pairs still lack a reliable comparison](experiments/milestone-6.5/extended/README.md#remaining-configurations).
 
-**MCDistributedReplicatedLog** returns incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation on the projected graph, bringing the separate comparison to 33/33. This verdict applies only to the projection.
+**MCDistributedReplicatedLog** returns incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation on the projected graph, bringing the separate comparison to 35/35. This verdict applies only to the projection.
 
 ## Performance against Manyan
 
-The [Milestone 6.5 build](experiments/milestone-6.5/qualification/README.md#performance) met both targets on all four safety workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload. The largest elapsed time difference was 17% on Private 1.
+The [development build](experiments/milestone-6.5/extended/README.md#performance) met both targets on all four safety workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload. The largest slowdown was 17.3% on Private 1.
 
 Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0. These runs do not measure the cost of liveness checks or `--temporal-view`.
 
 | Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| EWD840 | 6.691 | 5.592 | 8.533 | 8.419 | 6.609 | 4.391 |
-| MCPaxosTiny | 148.892 | 160.063 | 149.927 | 162.476 | 10.875 | 7.172 |
-| Private 1 | 9,548.888 | 8,135.970 | 9,555.777 | 8,170.444 | 13.922 | 6.266 |
-| Private 2 | 5,408.088 | 4,988.374 | 5,415.029 | 4,999.450 | 14.188 | 6.125 |
+| EWD840 | 6.625 | 5.176 | 8.599 | 7.453 | 6.656 | 4.391 |
+| MCPaxosTiny | 148.800 | 159.255 | 149.738 | 161.649 | 10.953 | 7.156 |
+| Private 1 | 9,516.928 | 8,095.087 | 9,523.853 | 8,118.330 | 14.078 | 6.250 |
+| Private 2 | 5,398.304 | 4,950.354 | 5,411.939 | 4,959.800 | 14.219 | 6.125 |
 
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 

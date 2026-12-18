@@ -96,6 +96,23 @@ For a breadth-first check, `TLCGet("config").mode` returns `"bfs"`, `.worker` re
 
 Startup assumptions can use `TLCSet(i, value)` and `TLCGet(i)` with nonnegative integer indices. A write returns `TRUE`. Later assumptions see the latest value. Reading an unset register or using a negative index is an evaluation error. Each run starts with empty registers. Register access during state exploration remains unsupported.
 
+`ToString(v)` returns a string containing the checker’s TLA+ rendering of `v`. The worker shares generated strings with matching literal values and preserves them for the run. A single rendering is limited to 8 MiB. The pool allows 64 MiB of generated text and up to 1,048,576 strings including literals. Direct intervals retain their `a..b` spelling. Composite values use gotla’s canonical ordering, so formatting can differ from TLC for equivalent values.
+
+`POSTCONDITION Done` asks for a parameterless Boolean expression about the completed run. TLC 1.8.0 supports this directive. The pinned 1.7.4 release rejects it. For example, `Done == TLCGet("distinct") = 3 /\ TLCGet("stats").diameter = 3` checks the three-state counter. Initial states occupy layer one. The checker runs these expressions in order once safety and temporal checks pass. A false postcondition reports its name with exit 3, like a failed assumption. A violation or state limit leaves the postcondition pending. A postcondition can read a numeric startup register. References to state variables are invalid. Expressions without a supported run observation remain incomplete.
+
+For finite node sets, the compiler recognizes the following reachability predicate and its directed variant with an ordered edge pair. It also recognizes a helper returning the nonempty paths as a filtered sequence space. The endpoints must be references. Extra restrictions on the path, effects or modified indices fall outside this optimization. A path of one node connects it to itself. Removing cycles preserves reachability, so the search visits each node at most once.
+
+```tla
+Connected(m,n) == \E p \in Seq(Nodes) :
+    /\ p # <<>>
+    /\ p[1] = m /\ p[Len(p)] = n
+    /\ \A i \in 1..Len(p)-1 : {p[i],p[i+1]} \in Edges
+```
+
+Fairness can restrict finite bindings with a pure guard, as in `\A i,j \in Nodes : i # j => WF_vars(Send(i,j))`. The guard cannot read a state variable. A stateful random graph inside a fair action still yields an incomplete check.
+
+For `[](\E i \in S : P(i) => <>[]Q(i))`, the domain must be finite and independent of state. A counterexample needs a single state where all `P(i)` hold. Its fair suffix must visit a failure of every `Q(i)` infinitely often. Different positions on the same loop can witness those failures. Combining failures from separate behaviors would be unsound.
+
 TLC's `Assert(condition, message)` evaluates both arguments, even on success. A condition other than `TRUE` stops the run with an evaluation error at the call site. Gotla omits the message value if rendering it would exceed 4,096 bytes.
 
 A variable-free module can omit behavior directives. In this case `check` evaluates assumptions and configured constant invariants and properties, then reports zero states. A variable or a partial `INIT`/`NEXT` pair still requires a complete behavior. Empty configuration lists and unused unqualified literal assignments are allowed. Unknown replacement operators and missing constant assignments are errors.
@@ -330,7 +347,14 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=candidate \
   go test -count=1 -timeout 45m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [latest compatibility report](../experiments/milestone-6.5/deterministic/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+Run the deterministic MisraReachability control separately with the same paths. It uses Python 3 to check all 65,536 graphs independently. Both executables then check the same 130 recorded graphs and reject a deliberately incorrect count. The control writes only temporary copies. It cannot recover the original draws or change the frozen score.
+
+```sh
+GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=graphs \
+  go test -count=1 -timeout 10m -v -run '^TestCompatibility$' ./cmd/reference
+```
+
+For offline reporting use the two saved `directory:sha256` values. The [latest compatibility report](../experiments/milestone-6.5/extended/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'

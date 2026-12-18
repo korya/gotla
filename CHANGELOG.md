@@ -4,6 +4,9 @@
 
 ### Added
 
+- Check whether a path connects two nodes in a finite graph when a model quantifies over `Seq`. This lets YoYoAllGraphs and MCEWD687a run without enumerating every sequence.
+- Restrict finite quantified fairness to bindings that satisfy a guard. Check whether at least one of several responses eventually stabilizes when a property requires it.
+- Use `ToString` in expressions and counterexample aliases. Use `POSTCONDITION` to check the final distinct count, search depth or a startup register after a successful search.
 - Load companion modules directly after the main module in the same file. Check membership in parameterized record types with sequence fields.
 - Check sequences of records with infinite field domains, including unions of message types. Use `EmptyBag` and `SetToBag` in models with multisets.
 - Enumerate graphs from a powerset filtered by the cardinality of every edge, including all 1,024 simple graphs on five nodes.
@@ -32,6 +35,7 @@
 
 ### Changed
 
+- Generate subsets in canonical order and reuse scratch space for rejected subsets in pure filters.
 - Reduce repeated instruction reads during exploration and reuse the fairness callback to avoid an allocation per enabledness check.
 - Test membership in pure filtered powersets directly without enumerating every subset.
 - Pure filters can scan finite function spaces and unions of such spaces without storing every rejected function. This allows larger bounded sequence models to run.
