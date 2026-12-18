@@ -13,7 +13,7 @@ import (
 // having to compose inverse permutations during trace construction.
 type Symmetric struct {
 	*Composite
-	concrete       []state.View
+	concrete       representatives
 	atoms          map[value.Word]int
 	permutations   [][]int // source index for each target atom
 	symbols, image []value.Word
@@ -70,10 +70,13 @@ func WithSymmetry(c *Composite, groups [][]value.Word) *Symmetric {
 
 func (s *Symmetric) Lookup(id state.ID) (state.View, error) {
 	row, err := s.Composite.Lookup(id)
-	if err == nil && s.concrete[id-1] != nil {
-		row = s.concrete[id-1]
+	if err != nil {
+		return nil, err
 	}
-	return row, err
+	if entry := s.concrete.entry(id); entry != 0 {
+		row = s.concrete.row(entry, s.width)
+	}
+	return row, nil
 }
 
 // Count occurrences, including repeated references to shared children.
@@ -169,12 +172,9 @@ func (s *Symmetric) Intern(row state.View) (state.ID, bool, error) {
 	if fresh {
 		var original state.View
 		if winner != 0 {
-			original = make(state.View, len(row))
-			for i, x := range row {
-				original[i] = s.pool.Keep(x)
-			}
+			original = row
 		}
-		s.concrete = append(s.concrete, original)
+		s.concrete.record(id, original, s.pool)
 	}
 	return id, fresh, err
 }

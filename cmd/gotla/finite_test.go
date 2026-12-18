@@ -2068,16 +2068,26 @@ Init == owner \in A /\ copies = <<>> /\ phase = 0
 Next == /\ phase' = phase + 1
         /\ UNCHANGED owner
         /\ \E other \in A \ {owner} : copies' = <<other, other>>
-OK == phase < 2
+OK == phase < 50
 Sym == Permutations(A)`, "CONSTANT A = {a,b}\nSYMMETRY Sym\nINVARIANT OK")
 			got := check(t, c, 1)
-			if got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 3 {
+			if got.Outcome != "violation" || got.Kind != "invariant" || got.Property != "OK" ||
+				got.Trace == nil || len(got.Trace.States) != 51 || len(got.Trace.Steps) != 51 {
 				t.Fatal(got)
 			}
 			for i, v := range got.Trace.States {
-				if v["owner"] != "a" || v["phase"] != strconv.Itoa(i) || i > 0 && v["copies"] != "<<b, b>>" {
+				action, copies := "Next", "<<b, b>>"
+				if i == 0 {
+					action, copies = "Init", "<<>>"
+				}
+				if v["owner"] != "a" || v["phase"] != strconv.Itoa(i) || v["copies"] != copies || got.Trace.Steps[i].Action != action {
 					t.Fatal(got.Trace)
 				}
+			}
+			limited := check(t, c, 2, "--max-states", "49")
+			if limited.Outcome != "incomplete" || limited.Cause != "state-limit" || limited.Trace != nil ||
+				len(limited.Completed) != 0 || !slices.Equal(limited.Pending, []string{"OK", "deadlock"}) {
+				t.Fatal(limited)
 			}
 		})
 		t.Run("action on symmetric destination", func(t *testing.T) {
