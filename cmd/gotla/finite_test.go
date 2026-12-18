@@ -16,6 +16,7 @@ import (
 	"github.com/korya/gotla/internal/app/project"
 	"github.com/korya/gotla/internal/eval"
 	"github.com/korya/gotla/internal/model"
+	"github.com/korya/gotla/internal/optimize"
 	"github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/report"
 	"github.com/korya/gotla/internal/result"
@@ -148,6 +149,86 @@ Demand == x < 2 \/ x \in Bad`
 		}
 		if got := check(t, project(t, src, "INVARIANT Demand"), 3); got.Kind != "evaluation" || !strings.Contains(got.Message, "positive divisor") {
 			t.Fatal(got)
+		}
+	})
+	t.Run("disjoint process actions", func(t *testing.T) {
+		const src = `VARIABLE pc
+Init == pc = <<"a">>
+A(i) == pc[i] = "a" /\ pc' = [pc EXCEPT ![i] = "b"]
+B(i) == pc[i] = "b" /\ pc' = [pc EXCEPT ![i] = "c"]
+C(i) == pc[i] = "c" /\ pc' = [pc EXCEPT ![i] = "a"]
+Process(i) == A(i) \/ B(i) \/ C(i)
+Next == \E i \in 1..1 : Process(i)
+NoReturn == [][pc'[1] # "a"]_pc
+Safe == pc[1] # "c"
+Spec == Init /\ [][Next]_pc /\ WF_pc(Next)
+Live == []<>(pc[1] = "c")
+Impossible == <>(pc[1] = "never")`
+		tables := func(c *projectCLI, want int) {
+			t.Helper()
+			code := compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg"))
+			plan, err := optimize.Analyze(t.Context(), code)
+			if err != nil || len(plan.Actions) != want {
+				t.Fatalf("expected %d action tables: %v, %v", want, plan, err)
+			}
+		}
+		c := project(t, src, "")
+		tables(c, 1)
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+		if got := check(t, c, 2, "--max-states", "2"); got.Cause != "state-limit" {
+			t.Fatal(got)
+		}
+		if got := check(t, project(t, src, "PROPERTY NoReturn"), 1); got.Kind != "action" || got.Property != "NoReturn" || got.Trace == nil || len(got.Trace.States) != 4 || got.Trace.States[3]["pc"] != `<<"a">>` {
+			t.Fatal(got)
+		}
+		c.write("Probe.cfg", "SPECIFICATION Spec\nPROPERTY Live\n")
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+		c.write("Probe.cfg", "SPECIFICATION Spec\nPROPERTY Impossible\n")
+		if got := check(t, c, 1); got.Property != "Impossible" || got.Trace == nil || got.Trace.Loop == 0 {
+			t.Fatal(got)
+		}
+		// Keep both participants and all choices within a selected arm.
+		// Only A can reach c here, so dropping a choice loses states.
+		multi := strings.Replace(src, `<<"a">>`, `<<"a", "a">>`, 1)
+		multi = strings.Replace(multi, "1..1", "1..2", 1)
+		multi = strings.Replace(multi, `pc' = [pc EXCEPT ![i] = "b"]`, `\E to \in {"b","c"} : pc' = [pc EXCEPT ![i] = to]`, 1)
+		multi = strings.Replace(multi, `![i] = "c"`, `![i] = "a"`, 1)
+		c = project(t, multi, "")
+		tables(c, 1)
+		if got := check(t, c, 0); got.Count != 9 {
+			t.Fatal(got)
+		}
+		// The first matching arm only stutters. The second must still
+		// reach the invariant failure when labels overlap.
+		overlap := strings.Replace(src, `![i] = "b"`, `![i] = "a"`, 1)
+		overlap = strings.Replace(overlap, `pc[i] = "b"`, `pc[i] = "a"`, 1)
+		c = project(t, overlap, "INVARIANT Safe")
+		tables(c, 0)
+		if got := check(t, c, 1); got.Property != "Safe" || got.Trace == nil || len(got.Trace.States) != 2 {
+			t.Fatal(got)
+		}
+		effects := strings.Replace(src, `C(i) == pc[i]`, `C(i) == PrintT(i) /\ pc[i]`, 1)
+		c = project(t, effects, "")
+		tables(c, 0)
+		if got := check(t, c, 0); !slices.Equal(got.Values, []string{"1", "1", "1"}) {
+			t.Fatal(got)
+		}
+		for _, tc := range []struct{ initial, message string }{
+			{`<<"other">>`, ""}, {`<<0>>`, "incompatible equality"}, {`<<>>`, "outside function domain"},
+		} {
+			c = project(t, strings.Replace(src, `<<"a">>`, tc.initial, 1), "")
+			tables(c, 1)
+			if tc.message == "" {
+				if got := check(t, c, 1); got.Kind != "deadlock" || got.Trace == nil || len(got.Trace.States) != 1 {
+					t.Fatal(got)
+				}
+			} else if got := check(t, c, 3); got.Kind != "evaluation" || !strings.Contains(got.Message, tc.message) {
+				t.Fatal(got)
+			}
 		}
 	})
 	t.Run("bounded initial records", func(t *testing.T) {

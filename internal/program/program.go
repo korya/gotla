@@ -239,6 +239,7 @@ type Call struct {
 // Plan owns a read-only view of the program. Rewrites keep instruction
 // indices, frames, operands and source locations aligned with the original.
 type Plan struct {
+	Actions       map[int]ActionTable // indexed by the first Split of a disjoint group
 	Program       *Program
 	RecursiveMemo []bool // indexed function frames with overlapping recursive calls
 	Functions     []int  // zero means no slot
@@ -250,6 +251,13 @@ type Plan struct {
 	Objects       []ObjectInputs
 	PairSlots     int
 	Guards        map[int][]GuardArm // indexed by existential expression
+}
+
+// ActionTable selects an existing arm by the string at variable[slot].
+// Targets point to the original argument reset, before the guard.
+type ActionTable struct {
+	Variable, Slot int
+	Targets        map[value.Word]int
 }
 
 // Alias is a display expression for a pair of consecutive trace states.

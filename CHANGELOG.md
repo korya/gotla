@@ -10,6 +10,7 @@
 ### Performance
 
 - Reuse constant sets returned by named operators across membership checks. This avoids rebuilding the same set for every state in LeastCircularSubstring.
+- Select the matching action directly when process steps start with distinct program counter labels, speeding up models such as DijkstraMutex and Slush.
 
 ## [0.3.0] - 2026-12-18
 

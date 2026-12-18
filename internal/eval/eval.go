@@ -354,6 +354,17 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			}
 			goto resume
 		case p.Split:
+			// Keep the original guard and all work after it. A missing key,
+			// unexpected label or type error must follow the ordinary path.
+			if w.exec != nil && w.exec.plan.Actions != nil && from != nil && !w.post && !w.enabling {
+				if table, ok := w.exec.plan.Actions[pc-1]; ok {
+					label, found := w.Pool.Lookup(from[table.Variable], w.locals[table.Slot])
+					if target, hit := table.Targets[label]; found && hit {
+						pc = target
+						continue
+					}
+				}
+			}
 			w.choices = append(w.choices, choice{i.A, len(w.undo), action})
 		case p.Jump:
 			pc = i.A
