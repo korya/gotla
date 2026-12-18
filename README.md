@@ -4,17 +4,15 @@ gotla is a TLA+ model checker written in Go. It runs as a single executable with
 
 When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it identifies where the loop starts. If you opt into [checking a projected model](#check-liveness-with-view), the loop may repeat only in that view.
 
-[Download v0.2.0](https://github.com/korya/gotla/releases/tag/v0.2.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [CLI options](#check-options)
+[Download v0.3.0](https://github.com/korya/gotla/releases/tag/v0.3.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [CLI options](#check-options)
 
 ## Try it
 
-[Version 0.2.0](CHANGELOG.md#020---2026-12-17) adds quantified fairness, recurrence, eventual stability, `ENABLED`, symmetry reduction for safety checks, recursive functions and `LAMBDA` arguments.
-
-[Build from `master`](#build-from-source) for the [unreleased changes](CHANGELOG.md#unreleased), including action composition, `ALIAS` and `--temporal-view`. These features are unavailable in the v0.2.0 download.
+[Version 0.3.0](CHANGELOG.md#030---2026-12-18) adds action composition, `ALIAS`, `POSTCONDITION` and optional [liveness checks with `VIEW`](#check-liveness-with-view). It also reduces memory use during liveness checks.
 
 ### Check your own model
 
-Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.2.0/SHA256SUMS-archives) before extracting it.
+Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.3.0/SHA256SUMS-archives) before extracting it.
 
 Run these commands from the directory containing the executable. Replace the example paths with yours. On Windows, use `.\gotla.exe` in place of `./gotla`.
 
@@ -96,7 +94,7 @@ bin/gotla check testdata/models/Progress.tla --config testdata/models/StrongFALS
 | `--config FILE` | Select a configuration. The default is the adjacent file with the same stem. |
 | `--workers 1` | Use a single worker. This is currently the only supported count. |
 | `--no-deadlock` | Disable the built-in deadlock check for this run. |
-| `--temporal-view` | On `master`, allow [liveness checks on a projected graph](#check-liveness-with-view) when `VIEW` merges states. |
+| `--temporal-view` | Allow [liveness checks on a projected graph](#check-liveness-with-view) when `VIEW` merges states. |
 | `--max-states N` | Stop as incomplete before admitting more than N distinct states. |
 | `--output FILE` | Create a new result file. Existing destinations remain unchanged. |
 | `--json` | Produce a structured result. Also available on `validate`. |
@@ -105,7 +103,7 @@ bin/gotla check testdata/models/Progress.tla --config testdata/models/StrongFALS
 
 A TLC configuration can use `VIEW` to group states that differ only in details you want to ignore. By default, gotla stops a liveness check with exit 2 if two distinct states share a view. If every state has a unique view, no extra flag is needed.
 
-Use `--temporal-view` when you want a verdict for the projected graph. [Build from source](#build-from-source) and substitute your own module and configuration paths.
+Use `--temporal-view` when you want a verdict for the projected graph. Substitute your module and configuration paths. For a downloaded binary, replace `bin/gotla` with `./gotla`.
 
 ```sh
 bin/gotla check MyModel.tla --config MyModel.cfg --temporal-view --json
@@ -152,7 +150,7 @@ gotla can run many existing TLC models unchanged. It supports a subset of TLA+ a
 
 ### Supported features
 
-| Area | v0.2.0 | Additions on `master` |
+| Area | v0.2.0 | Added in v0.3.0 |
 | --- | --- | --- |
 | State exploration | Finite models, invariant and action checks, deadlocks, symmetry reduction for safety | Compose two complete actions with `A \cdot B`. Only the final state enters the search. Use [symmetry for temporal progress](docs/development.md#symmetry-and-liveness) with automatic fallback to concrete exploration. |
 | Liveness | Weak and strong fairness, recurrence and eventual stability | Assume `<>[][A]_v`, including under finite universal quantifiers. After a finite prefix, every step must satisfy `A` or leave `v` unchanged. |
@@ -179,27 +177,27 @@ Of the 77 pairs without a conclusive result in the original survey, [earlier ret
 
 ## Performance against Manyan
 
-The [development build](experiments/milestone-6.5/extended/README.md#performance) met both targets on all four safety workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload. The largest slowdown was 17.3% on Private 1.
+The [v0.3.0 Mac binary](experiments/milestone-6/results.md#v030) met both targets on all four safety workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload. The largest slowdown was 19.6% on Private 1.
 
 Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0. These runs do not measure the cost of liveness checks or `--temporal-view`.
 
 | Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| EWD840 | 6.625 | 5.176 | 8.599 | 7.453 | 6.656 | 4.391 |
-| MCPaxosTiny | 148.800 | 159.255 | 149.738 | 161.649 | 10.953 | 7.156 |
-| Private 1 | 9,516.928 | 8,095.087 | 9,523.853 | 8,118.330 | 14.078 | 6.250 |
-| Private 2 | 5,398.304 | 4,950.354 | 5,411.939 | 4,959.800 | 14.219 | 6.125 |
+| EWD840 | 7.653 | 5.950 | 8.502 | 7.952 | 6.594 | 4.375 |
+| MCPaxosTiny | 145.290 | 158.785 | 146.244 | 161.297 | 10.234 | 7.188 |
+| Private 1 | 9,715.642 | 8,115.339 | 9,718.950 | 8,127.959 | 13.953 | 6.266 |
+| Private 2 | 5,511.970 | 4,962.862 | 5,525.823 | 4,971.260 | 13.953 | 6.109 |
 
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 
-The [v0.1.0 prerelease comparison](experiments/milestone-6/results.md#four-tool-comparison-on-the-reference-mac) also covers TLC and everystate. Those measurements are preliminary because other development work overlapped the runs.
+The [v0.3.0 comparison](experiments/milestone-6/results.md#v030) also includes TLC and everystate.
 
 ## Roadmap
 
 | Milestone | Status | Scope |
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
-| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.2.0 release checks](experiments/milestone-6/results.md#v020). |
+| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.3.0 release checks](experiments/milestone-6/results.md#v030). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results and remaining gaps](experiments/milestone-6.5/qualification/README.md). |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 

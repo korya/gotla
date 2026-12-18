@@ -1,6 +1,6 @@
 # gotla release checks
 
-See [v0.2.0](#v020) for the current release results.
+See [v0.3.0](#v030) for the current release results.
 
 ## v0.1.0 prerelease
 
@@ -148,7 +148,7 @@ The [publication run](https://github.com/korya/gotla/actions/runs/49984157857) r
 
 ## v0.3.0
 
-gotla v0.3.0 targets Apple Silicon. Linux and Windows builds for x86-64 and ARM64 remain experimental.
+The [v0.3.0 release](https://github.com/korya/gotla/releases/tag/v0.3.0) targets Apple Silicon. Linux and Windows builds for x86-64 and ARM64 remain experimental.
 
 - Use `gotla validate` to load TLA+ modules and resolve names.
 - Use `gotla check` with a TLC configuration to check invariants, actions, deadlocks and supported liveness and fairness properties.
@@ -157,6 +157,55 @@ gotla v0.3.0 targets Apple Silicon. Linux and Windows builds for x86-64 and ARM6
 
 The [compatibility report](../milestone-6.5/reassessment/README.md) separates repeatable TLC comparisons from open configurations. The [release procedure](../../docs/release.md) describes the platform checks.
 
-The maintainer approved two exceptions for v0.3.0. No dedicated clean Mac runner was available for first-launch testing. The publisher checks the rebuilt archives against its own manifest before upload. We compare all seven public files with the rehearsal after publication.
+The maintainer approved two exceptions for v0.3.0. No dedicated clean Mac runner was available for first-launch testing. The publisher checked the rebuilt archives against its own manifest before upload. We compared all seven public files with the rehearsal after publication.
 
 The macOS binary has an ad hoc signature. It lacks Developer ID signing and Apple notarization.
+
+### v0.3.0 qualification
+
+[CI](https://github.com/korya/gotla/actions/runs/50236039425) passed the Intel Mac package checks and public comparisons on [`33d855d`](https://github.com/korya/gotla/commit/33d855d68bec617d19db4f5789d88a32cd0077f0). The [rehearsal](https://github.com/korya/gotla/actions/runs/50236391359) cross-compiled all five archives on Ubuntu with Go 1.27.5.
+
+Each target passed four native smoke cases. Linux x86-64 and Apple Silicon also ran the offline acceptance suite. We extracted the rehearsed Mac executable for the local checks below.
+
+| Local check on Apple Silicon | Result |
+| --- | --- |
+| Signature and metadata | Ad hoc signature verified, v0.3.0, clean revision `33d855d` |
+| Front end | 88 trials, zero gaps |
+| Reference correctness | 228 trials, zero gaps |
+| Acceptance | 82/82 offline and 90/90 full, with overlapping cases |
+| Performance | 80 valid trials. Offline replay confirmed all eight decisions. |
+
+### v0.3.0 performance
+
+The packaged Mac executable met both [TLA-006 limits](../../docs/product.md#tla-006-performance) on all four safety workloads. It finished MCPaxosTiny 9.3% faster than Manyan. Its largest slowdown was 19.6% on Private 1. Peak RSS was higher on all four workloads and reached 2.28 times Manyan’s on Private 2.
+
+Each figure is the median of five launches on an Apple M4 Max. Each tool used one worker. The harness rotated tool order and included startup time. CPU time combines user and system time. The comparison used Manyan 0.23.0, everystate 0.4.6 and TLC 2.19.
+
+| Workload | Tool | CPU (ms) | Elapsed (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| EWD840 | gotla | 7.653 | 8.502 | 6.594 |
+| EWD840 | Manyan | 5.950 | 7.952 | 4.375 |
+| EWD840 | everystate | 7.267 | 8.781 | 12.484 |
+| EWD840 | TLC | 1,093.144 | 784.247 | 270.672 |
+| MCPaxosTiny | gotla | 145.290 | 146.244 | 10.234 |
+| MCPaxosTiny | Manyan | 158.785 | 161.297 | 7.188 |
+| MCPaxosTiny | everystate | 338.379 | 340.044 | 14.750 |
+| MCPaxosTiny | TLC | 2,914.875 | 1,708.503 | 904.312 |
+| Private 1 | gotla | 9,715.642 | 9,718.950 | 13.953 |
+| Private 1 | Manyan | 8,115.339 | 8,127.959 | 6.266 |
+| Private 1 | everystate | 29,001.456 | 29,062.318 | 17.125 |
+| Private 1 | TLC | 61,411.848 | 61,821.588 | 10,262.422 |
+| Private 2 | gotla | 5,511.970 | 5,525.823 | 13.953 |
+| Private 2 | Manyan | 4,962.862 | 4,971.260 | 6.109 |
+| Private 2 | everystate | 16,588.410 | 16,606.370 | 17.234 |
+| Private 2 | TLC | 26,801.104 | 26,377.140 | 10,242.703 |
+
+### v0.3.0 downloads
+
+The [publisher](https://github.com/korya/gotla/actions/runs/50239667657) rebuilt the archives from the annotated tag. All five public ZIPs and both checksum files matched the rehearsal byte for byte. We verified each executable’s platform and embedded revision. The downloaded Mac binary passed all 11 README commands and the exit status checks from 0 through 4.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `gotla_0.3.0_darwin_arm64.zip` | `afdd33cefad331749650628618f756d78fa7ce9746ed96be3eb52dbf8ace568d` |
+| `gotla` | `b06c702ce2f604434545b81ce2f317f00447fc1fc500d316d538e17ab336faec` |
+| [`SHA256SUMS-archives`](https://github.com/korya/gotla/releases/download/v0.3.0/SHA256SUMS-archives) | `8a4ccaa124039880d77c711b14e4cfdfa233a0c212c28309c7dec8867f4b0c37` |
