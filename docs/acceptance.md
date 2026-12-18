@@ -4,6 +4,8 @@ The local suite covers 34 model cases and seven CLI scenarios. The [safety suite
 
 The [finite CLI cases](../cmd/gotla/finite_test.go) also cover projected safety searches, bracketed next actions, action overrides, filtered function spaces, nested sequence membership and calls to the original operator from configuration replacements. The [temporal cases](../cmd/gotla/temporal_test.go) exercise qualified and quantified fairness, recurring state or action alternatives, responses and stabilization after a trigger. Run these separately from the counted acceptance trials with `go test -count=1 -run 'TestFiniteCLI|TestTemporalScenarios|TestTemporalViewCLI' ./cmd/gotla`.
 
+The finite CLI symmetry cases check a subset and a total function over the same three clients. A complete search finds four orbits. A limit of three leaves the checks pending. A failing invariant must show the same clients removed from the set and updated in the function along the concrete trace ([TLA-014](product.md#tla-014-safety-traces)).
+
 For [large filtered sets](milestones/finite-spaces.md), the finite CLI cases compare both workers and check unchanged input files. They exercise initial state caps, safety and fair loop traces, named membership, ordered output and eager errors. The reduced CarTalkPuzzle case checks 478 partitions and the exact singleton solution printed by TLC. It exceeds the ordinary product limit.
 
 Run the [three original configurations](../experiments/milestone-6.5/finite-spaces/results.md) separately. Require two exhaustive, byte-identical JSON results per input. Keep these runs separate from both the counted local trials and the frozen TLC comparisons.
