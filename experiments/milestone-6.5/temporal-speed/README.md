@@ -1,5 +1,7 @@
 # Why temporal checks take longer than Manyan
 
+See the [integrated choice measurements](choices.md) for the first implementation after this investigation.
+
 On these two models, gotla spends most of its time evaluating TLA+ expressions. Once the graph has its labels, checking it for fair cycles takes under 5 ms. Keep the [compact graph](../temporal-memory/README.md) and work on repeated evaluation first.
 
 We tested two ideas in disposable Go build overlays. **Both depend on facts identified by hand in these particular models.** The results estimate the opportunity for an optimizer. The shipping checker is unchanged.
