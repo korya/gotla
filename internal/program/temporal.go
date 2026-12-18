@@ -34,6 +34,7 @@ type TemporalDomain struct {
 // from the predicate tested on an actual transition. Projection maps the
 // caller's row into the instance's variables, or is nil for the root.
 type FairAction struct {
+	FullNext            bool // each changing concrete edge witnesses this action
 	Entry, Occurs       int
 	Disabled            *int // explicit state disjunct in []<>P \/ []<><<A>>_v
 	OccurrenceOnly      bool // a recurring action tests edges without an enabledness search

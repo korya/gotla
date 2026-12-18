@@ -86,6 +86,26 @@ P == \A i \in Proc: <>(x=i)
 		path           string // x values, followed by the one-based loop index
 	}
 	cases := []scenario{
+		{"mixed assignments still report invalid comparisons", `VARIABLE x
+Init == x=0
+Next == x'=1 \/ x'=TRUE
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+P == <>FALSE`, bare + "P", 3, 0, "incompatible equality operands", ""},
+		{"full step even when constraint hides all changes", base + `P == WF_x(Next)`, bare + "P\nCONSTRAINT Limit", 1, 0, "P", "FALSE:1"},
+		{"full step hidden by action constraint", base + `P == SF_x(Next)
+Reject == ~x'`, bare + "P\nACTION_CONSTRAINT Reject", 1, 0, "P", "FALSE:1"},
+		{"full step stutter first", `VARIABLE x
+Init == x=0
+Next == UNCHANGED x \/ x'=1
+Spec == Init /\ [][Next]_x /\ SF_x(Next)
+P == <>(x=1)`, bare + "P", 0, 2, "", ""},
+		{"full step stutter only", frozen + `Fair == Spec /\ WF_x(Next)
+P == <>(x=1)`, fair + "P", 1, 0, "P", "0:1"},
+		{"fairness ignores changes outside subscript", `VARIABLES x,y
+Init == x=0 /\ y=0
+Next == UNCHANGED x /\ y'=1
+Spec == Init /\ [][Next]_<<x,y>> /\ WF_x(Next)
+P == <>(y=1)`, bare + "P", 1, 0, "P", "0:1"},
 		{"wide fair choice", fanout, bare + "Progress", 0, 4098, "", ""},
 		{"last fair branch", fanout, bare + "Below", 1, 0, "Below", "0 4097:2"},
 		{"symmetric termination", finish, three + fair + "P", 0, 4, "", ""},
@@ -356,7 +376,18 @@ P == <>(x=3)`, bare + "P", 1, 0, "P", "both"},
 					return
 				}
 			}
-			compareWorkers(t, compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg")), 0, stdout.String())
+			if tc.code == 3 && (r.Kind != "evaluation" || r.Line != 5 || !strings.Contains(r.Message, tc.property)) {
+				t.Fatal(stdout.String())
+			}
+			// Force direct evaluation of every fairness fact in the reference
+			// runs, even when the CLI proved the full action matches Next.
+			code := compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg"))
+			if code.Temporal != nil {
+				for j := range code.Temporal.Actions {
+					code.Temporal.Actions[j].FullNext = false
+				}
+			}
+			compareWorkers(t, code, 0, stdout.String())
 			if tc.code != 1 {
 				return
 			}

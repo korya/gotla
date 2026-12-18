@@ -13,6 +13,7 @@ import (
 
 func (c *compiler) temporal(m *model.Model) {
 	var t p.Temporal
+	end := len(c.out.Flow)
 	for _, ob := range m.Behavior {
 		if ob.Kind == "suffix action" {
 			c.temporalScope(root(ob.Expr), "temporal", func(n node, domain *p.TemporalDomain) {
@@ -49,6 +50,11 @@ func (c *compiler) temporal(m *model.Model) {
 		})
 	}
 	if len(t.Goals) > 0 {
+		if slices.ContainsFunc(t.Actions, func(a p.FairAction) bool { return a.FullNext }) && !uniformAssignments(&c.out, end) {
+			for i := range t.Actions {
+				t.Actions[i].FullNext = false
+			}
+		}
 		c.out.Temporal = &t
 	}
 }
@@ -302,7 +308,12 @@ func (c *compiler) fairness(t *p.Temporal, n node, domain *p.TemporalDomain) p.F
 	c.enabling = true
 	act.Changed = c.variables(v, 0)
 	act.Entry = len(c.out.Flow)
-	c.action(a, transition, 0)
+	action := c.resolve(a, 0)
+	// variables rejects duplicate slots. A complete subscript therefore
+	// changes on every transition between distinct concrete states.
+	act.FullNext = domain == nil && n.env == nil && action.env == nil && action == c.nextAction &&
+		len(act.Changed) == len(outer) && len(c.out.View) == 0 && c.out.ComputedView == nil && len(c.out.Symmetry) == 0
+	c.resolvedAction(action, transition, 0)
 	c.emit(p.Instr{Op: p.TestEnabled})
 	c.enabling = false
 	c.slots = outer
