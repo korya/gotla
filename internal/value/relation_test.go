@@ -174,3 +174,62 @@ func TestRelationFallbacks(t *testing.T) {
 		t.Fatal("lost non-sequence")
 	}
 }
+
+func TestRelationBlockReuse(t *testing.T) {
+	var p Pool
+	var pairs [10]Word
+	for i := range pairs {
+		pairs[i] = p.Keep(p.Tuple([]Word{Int(1), Int(i)}))
+	}
+	p.Reset(0)
+	// Register the high pairs first so iteration cannot use bit order.
+	first := p.Keep(p.Set(pairs[2:]))
+	held := p.Items(first)
+	fill := func(n int) {
+		for p.Retained() < n {
+			p.Keep(p.Set([]Word{Int(p.Retained())}))
+			p.Reset(0)
+		}
+	}
+	for _, mark := range []int{1023, 1024, 1025, 2047, 2048, 2049, 4095, 4096, 4097} {
+		fill(mark)
+		borrowed := p.Set(pairs[:9])
+		id := p.Keep(borrowed)
+		if stableIndex(id) != mark || id&relationFlag == 0 || !slices.Equal(p.Items(id), pairs[:9]) {
+			t.Fatal("packed order", mark)
+		}
+		// Keep the borrowed handle live while evicting its decoded view.
+		for p.Retained() < mark+len(p.relations.views) {
+			p.Keep(p.Set([]Word{Int(p.Retained())}))
+		}
+		evict := p.Keep(p.Set(pairs[:8]))
+		if !slices.Equal(p.Items(evict), pairs[:8]) || !slices.Equal(p.Items(id), pairs[:9]) {
+			t.Fatal("view eviction", mark)
+		}
+		p.Rollback(mark)
+		if len(p.relations.positions) != 8 || !slices.Equal(p.Items(first), held) {
+			t.Fatal("dictionary rollback", mark)
+		}
+		replacement := p.Keep(p.Set(pairs[1:]))
+		if replacement != id || !slices.Equal(p.Items(replacement), pairs[1:]) {
+			t.Fatal("stale view", mark)
+		}
+		for i, pair := range pairs {
+			if member, known := p.RelationMember(replacement, pair); !known || member != (i != 0) {
+				t.Fatal("membership", mark, i)
+			}
+		}
+		if p.Keep(borrowed) == replacement || !slices.Equal(p.Items(p.Keep(borrowed)), pairs[:9]) {
+			t.Fatal("stale scratch handle", mark)
+		}
+		short := p.Keep(p.Set(pairs[:7]))
+		if _, known := p.RelationMember(short, pairs[0]); known || !slices.Equal(p.Items(short), pairs[:7]) {
+			t.Fatal("structural fallback", mark)
+		}
+		p.Rollback(mark)
+		p.Reset(0)
+	}
+	if !slices.Equal(held, pairs[2:]) {
+		t.Fatal("borrowed view changed")
+	}
+}
