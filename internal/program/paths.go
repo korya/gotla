@@ -17,6 +17,7 @@ const (
 	CompareLookupLiteral
 	CompareLiteral
 	FilterFields
+	FilterRelation
 )
 
 // TestPath lets a Boolean context bypass construction of an intermediate

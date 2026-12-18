@@ -199,3 +199,41 @@ func BenchmarkPlanFilters(b *testing.B) {
 		}
 	}
 }
+
+func TestRelationFilterPaths(t *testing.T) {
+	// {y in D : <<x,y>> in R}
+	for _, tc := range []struct {
+		name string
+		edit func(*p.Program)
+	}{
+		{"independent", nil},
+		{"dependent relation", func(c *p.Program) { c.Code[5].B = 1 }},
+		{"dependent lookup", func(c *p.Program) {
+			c.Bounds[0].Domain = 0
+			c.Code[3] = p.Instr{Op: p.Apply, A: 0, B: 1}
+			c.Code[5].B = 3
+		}},
+		{"diagonal", func(c *p.Program) { c.Args[0] = 1 }},
+		{"reversed", func(c *p.Program) { c.Args[0], c.Args[1] = 1, 2 }},
+		{"effect", func(c *p.Program) { c.Code[5].Effect = true }},
+		{"tuple binding", func(c *p.Program) { c.Bounds[0].Tuple = true }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &p.Program{Composite: true, Locals: 2, Variables: []string{"r", "d"},
+				Bounds: []p.Bound{{Domain: 3, Slots: []int{0}}}, Args: []int{2, 1, 0, 5},
+				Code: []p.Instr{
+					{Op: p.Current}, {Op: p.Local}, {Op: p.Local, A: 1}, {Op: p.Current, A: 1}, {Op: p.Tuple, B: 2},
+					{Op: p.Contains, A: 4, B: 0}, {Op: p.Filter, A: 2, B: 4},
+				}}
+			want := p.FilterRelation
+			if tc.edit != nil {
+				tc.edit(c)
+				want = p.Generic
+			}
+			plan, err := Analyze(t.Context(), c)
+			if err != nil || plan.Program.Code[6].Path != want {
+				t.Fatal(plan, err)
+			}
+		})
+	}
+}

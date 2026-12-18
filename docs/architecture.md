@@ -278,6 +278,10 @@ Use compact tagged values in `internal/value`. Store small scalars directly and 
 
 Each worker stores retained composite contents in 4,096-word blocks. Larger values use a separate array. Each stored slice ends at its own capacity. Rollback restores hash chains and discards cached handles before the evaluator can reuse storage. Within the same pool, stable handles identify complete canonical values. Borrowed inputs still require structural equality.
 
+For sets of 8 to 128 ordered pairs, the worker can store a two-word bitset. Each bit identifies one complete, interned pair in a worker-local dictionary of up to 128 entries. A separate index groups the pairs by first endpoint. Iteration reconstructs the ordinary sorted set, even if the worker saw its members in a different order. Rollback discards decoded views and positions introduced by discarded values. Sets outside these bounds retain their ordinary representation.
+
+The optimizer recognizes `{y \in D : <<x,y>> \in R}` when the predicate is pure and both `x` and `R` are independent of `y`. The evaluator may filter `D` in order using one row of the index if the relation is already available and all required endpoints have stable identities. Otherwise it evaluates the original predicate. Independent [measurements](../experiments/milestone-6.5/relations/README.md) distinguish storage savings from the time saved by these lookups.
+
 Hash and compare values by TLA+ meaning. A set's construction order cannot affect its identity. Equivalent tuples and functions must agree when they represent the same mapping. Never use raw allocation addresses or worker-local handles as global identities.
 
 `internal/store` uses a hash to find candidates and exact comparison to confirm equality. A collision can cost another comparison. It must never hide a reachable state. Start with compact integer IDs and checked capacity limits. Overflow must stop the check safely.

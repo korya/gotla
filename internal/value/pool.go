@@ -70,6 +70,7 @@ type Pool struct {
 	payload      []Word
 	normalized   []Word
 	index        map[uint64]Word
+	relations    *relationIndex
 }
 
 // BorrowedSince reports whether resetting to mark would invalidate v.
@@ -90,7 +91,7 @@ func (p *Pool) Items(x Word) []Word {
 	if x&temporary != 0 {
 		return p.scratch[(x^temporary)>>4].items
 	}
-	return p.kept[x>>4].items
+	return p.stableItems(x)
 }
 
 // Alloc returns fresh scratch for the caller to fill before publication.
@@ -321,17 +322,33 @@ func (p *Pool) Keep(x Word) Word {
 	}
 	p.normalized = p.normalized[:start]
 	h := Hash(a) ^ uint64(k)
+	// A relation's bits refer to canonical pairs. Hash the original
+	// words so that the bucket is independent of the storage format.
+	var mask [2]Word
+	packed := k == Set && len(a) >= 8 && len(a) <= relationSize && p.packRelation(a, &mask)
 	head := p.index[h]
-	for id := head; id != 0; id = p.kept[id>>4].next {
-		if k == KindOf(id) && slices.Equal(a, p.Items(id)) {
-			slot.canonical = id
-			return id
+	for id := head; id != 0; id = p.kept[stableIndex(id)].next {
+		if k != KindOf(id) {
+			continue
 		}
+		if packed && id&relationFlag != 0 {
+			if !slices.Equal(mask[:], p.kept[stableIndex(id)].items) {
+				continue
+			}
+		} else if !slices.Equal(a, p.Items(id)) {
+			continue
+		}
+		slot.canonical = id
+		return id
 	}
 	if p.index == nil {
 		p.index = make(map[uint64]Word)
 	}
 	id := handle(len(p.kept), k)
+	if packed {
+		id |= relationFlag
+		a = mask[:]
+	}
 	p.kept = append(p.kept, entry{p.retainWords(a), h, head})
 	p.index[h] = id
 	slot.canonical = id
@@ -342,8 +359,11 @@ func (p *Pool) Rollback(n int) {
 	if len(p.kept) == n {
 		return
 	}
+	if p.relations != nil {
+		p.relations.rollback(n)
+	}
 	for j := range p.scratch {
-		if int(p.scratch[j].canonical>>4) >= n {
+		if stableIndex(p.scratch[j].canonical) >= n {
 			p.scratch[j].canonical = 0
 		}
 	}

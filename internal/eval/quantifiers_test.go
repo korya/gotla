@@ -297,3 +297,43 @@ func BenchmarkQuantifierScratch(b *testing.B) {
 		}
 	}
 }
+
+// The row path must produce the same ordered subset as repeated probes.
+// Exercise stable, promoted and still borrowed inputs with both evaluators.
+func TestRelationScan(t *testing.T) {
+	code := &p.Program{
+		Composite: true, Locals: 2, Variables: []string{"domain", "edges"},
+		Bounds: []p.Bound{{Domain: 0, Slots: []int{1}}}, Args: []int{1, 2, 0, 5},
+		Code: []p.Instr{
+			{Op: p.Current}, {Op: p.Local}, {Op: p.Local, A: 1}, {Op: p.Tuple, B: 2},
+			{Op: p.Current, A: 1}, {Op: p.Contains, A: 3, B: 4}, {Op: p.Filter, A: 2, B: 4, Path: p.FilterRelation},
+		},
+		Locations: make([]source.Location, 7),
+	}
+	for _, w := range []*Worker{New(code), NewPlanned(&p.Plan{Program: code})} {
+		w.Context = t.Context()
+		var domain, pairs []value.Word
+		for j := range 16 {
+			domain = append(domain, value.Int(j))
+			pairs = append(pairs, w.Pool.Tuple([]value.Word{value.Int(j % 2), value.Int(j)}))
+		}
+		edges := w.Pool.Set(pairs)
+		row := state.View{w.Pool.Keep(w.Pool.Set(domain)), w.Pool.Keep(edges)}
+		for _, set := range []value.Word{row[1], edges, w.Pool.Set(pairs)} {
+			row[1] = set
+			for i := range 3 {
+				w.locals[0] = value.Int(i)
+				got, err := w.expr(6, row)
+				var want []value.Word
+				for j, v := range domain {
+					if j%2 == i {
+						want = append(want, v)
+					}
+				}
+				if err != nil || !slices.Equal(w.Pool.Items(got), want) {
+					t.Fatal(i, got, err)
+				}
+			}
+		}
+	}
+}
