@@ -119,6 +119,8 @@ Use the [Milestone 6.5 blueprint](milestones/milestone-6.5.md) to compare unmodi
 
 The [finite-space follow-up](milestones/finite-spaces.md) completes [three more unchanged inputs](../experiments/milestone-6.5/finite-spaces/results.md). They still need repeatable TLC verdicts before they count as agreements.
 
+The [symmetry store](milestones/packed-representatives.md) packs concrete representatives into blocks to reduce memory use. The [measurements](../experiments/milestone-6.5/symmetry/packed.md#production-results) leave compatibility counts unchanged.
+
 ### 7. Support Linux, formatting, and PlusCal translation
 
 Extend the [experimental Linux builds](../experiments/milestone-6/results.md#experimental-cross-builds) to full migration-suite coverage. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.
