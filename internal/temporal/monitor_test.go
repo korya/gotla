@@ -16,10 +16,11 @@ type fixture struct {
 	edges [][]Edge
 }
 
-func (f fixture) Size() int              { return len(f.facts) }
-func (f fixture) Initial() []state.ID    { return f.roots }
-func (f fixture) Facts(v state.ID) Facts { return f.facts[v-1] }
-func (f fixture) Out(v state.ID) []Edge  { return f.edges[v-1] }
+func (f fixture) Size() int                   { return len(f.facts) }
+func (f fixture) Initial() []state.ID         { return f.roots }
+func (f fixture) Facts(v state.ID) Facts      { return f.facts[v-1] }
+func (f fixture) OutDegree(v state.ID) int    { return len(f.edges[v-1]) }
+func (f fixture) Edge(v state.ID, i int) Edge { return f.edges[v-1][i] }
 
 // A bit denotes a source state. Each has a self-loop and at most one
 // changing edge. Occurrences can only originate at enabled sources.
@@ -378,7 +379,7 @@ type interruptedGraph struct {
 	stop context.CancelFunc
 }
 
-func (g interruptedGraph) Out(v state.ID) []Edge { g.stop(); return g.fixture.Out(v) }
+func (g interruptedGraph) OutDegree(v state.ID) int { g.stop(); return g.fixture.OutDegree(v) }
 
 func TestInterruptedAnalysis(t *testing.T) {
 	g := ring(32, 2)

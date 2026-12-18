@@ -40,7 +40,7 @@ func TestGraph(t *testing.T) {
 	if err := g.Label(t.Context(), spec, e); err != nil {
 		t.Fatal(err)
 	}
-	if !g.Facts(1).Enabled[0] || !g.Facts(2).True[0] || calls != 3 || len(g.Out(1)) != 4 || len(g.Out(2)) != 1 || g.Out(2)[0].To != 2 || !g.Out(1)[1].Taken[0] || g.Out(3)[1].Taken[0] {
+	if !g.Facts(1).Enabled[0] || !g.Facts(2).True[0] || calls != 3 || g.OutDegree(1) != 4 || g.OutDegree(2) != 1 || g.Edge(2, 0).To != 2 || !g.Edge(1, 1).Taken[0] || g.Edge(3, 1).Taken[0] {
 		t.Fatal(g, calls)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
@@ -141,22 +141,28 @@ func BenchmarkWalk(b *testing.B) {
 		}
 	}
 }
-func BenchmarkRecord(b *testing.B) {
+
+func BenchmarkTinyRecord(b *testing.B)  { benchmarkRing(b, 1) }
+func BenchmarkRecord(b *testing.B)      { benchmarkRing(b, 512) }
+func BenchmarkBlockRecord(b *testing.B) { benchmarkRing(b, 2*blockSize+1) }
+
+func benchmarkRing(b *testing.B, n state.ID) {
 	for b.Loop() {
 		var g Graph
 		if err := g.Record(0, 1, 0, true); err != nil {
 			b.Fatal(err)
 		}
-		for j := state.ID(1); j <= 512; j++ {
-			if err := g.Record(j, j%512+1, 1, j != 512); err != nil {
+		for j := state.ID(1); j <= n; j++ {
+			if err := g.Record(j, j%n+1, 1, j != n); err != nil {
 				b.Fatal(err)
 			}
 		}
-		if g.Size() != 512 || len(g.edges) != 1024 {
+		if g.Size() != int(n) || g.edges.n != 2*int(n) {
 			b.Fatal(g.Size())
 		}
 	}
 }
+
 func BenchmarkLabel(b *testing.B) {
 	var g Graph
 	if err := g.Record(0, 1, 0, true); err != nil {
@@ -171,14 +177,19 @@ func BenchmarkLabel(b *testing.B) {
 	spec := &p.Temporal{Actions: []p.FairAction{{}}}
 	e := Evaluator{Lookup: func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil }, Enabled: func(p.FairAction, state.View) (bool, error) { return true, nil }, Occurs: func(_ p.FairAction, a, b state.View) (bool, error) { return a[0] != b[0], nil }}
 	for b.Loop() {
-		if err := g.Label(b.Context(), spec, e); err != nil || !g.Out(512)[1].Taken[0] {
+		if err := g.Label(b.Context(), spec, e); err != nil || !g.Edge(512, 1).Taken[0] {
 			b.Fatal(err)
 		}
 	}
 }
 
 func TestFairLabelLimit(t *testing.T) {
-	g := Graph{vertices: make([]vertex, 2), edges: make([]Edge, 3)}
+	var g Graph
+	for _, err := range []error{g.Record(0, 1, 0, true), g.Record(1, 2, 1, true), g.Record(1, 1, 2, false)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 	a := []p.FairAction{{Domain: &p.TemporalDomain{}}, {}, {Domain: &p.TemporalDomain{}}}
 	spec := &p.Temporal{Actions: a}
 	if g.checkLabels(spec, 12) != nil || g.checkLabels(spec, 11) == nil || g.checkLabels(&p.Temporal{Actions: a[1:2]}, 0) != nil {
@@ -234,47 +245,56 @@ func BenchmarkFairGraph(b *testing.B) {
 	}
 }
 
-// A synthetic stutter and two concrete edges share a destination. Only
-// the second concrete edge supplies the required occurrence.
+// Parallel concrete edges share a projected destination. Only the last
+// occurrence satisfies fairness, even when the row spans several blocks.
 func TestProjectedEdges(t *testing.T) {
-	var g Graph
-	if err := g.Record(0, 1, 0, true); err != nil {
-		t.Fatal(err)
-	}
-	for _, v := range []value.Word{4, 8} {
-		if err := g.RecordView(1, 1, 1, false, state.View{v}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	code := &p.Temporal{Predicates: []p.StatePredicate{{}}, Actions: []p.FairAction{{}}}
-	ev := Evaluator{
-		Lookup:    func(state.ID) (state.View, error) { return state.View{0}, nil },
-		Enabled:   func(p.FairAction, state.View) (bool, error) { return true, nil },
-		Occurs:    func(_ p.FairAction, from, to state.View) (bool, error) { return from[0] == 0 && to[0] == 8, nil },
-		Predicate: func(p.StatePredicate, state.View) (bool, error) { return false, nil },
-	}
-	if err := g.Label(t.Context(), code, ev); err != nil {
-		t.Fatal(err)
+	for _, n := range []int{2, blockSize - 1, blockSize, blockSize + 1, 2 * blockSize, 2*blockSize + 1} {
+		t.Run(strconv.Itoa(n), func(t *testing.T) {
+			var g Graph
+			if err := g.Record(0, 1, 0, true); err != nil {
+				t.Fatal(err)
+			}
+			for j := 1; j <= n; j++ {
+				target := value.Word(4)
+				if j == n {
+					target = 8
+				}
+				if err := g.RecordView(1, 1, state.ActionID(j), false, state.View{target}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			code := &p.Temporal{Predicates: []p.StatePredicate{{}}, Actions: []p.FairAction{{}}}
+			ev := Evaluator{
+				Lookup:    func(state.ID) (state.View, error) { return state.View{0}, nil },
+				Enabled:   func(p.FairAction, state.View) (bool, error) { return true, nil },
+				Occurs:    func(_ p.FairAction, from, to state.View) (bool, error) { return from[0] == 0 && to[0] == 8, nil },
+				Predicate: func(p.StatePredicate, state.View) (bool, error) { return false, nil },
+			}
+			if err := g.Label(t.Context(), code, ev); err != nil {
+				t.Fatal(err)
+			}
+			m := Monitor{Assumptions: []p.Fairness{{}}}
+			w, err := Check(t.Context(), &g, m)
+			if err != nil || w == nil || len(w.Edges) != 1 || w.Edges[0] != n {
+				t.Fatal(w, err)
+			}
+			acts, targets := g.Transitions(w)
+			if acts[0] != state.ActionID(n) || targets[0][0] != 8 {
+				t.Fatal(acts, targets)
+			}
+			w.Edges[0]--
+			if !errors.Is(validate(t.Context(), &g, m, w), invalid) {
+				t.Fatal("accepted the wrong transition")
+			}
+		})
 	}
 	m := Monitor{Assumptions: []p.Fairness{{}}}
-	w, err := Check(t.Context(), &g, m)
-	if err != nil || w == nil || len(w.Edges) != 1 || w.Edges[0] != 2 {
-		t.Fatal(w, err)
-	}
-	acts, targets := g.Transitions(w)
-	if acts[0] != 1 || targets[0][0] != 8 {
-		t.Fatal(acts, targets)
-	}
-	w.Edges[0] = 1
-	if !errors.Is(validate(t.Context(), &g, m, w), invalid) {
-		t.Fatal("accepted the wrong transition")
-	}
 	// The same self-loop can be necessary even in a larger component.
 	f := Facts{True: []bool{false}, Enabled: []bool{true}}
 	other := fixture{roots: []state.ID{1}, facts: []Facts{f, f}, edges: [][]Edge{
 		{{1, 1, []bool{true}}, {2, 1, []bool{false}}}, {{1, 1, []bool{false}}},
 	}}
-	if w, err = Check(t.Context(), other, m); err != nil || w == nil {
+	if w, err := Check(t.Context(), other, m); err != nil || w == nil {
 		t.Fatal(w, err)
 	}
 }

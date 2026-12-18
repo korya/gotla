@@ -151,7 +151,7 @@
     "Benchmarks": {"BenchmarkCheck":"Check one invariant and one initial predicate on a prepared seed"}
   },
   "internal/temporal": {
-    "Tests": ["TestProgress","TestProgressErrors","TestSuffixAction","TestBoundedLoops","TestStability","TestStabilityWitness","TestAlternativeWitness","TestTemporalPatterns","TestProjectedEdges","TestGraph","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
+    "Tests": ["TestProgress","TestProgressErrors","TestSuffixAction","TestBoundedLoops","TestStability","TestStabilityWitness","TestAlternativeWitness","TestTemporalPatterns","TestProjectedEdges","TestGraphBlocks","TestGraph","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
     "Benchmarks": {
       "BenchmarkProgress":"Check six images at each of 512 ordered orbits under weak fairness",
       "BenchmarkFairGraph/label/1":"Measure label cost for 1 bound actions on a 512-state ring",
@@ -163,6 +163,8 @@
       "BenchmarkStability":"Find and replay a fair 512-state loop with one false state",
       "BenchmarkRecurrence":"Check recurring state targets with weak fairness on a 512-state graph",
       "BenchmarkMonitor":"Prepare a monitor and reachability over a 512-state graph",
+      "BenchmarkTinyRecord":"Record one initial vertex and an explicit self-loop",
+      "BenchmarkBlockRecord":"Record a ring of 4097 vertices with synthetic stutters",
       "BenchmarkViewRecord":"Record 512 projected edges with retained successors","BenchmarkRecord":"Record a ring of 512 states and implicit stutters",
       "BenchmarkLabel":"Label a 512-state ring with one fair action",
       "BenchmarkComponents/sparse":"Search 512 vertices and 512 edges for a missing mark",

@@ -43,6 +43,15 @@ Next == x' = ~x
 Spec == Init /\ [][Next]_x
 Fair == Spec /\ WF_x(Next)
 `
+	// The last branch crosses multiple graph blocks. Only it can
+	// violate the second property without violating fairness.
+	const fanout = `VARIABLE x
+Init == x=0
+Next == (x=0 /\ x' \in 1..4097) \/ (x#0 /\ UNCHANGED x)
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+Progress == <>(x#0)
+Below == <>(x#0 /\ x<4097)
+`
 	const escape = `VARIABLE x
 Init == x = 0
 Exit == x=0 /\ x'=2
@@ -77,6 +86,8 @@ P == \A i \in Proc: <>(x=i)
 		path           string // x values, followed by the one-based loop index
 	}
 	cases := []scenario{
+		{"wide fair choice", fanout, bare + "Progress", 0, 4098, "", ""},
+		{"last fair branch", fanout, bare + "Below", 1, 0, "Below", "0 4097:2"},
 		{"symmetric termination", finish, three + fair + "P", 0, 4, "", ""},
 		{"concrete termination", finish, "CONSTANT Proc = {a,b,c}\n" + fair + "P", 0, 8, "", ""},
 		{"symmetric strong fairness", finish + `S == Spec /\ \A i \in Proc: SF_x(Step(i))
@@ -467,7 +478,7 @@ func TestTemporalBorrowedRows(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
-	if !g.Out(a)[1].Taken[0] {
+	if !g.Edge(a, 1).Taken[0] {
 		t.Fatal("destination lookup changed the source")
 	}
 }

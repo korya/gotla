@@ -338,6 +338,10 @@ For [initial states](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org
 
 The [temporal engine](../internal/temporal) checks for an infinite behavior that satisfies the specification and violates a requested property. Build a compact graph only when the bound model requires temporal analysis. Register every admitted initial ID and every reachable vertex, even when it has no outgoing edges.
 
+The [graph](../internal/temporal/graph.go) stores a range of edge indices per vertex and a destination ID and action ID per edge. Each collection grows from four records to 2,048, then adds fixed-size [blocks](../internal/temporal/blocks.go). Appending another block preserves existing indices. On 64-bit systems the records occupy 16 bytes per vertex and 8 bytes per edge. [Memory measurements](../experiments/milestone-6.5/temporal-memory/README.md) cover both large and small graphs.
+
+The monitor uses `OutDegree` and `Edge` to read a row by local index, even when it crosses a block boundary. Index zero denotes a synthetic stutter. A generated self-loop keeps its own action and any concrete VIEW target. Labels occupy separate arrays indexed by vertex or edge. Reading a row returns views into those arrays without copying the transitions.
+
 The graph reader supplies initial IDs, outgoing transitions, and the facts required by the monitor. Include state predicates, enabledness, and action predicates for real and permitted stuttering steps. The evaluator computes facts after safety exhaustion. A separate assignment frame tests enabledness in the defining module, including abstract variables supplied through an instance. A test can supply them directly without a store or evaluator.
 
 The compiler lowers an optional `ALIAS` separately from search instructions. It shares variable slots and literal IDs. The trace builder supplies the current and successor states to an optional projection callback. Each evaluation uses fresh frames and copies display fields into `result.Trace.Aliases`. Unsupported display operations and evaluation faults stay local to the projection. The concrete witness, property and exit status stay intact.
