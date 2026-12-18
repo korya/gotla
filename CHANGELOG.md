@@ -35,6 +35,7 @@
 
 ### Changed
 
+- Speed up quantified expressions and filters by skipping repeated checks of unchanged arguments when reusing temporary storage.
 - Store eligible sets of ordered pairs more compactly and speed up edge lookups and neighbor filters in graph models.
 - Reduce allocations when retaining sets and functions. Repeated equality checks can reuse the identity of stored values.
 - Reuse filtered powersets when the inputs repeat across candidate states. Merge sorted sets directly to reduce allocations during exploration.

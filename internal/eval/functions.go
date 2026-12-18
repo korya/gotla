@@ -129,7 +129,7 @@ func (w *Worker) quantify(id int, i p.Instr, from state.View) value.Word {
 				if !recycle {
 					return visit(j+1, k)
 				}
-				mark := w.Pool.Mark()
+				mark := w.markBody()
 				more := visit(j+1, k)
 				w.recycle(mark, slots[0])
 				return more

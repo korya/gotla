@@ -196,7 +196,7 @@ func TestRecursiveMemo(t *testing.T) {
 	m.owner = 1
 	x, _ := w.Pool.Alloc(value.Set, 1)
 	m.entries[0] = recursiveResult{result: x, depth: 1}
-	w.releaseBody(0, 0)
+	w.releaseBody(bodyMark{}, 0)
 	y, _ := w.Pool.Alloc(value.Set, 1)
 	if x != y || m.entries[0].depth != 0 {
 		t.Fatal("stale borrowed result")

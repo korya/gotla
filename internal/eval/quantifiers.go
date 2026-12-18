@@ -32,7 +32,7 @@ func (w *Worker) quantifiedTest(id int, groups []int, body int, stop bool, from 
 	for _, v := range items {
 		w.poll()
 		w.locals[slot] = v
-		mark := w.Pool.Mark()
+		mark := w.markBody()
 		var answer bool
 		if len(groups) == 1 {
 			answer = w.yes(body, from)
@@ -119,7 +119,7 @@ func (w *Worker) pruned(arms []p.GuardArm, items []value.Word, slot int, from st
 	for n, x := range items {
 		w.poll()
 		w.locals[slot] = x
-		mark := w.Pool.Mark()
+		mark := w.markBody()
 	branch:
 		for j, a := range arms {
 			if n == 0 {
@@ -149,38 +149,51 @@ func (w *Worker) pruned(arms []p.GuardArm, items []value.Word, slot int, from st
 }
 
 func (w *Worker) matches(body, slot int, from state.View) bool {
-	mark := w.Pool.Mark()
+	mark := w.markBody()
 	ok := w.yes(body, from)
 	w.recycle(mark, slot)
 	return ok
 }
 
-// Avoid scanning outer bindings on small predicates. Bound both entry
-// count and payload capacity so even a single large range triggers reuse.
+// Small predicates can leave temporary values for the enclosing reset.
 const (
 	smallEntries = 256
 	smallWords   = 8192
 )
 
-func (w *Worker) recycle(mark, slot int) {
-	if end := w.Pool.Mark(); end != mark && (end > smallEntries || w.Pool.ScratchWords() > smallWords) {
+type bodyMark struct {
+	scratch int
+	saves   uint64
+}
+
+func (w *Worker) markBody() bodyMark {
+	return bodyMark{w.Pool.Mark(), w.argumentSaves}
+}
+
+func (w *Worker) recycle(mark bodyMark, slot int) {
+	if end := w.Pool.Mark(); end != mark.scratch && (end > smallEntries || w.Pool.ScratchWords() > smallWords) {
 		w.releaseBody(mark, slot)
 	}
 }
 
-// A completed Boolean body cannot return a temporary by value. An outer
-// argument first forced here can still borrow one, including its children.
-// Keep the entire batch on that first read. The compiler allocates outer
-// slots before the bound variables and resets internal scopes on reentry.
-func (w *Worker) releaseBody(mark, slot int) {
-	for j, saved := range w.saved[:slot] {
-		if saved && w.locals[j].BorrowedSince(mark) {
-			return
-		}
-		if w.postSaved != nil && w.postSaved[j] != 0 && w.postValues[j].BorrowedSince(mark) {
-			return
+// A Boolean body can leave a new scratch reference in an outer argument
+// only by forcing it. Frame-local bindings disappear on return. Snapshot
+// the save count separately for each nested body so an inner release
+// cannot hide a save from its caller.
+func (w *Worker) releaseBody(start bodyMark, slot int) {
+	mark := start.scratch
+	if w.argumentSaves != start.saves {
+		// Outer slots precede the binding. Inner scopes reset on reentry.
+		for j, saved := range w.saved[:slot] {
+			if saved && w.locals[j].BorrowedSince(mark) {
+				return
+			}
+			if w.postSaved != nil && w.postSaved[j] != 0 && w.postValues[j].BorrowedSince(mark) {
+				return
+			}
 		}
 	}
+	// These caches can borrow scratch even when no argument was saved.
 	if w.exec != nil && w.exec.active {
 		for _, v := range w.exec.functions {
 			if v.BorrowedSince(mark) {

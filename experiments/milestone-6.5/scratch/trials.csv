@@ -1,0 +1,154 @@
+Series,Trial,Model,Build,State cap,CPU ms,Elapsed ms,Peak MiB,Outcome,Distinct
+pilot,1,TLCSailfish2,Baseline,25000,749.255,755.122,14.938,incomplete,
+pilot,1,TLCSailfish2,Count temporary saves,25000,686.792,989.471,15.344,incomplete,
+pilot,1,TLCSailfish2,Count all saves,25000,656.883,921.238,15.719,incomplete,
+pilot,1,TLCSailfish2,High water,25000,669.161,888.944,15.281,incomplete,
+pilot,1,TLCSailfish2,Split scans,25000,715.602,949.001,14.656,incomplete,
+pilot,1,MCInnerSerial,Baseline,0,597.93,599.689,11.375,pass,195
+pilot,1,MCInnerSerial,Count temporary saves,0,549.644,557.358,11.281,pass,195
+pilot,1,MCInnerSerial,Count all saves,0,545.675,549.192,11.859,pass,195
+pilot,1,MCInnerSerial,High water,0,555.591,559.41,11.141,pass,195
+pilot,1,MCInnerSerial,Split scans,0,575.466,578.531,11.547,pass,195
+pilot,2,TLCSailfish2,Count temporary saves,25000,651.794,652.874,15.469,incomplete,
+pilot,2,TLCSailfish2,Count all saves,25000,652.37,653.178,14.391,incomplete,
+pilot,2,TLCSailfish2,High water,25000,666.511,667.871,14.844,incomplete,
+pilot,2,TLCSailfish2,Split scans,25000,709.188,711.555,14.328,incomplete,
+pilot,2,TLCSailfish2,Baseline,25000,749.462,752.944,15.234,incomplete,
+pilot,2,MCInnerSerial,Count temporary saves,0,560.771,564.411,10.938,pass,195
+pilot,2,MCInnerSerial,Count all saves,0,549.2,554.526,11.453,pass,195
+pilot,2,MCInnerSerial,High water,0,549.225,551.244,11.422,pass,195
+pilot,2,MCInnerSerial,Split scans,0,581.958,583.614,11.516,pass,195
+pilot,2,MCInnerSerial,Baseline,0,603.757,605.169,11.438,pass,195
+pilot,3,TLCSailfish2,Count all saves,25000,650.875,652.239,15.266,incomplete,
+pilot,3,TLCSailfish2,High water,25000,659.215,660.034,15.141,incomplete,
+pilot,3,TLCSailfish2,Split scans,25000,711.192,713.686,14.547,incomplete,
+pilot,3,TLCSailfish2,Baseline,25000,745.639,749.927,14.594,incomplete,
+pilot,3,TLCSailfish2,Count temporary saves,25000,654.55,654.84,15.219,incomplete,
+pilot,3,MCInnerSerial,Count all saves,0,543.609,546.46,11.281,pass,195
+pilot,3,MCInnerSerial,High water,0,536.411,539.16,11.391,pass,195
+pilot,3,MCInnerSerial,Split scans,0,579.576,580.435,11.328,pass,195
+pilot,3,MCInnerSerial,Baseline,0,594.512,596.868,11.641,pass,195
+pilot,3,MCInnerSerial,Count temporary saves,0,555.912,557.116,11.531,pass,195
+next,1,TLCSailfish2,Count all saves,25000,657.411,662.546,15.125,incomplete,
+next,1,TLCSailfish2,One slot,25000,656.683,890.4,14.219,incomplete,
+next,1,TLCSailfish2,Count and split,25000,659.685,902.259,14.375,incomplete,
+next,1,MCInnerSerial,Count all saves,0,543.296,544.241,11.297,pass,195
+next,1,MCInnerSerial,One slot,0,558.817,559.562,11.422,pass,195
+next,1,MCInnerSerial,Count and split,0,553.446,553.93,11.672,pass,195
+next,2,TLCSailfish2,One slot,25000,660.369,684.667,14.594,incomplete,
+next,2,TLCSailfish2,Count and split,25000,660.502,660.441,15.516,incomplete,
+next,2,TLCSailfish2,Count all saves,25000,649.24,649.912,15.281,incomplete,
+next,2,MCInnerSerial,One slot,0,544.944,545.548,11.797,pass,195
+next,2,MCInnerSerial,Count and split,0,546.553,548.102,12.0,pass,195
+next,2,MCInnerSerial,Count all saves,0,553.13,579.735,11.125,pass,195
+next,3,TLCSailfish2,Count and split,25000,651.011,651.41,15.859,incomplete,
+next,3,TLCSailfish2,Count all saves,25000,653.827,656.478,14.156,incomplete,
+next,3,TLCSailfish2,One slot,25000,645.99,648.3,15.375,incomplete,
+next,3,MCInnerSerial,Count and split,0,547.141,551.18,10.938,pass,195
+next,3,MCInnerSerial,Count all saves,0,551.254,552.163,11.219,pass,195
+next,3,MCInnerSerial,One slot,0,553.026,554.283,11.25,pass,195
+three rounds,1,TLCSailfish2 R3,Baseline,0,32768.976,33303.665,160.797,pass,560415
+three rounds,1,TLCSailfish2 R3,Manyan,0,29669.855,29927.019,86.75,pass,560415
+three rounds,1,TLCSailfish2 R3,Candidate,0,28644.164,29625.456,158.562,pass,560415
+three rounds,2,TLCSailfish2 R3,Manyan,0,30233.511,30863.332,90.109,pass,560415
+three rounds,2,TLCSailfish2 R3,Baseline,0,33013.124,33479.377,159.062,pass,560415
+three rounds,2,TLCSailfish2 R3,Candidate,0,28028.189,28173.397,161.172,pass,560415
+three rounds,3,TLCSailfish2 R3,Baseline,0,33359.257,34472.217,160.062,pass,560415
+three rounds,3,TLCSailfish2 R3,Candidate,0,28497.337,28977.306,157.016,pass,560415
+three rounds,3,TLCSailfish2 R3,Manyan,0,30119.417,30613.495,90.875,pass,560415
+three rounds,4,TLCSailfish2 R3,Candidate,0,28030.255,28145.332,160.344,pass,560415
+three rounds,4,TLCSailfish2 R3,Manyan,0,29956.66,32257.688,76.391,pass,560415
+three rounds,4,TLCSailfish2 R3,Baseline,0,33056.807,33189.507,161.594,pass,560415
+three rounds,5,TLCSailfish2 R3,Manyan,0,29823.526,29907.203,92.922,pass,560415
+three rounds,5,TLCSailfish2 R3,Baseline,0,32557.779,32590.545,161.25,pass,560415
+three rounds,5,TLCSailfish2 R3,Candidate,0,27594.702,27596.46,161.0,pass,560415
+short,1,TLCSailfish2 R2,Baseline,0,29.512,32.81,7.766,pass,1143
+short,1,TLCSailfish2 R2,Candidate,0,27.986,29.161,7.656,pass,1143
+short,1,TLCSailfish2 R2,Manyan,0,30.813,34.357,4.672,pass,1143
+short,1,TLCSailfish2 Probe,Baseline,0,4.605,6.956,7.188,violation,
+short,1,TLCSailfish2 Probe,Candidate,0,4.614,5.768,7.219,violation,
+short,1,TLCSailfish2 Probe,Manyan,0,4.302,5.737,4.516,violation,
+short,2,TLCSailfish2 R2,Candidate,0,27.592,28.738,7.75,pass,1143
+short,2,TLCSailfish2 R2,Manyan,0,29.975,31.673,4.688,pass,1143
+short,2,TLCSailfish2 R2,Baseline,0,28.775,29.887,7.953,pass,1143
+short,2,TLCSailfish2 Probe,Candidate,0,4.528,5.801,7.359,violation,
+short,2,TLCSailfish2 Probe,Manyan,0,4.129,5.53,4.516,violation,
+short,2,TLCSailfish2 Probe,Baseline,0,3.847,4.777,7.281,violation,
+short,3,TLCSailfish2 R2,Manyan,0,29.573,31.238,4.703,pass,1143
+short,3,TLCSailfish2 R2,Baseline,0,29.119,30.385,7.547,pass,1143
+short,3,TLCSailfish2 R2,Candidate,0,28.201,29.455,7.922,pass,1143
+short,3,TLCSailfish2 Probe,Manyan,0,4.633,6.157,4.5,violation,
+short,3,TLCSailfish2 Probe,Baseline,0,4.496,5.78,7.25,violation,
+short,3,TLCSailfish2 Probe,Candidate,0,4.166,5.008,7.422,violation,
+short,4,TLCSailfish2 R2,Baseline,0,28.694,29.691,7.656,pass,1143
+short,4,TLCSailfish2 R2,Candidate,0,27.665,28.859,7.719,pass,1143
+short,4,TLCSailfish2 R2,Manyan,0,30.176,32.066,4.688,pass,1143
+short,4,TLCSailfish2 Probe,Baseline,0,4.084,5.194,7.266,violation,
+short,4,TLCSailfish2 Probe,Candidate,0,3.735,4.626,7.328,violation,
+short,4,TLCSailfish2 Probe,Manyan,0,4.228,5.688,4.516,violation,
+short,5,TLCSailfish2 R2,Candidate,0,28.158,29.459,7.609,pass,1143
+short,5,TLCSailfish2 R2,Manyan,0,29.835,31.546,4.672,pass,1143
+short,5,TLCSailfish2 R2,Baseline,0,29.184,30.354,7.609,pass,1143
+short,5,TLCSailfish2 Probe,Candidate,0,4.289,5.222,7.203,violation,
+short,5,TLCSailfish2 Probe,Manyan,0,4.353,6.079,4.562,violation,
+short,5,TLCSailfish2 Probe,Baseline,0,4.048,5.008,7.344,violation,
+repeat,1,TLCSailfish2,Baseline,25000,736.682,738.18,14.938,incomplete,
+repeat,1,TLCSailfish2,Candidate,25000,657.418,658.518,15.219,incomplete,
+repeat,1,MCInnerSerial,Baseline,0,591.188,592.965,11.141,pass,195
+repeat,1,MCInnerSerial,Candidate,0,546.232,546.855,11.047,pass,195
+repeat,1,MCInnerSerial Probe,Baseline,0,4.411,6.299,7.875,violation,
+repeat,1,MCInnerSerial Probe,Candidate,0,4.148,5.06,7.812,violation,
+repeat,2,TLCSailfish2,Candidate,25000,643.828,644.661,15.141,incomplete,
+repeat,2,TLCSailfish2,Baseline,25000,737.381,737.379,15.828,incomplete,
+repeat,2,MCInnerSerial,Candidate,0,540.428,541.167,12.047,pass,195
+repeat,2,MCInnerSerial,Baseline,0,600.074,600.307,11.469,pass,195
+repeat,2,MCInnerSerial Probe,Candidate,0,4.704,5.898,7.812,violation,
+repeat,2,MCInnerSerial Probe,Baseline,0,4.426,5.562,7.953,violation,
+repeat,3,TLCSailfish2,Baseline,25000,732.133,731.926,15.594,incomplete,
+repeat,3,TLCSailfish2,Candidate,25000,652.697,651.895,15.578,incomplete,
+repeat,3,MCInnerSerial,Baseline,0,594.427,596.709,11.109,pass,195
+repeat,3,MCInnerSerial,Candidate,0,546.589,547.778,11.859,pass,195
+repeat,3,MCInnerSerial Probe,Baseline,0,4.346,5.279,7.859,violation,
+repeat,3,MCInnerSerial Probe,Candidate,0,3.796,4.637,7.781,violation,
+repeat,4,TLCSailfish2,Candidate,25000,660.501,662.822,15.469,incomplete,
+repeat,4,TLCSailfish2,Baseline,25000,742.403,745.93,14.406,incomplete,
+repeat,4,MCInnerSerial,Candidate,0,546.504,547.609,11.734,pass,195
+repeat,4,MCInnerSerial,Baseline,0,589.415,591.308,11.062,pass,195
+repeat,4,MCInnerSerial Probe,Candidate,0,4.768,5.823,7.828,violation,
+repeat,4,MCInnerSerial Probe,Baseline,0,4.813,5.705,7.859,violation,
+repeat,5,TLCSailfish2,Baseline,25000,740.621,745.408,15.266,incomplete,
+repeat,5,TLCSailfish2,Candidate,25000,659.001,701.094,15.547,incomplete,
+repeat,5,MCInnerSerial,Baseline,0,596.658,598.062,11.406,pass,195
+repeat,5,MCInnerSerial,Candidate,0,544.396,545.16,12.172,pass,195
+repeat,5,MCInnerSerial Probe,Baseline,0,4.701,5.859,7.984,violation,
+repeat,5,MCInnerSerial Probe,Candidate,0,4.428,5.544,7.938,violation,
+public,1,EWD840,Baseline,0,9.152,14.852,6.609,pass,302
+public,1,EWD840,Candidate,0,8.06,11.687,6.531,pass,302
+public,1,EWD840,Manyan,0,6.905,10.535,4.406,pass,302
+public,1,MCPaxosTiny,Baseline,0,148.66,151.212,9.875,pass,3921
+public,1,MCPaxosTiny,Candidate,0,150.635,151.613,10.219,pass,3921
+public,1,MCPaxosTiny,Manyan,0,160.126,162.123,7.141,pass,3921
+public,2,EWD840,Candidate,0,6.447,7.501,6.641,pass,302
+public,2,EWD840,Manyan,0,5.427,7.086,4.375,pass,302
+public,2,EWD840,Baseline,0,6.662,7.625,6.625,pass,302
+public,2,MCPaxosTiny,Candidate,0,146.845,147.581,10.344,pass,3921
+public,2,MCPaxosTiny,Manyan,0,159.558,161.385,7.219,pass,3921
+public,2,MCPaxosTiny,Baseline,0,147.603,148.418,10.672,pass,3921
+public,3,EWD840,Manyan,0,6.389,7.609,4.469,pass,302
+public,3,EWD840,Baseline,0,8.445,9.37,6.562,pass,302
+public,3,EWD840,Candidate,0,6.697,7.675,6.469,pass,302
+public,3,MCPaxosTiny,Manyan,0,163.338,173.286,7.312,pass,3921
+public,3,MCPaxosTiny,Baseline,0,153.232,194.415,10.328,pass,3921
+public,3,MCPaxosTiny,Candidate,0,149.386,150.251,10.234,pass,3921
+public,4,EWD840,Baseline,0,7.138,8.097,6.766,pass,302
+public,4,EWD840,Candidate,0,7.189,8.084,6.531,pass,302
+public,4,EWD840,Manyan,0,4.876,6.327,4.422,pass,302
+public,4,MCPaxosTiny,Baseline,0,148.695,149.49,10.531,pass,3921
+public,4,MCPaxosTiny,Candidate,0,149.529,150.527,10.406,pass,3921
+public,4,MCPaxosTiny,Manyan,0,163.77,166.079,7.188,pass,3921
+public,5,EWD840,Candidate,0,7.217,8.449,6.672,pass,302
+public,5,EWD840,Manyan,0,5.045,6.828,4.469,pass,302
+public,5,EWD840,Baseline,0,6.602,7.732,6.5,pass,302
+public,5,MCPaxosTiny,Candidate,0,147.242,148.244,10.391,pass,3921
+public,5,MCPaxosTiny,Manyan,0,160.616,162.874,7.203,pass,3921
+public,5,MCPaxosTiny,Baseline,0,149.308,150.103,10.75,pass,3921
