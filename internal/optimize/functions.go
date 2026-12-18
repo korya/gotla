@@ -42,6 +42,44 @@ func (a *analysis) functions() {
 	}
 }
 
+// Within Pair, both rows are fixed even when the successor is temporary.
+// Only group choices whose complete tree has no free locals. A source
+// location can denote different expressions after INSTANCE substitution.
+func (a *analysis) choices() {
+	if len(a.plan.Objects) == 0 {
+		return
+	}
+	first := make(map[string]int)
+	budget := 16 * len(a.original.Code)
+	for id, i := range a.plan.Program.Code {
+		if budget <= 0 || id%256 == 0 && a.ctx.Err() != nil {
+			return
+		}
+		if i.Op != p.Choose || i.ObjectSlot == 0 {
+			continue
+		}
+		k := key{code: a.original, remaining: min(256, budget)}
+		start := k.remaining
+		ok := k.visit(id)
+		budget -= start - k.remaining
+		if !ok {
+			continue
+		}
+		name := string(k.data)
+		prev, found := first[name]
+		if !found {
+			first[name] = int(i.ObjectSlot) - 1
+			continue
+		}
+		group := &a.plan.Objects[prev]
+		if group.PairSlot == 0 {
+			a.plan.PairSlots++
+			group.PairSlot = a.plan.PairSlots
+		}
+		a.plan.Objects[i.ObjectSlot-1].PairSlot = group.PairSlot
+	}
+}
+
 // Encode the complete ordered tree. Each operation has fixed arity or a
 // length prefix. Bound variables use introduction order, not source names.
 type key struct {
@@ -83,9 +121,11 @@ func (k *key) visit(id int) bool {
 				return false
 			}
 		}
+	case p.Length:
+		return k.visit(i.A)
 	case p.Equal, p.Apply, p.Range, p.Add, p.Less:
 		return k.visit(i.A) && k.visit(i.B)
-	case p.Function, p.Filter, p.Image:
+	case p.Function, p.Filter, p.Image, p.Choose, p.Exists, p.ForAll:
 		n := len(k.locals)
 		k.number(i.B - i.A - 1)
 		for _, g := range k.code.Args[i.A : i.B-1] {

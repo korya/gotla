@@ -40,8 +40,9 @@ type Input struct {
 }
 
 type ObjectInputs struct {
-	Keys  [3]Input
-	Count int
+	Keys     [3]Input
+	Count    int
+	PairSlot int // one-based slot for equivalent closed choices in a single transition
 }
 
 // A prefix cannot read the innermost bound variable. Tail stays in order.

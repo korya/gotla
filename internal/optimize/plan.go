@@ -28,6 +28,7 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 	a.operands()
 	a.paths()
 	a.dependencies()
+	a.choices()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

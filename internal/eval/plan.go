@@ -11,6 +11,7 @@ import (
 type execution struct {
 	recursion    *recursiveMemo
 	objects      []objectEntry
+	pairChoices  []choiceResult
 	savedObjects int
 	constants    []value.Word
 	positions    map[int][]uint8
@@ -33,6 +34,9 @@ func NewPlanned(plan *p.Plan) *Worker {
 		return w
 	}
 	w.exec = &execution{plan: plan}
+	if plan.PairSlots > 0 {
+		w.exec.pairChoices = make([]choiceResult, plan.PairSlots)
+	}
 	if len(plan.RecursiveMemo) != 0 {
 		w.exec.recursion = new(recursiveMemo)
 	}
