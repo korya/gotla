@@ -126,3 +126,109 @@ func TestRetainedRollback(t *testing.T) {
 	}
 	p.Reset(0)
 }
+
+func TestRetainedCollisionRollback(t *testing.T) {
+	var p Pool
+	for i := range 1023 {
+		p.Keep(p.Set([]Word{Int(i)}))
+		p.Reset(0)
+	}
+	// A tuple of one element and a set can have identical payloads.
+	// Force a collision across the boundary and require distinct handles.
+	prior := p.Keep(p.Tuple([]Word{Int(2)}))
+	target := []Word{Int(1), Int(2)}
+	mark := p.Retained()
+	if !slices.Equal(p.Items(prior), target) {
+		t.Fatal("collision fixture must share the same words")
+	}
+	h := Hash(target) ^ uint64(Set)
+	p.index[h] = prior
+	x := p.Set(target)
+	id := p.Keep(x)
+	if stableIndex(id) != mark || p.Keep(p.Set(target)) != id || !slices.Equal(p.Items(id), target) {
+		t.Fatal("failed exact lookup across the boundary")
+	}
+	p.Rollback(p.Retained())
+	if p.Keep(id) != id || p.Keep(x) != id || p.index[h] != id {
+		t.Fatal("no-op rollback changed the bucket")
+	}
+	p.Rollback(mark)
+	if p.index[h] != prior || !slices.Equal(p.Items(prior), target) {
+		t.Fatal("lost previous bucket head")
+	}
+	if p.Keep(p.Set([]Word{Int(-2)})) != id || p.Keep(x) == id || !slices.Equal(p.Items(p.Keep(x)), target) {
+		t.Fatal("stale canonical handle after slot reuse")
+	}
+}
+
+func TestDiscardedHandle(t *testing.T) {
+	var p Pool
+	id := p.Keep(p.Set([]Word{Int(1)}))
+	p.Rollback(0)
+	defer func() {
+		if recover() == nil {
+			t.Fatal("read a reserved slot as a live value")
+		}
+	}()
+	p.Items(id)
+}
+
+func BenchmarkRetainedEntries(b *testing.B) {
+	const size = 16384
+	b.Run("read", func(b *testing.B) {
+		var p Pool
+		var keys [size]Word
+		for i := range keys {
+			keys[i] = p.Keep(p.Set([]Word{Int(i)}))
+			p.Reset(0)
+		}
+		b.ReportAllocs()
+		for b.Loop() {
+			for i, key := range keys {
+				if p.Items(key)[0] != Int(i) {
+					b.Fatal(i)
+				}
+			}
+		}
+	})
+	b.Run("insert", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			var p Pool
+			for i := range size {
+				p.Keep(p.Set([]Word{Int(i)}))
+				p.Reset(0)
+			}
+			if p.Retained() != size {
+				b.Fatal(p.Retained())
+			}
+		}
+	})
+	b.Run("rollback", func(b *testing.B) {
+		var p Pool
+		b.ReportAllocs()
+		for b.Loop() {
+			for i := range 4097 {
+				p.Keep(p.Set([]Word{Int(i)}))
+				p.Reset(0)
+			}
+			if p.Retained() != 4097 {
+				b.Fatal(p.Retained())
+			}
+			p.Rollback(0)
+			if p.Retained() != 0 {
+				b.Fatal(p.Retained())
+			}
+		}
+	})
+	b.Run("tiny", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			var p Pool
+			p.Keep(p.Set([]Word{Int(1)}))
+			if p.Retained() != 1 {
+				b.Fatal(p.Retained())
+			}
+		}
+	})
+}

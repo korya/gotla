@@ -12,6 +12,7 @@ func nested(p *value.Pool, i int) value.Word {
 	return p.Tuple([]value.Word{x, x})
 }
 func TestComposite(t *testing.T) {
+	t.Run("capacity at a retained entry boundary", testCompositeBoundary)
 	var pool value.Pool
 	s := WithPool(New(t.Context(), 1, 128), &pool)
 	s.hash = func([]value.Word) uint64 { return 0 }
@@ -44,6 +45,49 @@ func TestComposite(t *testing.T) {
 		t.Fatal(mark, row, err)
 	}
 }
+
+func testCompositeBoundary(t *testing.T) {
+	var pool value.Pool
+	var ids [512]state.ID
+	s := WithPool(New(t.Context(), 1, 512), &pool)
+	s.hash = func([]value.Word) uint64 { return 0 }
+	for i := range ids {
+		id, fresh, err := s.Intern(state.View{nested(&pool, i)})
+		if err != nil || !fresh {
+			t.Fatal(i, err)
+		}
+		ids[i] = id
+		pool.Reset(0)
+	}
+	// Every row retained one set and a tuple using it twice.
+	if pool.Retained() != 1024 {
+		t.Fatal(pool.Retained())
+	}
+	for i := range 100 {
+		n := len(ids) + i
+		v := state.View{nested(&pool, n)}
+		if _, fresh, err := s.Intern(v); err != ErrCapacity || fresh || pool.Retained() != 1024 {
+			t.Fatal("capacity rollback", n, err, pool.Retained())
+		}
+		if !pool.Equal(v[0], nested(&pool, n)) {
+			t.Fatal("borrowed candidate changed", n)
+		}
+		pool.Reset(0)
+		for _, j := range []int{0, len(ids) - 1} {
+			x := nested(&pool, j)
+			id, fresh, err := s.Intern(state.View{x})
+			if id != ids[j] || fresh || err != nil || pool.Retained() != 1024 {
+				t.Fatal("duplicate at capacity", j, id, err)
+			}
+			row, err := s.Lookup(id)
+			if err != nil || !pool.Equal(row[0], x) {
+				t.Fatal("lost row", j, err)
+			}
+			pool.Reset(0)
+		}
+	}
+}
+
 func BenchmarkPromotion(b *testing.B) {
 	ctx := b.Context()
 	var retained, peak int

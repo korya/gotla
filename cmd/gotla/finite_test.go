@@ -395,16 +395,24 @@ Next == IF x = Root
 Valid == x[2] = {0, x[1]}
 NoReturn == [][x[1] # 1024 \/ x' # Root]_x`
 		c := project(t, src, "INVARIANT Valid")
-		if got := check(t, c, 0); got.Count != 1025 {
+		checks := []string{"Valid", "deadlock"}
+		if got := check(t, c, 0); got.Outcome != "pass" || got.Count != 1025 || !slices.Equal(got.Completed, checks) || len(got.Pending) != 0 {
 			t.Fatal(got)
 		}
-		if got := check(t, c, 2, "--max-states", "1000"); got.Cause != "state-limit" || !slices.Contains(got.Pending, "Valid") {
-			t.Fatal(got)
+		limited := check(t, c, 2, "--max-states", "1000")
+		if limited.Outcome != "incomplete" || limited.Cause != "state-limit" || len(limited.Completed) != 0 || !slices.Equal(limited.Pending, checks) {
+			t.Fatal(limited)
 		}
 		got := check(t, project(t, src, "INVARIANT Valid\nPROPERTY NoReturn"), 1)
-		if got.Kind != "action" || got.Property != "NoReturn" || got.Trace == nil || len(got.Trace.States) != 3 ||
-			got.Trace.States[0]["x"] != got.Trace.States[2]["x"] || !strings.Contains(got.Trace.States[1]["x"], "1024") {
+		if got.Outcome != "violation" || got.Kind != "action" || got.Property != "NoReturn" || got.Trace == nil ||
+			len(got.Trace.States) != 3 || len(got.Trace.Steps) != 3 {
 			t.Fatal(got)
+		}
+		actions := []string{"Init", "Next", "Next"}
+		for i, x := range []string{"<<0, {0}>>", "<<1024, {0, 1024}>>", "<<0, {0}>>"} {
+			if got.Trace.States[i]["x"] != x || got.Trace.Steps[i].Action != actions[i] {
+				t.Fatal("wrong counterexample", i, got.Trace)
+			}
 		}
 	})
 	t.Run("scratch reuse after a rejected subset or function forces an argument", func(t *testing.T) {
