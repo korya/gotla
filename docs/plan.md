@@ -123,6 +123,8 @@ The [symmetry store](milestones/packed-representatives.md) packs concrete repres
 
 The [value pool](milestones/value-entry-blocks.md) stores metadata in blocks to reduce memory spikes when retaining millions of distinct sets and functions. The [measurements](../experiments/milestone-6.5/retention/entry-blocks.md#production-results) compare equal state limits separately from exhaustive runs.
 
+The [trace table](milestones/hybrid-blocks.md) stores parent links in batches of fixed pages to reduce peak memory during large searches. The [comparison](../experiments/milestone-6.5/retention/hybrid-blocks/README.md#production-results) covers exhaustive searches, a state limit and long counterexamples.
+
 ### 7. Support Linux, formatting, and PlusCal translation
 
 Extend the [experimental Linux builds](../experiments/milestone-6/results.md#experimental-cross-builds) to full migration-suite coverage. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.
