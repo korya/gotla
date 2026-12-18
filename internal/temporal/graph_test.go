@@ -163,7 +163,11 @@ func benchmarkRing(b *testing.B, n state.ID) {
 	}
 }
 
-func BenchmarkLabel(b *testing.B) {
+func BenchmarkLabel(b *testing.B) { benchmarkLabel(b, false) }
+
+func BenchmarkFullNextLabel(b *testing.B) { benchmarkLabel(b, true) }
+
+func benchmarkLabel(b *testing.B, fullNext bool) {
 	var g Graph
 	if err := g.Record(0, 1, 0, true); err != nil {
 		b.Fatal(err)
@@ -174,7 +178,7 @@ func BenchmarkLabel(b *testing.B) {
 		}
 	}
 	row := state.View{0}
-	spec := &p.Temporal{Actions: []p.FairAction{{}}}
+	spec := &p.Temporal{Actions: []p.FairAction{{FullNext: fullNext}}}
 	e := Evaluator{Lookup: func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil }, Enabled: func(p.FairAction, state.View) (bool, error) { return true, nil }, Occurs: func(_ p.FairAction, a, b state.View) (bool, error) { return a[0] != b[0], nil }}
 	for b.Loop() {
 		if err := g.Label(b.Context(), spec, e); err != nil || !g.Edge(512, 1).Taken[0] {

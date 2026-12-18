@@ -167,6 +167,7 @@
       "BenchmarkBlockRecord":"Record a ring of 4097 vertices with synthetic stutters",
       "BenchmarkViewRecord":"Record 512 projected edges with retained successors","BenchmarkRecord":"Record a ring of 512 states and implicit stutters",
       "BenchmarkLabel":"Label a 512-state ring with one fair action",
+      "BenchmarkFullNextLabel":"Reuse the full next step while labeling a 512-state ring",
       "BenchmarkComponents/sparse":"Search 512 vertices and 512 edges for a missing mark",
       "BenchmarkComponents/dense":"Search 512 vertices and 32768 edges for a missing mark",
       "BenchmarkWalk":"Reconstruct a closed walk of 512 transitions"
