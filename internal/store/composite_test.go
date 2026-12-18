@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"testing"
 
 	"github.com/korya/gotla/internal/state"
@@ -13,6 +14,32 @@ func nested(p *value.Pool, i int) value.Word {
 }
 func TestComposite(t *testing.T) {
 	t.Run("capacity at a retained entry boundary", testCompositeBoundary)
+	t.Run("cancellation during index growth", func(t *testing.T) {
+		var pool value.Pool
+		var keys [24]value.Word
+		for i := range keys {
+			keys[i] = pool.Keep(pool.Set([]value.Word{value.Int(i)}))
+			pool.Reset(0)
+		}
+		// The child and parent are promoted before the store observes
+		// cancellation. Both promotions must be reversible across a split.
+		ctx, cancel := context.WithCancel(t.Context())
+		s := WithPool(New(ctx, 1, 0), &pool)
+		row := state.View{nested(&pool, 42)}
+		cancel()
+		if id, fresh, err := s.Intern(row); err != context.Canceled || fresh || id != 0 || pool.Retained() != len(keys) {
+			t.Fatal(id, fresh, err, pool.Retained())
+		}
+		for i, key := range keys {
+			if pool.Keep(pool.Set([]value.Word{value.Int(i)})) != key {
+				t.Fatal("lost value", i)
+			}
+		}
+		retry := WithPool(New(t.Context(), 1, 0), &pool)
+		if _, fresh, err := retry.Intern(row); err != nil || !fresh || pool.Retained() != len(keys)+2 {
+			t.Fatal("invalid retry after rollback", err, pool.Retained())
+		}
+	})
 	var pool value.Pool
 	s := WithPool(New(t.Context(), 1, 128), &pool)
 	s.hash = func([]value.Word) uint64 { return 0 }

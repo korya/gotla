@@ -142,18 +142,18 @@ func TestRetainedCollisionRollback(t *testing.T) {
 		t.Fatal("collision fixture must share the same words")
 	}
 	h := Hash(target) ^ uint64(Set)
-	p.index[h] = prior
+	forceHash(t, &p, prior, h)
 	x := p.Set(target)
 	id := p.Keep(x)
 	if stableIndex(id) != mark || p.Keep(p.Set(target)) != id || !slices.Equal(p.Items(id), target) {
 		t.Fatal("failed exact lookup across the boundary")
 	}
 	p.Rollback(p.Retained())
-	if p.Keep(id) != id || p.Keep(x) != id || p.index[h] != id {
+	if p.Keep(id) != id || p.Keep(x) != id || p.index.head(h) != id {
 		t.Fatal("no-op rollback changed the bucket")
 	}
 	p.Rollback(mark)
-	if p.index[h] != prior || !slices.Equal(p.Items(prior), target) {
+	if p.index.head(h) != prior || !slices.Equal(p.Items(prior), target) {
 		t.Fatal("lost previous bucket head")
 	}
 	if p.Keep(p.Set([]Word{Int(-2)})) != id || p.Keep(x) == id || !slices.Equal(p.Items(p.Keep(x)), target) {
