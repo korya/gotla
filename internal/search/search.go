@@ -89,10 +89,10 @@ func (t *traversal) visit(action state.ActionID, v state.View) error {
 			return err
 		}
 		if fresh {
-			if int(id) != len(t.parents)+1 {
+			if int(id) != t.parents.Len()+1 {
 				return errors.New("nonconsecutive state ID")
 			}
-			t.parents = append(t.parents, trace.Parent{From: t.id, Action: action})
+			t.parents.Append(trace.Parent{From: t.id, Action: action})
 		}
 	}
 	if fresh || !admitted {
@@ -167,15 +167,16 @@ func Explore(ctx context.Context, p *program.Program, steps Steps, visited Visit
 	if err != nil {
 		return result.Result{}, err
 	}
-	out := result.Result{Outcome: "pass", Count: len(t.parents), Exhaustive: true, Completed: p.Checks}
+	count := t.parents.Len()
+	out := result.Result{Outcome: "pass", Count: count, Exhaustive: true, Completed: p.Checks}
 	if p.Temporal != nil {
-		out, err = checks.Complete(ctx, len(t.parents))
+		out, err = checks.Complete(ctx, count)
 		if err != nil || out.Outcome != "pass" {
 			return out, err
 		}
 	}
 	if checks.Finished != nil {
-		if err = checks.Finished(len(t.parents), diameter); err != nil {
+		if err = checks.Finished(count, diameter); err != nil {
 			return result.Result{}, err
 		}
 	}
