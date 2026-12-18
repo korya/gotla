@@ -12,6 +12,7 @@ import (
 type dependencies struct {
 	plan   *p.Plan
 	object bool
+	filter bool
 	inputs p.ObjectInputs
 	left   int
 }
@@ -29,7 +30,12 @@ func (d *dependencies) visit(id int, bound []int) bool {
 	switch i.Op {
 	case p.Literal, p.Fixed:
 		return true
-	case p.Local, p.Field, p.Current, p.After:
+	case p.Local, p.Field, p.Current, p.After, p.Candidate:
+		// Candidate slots change during backtracking. Only powerset filters
+		// can snapshot their values before the next alternative.
+		if i.Op == p.Candidate && !d.filter {
+			return false
+		}
 		op := i.Op
 		if op == p.Field {
 			op = p.Local
@@ -140,7 +146,16 @@ func (a *analysis) dependencies() {
 			continue
 		}
 		switch i.Op {
-		case p.Record, p.Function, p.IndexCall, p.Choose:
+		case p.Record, p.Function, p.IndexCall, p.Choose, p.Filter:
+			limit := 128
+			if i.Op == p.Filter {
+				c := a.plan.Program
+				if i.B-i.A != 2 || c.Code[c.Bounds[c.Args[i.A]].Domain].Op != p.Power {
+					continue
+				}
+				// A relation filter can include several nested quantifiers.
+				limit = 256
+			}
 			if i.Op == p.IndexCall {
 				// Only cache calls that construct a collection. Scalar
 				// lookups can still qualify an enclosing predicate.
@@ -153,7 +168,7 @@ func (a *analysis) dependencies() {
 			if len(a.plan.Objects) >= maxSites {
 				continue
 			}
-			inputs, ok := a.inputs(id, true, 128, 10)
+			inputs, ok := a.inputs(id, true, limit, 10)
 			if !ok || inputs.Count == 0 {
 				continue
 			}
@@ -185,6 +200,7 @@ func (a *analysis) dependencies() {
 func (a *analysis) inputs(id int, object bool, limit, minimum int) (p.ObjectInputs, bool) {
 	start := min(limit, a.budget)
 	d := dependencies{plan: a.plan, left: start, object: object}
+	d.filter = object && a.plan.Program.Code[id].Op == p.Filter
 	ok := d.visit(id, nil)
 	used := start - d.left
 	a.budget -= used

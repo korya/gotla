@@ -169,13 +169,13 @@ The [original survey](experiments/milestone-6.5/results.md) covers 188 module an
 | --- | ---: |
 | [v0.2.0, original survey](experiments/milestone-6.5/lambda/pairs.csv) | 97/111 |
 | [Development build, same survey](experiments/milestone-6.5/extended/pairs.csv) | **111/111** |
-| [Development build, separate retries](experiments/milestone-6.5/extended/README.md#separate-retries) | **34/35** by default |
+| [Development build, separate retries](experiments/milestone-6.5/powersets/README.md#original-mcinnerserial) | **35/36** by default |
 
 We [independently verified 110 of the 111 agreements](experiments/milestone-6.5/results.md#deterministic-configurations). That includes 98 passes and all 12 violations. One model samples random graphs. Both tools reported a pass, but neither recorded which graphs it checked. A [separate control](experiments/milestone-6.5/extended/README.md#graph-control) checks identical inputs in both tools. Across all 188 pairs, verified coverage is **110/188 (58.5%)**.
 
-Of the 77 pairs without a conclusive result in the original survey, [separate retries](experiments/milestone-6.5/extended/README.md#separate-retries) recovered 35 repeatable TLC results. MCbtree and EWD998PCal now agree on verdicts and distinct state counts. [42 pairs still lack a reliable comparison](experiments/milestone-6.5/extended/README.md#remaining-configurations).
+Of the 77 pairs without a conclusive result in the original survey, [separate retries](experiments/milestone-6.5/extended/README.md#separate-retries) recovered 35 repeatable TLC results. [MCInnerSerial](experiments/milestone-6.5/powersets/README.md#original-mcinnerserial) brings the total to 36. Both tools passed the original two-process configuration with 195 states. Another 41 pairs still lack a reliable comparison.
 
-**MCDistributedReplicatedLog** returns incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation on the projected graph, bringing the separate comparison to 35/35. This verdict applies only to the projection.
+**MCDistributedReplicatedLog** returns incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation on the projected graph, bringing the separate comparison to 36/36. This verdict applies only to the projection.
 
 ## Performance against Manyan
 

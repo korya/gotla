@@ -153,6 +153,30 @@ func (p *Pool) Equal(a, b Word) bool {
 	return a == b || KindOf(a) >= Set && KindOf(b) >= Set && p.Compare(a, b) == 0
 }
 
+// Union merges two canonical sets directly into fresh scratch space.
+// A shared element advances both inputs and occupies one result slot.
+func (p *Pool) Union(a, b []Word) Word {
+	v, out := p.Alloc(Set, len(a)+len(b))
+	n := 0
+	for len(a) > 0 && len(b) > 0 {
+		d := p.Compare(a[0], b[0])
+		if d <= 0 {
+			out[n] = a[0]
+			a = a[1:]
+		} else {
+			out[n] = b[0]
+		}
+		if d >= 0 {
+			b = b[1:]
+		}
+		n++
+	}
+	n += copy(out[n:], a)
+	n += copy(out[n:], b)
+	p.scratch[(v^temporary)>>4].items = out[:n]
+	return v
+}
+
 func (p *Pool) Set(words []Word) Word {
 	v, a := p.Alloc(Set, len(words))
 	copy(a, words)

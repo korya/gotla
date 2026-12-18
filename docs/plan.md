@@ -17,7 +17,7 @@ Milestones 1 through 5 are complete for the [supported fragment](development.md#
 | [4.5. Interpreter optimization](milestones/milestone-4.5.md) | Complete | [Three safety workloads](../experiments/milestone-4.5/interpreter-results.md) meet the timing criterion. All three exceeded the memory limit in effect at that time. |
 | [5. Liveness and fairness](milestones/milestone-5.md) | Complete | [All public trials](../experiments/milestone-5/results.md) match expectations, including EWD840. |
 | [6. macOS release](milestones/milestone-6.md) | In progress | Complete qualification of the [v0.1.0 prerelease](../experiments/milestone-6/results.md). |
-| [6.5. TLC compatibility](milestones/milestone-6.5.md) | Complete | [Extended survey](../experiments/milestone-6.5/extended/README.md) records 111/111 matching verdicts, 110 independently verified. Separate retries match 34/35 by default and 35/35 with the projected VIEW check. Another 42 pairs lack a conclusive comparison. |
+| [6.5. TLC compatibility](milestones/milestone-6.5.md) | Complete | [Extended survey](../experiments/milestone-6.5/extended/README.md) records 111/111 matching verdicts, 110 independently verified. [Separate retries](../experiments/milestone-6.5/powersets/README.md#original-mcinnerserial) match 35/36 by default and 36/36 with the projected VIEW check. Another 41 pairs lack a conclusive comparison. |
 | [7–10. Further workflows](#subsequent-releases) | Planned | Qualify Linux, then add formatting, PlusCal translation and the remaining Java CLI workflows. |
 
 ## Completion criteria for every milestone

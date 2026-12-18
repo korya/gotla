@@ -35,6 +35,7 @@
 
 ### Changed
 
+- Reuse filtered powersets when the inputs repeat across candidate states. Merge sorted sets directly to reduce allocations during exploration.
 - Reuse changing transitions to check fairness when the fair action is the complete next step and its subscript covers every variable.
 - Speed up repeated `CHOOSE` lookups and functions that filter sequences with `SelectSeq`, especially when checking refinement between models.
 - Reduce peak memory during liveness and fairness checks by storing transitions in compact blocks and keeping labels separately.

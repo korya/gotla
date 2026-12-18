@@ -202,8 +202,7 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 			w.unsupported(id, "collection size")
 		}
 		if i.Op == p.Union {
-			out = append(out, a...)
-			out = append(out, b...)
+			return pool.Union(a, b)
 		} else {
 			for _, x := range a {
 				if w.has(b, x) == (i.Op == p.Intersect) {
@@ -228,7 +227,8 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 		return w.power(id, set(i.A))
 	case p.FunctionSpace, p.RecordSpace:
 		var keys []value.Word
-		var domains [][]value.Word
+		var smallDomains [4][]value.Word
+		domains := smallDomains[:0]
 		if i.Op == p.FunctionSpace {
 			keys = set(i.A)
 			vals := set(i.B)

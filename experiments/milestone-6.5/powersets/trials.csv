@@ -1,0 +1,167 @@
+Series,Trial,Model,Build,State cap,CPU ms,Elapsed ms,Peak MiB,Outcome,Distinct
+isolated,1,MCInnerSerial,master,150,133.137,132.311,12.016,incomplete,
+isolated,1,MCInnerSerial,Stream,150,137.715,362.275,11.734,incomplete,
+isolated,1,MCInnerSerial,Prune,150,37.867,39.945,11.156,incomplete,
+isolated,1,MCInnerSerial,Incremental,150,34.238,37.013,11.125,incomplete,
+isolated,1,MCInnerSerial,Specialize,150,16.995,19.64,11.047,incomplete,
+isolated,1,MCInnerSerial,Four together,150,16.211,19.089,9.969,incomplete,
+isolated,1,MCInnerSerial,Filter cache,150,14.114,17.029,9.891,incomplete,
+isolated,1,MCInnerSerial,Record domains,150,126.738,364.171,10.172,incomplete,
+isolated,1,MCInnerSerial,Sorted union,150,135.946,349.837,11.547,incomplete,
+isolated,1,MCInnerSerial,Candidate,150,14.347,23.28,9.719,incomplete,
+isolated,1,MCInnerSerial,All probes,150,11.089,16.537,9.703,incomplete,
+isolated,1,TLCSailfish2,master,10000,416.134,417.939,13.188,incomplete,
+isolated,1,TLCSailfish2,Stream,10000,409.866,410.869,13.625,incomplete,
+isolated,1,TLCSailfish2,Prune,10000,415.998,417.631,13.141,incomplete,
+isolated,1,TLCSailfish2,Incremental,10000,407.503,410.009,13.203,incomplete,
+isolated,1,TLCSailfish2,Specialize,10000,406.731,407.476,13.234,incomplete,
+isolated,1,TLCSailfish2,Four together,10000,406.644,407.113,13.625,incomplete,
+isolated,1,TLCSailfish2,Filter cache,10000,424.544,425.916,13.234,incomplete,
+isolated,1,TLCSailfish2,Record domains,10000,403.035,402.502,13.672,incomplete,
+isolated,1,TLCSailfish2,Sorted union,10000,389.935,390.384,12.344,incomplete,
+isolated,1,TLCSailfish2,Candidate,10000,389.733,391.585,12.125,incomplete,
+isolated,1,TLCSailfish2,All probes,10000,390.475,392.649,12.359,incomplete,
+isolated,2,MCInnerSerial,Stream,150,130.836,128.389,11.953,incomplete,
+isolated,2,MCInnerSerial,Prune,150,35.721,35.099,11.312,incomplete,
+isolated,2,MCInnerSerial,Incremental,150,32.561,32.639,11.5,incomplete,
+isolated,2,MCInnerSerial,Specialize,150,13.455,14.295,10.359,incomplete,
+isolated,2,MCInnerSerial,Four together,150,13.418,14.292,10.188,incomplete,
+isolated,2,MCInnerSerial,Filter cache,150,11.639,12.44,10.203,incomplete,
+isolated,2,MCInnerSerial,Record domains,150,121.752,122.678,9.938,incomplete,
+isolated,2,MCInnerSerial,Sorted union,150,131.542,129.236,12.188,incomplete,
+isolated,2,MCInnerSerial,Candidate,150,10.522,11.733,8.344,incomplete,
+isolated,2,MCInnerSerial,All probes,150,8.952,9.405,9.719,incomplete,
+isolated,2,MCInnerSerial,master,150,132.299,130.104,11.797,incomplete,
+isolated,2,TLCSailfish2,Stream,10000,420.372,426.148,13.391,incomplete,
+isolated,2,TLCSailfish2,Prune,10000,405.924,406.271,13.047,incomplete,
+isolated,2,TLCSailfish2,Incremental,10000,399.809,402.592,13.203,incomplete,
+isolated,2,TLCSailfish2,Specialize,10000,397.924,398.317,13.438,incomplete,
+isolated,2,TLCSailfish2,Four together,10000,406.976,407.748,13.562,incomplete,
+isolated,2,TLCSailfish2,Filter cache,10000,421.998,423.306,13.141,incomplete,
+isolated,2,TLCSailfish2,Record domains,10000,419.839,420.073,13.203,incomplete,
+isolated,2,TLCSailfish2,Sorted union,10000,394.039,394.94,12.219,incomplete,
+isolated,2,TLCSailfish2,Candidate,10000,397.12,398.049,12.453,incomplete,
+isolated,2,TLCSailfish2,All probes,10000,387.054,387.902,12.672,incomplete,
+isolated,2,TLCSailfish2,master,10000,419.377,421.043,13.281,incomplete,
+isolated,3,MCInnerSerial,Prune,150,34.832,34.95,11.391,incomplete,
+isolated,3,MCInnerSerial,Incremental,150,32.123,31.861,11.609,incomplete,
+isolated,3,MCInnerSerial,Specialize,150,13.453,14.403,10.359,incomplete,
+isolated,3,MCInnerSerial,Four together,150,12.967,13.691,10.266,incomplete,
+isolated,3,MCInnerSerial,Filter cache,150,11.325,11.903,9.844,incomplete,
+isolated,3,MCInnerSerial,Record domains,150,120.571,121.573,9.703,incomplete,
+isolated,3,MCInnerSerial,Sorted union,150,131.132,128.995,12.422,incomplete,
+isolated,3,MCInnerSerial,Candidate,150,10.111,11.271,8.297,incomplete,
+isolated,3,MCInnerSerial,All probes,150,8.022,8.898,9.734,incomplete,
+isolated,3,MCInnerSerial,master,150,134.667,133.138,11.984,incomplete,
+isolated,3,MCInnerSerial,Stream,150,132.179,129.865,11.75,incomplete,
+isolated,3,TLCSailfish2,Prune,10000,405.531,405.639,13.156,incomplete,
+isolated,3,TLCSailfish2,Incremental,10000,399.976,399.894,13.578,incomplete,
+isolated,3,TLCSailfish2,Specialize,10000,402.454,403.138,13.375,incomplete,
+isolated,3,TLCSailfish2,Four together,10000,419.029,434.672,13.281,incomplete,
+isolated,3,TLCSailfish2,Filter cache,10000,429.871,430.232,13.688,incomplete,
+isolated,3,TLCSailfish2,Record domains,10000,419.52,437.072,13.469,incomplete,
+isolated,3,TLCSailfish2,Sorted union,10000,393.271,394.852,12.422,incomplete,
+isolated,3,TLCSailfish2,Candidate,10000,392.466,400.541,12.25,incomplete,
+isolated,3,TLCSailfish2,All probes,10000,383.058,384.221,12.781,incomplete,
+isolated,3,TLCSailfish2,master,10000,420.098,421.967,13.203,incomplete,
+isolated,3,TLCSailfish2,Stream,10000,419.686,426.432,13.234,incomplete,
+isolated,4,MCInnerSerial,Incremental,150,35.147,37.159,11.328,incomplete,
+isolated,4,MCInnerSerial,Specialize,150,14.953,15.884,10.656,incomplete,
+isolated,4,MCInnerSerial,Four together,150,14.227,14.675,10.453,incomplete,
+isolated,4,MCInnerSerial,Filter cache,150,13.649,15.043,10.094,incomplete,
+isolated,4,MCInnerSerial,Record domains,150,124.429,127.401,9.531,incomplete,
+isolated,4,MCInnerSerial,Sorted union,150,132.497,129.47,11.719,incomplete,
+isolated,4,MCInnerSerial,Candidate,150,11.4,12.093,9.641,incomplete,
+isolated,4,MCInnerSerial,All probes,150,7.382,8.578,8.438,incomplete,
+isolated,4,MCInnerSerial,master,150,131.081,128.53,11.922,incomplete,
+isolated,4,MCInnerSerial,Stream,150,130.471,128.844,11.688,incomplete,
+isolated,4,MCInnerSerial,Prune,150,34.785,34.907,11.562,incomplete,
+isolated,4,TLCSailfish2,Incremental,10000,399.824,400.538,13.266,incomplete,
+isolated,4,TLCSailfish2,Specialize,10000,404.354,406.054,13.172,incomplete,
+isolated,4,TLCSailfish2,Four together,10000,406.13,406.799,12.734,incomplete,
+isolated,4,TLCSailfish2,Filter cache,10000,421.658,423.013,13.219,incomplete,
+isolated,4,TLCSailfish2,Record domains,10000,419.026,420.284,13.344,incomplete,
+isolated,4,TLCSailfish2,Sorted union,10000,391.191,391.691,12.203,incomplete,
+isolated,4,TLCSailfish2,Candidate,10000,394.279,395.551,12.156,incomplete,
+isolated,4,TLCSailfish2,All probes,10000,378.533,379.75,12.234,incomplete,
+isolated,4,TLCSailfish2,master,10000,413.832,414.846,13.062,incomplete,
+isolated,4,TLCSailfish2,Stream,10000,412.426,414.311,13.406,incomplete,
+isolated,4,TLCSailfish2,Prune,10000,405.046,406.139,13.297,incomplete,
+isolated,5,MCInnerSerial,Specialize,150,12.988,13.934,10.234,incomplete,
+isolated,5,MCInnerSerial,Four together,150,13.482,14.013,10.656,incomplete,
+isolated,5,MCInnerSerial,Filter cache,150,11.253,12.002,10.234,incomplete,
+isolated,5,MCInnerSerial,Record domains,150,122.134,123.434,9.891,incomplete,
+isolated,5,MCInnerSerial,Sorted union,150,132.361,131.138,12.609,incomplete,
+isolated,5,MCInnerSerial,Candidate,150,10.312,11.367,8.375,incomplete,
+isolated,5,MCInnerSerial,All probes,150,6.877,7.77,8.406,incomplete,
+isolated,5,MCInnerSerial,master,150,131.246,129.371,12.047,incomplete,
+isolated,5,MCInnerSerial,Stream,150,131.295,129.068,12.656,incomplete,
+isolated,5,MCInnerSerial,Prune,150,37.956,38.508,11.516,incomplete,
+isolated,5,MCInnerSerial,Incremental,150,35.072,35.173,11.078,incomplete,
+isolated,5,TLCSailfish2,Specialize,10000,404.011,405.248,13.109,incomplete,
+isolated,5,TLCSailfish2,Four together,10000,411.198,412.259,13.219,incomplete,
+isolated,5,TLCSailfish2,Filter cache,10000,419.221,420.226,13.469,incomplete,
+isolated,5,TLCSailfish2,Record domains,10000,414.509,416.152,13.172,incomplete,
+isolated,5,TLCSailfish2,Sorted union,10000,392.131,394.1,12.453,incomplete,
+isolated,5,TLCSailfish2,Candidate,10000,389.401,399.561,12.234,incomplete,
+isolated,5,TLCSailfish2,All probes,10000,383.055,386.172,12.625,incomplete,
+isolated,5,TLCSailfish2,master,10000,414.407,415.638,13.234,incomplete,
+isolated,5,TLCSailfish2,Stream,10000,420.191,421.86,13.297,incomplete,
+isolated,5,TLCSailfish2,Prune,10000,404.141,405.737,13.219,incomplete,
+isolated,5,TLCSailfish2,Incremental,10000,408.234,409.079,13.406,incomplete,
+generated,1,MCInnerSerial,Generate,150,13.521,325.532,9.984,incomplete,
+generated,1,TLCSailfish2,Generate,10000,413.286,413.38,13.422,incomplete,
+generated,2,MCInnerSerial,Generate,150,11.247,12.007,10.391,incomplete,
+generated,2,TLCSailfish2,Generate,10000,408.134,408.379,12.781,incomplete,
+generated,3,MCInnerSerial,Generate,150,11.298,12.339,9.922,incomplete,
+generated,3,TLCSailfish2,Generate,10000,410.357,410.445,13.5,incomplete,
+generated,4,MCInnerSerial,Generate,150,11.155,11.876,10.016,incomplete,
+generated,4,TLCSailfish2,Generate,10000,402.448,402.682,13.062,incomplete,
+generated,5,MCInnerSerial,Generate,150,11.445,12.655,10.25,incomplete,
+generated,5,TLCSailfish2,Generate,10000,410.781,410.997,13.422,incomplete,
+long-base,1,MCInnerSerial,master,,240622.89,240010.983,42.422,timeout,
+long,1,MCInnerSerial,Manyan,,204109.732,205620.689,50.531,pass,195
+full,1,MCInnerSerial,Candidate,,591.917,595.851,11.203,pass,195
+full,2,MCInnerSerial,Candidate,,595.203,598.15,11.391,pass,195
+full,3,MCInnerSerial,Candidate,,579.675,583.774,11.656,pass,195
+full,4,MCInnerSerial,Candidate,,586.469,587.681,10.953,pass,195
+full,5,MCInnerSerial,Candidate,,577.676,579.125,11.219,pass,195
+small,1,MCInnerSerial one process,master,,14.153,17.217,9.547,pass,9
+small,1,MCInnerSerial one process,Candidate,,5.144,6.874,7.953,pass,9
+small,1,MCInnerSerial one process,Manyan,,8.25,11.121,4.734,pass,9
+small,1,TLCSailfish2 two rounds,master,,44.263,45.539,9.391,pass,1143
+small,1,TLCSailfish2 two rounds,Candidate,,39.787,40.63,7.812,pass,1143
+small,1,TLCSailfish2 two rounds,Manyan,,30.955,32.471,4.734,pass,1143
+small,2,MCInnerSerial one process,Candidate,,5.064,5.995,8.109,pass,9
+small,2,MCInnerSerial one process,Manyan,,7.041,8.399,4.75,pass,9
+small,2,MCInnerSerial one process,master,,12.097,13.869,9.609,pass,9
+small,2,TLCSailfish2 two rounds,Candidate,,39.103,40.18,7.891,pass,1143
+small,2,TLCSailfish2 two rounds,Manyan,,30.699,32.388,4.688,pass,1143
+small,2,TLCSailfish2 two rounds,master,,45.598,46.444,9.359,pass,1143
+small,3,MCInnerSerial one process,Manyan,,7.27,8.864,4.719,pass,9
+small,3,MCInnerSerial one process,master,,11.029,11.662,9.359,pass,9
+small,3,MCInnerSerial one process,Candidate,,4.835,5.721,8.109,pass,9
+small,3,TLCSailfish2 two rounds,Manyan,,29.651,31.282,4.672,pass,1143
+small,3,TLCSailfish2 two rounds,master,,45.208,46.645,9.438,pass,1143
+small,3,TLCSailfish2 two rounds,Candidate,,43.905,48.601,7.75,pass,1143
+small,4,MCInnerSerial one process,master,,14.101,14.984,9.422,pass,9
+small,4,MCInnerSerial one process,Candidate,,5.136,6.106,7.812,pass,9
+small,4,MCInnerSerial one process,Manyan,,7.659,9.154,4.766,pass,9
+small,4,TLCSailfish2 two rounds,master,,44.397,45.394,9.406,pass,1143
+small,4,TLCSailfish2 two rounds,Candidate,,40.706,41.9,7.828,pass,1143
+small,4,TLCSailfish2 two rounds,Manyan,,30.058,31.878,4.672,pass,1143
+small,5,MCInnerSerial one process,Candidate,,5.063,6.043,8.094,pass,9
+small,5,MCInnerSerial one process,Manyan,,7.344,8.837,4.797,pass,9
+small,5,MCInnerSerial one process,master,,11.773,12.435,9.578,pass,9
+small,5,TLCSailfish2 two rounds,Candidate,,39.096,40.382,7.672,pass,1143
+small,5,TLCSailfish2 two rounds,Manyan,,29.825,31.51,4.703,pass,1143
+small,5,TLCSailfish2 two rounds,master,,44.408,45.043,9.516,pass,1143
+middle,1,TLCSailfish2 three rounds,master,,50195.98,50286.823,377.25,pass,560415
+middle,1,TLCSailfish2 three rounds,Candidate,,46788.996,46943.836,241.031,pass,560415
+middle,1,TLCSailfish2 three rounds,Manyan,,30571.13,30710.82,85.141,pass,560415
+generated-full,1,MCInnerSerial,Generate,,709.562,694.502,40.828,pass,195
+generated-full,1,MCInnerSerial,Four together,,4979.098,4969.765,41.641,pass,195
+generated-full,1,MCInnerSerial,All probes,,249.04,252.552,11.062,pass,195
+generated-full,1,TLCSailfish2 two rounds,Generate,,43.45,45.389,9.594,pass,1143
+generated-full,1,TLCSailfish2 two rounds,Four together,,44.007,46.006,9.359,pass,1143
+generated-full,1,TLCSailfish2 two rounds,All probes,,38.979,40.291,7.672,pass,1143

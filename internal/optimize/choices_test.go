@@ -87,3 +87,33 @@ func BenchmarkChoicePlan(b *testing.B) {
 		}
 	}
 }
+
+// {s \in SUBSET x' : Cardinality(s) + k = x + 1}
+func TestPowerDependencies(t *testing.T) {
+	c := &p.Program{Composite: true, Locals: 2, Variables: []string{"x"},
+		Bounds: []p.Bound{{Domain: 1, Slots: []int{0}}}, Args: []int{0, 9},
+		Code: []p.Instr{{Op: p.Candidate}, {Op: p.Power}, {Op: p.Local}, {Op: p.Size, A: 2}, {Op: p.Local, A: 1}, {Op: p.Add, A: 3, B: 4},
+			{Op: p.Current}, {Value: value.Int(1)}, {Op: p.Add, A: 6, B: 7}, {Op: p.Equal, A: 5, B: 8}, {Op: p.Filter, B: 2}}}
+	plan, err := Analyze(t.Context(), c)
+	want := [3]p.Input{{Op: p.Candidate}, {Op: p.Local, Slot: 1}, {Op: p.Current}}
+	if err != nil || len(plan.Objects) != 1 || plan.Objects[0].Keys != want || plan.Objects[0].Count != 3 || plan.Program.Code[10].ObjectSlot == 0 || c.Code[10].ObjectSlot != 0 {
+		t.Fatal(plan, err)
+	}
+	for _, op := range []p.Op{p.After, p.Print, p.Candidate} {
+		c.Code[7] = p.Instr{Op: op, A: 1}
+		plan, err = Analyze(t.Context(), c)
+		if err != nil || len(plan.Objects) != 0 {
+			t.Fatal(op, plan, err)
+		}
+	}
+	c.Code[7] = p.Instr{Value: value.Int(1)}
+	c.Code[9].Effect = true
+	if plan, err = Analyze(t.Context(), c); err != nil || len(plan.Objects) != 0 {
+		t.Fatal("effectful test", plan, err)
+	}
+	c.Code[9].Effect = false
+	c.Code[10].Op = p.Choose
+	if plan, err = Analyze(t.Context(), c); err != nil || len(plan.Objects) != 0 {
+		t.Fatal("candidate outside filter", plan, err)
+	}
+}

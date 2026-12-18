@@ -101,6 +101,39 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("powerset filter across candidate assignments", func(t *testing.T) {
+		const src = `VARIABLES x, y
+Init == x = {1} /\ y = {}
+Next == /\ \E n \in 1..3 : x' = {n, n+1}
+        /\ y' \in SUBSET x'
+        /\ \E S \in {a \in SUBSET x' : Cardinality(a) = 1 /\ a \subseteq x'} : S = y'
+OK == y \subseteq x /\ Cardinality(y) <= 1
+NoFour == 4 \notin y`
+		if got := check(t, project(t, src, "INVARIANT OK"), 0); got.Count != 7 {
+			t.Fatal(got)
+		}
+		got := check(t, project(t, src, "INVARIANT OK NoFour"), 1)
+		if got.Property != "NoFour" || got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.States[1]["y"] != "{4}" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("powerset filter error after a cached candidate", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x = 0
+Next == /\ x' \in 1..2
+        /\ \E k \in 1..2 :
+             \E S \in {s \in SUBSET {x'} : Cardinality(s) \div (2-x') = 0} : S = {}`, "")
+		if got := check(t, c, 3); got.Kind != "evaluation" || !strings.Contains(got.Message, "positive divisor") {
+			t.Fatal(got)
+		}
+	})
+	t.Run("powerset filter preserves effects", func(t *testing.T) {
+		c := project(t, cycle+`F == {a \in SUBSET {x} : PrintT(Cardinality(a)) /\ a \subseteq {x}}
+OK == Cardinality(F)=2 /\ Cardinality(F)=2`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 3 || strings.Join(got.Values, ",") != "0,1,0,1,0,1,0,1,0,1,0,1" {
+			t.Fatal(got)
+		}
+	})
 	t.Run("choices on every transition", func(t *testing.T) {
 		const choices = `VARIABLE x
 Init == x = 0

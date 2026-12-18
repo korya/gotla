@@ -204,3 +204,46 @@ func TestInternText(t *testing.T) {
 		t.Fatal("lost existing value")
 	}
 }
+
+func TestUnion(t *testing.T) {
+	var p Pool
+	words := []Word{Int(-1), Int(0), Int(4), p.Tuple([]Word{Int(1)}), p.Set([]Word{Int(2)})}
+	domain := func(mask int) []Word {
+		var a []Word
+		for i, x := range words {
+			if mask&(1<<i) != 0 {
+				a = append(a, x)
+			}
+		}
+		return p.Items(p.Set(a))
+	}
+	mark := p.Mark()
+	for i := range 1 << len(words) {
+		for j := range 1 << len(words) {
+			a, b := domain(i), domain(j)
+			left, right := slices.Clone(a), slices.Clone(b)
+			got := p.Union(a, b)
+			want := p.Set(slices.Concat(left, right))
+			if !p.Equal(got, want) || !slices.Equal(a, left) || !slices.Equal(b, right) {
+				t.Fatal(i, j)
+			}
+			p.Reset(mark)
+		}
+	}
+}
+
+func BenchmarkUnion(b *testing.B) {
+	var p Pool
+	var left, right []Word
+	for i := range 24 {
+		left = append(left, Int(2*i))
+		right = append(right, Int(3*i))
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		if len(p.Items(p.Union(left, right))) != 40 {
+			b.Fatal("wrong cardinality")
+		}
+		p.Reset(0)
+	}
+}

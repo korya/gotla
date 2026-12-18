@@ -35,7 +35,7 @@ const (
 
 // Input identifies a worker slot, including which state it belongs to.
 type Input struct {
-	Op   Op // Current, After or Local
+	Op   Op // Current, Candidate, After or Local
 	Slot int
 }
 
