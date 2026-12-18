@@ -122,7 +122,8 @@ func (x *product) reach(ctx context.Context, roots []state.ID, avoid bool) ([]ro
 			return nil, err
 		}
 		v := queue[j]
-		for i, e := range x.g.Out(v) {
+		for i := range x.g.OutDegree(v) {
+			e := x.g.Edge(v, i)
 			if i%256 == 0 && ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
@@ -228,9 +229,8 @@ func (x *product) components(ctx context.Context) (*Witness, error) {
 			}
 			f := &dfs[len(dfs)-1]
 			v := f.id
-			out := x.g.Out(v)
-			if f.next < len(out) {
-				e := out[f.next]
+			if f.next < x.g.OutDegree(v) {
+				e := x.g.Edge(v, f.next)
 				f.next++
 				t := e.To
 				if index[t] < 0 || !x.permitted(e) || !x.allowed(t) {
@@ -308,7 +308,8 @@ func (x *product) accept(ctx context.Context, component []state.ID, member []boo
 		}
 		facts := x.g.Facts(v)
 		en := facts.Enabled
-		for i, e := range x.g.Out(v) {
+		for i := range x.g.OutDegree(v) {
+			e := x.g.Edge(v, i)
 			if i%256 == 0 && ctx.Err() != nil {
 				return nil, ctx.Err()
 			}

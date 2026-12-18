@@ -35,6 +35,7 @@
 
 ### Changed
 
+- Reduce peak memory during liveness and fairness checks by storing transitions in compact blocks and keeping labels separately.
 - Generate subsets in canonical order and reuse scratch space for rejected subsets in pure filters.
 - Reduce repeated instruction reads during exploration and reuse the fairness callback to avoid an allocation per enabledness check.
 - Test membership in pure filtered powersets directly without enumerating every subset.

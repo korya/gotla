@@ -43,7 +43,7 @@ func (x *product) walk(ctx context.Context, required []link, member []bool) (*Wi
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		edge := x.g.Out(l.from)[l.index]
+		edge := x.g.Edge(l.from, l.index)
 		w.Edges = append(w.Edges, l.index)
 		w.States = append(w.States, edge.To)
 		target := required[(j+1)%len(required)].from
@@ -67,7 +67,8 @@ func (x *product) connect(ctx context.Context, w *Witness, start, target state.I
 			return err
 		}
 		v := queue[head]
-		for i, e := range x.g.Out(v) {
+		for i := range x.g.OutDegree(v) {
+			e := x.g.Edge(v, i)
 			if member[e.To] && parents[e.To].from == 0 && x.permitted(e) {
 				parents[e.To] = route{v, uint32(i)}
 				queue = append(queue, e.To)
@@ -116,11 +117,11 @@ func validate(ctx context.Context, g Reader, m Monitor, w *Witness) error {
 		if j == len(w.States) {
 			j = w.Loop - 1
 		}
-		out, k := g.Out(v), w.Edges[i]
-		if k < 0 || k >= len(out) {
+		k := w.Edges[i]
+		if k < 0 || k >= g.OutDegree(v) {
 			return invalid
 		}
-		edge := out[k]
+		edge := g.Edge(v, k)
 		if edge.To != w.States[j] || i >= w.Loop-1 && !m.satisfiesSuffix(edge) {
 			return invalid
 		}
