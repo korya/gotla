@@ -145,3 +145,18 @@ The [publication run](https://github.com/korya/gotla/actions/runs/49984157857) r
 | `gotla_0.2.0_darwin_arm64.zip` | `16a412b6c085cbfbb5be62bb3fda79da45285ecfc67f8dfd0d80f94029540e6a` |
 | `gotla` | `5074b32b9899a9755a770790d04fe78e7837502cfa2c22a23f476128e01861a0` |
 | `SHA256SUMS-archives` | `65f83dc5d82cca5520a6e86a8790af364214fb41d27b4e4cc9a9c1b8af3f8a5f` |
+
+## v0.3.0
+
+gotla v0.3.0 targets Apple Silicon. Linux and Windows builds for x86-64 and ARM64 remain experimental.
+
+- Use `gotla validate` to load TLA+ modules and resolve names.
+- Use `gotla check` with a TLC configuration to check invariants, actions, deadlocks and supported liveness and fairness properties.
+- Use `--json` for CI. Exit 2 means the check was incomplete.
+- Use [`--temporal-view`](../../docs/development.md#temporal-checks-with-view) to check liveness on a projected graph. A loop in the projection can pass through different concrete states.
+
+The [compatibility report](../milestone-6.5/reassessment/README.md) separates repeatable TLC comparisons from open configurations. The [release procedure](../../docs/release.md) describes the platform checks.
+
+The maintainer approved two exceptions for v0.3.0. No dedicated clean Mac runner was available for first-launch testing. The publisher checks the rebuilt archives against its own manifest before upload. We compare all seven public files with the rehearsal after publication.
+
+The macOS binary has an ad hoc signature. It lacks Developer ID signing and Apple notarization.

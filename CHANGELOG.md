@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-18
+
+gotla v0.3.0 supports more existing TLC configurations and reduces memory use during liveness checks. You can compose actions, customize counterexamples with `ALIAS` and check `POSTCONDITION` after a successful search.
+
+Use `--temporal-view` only when you want a liveness verdict for the projected graph. The loop can repeat in the view while the concrete states keep changing. Without this flag, gotla reports an incomplete check if a projection merges distinct states.
+
+See [supported workflows and release checks](https://github.com/korya/gotla/blob/master/experiments/milestone-6/results.md#v030) and [TLC compatibility limits](https://github.com/korya/gotla/blob/v0.3.0/docs/development.md#compatibility-limits).
+
 ### Added
 
 - Check whether a path connects two nodes in a finite graph when a model quantifies over `Seq`. This lets YoYoAllGraphs and MCEWD687a run without enumerating every sequence.
@@ -19,7 +27,7 @@
 - Use conditional permutation groups in `SYMMETRY`, including helpers that return `{}` for small domains.
 - Define and use infix operators such as `\prec`, `++`, `^^`, `&` and `|`, cite them in proof definitions and pass set intersection or union as an operator argument.
 - Use `ALIAS` to display extra counterexample fields alongside replayable states. JSON includes `trace.aliases` when configured. A display error preserves the violation and reports `_ALIASEvalError`.
-- Use pure computed `VIEW` expressions. Temporal checks stop as incomplete if two distinct reachable states share a view.
+- Use pure computed `VIEW` expressions. By default, temporal checks stop as incomplete if two distinct reachable states share a view.
 - Check response properties written as `[](P => <>Q)` and fairness with qualified subscripts such as `WF_R!vars(R!Next)`.
 - Check sequence membership inside nested function ranges and record fields without enumerating `Seq`.
 - Repeated parameter-free local imports can share a declaration. Configuration replacements can call the original definition through a named `LET` instance.
@@ -53,6 +61,16 @@
 - Nested applications of the same recursive local function now use their own captured arguments.
 - Qualified references such as `P(graph)!Reachable` now bind each instance argument at its use. As in TLC, `INSTANCE` imports definitions without adding the module's assumptions to the caller. `EXTENDS` still inherits assumptions.
 - Chained Cartesian products now generate flat tuples. Use parentheses for nested pairs. Product membership evaluates every factor so an early mismatch cannot hide a later evaluation error.
+
+### Installation
+
+Choose `darwin_arm64` for Apple Silicon. Linux and Windows builds are experimental. Choose `amd64` for x86-64 or `arm64` for 64-bit ARM. Verify the ZIP against `SHA256SUMS-archives` before extracting it.
+
+The macOS binary has an ad hoc signature without Developer ID signing or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+
+### Release checks
+
+The dedicated clean Mac runner was unavailable for first-launch testing. The publisher checks its rebuild against its own manifest before uploading. We compare all seven public files with the rehearsal after publication.
 
 ## [0.2.0] - 2026-12-17
 
