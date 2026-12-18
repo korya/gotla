@@ -117,6 +117,8 @@ Use the [Milestone 6.5 blueprint](milestones/milestone-6.5.md) to compare unmodi
 
 **Done when** each exhaustive pair has a recorded outcome and a reviewed compatibility report ranks the gaps. Fix at least one confirmed blocker with regression tests. Preserve verified matches and resolve every observed false pass.
 
+The [finite-space follow-up](milestones/finite-spaces.md) completes [three more unchanged inputs](../experiments/milestone-6.5/finite-spaces/results.md). They still need repeatable TLC verdicts before they count as agreements.
+
 ### 7. Support Linux, formatting, and PlusCal translation
 
 Extend the [experimental Linux builds](../experiments/milestone-6/results.md#experimental-cross-builds) to full migration-suite coverage. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.

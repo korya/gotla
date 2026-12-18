@@ -211,6 +211,12 @@ flowchart LR
     W --> S
 ```
 
+The compiler can attach a [finite filter description](milestones/finite-spaces.md) to a filter instruction. It checks the lowered operations, slots, range bounds and recursive call target. The description holds only IDs and scalar values. The original instructions remain available when a worker cannot use the shortcut. Both evaluator modes read the same immutable descriptions.
+
+A direct initial assignment borrows one record through the synchronous search callback. Search promotes admitted values before the callback returns. The worker rolls back the assignment, restores the locals and checks for borrowed scratch before reuse. Membership binds only the supplied candidate. Neither operation caches a partial set.
+
+An ordered function filter builds a concrete set because its caller may enumerate or print it. The worker visits only prefixes that can reach the required sum. It checks the original predicate at each leaf and charges work and retained keys separately. The enclosing constant becomes ready only after the complete set returns.
+
 The optimizer copies the instruction slice on the first rewrite. It preserves instruction IDs and follows the original body for diagnostics. Stable references can bypass redundant argument slots. Recursive parameters keep their own slots. The planner chooses the lookup, comparison and Boolean paths once.
 
 It specializes a record filter only when both clauses compare fields of the bound record with literals or locals. The second comparison still runs only if the first succeeds. Other predicates retain their original evaluation order.
