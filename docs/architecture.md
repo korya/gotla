@@ -223,6 +223,8 @@ The optimizer copies the instruction slice on the first rewrite. It preserves in
 
 It specializes a record filter only when both clauses compare fields of the bound record with literals or locals. The second comparison still runs only if the first succeeds. Other predicates retain their original evaluation order.
 
+A translated process can select an action using its program counter. After forwarding arguments, the planner checks every alternative for the same current-state lookup keyed by the participant. Each arm must start with an argument reset and an equality against a distinct string. A match resumes at that reset, preserving the original guard and subsequent choices. The worker follows the ordinary path for missing keys, unmatched labels and enabledness probes. The plan contains no mutable state.
+
 An existential search can reuse work across several bindings. The optimizer marks the prefix of each alternative that is independent of the final bound variable. An empty inner domain never triggers a prefix. The first element evaluates each needed prefix in source order. Subsequent elements can skip alternatives whose prefix already failed. Unknown dependencies and effects prevent this optimization.
 
 | Reused value | Identity | Lifetime and fallback |
