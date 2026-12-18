@@ -77,6 +77,9 @@ func (w *Worker) Pair(id int, from, to state.View) (bool, error) {
 	w.after = to
 	ok, err := w.Predicate(id, from)
 	w.after = nil
+	if w.exec != nil {
+		clear(w.exec.pairChoices)
+	}
 	return ok, err
 }
 func (w *Worker) integer(id int, x value.Word) int64 {

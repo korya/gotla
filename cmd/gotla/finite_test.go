@@ -101,6 +101,57 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("choices on every transition", func(t *testing.T) {
+		const choices = `VARIABLE x
+Init == x = 0
+Next == x' \in 0..2
+Pick == CHOOSE i \in 0..2: i + 0 = x + 0
+Step == [][Pick=x /\ Pick'=x' /\ Pick=Pick /\ Pick'=Pick']_x
+NoReturn == [][Pick # 2 \/ Pick' # 0]_x
+`
+		if got := check(t, project(t, choices, "PROPERTY Step"), 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+		got := check(t, project(t, choices, "PROPERTY Step NoReturn"), 1)
+		if got.Kind != "action" || got.Property != "NoReturn" || got.Trace == nil || len(got.Trace.States) != 3 || got.Trace.States[1]["x"] != "2" || got.Trace.States[2]["x"] != "0" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("choice substitutions in distinct instances", func(t *testing.T) {
+		c := project(t, cycle+`A == INSTANCE Lookup WITH y <- x
+B == INSTANCE Lookup WITH y <- (x+1) % 3
+Step == [][A!Pick'=B!Pick /\ A!Pick#B!Pick /\ B!Pick'#A!Pick']_x`, "PROPERTY Step")
+		c.write("Lookup.tla", `---- MODULE Lookup ----
+EXTENDS Integers
+VARIABLE y
+Pick == CHOOSE i \in 0..2: i + 0 = y + 0
+====
+`)
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("filtered function captures state and binder", func(t *testing.T) {
+		c := project(t, cycle+`Counts == [i \in 0..2 |-> Len(SelectSeq(<<0,1,2>>,LAMBDA n: n=i /\ n=x))]
+OK == \A i \in 0..2 : Counts[i] = (IF i=x THEN 1 ELSE 0)`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("choice fails after earlier successes", func(t *testing.T) {
+		c := project(t, cycle+`Pick == CHOOSE i \in 0..1: i + 0 = x + 0
+OK == Pick=x`, "INVARIANT OK")
+		if got := check(t, c, 3); got.Kind != "evaluation" || !strings.Contains(got.Message, "CHOOSE has no witness") || got.Line != 6 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("repeated choices preserve observable calls", func(t *testing.T) {
+		c := project(t, cycle+`Pick == CHOOSE i \in 0..2: i + 0 = x + 0 /\ PrintT(i)
+OK == Pick=x /\ Pick=x`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 3 || strings.Join(got.Values, ",") != "0,0,1,1,2,2" {
+			t.Fatal(got)
+		}
+	})
 	t.Run("directed walks over a filtered sequence space", func(t *testing.T) {
 		c := project(t, cycle+`Path(g)=={p \in Seq(g.node): /\ p # <<>>
                             /\ \A i \in 1..(Len(p)-1): <<p[i],p[i+1]>> \in g.edge}

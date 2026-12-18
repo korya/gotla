@@ -66,6 +66,11 @@ func (d *dependencies) visit(id int, bound []int) bool {
 			}
 		}
 		return true
+	case p.SelectSeq:
+		// The filter parameter is in scope only for the predicate. Capture
+		// the sequence and all outer reads, even for an empty sequence.
+		return d.object && i.B >= 0 && d.visit(i.A, bound) &&
+			d.visit(i.B, append(bound, int(i.Value)))
 	case p.InSequence:
 		test := c.SequenceTests[i.B]
 		return d.visit(i.A, bound) && (test.Keys < 0 || d.visit(test.Keys, bound)) &&
@@ -135,7 +140,7 @@ func (a *analysis) dependencies() {
 			continue
 		}
 		switch i.Op {
-		case p.Record, p.Function, p.IndexCall:
+		case p.Record, p.Function, p.IndexCall, p.Choose:
 			if i.Op == p.IndexCall {
 				// Only cache calls that construct a collection. Scalar
 				// lookups can still qualify an enclosing predicate.

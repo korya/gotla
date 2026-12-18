@@ -112,7 +112,7 @@ again:
 			x, err := w.expr(i.A, from)
 			return value.Bool(i.Value&(1<<x) != 0), err
 		}
-	case p.Record, p.Function, p.IndexCall:
+	case p.Record, p.Function, p.IndexCall, p.Choose:
 		if w.exec != nil && i.ObjectSlot != 0 && !w.post && (w.bindings == nil || w.depth == 0) {
 			return w.object(id, i, from), nil
 		}

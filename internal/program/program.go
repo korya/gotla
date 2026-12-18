@@ -231,6 +231,7 @@ type Plan struct {
 	DirectSets    bool
 	Tests         [][2]int // up to two free local slots, -1 for absent
 	Objects       []ObjectInputs
+	PairSlots     int
 	Guards        map[int][]GuardArm // indexed by existential expression
 }
 

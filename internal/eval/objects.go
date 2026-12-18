@@ -25,10 +25,16 @@ type objectEntry struct {
 	result value.Word
 }
 
+type choiceResult struct {
+	value value.Word
+	valid bool
+}
+
 func (w *Worker) eligible(id int, from state.View) (objectKey, uint64, bool) {
 	e := w.exec
 	r := e.plan.Objects[w.code.Code[id].ObjectSlot-1]
-	key := objectKey{site: id}
+	// Reserve site zero for an empty bucket. Zero itself is a valid witness.
+	key := objectKey{site: id + 1}
 	h := uint64(id) * 0x9e3779b97f4a7c15
 	for j, d := range r.Keys[:r.Count] {
 		var a value.Word
@@ -75,6 +81,21 @@ func (w *Worker) smallTree(x value.Word, left *int) bool {
 
 func (w *Worker) object(id int, i p.Instr, from state.View) value.Word {
 	e := w.exec
+	if i.Op == p.Choose && w.after != nil {
+		if n := e.plan.Objects[i.ObjectSlot-1].PairSlot; n != 0 {
+			slot := &e.pairChoices[n-1]
+			if slot.valid {
+				w.poll()
+				return slot.value
+			}
+			x := w.complex(id, i, from)
+			// A nested quantifier may recycle scratch before Pair returns.
+			if !x.Temporary() {
+				*slot = choiceResult{x, true}
+			}
+			return x
+		}
+	}
 	key, h, ok := w.eligible(id, from)
 	if !ok {
 		return w.complex(id, i, from)
@@ -83,11 +104,15 @@ func (w *Worker) object(id int, i p.Instr, from state.View) value.Word {
 		e.objects = make([]objectEntry, maxObjects)
 	}
 	slot := &e.objects[h>>(64-objectBits)]
-	if slot.result != 0 && slot.key == key {
+	if slot.key == key {
 		w.poll()
 		return slot.result
 	}
 	x := w.complex(id, i, from)
+	if !x.Temporary() {
+		*slot = objectEntry{key, x}
+		return x
+	}
 	left := maxObjectWords
 	if e.savedObjects < maxPromotions && w.smallTree(x, &left) {
 		// Different keys can produce the same set. Charge the retention
