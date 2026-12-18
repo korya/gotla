@@ -165,7 +165,13 @@ func (w *Worker) member(x value.Word, id int, from state.View) bool {
 	case p.Product, p.Cartesian:
 		return w.productMembers(id, []value.Word{x}, from)
 	}
-	return w.has(w.items(id, w.get(id, from), value.Set), x)
+	set := w.get(id, from)
+	if value.KindOf(x) == value.Mapping {
+		if member, known := w.Pool.RelationMember(set, x); known {
+			return member
+		}
+	}
+	return w.has(w.items(id, set, value.Set), x)
 }
 func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 	pool := w.Pool

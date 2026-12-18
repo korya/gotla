@@ -123,6 +123,65 @@ NoReturn == [][x[1] # 1024 \/ x' # Root]_x`
 			t.Fatal(got)
 		}
 	})
+	t.Run("relation filters and counterexample order", func(t *testing.T) {
+		const src = `VARIABLE e
+Root == {<<i % 2, i>> : i \in 1..12}
+Candidates == {1,2,3,4,5,6,7,8,9,10,11,12,13}
+Init == e = Root
+Next == IF <<1, 13>> \in e THEN e' = Root ELSE e' = e \cup {<<1, 13>>}
+Valid == /\ \A x \in 0..1 :
+              {y \in Candidates : <<x,y>> \in e} =
+                {y \in 1..Cardinality(e) : y % 2 = x}
+         /\ {<<0,2>>, <<1,1>>} \subseteq e
+         /\ (e \cap Root) = Root
+         /\ <<0,1>> \notin e
+Small == <<1,13>> \notin e`
+		if got := check(t, project(t, src, "INVARIANT Valid"), 0); got.Count != 2 {
+			t.Fatal(got)
+		}
+		got := check(t, project(t, src, "INVARIANT Valid Small"), 1)
+		if got.Property != "Small" || got.Trace == nil || len(got.Trace.States) != 2 {
+			t.Fatal(got)
+		}
+		first, last := got.Trace.States[0]["e"], got.Trace.States[1]["e"]
+		if !strings.HasPrefix(first, "{<<0, 2>>, <<0, 4>>") || last != strings.TrimSuffix(first, "}")+", <<1, 13>>}" {
+			t.Fatal(first, last)
+		}
+	})
+	t.Run("relation filter with a different relation per endpoint", func(t *testing.T) {
+		c := project(t, `VARIABLE sets
+Init == sets = <<{<<1,i>> : i \in 1..8}, {<<1,i>> : i \in 3..10}>>
+Next == UNCHANGED sets
+Valid == \A x \in {1} : {y \in {1,2} : <<x,y>> \in sets[y]} = {1}`, "INVARIANT Valid")
+		if got := check(t, c, 0); got.Count != 1 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("relation grows past the dictionary and shrinks", func(t *testing.T) {
+		c := project(t, `VARIABLE e
+Root == {<<1,i>> : i \in 1..128}
+Init == e = Root
+Next == IF <<1,129>> \in e THEN e' = e \ {<<1,129>>} ELSE e' = e \cup {<<1,129>>}
+Valid == /\ Root \subseteq e
+         /\ \A x \in {1} : {y \in {1,128,129} : <<x,y>> \in e} =
+             IF Cardinality(e) = 128 THEN {1,128} ELSE {1,128,129}`, "INVARIANT Valid")
+		if got := check(t, c, 0); got.Count != 2 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("relation filter delays bad lookups", func(t *testing.T) {
+		const src = `VARIABLE e
+Init == e = {<<1,i>> : i \in 1..8}
+Next == UNCHANGED e
+Empty == \A x \in {1} : {y \in {} : <<x,y>> \in <<e>>[2]} = {}
+Bad == \A x \in {1} : {y \in {1} : <<x,y>> \in <<e>>[2]} = {}`
+		if got := check(t, project(t, src, "INVARIANT Empty"), 0); got.Count != 1 {
+			t.Fatal(got)
+		}
+		if got := check(t, project(t, src, "INVARIANT Bad"), 3); got.Kind != "evaluation" || !strings.Contains(got.Message, "outside function domain") {
+			t.Fatal(got)
+		}
+	})
 	t.Run("powerset filter across candidate assignments", func(t *testing.T) {
 		const src = `VARIABLES x, y
 Init == x = {1} /\ y = {}

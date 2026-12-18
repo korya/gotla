@@ -55,6 +55,18 @@ func (w *Worker) collect(id int, op p.Op, b p.Bound, body int, from state.View) 
 	slot := b.Slots[0]
 	var small [12]value.Word
 	out := small[:0]
+	// Only inspect already available values. A missing key, a lazy
+	// argument or a borrowed endpoint leaves the normal scan in charge.
+	if op == p.Filter && w.code.Code[id].Path == p.FilterRelation && len(items) > 0 && !w.post && w.depth == 0 {
+		test := w.code.Code[body]
+		if set, ok := w.peek(test.B, from, 16); ok {
+			left := w.code.Code[w.code.Args[w.code.Code[test.A].A]]
+			if xs, ok := w.Pool.FilterRelation(set, w.locals[left.A], items, out); ok {
+				w.poll()
+				return w.filtered(domain, items, xs)
+			}
+		}
+	}
 	var fields []int
 	if op == p.Filter && w.code.Code[id].Path == p.FilterFields {
 		pair := w.code.Code[body]
@@ -88,14 +100,18 @@ func (w *Worker) collect(id int, op p.Op, b p.Bound, body int, from state.View) 
 		w.bad(id, "CHOOSE has no witness")
 	}
 	if op == p.Filter {
-		if len(out) == len(items) {
-			return domain
-		}
-		v, xs := w.Pool.Alloc(value.Set, len(out))
-		copy(xs, out)
-		return v
+		return w.filtered(domain, items, out)
 	}
 	return w.Pool.Set(out)
+}
+
+func (w *Worker) filtered(domain value.Word, items, out []value.Word) value.Word {
+	if len(out) == len(items) {
+		return domain
+	}
+	v, xs := w.Pool.Alloc(value.Set, len(out))
+	copy(xs, out)
+	return v
 }
 
 func (w *Worker) pruned(arms []p.GuardArm, items []value.Word, slot int, from state.View) bool {

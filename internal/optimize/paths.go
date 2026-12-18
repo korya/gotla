@@ -69,6 +69,8 @@ func (a *analysis) paths() {
 		case p.Filter:
 			if fieldFilter(c, i) {
 				i.Path = p.FilterFields
+			} else if a.relationFilter(i) {
+				i.Path = p.FilterRelation
 			}
 		}
 		if i != c.Code[id] {
@@ -115,4 +117,33 @@ func fieldFilter(c *p.Program, i p.Instr) bool {
 		}
 	}
 	return true
+}
+
+// Recognize {y in D : <<x,y>> in R}. A single row lookup is valid only
+// when both x and R are independent of the variable bound by the filter.
+func (a *analysis) relationFilter(i p.Instr) bool {
+	if i.B-i.A != 2 {
+		return false
+	}
+	c := a.plan.Program
+	b := c.Bounds[c.Args[i.A]]
+	test := c.Code[c.Args[i.A+1]]
+	if b.Tuple || len(b.Slots) != 1 || test.Op != p.Contains || test.Effect {
+		return false
+	}
+	pair := c.Code[test.A]
+	if pair.Op != p.Tuple || pair.B-pair.A != 2 {
+		return false
+	}
+	x, y := c.Code[c.Args[pair.A]], c.Code[c.Args[pair.A+1]]
+	if x.Op != p.Local || y.Op != p.Local || x.A == b.Slots[0] || y.A != b.Slots[0] {
+		return false
+	}
+	inputs, ok := a.inputs(test.B, true, 64, 1)
+	for _, key := range inputs.Keys[:inputs.Count] {
+		if key.Op == p.Local && key.Slot == b.Slots[0] {
+			return false
+		}
+	}
+	return ok
 }
