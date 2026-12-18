@@ -290,6 +290,10 @@ Before evaluating a predicate, the worker records the scratch position and the n
 
 Each worker stores retained composite contents in 4,096-word blocks. Larger values use a separate array. Each stored slice ends at its own capacity. Rollback restores hash chains and discards cached handles before the evaluator can reuse storage. Within the same pool, stable handles identify complete canonical values. Borrowed inputs still require structural equality.
 
+The [entry table](../internal/value/entries.go) stores each payload slice, hash and collision link separately from the payload words. The first block starts at four entries and doubles to 1,024. Subsequent blocks each hold 1,024 entries. Growing the directory copies only slice headers once the first block is full.
+
+The ordinal in a handle selects the block and slot. Reads check the live count before indexing. Rollback clears discarded entries in reverse order and keeps the blocks for reuse. A later value can reuse a discarded ordinal, so the worker must invalidate scratch handles and relation views before that happens. See the [memory and timing comparison](../experiments/milestone-6.5/retention/entry-blocks.md#production-results).
+
 For sets of 8 to 128 ordered pairs, the worker can store a two-word bitset. Each bit identifies one complete, interned pair in a worker-local dictionary of up to 128 entries. A separate index groups the pairs by first endpoint. Iteration reconstructs the ordinary sorted set, even if the worker saw its members in a different order. Rollback discards decoded views and positions introduced by discarded values. Sets outside these bounds retain their ordinary representation.
 
 The optimizer recognizes `{y \in D : <<x,y>> \in R}` when the predicate is pure and both `x` and `R` are independent of `y`. The evaluator may filter `D` in order using one row of the index if the relation is already available and all required endpoints have stable identities. Otherwise it evaluates the original predicate. Independent [measurements](../experiments/milestone-6.5/relations/README.md) distinguish storage savings from the time saved by these lookups.
