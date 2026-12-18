@@ -1,12 +1,14 @@
 # Integrated temporal graph storage
 
+See the [comparison with remote master and Manyan](review.md) for the post-merge baseline at `5726d77`.
+
 The integrated checker cut median peak RSS by 83.8% on SpanTreeTest5Nodes. Both builds finished in about 13.7 seconds. The single million-state run of EWD998Chan used 88.7% less peak memory. These reductions come from the production storage layout described in the [architecture guide](../../../docs/architecture.md#5-find-fair-counterexamples). See the [original experiments](README.md) for the effect of each change separately.
 
 The [implementation](../../../internal/temporal/graph.go) uses 16-byte vertex records and 8-byte transitions on this Mac. Only the first block of each array grows by copying. It starts with four records. Once it reaches 2,048, subsequent blocks have a fixed size. The monitor and witness replay both read transitions by local index. The graph keeps the actual target for a merged VIEW transition. Label rows share flat arrays allocated after safety exploration.
 
 ## Whole processes
 
-Each value is the median of the stated number of runs. Base is `31b3d8d`, candidate is `30b5e31` and Manyan is 0.23.0. The [raw measurements](integrated.csv) include exit codes and a prefix of the SHA-256 digest of standard output.
+Each value is the median of the stated number of runs. These earlier builds used `31b3d8d` and `30b5e31` before the branch rebase. Their trees match `a37b893` and `141fbec` respectively. Manyan is 0.23.0. The [raw measurements](integrated.csv) include exit codes and a prefix of the SHA-256 digest of standard output.
 
 | Model | Build | Runs | CPU s | Elapsed s | Peak RSS MiB |
 | --- | --- | ---: | ---: | ---: | ---: |

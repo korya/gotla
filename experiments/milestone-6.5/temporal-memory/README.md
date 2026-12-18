@@ -1,5 +1,7 @@
 # Memory use in temporal checks
 
+See the [comparison with remote master and Manyan](review.md) for the post-merge baseline at `5726d77`.
+
 The [integrated checker](integrated.md) uses compact records, separate label arrays and blocks that start small. This page records the earlier experiments on `b206bde`. “Current” in the tables below refers to that baseline. All prototype builds used Go overlays.
 
 ## What changed in memory
