@@ -276,6 +276,8 @@ Numeric `TLCSet` and `TLCGet` calls compile only inside assumptions. Both are ef
 
 Use compact tagged values in `internal/value`. Store small scalars directly and refer to immutable composite values by handles. New candidates can borrow scratch values from one worker. Promote only the data needed by retained states, witnesses, or emitted output before resetting that scratch space.
 
+Each worker stores retained composite contents in 4,096-word blocks. Larger values use a separate array. Each stored slice ends at its own capacity. Rollback restores hash chains and discards cached handles before the evaluator can reuse storage. Within the same pool, stable handles identify complete canonical values. Borrowed inputs still require structural equality.
+
 Hash and compare values by TLA+ meaning. A set's construction order cannot affect its identity. Equivalent tuples and functions must agree when they represent the same mapping. Never use raw allocation addresses or worker-local handles as global identities.
 
 `internal/store` uses a hash to find candidates and exact comparison to confirm equality. A collision can cost another comparison. It must never hide a reachable state. Start with compact integer IDs and checked capacity limits. Overflow must stop the check safely.

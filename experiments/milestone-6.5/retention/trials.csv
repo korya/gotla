@@ -1,0 +1,243 @@
+Series,Trial,Model,Build,State cap,CPU ms,Elapsed ms,Peak MiB,Outcome,Distinct
+pilot,1,TLCSailfish2,Baseline,40000,1841.542,2148.7,23.922,incomplete,
+pilot,1,TLCSailfish2,Entry blocks,40000,1875.059,2085.965,21.172,incomplete,
+pilot,1,TLCSailfish2,Payload blocks,40000,1869.068,2074.406,23.203,incomplete,
+pilot,1,TLCSailfish2,Both blocks,40000,1900.716,2103.323,20.516,incomplete,
+pilot,1,TLCSailfish2,Packed,40000,1917.507,2133.86,20.453,incomplete,
+pilot,1,TLCSailfish2,Packed with buckets,40000,1921.016,2123.682,19.453,incomplete,
+pilot,1,TLCSailfish2 R=1..2,Baseline,,41.8,47.384,7.734,pass,1143
+pilot,1,TLCSailfish2 R=1..2,Entry blocks,,41.397,42.598,7.562,pass,1143
+pilot,1,TLCSailfish2 R=1..2,Payload blocks,,40.087,41.363,7.828,pass,1143
+pilot,1,TLCSailfish2 R=1..2,Both blocks,,40.881,42.644,7.641,pass,1143
+pilot,1,TLCSailfish2 R=1..2,Packed,,39.089,40.257,7.672,pass,1143
+pilot,1,TLCSailfish2 R=1..2,Packed with buckets,,41.283,42.441,7.562,pass,1143
+pilot,1,MCInnerSerial,Baseline,,584.197,586.57,11.312,pass,195
+pilot,1,MCInnerSerial,Entry blocks,,582.874,583.408,11.219,pass,195
+pilot,1,MCInnerSerial,Payload blocks,,582.727,584.278,11.812,pass,195
+pilot,1,MCInnerSerial,Both blocks,,586.628,587.511,11.578,pass,195
+pilot,1,MCInnerSerial,Packed,,585.052,585.137,12.0,pass,195
+pilot,1,MCInnerSerial,Packed with buckets,,594.886,595.819,12.125,pass,195
+pilot,2,TLCSailfish2,Entry blocks,40000,1856.551,1856.528,21.281,incomplete,
+pilot,2,TLCSailfish2,Payload blocks,40000,1834.811,1835.001,23.703,incomplete,
+pilot,2,TLCSailfish2,Both blocks,40000,1881.088,1884.346,21.062,incomplete,
+pilot,2,TLCSailfish2,Packed,40000,1884.918,1886.408,20.438,incomplete,
+pilot,2,TLCSailfish2,Packed with buckets,40000,1936.049,1939.655,19.328,incomplete,
+pilot,2,TLCSailfish2,Baseline,40000,1882.096,1886.777,23.719,incomplete,
+pilot,2,TLCSailfish2 R=1..2,Entry blocks,,44.998,52.072,7.703,pass,1143
+pilot,2,TLCSailfish2 R=1..2,Payload blocks,,39.786,40.861,7.891,pass,1143
+pilot,2,TLCSailfish2 R=1..2,Both blocks,,39.883,41.036,7.656,pass,1143
+pilot,2,TLCSailfish2 R=1..2,Packed,,39.371,40.508,7.688,pass,1143
+pilot,2,TLCSailfish2 R=1..2,Packed with buckets,,41.55,42.258,7.766,pass,1143
+pilot,2,TLCSailfish2 R=1..2,Baseline,,40.817,42.592,7.656,pass,1143
+pilot,2,MCInnerSerial,Entry blocks,,581.106,583.452,11.359,pass,195
+pilot,2,MCInnerSerial,Payload blocks,,578.886,580.541,11.641,pass,195
+pilot,2,MCInnerSerial,Both blocks,,584.136,584.973,11.375,pass,195
+pilot,2,MCInnerSerial,Packed,,593.309,594.441,11.188,pass,195
+pilot,2,MCInnerSerial,Packed with buckets,,596.707,597.527,11.297,pass,195
+pilot,2,MCInnerSerial,Baseline,,579.457,583.01,11.438,pass,195
+pilot,3,TLCSailfish2,Payload blocks,40000,1881.545,1891.287,23.359,incomplete,
+pilot,3,TLCSailfish2,Both blocks,40000,1922.964,1928.659,21.062,incomplete,
+pilot,3,TLCSailfish2,Packed,40000,1956.681,1964.66,20.484,incomplete,
+pilot,3,TLCSailfish2,Packed with buckets,40000,1992.538,1999.608,19.391,incomplete,
+pilot,3,TLCSailfish2,Baseline,40000,1874.028,1880.089,23.953,incomplete,
+pilot,3,TLCSailfish2,Entry blocks,40000,1895.319,1903.712,21.438,incomplete,
+pilot,3,TLCSailfish2 R=1..2,Payload blocks,,39.084,40.998,7.766,pass,1143
+pilot,3,TLCSailfish2 R=1..2,Both blocks,,41.582,43.04,7.547,pass,1143
+pilot,3,TLCSailfish2 R=1..2,Packed,,39.77,41.084,7.547,pass,1143
+pilot,3,TLCSailfish2 R=1..2,Packed with buckets,,40.716,41.959,7.531,pass,1143
+pilot,3,TLCSailfish2 R=1..2,Baseline,,39.273,40.542,7.547,pass,1143
+pilot,3,TLCSailfish2 R=1..2,Entry blocks,,40.381,41.648,7.656,pass,1143
+pilot,3,MCInnerSerial,Payload blocks,,587.053,589.503,11.5,pass,195
+pilot,3,MCInnerSerial,Both blocks,,590.422,591.153,11.156,pass,195
+pilot,3,MCInnerSerial,Packed,,584.714,585.852,11.203,pass,195
+pilot,3,MCInnerSerial,Packed with buckets,,593.695,595.667,11.016,pass,195
+pilot,3,MCInnerSerial,Baseline,,590.485,591.427,12.156,pass,195
+pilot,3,MCInnerSerial,Entry blocks,,593.017,596.008,11.578,pass,195
+big,1,TLCSailfish2 R=1..3,Baseline,,46302.029,46432.5,233.391,pass,560415
+big,1,TLCSailfish2 R=1..3,Packed with buckets,,48644.772,48934.443,193.469,pass,560415
+big,1,TLCSailfish2 R=1..3,Both blocks,,47390.299,47705.464,202.641,pass,560415
+big,1,TLCSailfish2 R=1..3,Packed,,47554.601,47662.109,185.359,pass,560415
+hints,1,TLCSailfish2,Baseline,25000,1109.242,1116.733,18.312,incomplete,
+hints,1,TLCSailfish2,Both blocks,25000,1138.936,1142.916,15.938,incomplete,
+hints,1,TLCSailfish2,Baseline and lookup hints,25000,1112.61,1401.991,18.438,incomplete,
+hints,1,TLCSailfish2,Baseline and ordering hints,25000,1146.334,1356.476,17.953,incomplete,
+hints,1,TLCSailfish2,Both blocks and ordering hints,25000,1137.247,1361.074,15.672,incomplete,
+hints,1,TLCSailfish2,Both blocks and lookup hints,25000,1141.549,1358.876,15.859,incomplete,
+hints,1,TLCSailfish2,Both blocks and both hints,25000,1131.629,1334.923,16.141,incomplete,
+hints,1,TLCSailfish2 R=1..2,Baseline,,40.837,42.721,7.891,pass,1143
+hints,1,TLCSailfish2 R=1..2,Both blocks,,41.897,43.12,7.562,pass,1143
+hints,1,TLCSailfish2 R=1..2,Baseline and lookup hints,,39.989,41.348,7.734,pass,1143
+hints,1,TLCSailfish2 R=1..2,Baseline and ordering hints,,40.51,41.676,7.828,pass,1143
+hints,1,TLCSailfish2 R=1..2,Both blocks and ordering hints,,40.468,41.737,7.875,pass,1143
+hints,1,TLCSailfish2 R=1..2,Both blocks and lookup hints,,42.819,44.156,7.719,pass,1143
+hints,1,TLCSailfish2 R=1..2,Both blocks and both hints,,40.403,41.545,7.75,pass,1143
+hints,1,MCInnerSerial,Baseline,,590.812,592.849,11.25,pass,195
+hints,1,MCInnerSerial,Both blocks,,592.352,594.018,11.375,pass,195
+hints,1,MCInnerSerial,Baseline and lookup hints,,591.959,593.025,11.812,pass,195
+hints,1,MCInnerSerial,Baseline and ordering hints,,628.325,628.659,11.344,pass,195
+hints,1,MCInnerSerial,Both blocks and ordering hints,,633.938,634.758,11.438,pass,195
+hints,1,MCInnerSerial,Both blocks and lookup hints,,583.481,584.004,11.328,pass,195
+hints,1,MCInnerSerial,Both blocks and both hints,,644.251,645.144,11.469,pass,195
+hints,2,TLCSailfish2,Both blocks,25000,1151.111,1152.623,16.031,incomplete,
+hints,2,TLCSailfish2,Baseline and lookup hints,25000,1116.86,1116.76,18.297,incomplete,
+hints,2,TLCSailfish2,Baseline and ordering hints,25000,1132.272,1132.607,18.531,incomplete,
+hints,2,TLCSailfish2,Both blocks and ordering hints,25000,1140.834,1143.146,16.031,incomplete,
+hints,2,TLCSailfish2,Both blocks and lookup hints,25000,1139.64,1148.759,16.047,incomplete,
+hints,2,TLCSailfish2,Both blocks and both hints,25000,1136.797,1140.807,16.094,incomplete,
+hints,2,TLCSailfish2,Baseline,25000,1133.829,1140.986,17.406,incomplete,
+hints,2,TLCSailfish2 R=1..2,Both blocks,,40.871,42.786,7.719,pass,1143
+hints,2,TLCSailfish2 R=1..2,Baseline and lookup hints,,39.698,41.044,7.828,pass,1143
+hints,2,TLCSailfish2 R=1..2,Baseline and ordering hints,,40.047,41.123,7.781,pass,1143
+hints,2,TLCSailfish2 R=1..2,Both blocks and ordering hints,,39.516,40.631,7.891,pass,1143
+hints,2,TLCSailfish2 R=1..2,Both blocks and lookup hints,,40.759,41.859,7.734,pass,1143
+hints,2,TLCSailfish2 R=1..2,Both blocks and both hints,,40.639,41.677,7.859,pass,1143
+hints,2,TLCSailfish2 R=1..2,Baseline,,38.914,39.985,7.734,pass,1143
+hints,2,MCInnerSerial,Both blocks,,591.843,592.462,11.203,pass,195
+hints,2,MCInnerSerial,Baseline and lookup hints,,581.337,582.798,11.219,pass,195
+hints,2,MCInnerSerial,Baseline and ordering hints,,639.538,640.86,11.469,pass,195
+hints,2,MCInnerSerial,Both blocks and ordering hints,,638.4,638.623,11.641,pass,195
+hints,2,MCInnerSerial,Both blocks and lookup hints,,587.275,587.663,11.375,pass,195
+hints,2,MCInnerSerial,Both blocks and both hints,,650.7,651.679,11.234,pass,195
+hints,2,MCInnerSerial,Baseline,,589.885,591.031,11.078,pass,195
+hints,3,TLCSailfish2,Baseline and lookup hints,25000,1122.185,1123.237,17.234,incomplete,
+hints,3,TLCSailfish2,Baseline and ordering hints,25000,1129.682,1130.399,18.109,incomplete,
+hints,3,TLCSailfish2,Both blocks and ordering hints,25000,1131.495,1132.821,16.188,incomplete,
+hints,3,TLCSailfish2,Both blocks and lookup hints,25000,1159.396,1160.158,15.922,incomplete,
+hints,3,TLCSailfish2,Both blocks and both hints,25000,1143.83,1145.859,15.984,incomplete,
+hints,3,TLCSailfish2,Baseline,25000,1110.015,1111.063,18.594,incomplete,
+hints,3,TLCSailfish2,Both blocks,25000,1144.14,1162.517,15.953,incomplete,
+hints,3,TLCSailfish2 R=1..2,Baseline and lookup hints,,41.261,43.15,7.719,pass,1143
+hints,3,TLCSailfish2 R=1..2,Baseline and ordering hints,,41.296,42.743,7.688,pass,1143
+hints,3,TLCSailfish2 R=1..2,Both blocks and ordering hints,,40.396,41.775,7.859,pass,1143
+hints,3,TLCSailfish2 R=1..2,Both blocks and lookup hints,,40.7,42.072,7.781,pass,1143
+hints,3,TLCSailfish2 R=1..2,Both blocks and both hints,,40.943,42.831,7.688,pass,1143
+hints,3,TLCSailfish2 R=1..2,Baseline,,39.478,40.707,7.656,pass,1143
+hints,3,TLCSailfish2 R=1..2,Both blocks,,41.031,42.215,7.656,pass,1143
+hints,3,MCInnerSerial,Baseline and lookup hints,,589.309,591.18,11.656,pass,195
+hints,3,MCInnerSerial,Baseline and ordering hints,,636.818,639.791,11.375,pass,195
+hints,3,MCInnerSerial,Both blocks and ordering hints,,633.691,638.17,11.656,pass,195
+hints,3,MCInnerSerial,Both blocks and lookup hints,,594.4,606.808,11.266,pass,195
+hints,3,MCInnerSerial,Both blocks and both hints,,641.328,658.317,11.219,pass,195
+hints,3,MCInnerSerial,Baseline,,604.708,624.926,11.328,pass,195
+hints,3,MCInnerSerial,Both blocks,,596.128,599.322,11.609,pass,195
+eqs,1,TLCSailfish2,Baseline,25000,1128.904,1138.974,18.562,incomplete,
+eqs,1,TLCSailfish2,Identity,25000,1093.233,1305.97,18.281,incomplete,
+eqs,1,TLCSailfish2,Scan,25000,1102.502,1312.637,17.391,incomplete,
+eqs,1,TLCSailfish2,Recursive equality,25000,1102.845,1311.128,16.859,incomplete,
+eqs,1,TLCSailfish2,Packed with identity probe,25000,1112.275,1315.184,15.859,incomplete,
+eqs,1,TLCSailfish2,Packed with scan,25000,1113.596,1328.101,15.625,incomplete,
+eqs,1,TLCSailfish2,Packed with recursive equality,25000,1129.833,1337.711,15.297,incomplete,
+eqs,1,TLCSailfish2 R=1..2,Baseline,,42.452,44.413,7.906,pass,1143
+eqs,1,TLCSailfish2 R=1..2,Identity,,39.456,40.273,7.812,pass,1143
+eqs,1,TLCSailfish2 R=1..2,Scan,,39.39,40.89,7.641,pass,1143
+eqs,1,TLCSailfish2 R=1..2,Recursive equality,,39.35,40.195,7.891,pass,1143
+eqs,1,TLCSailfish2 R=1..2,Packed with identity probe,,40.149,41.262,7.734,pass,1143
+eqs,1,TLCSailfish2 R=1..2,Packed with scan,,41.376,42.843,7.594,pass,1143
+eqs,1,TLCSailfish2 R=1..2,Packed with recursive equality,,39.281,40.593,7.516,pass,1143
+eqs,2,TLCSailfish2,Identity,25000,1086.686,1089.329,17.312,incomplete,
+eqs,2,TLCSailfish2,Scan,25000,1092.413,1096.873,17.297,incomplete,
+eqs,2,TLCSailfish2,Recursive equality,25000,1091.461,1095.616,18.312,incomplete,
+eqs,2,TLCSailfish2,Packed with identity probe,25000,1121.629,1135.357,15.5,incomplete,
+eqs,2,TLCSailfish2,Packed with scan,25000,1130.16,1133.78,15.812,incomplete,
+eqs,2,TLCSailfish2,Packed with recursive equality,25000,1128.608,1134.333,15.438,incomplete,
+eqs,2,TLCSailfish2,Baseline,25000,1135.157,1138.666,18.844,incomplete,
+eqs,2,TLCSailfish2 R=1..2,Identity,,38.251,39.392,7.656,pass,1143
+eqs,2,TLCSailfish2 R=1..2,Scan,,38.95,40.107,7.938,pass,1143
+eqs,2,TLCSailfish2 R=1..2,Recursive equality,,38.001,39.493,7.891,pass,1143
+eqs,2,TLCSailfish2 R=1..2,Packed with identity probe,,40.648,41.937,7.719,pass,1143
+eqs,2,TLCSailfish2 R=1..2,Packed with scan,,41.073,42.496,7.5,pass,1143
+eqs,2,TLCSailfish2 R=1..2,Packed with recursive equality,,40.972,42.277,7.703,pass,1143
+eqs,2,TLCSailfish2 R=1..2,Baseline,,39.463,40.814,7.75,pass,1143
+eqs,3,TLCSailfish2,Scan,25000,1085.452,1087.099,17.328,incomplete,
+eqs,3,TLCSailfish2,Recursive equality,25000,1076.258,1076.116,17.297,incomplete,
+eqs,3,TLCSailfish2,Packed with identity probe,25000,1108.884,1110.198,15.688,incomplete,
+eqs,3,TLCSailfish2,Packed with scan,25000,1105.758,1105.644,15.438,incomplete,
+eqs,3,TLCSailfish2,Packed with recursive equality,25000,1103.179,1104.696,15.688,incomplete,
+eqs,3,TLCSailfish2,Baseline,25000,1121.969,1121.654,18.156,incomplete,
+eqs,3,TLCSailfish2,Identity,25000,1080.022,1080.182,17.484,incomplete,
+eqs,3,TLCSailfish2 R=1..2,Scan,,39.955,41.065,7.688,pass,1143
+eqs,3,TLCSailfish2 R=1..2,Recursive equality,,38.151,39.278,7.781,pass,1143
+eqs,3,TLCSailfish2 R=1..2,Packed with identity probe,,39.581,41.309,7.75,pass,1143
+eqs,3,TLCSailfish2 R=1..2,Packed with scan,,39.92,41.057,7.688,pass,1143
+eqs,3,TLCSailfish2 R=1..2,Packed with recursive equality,,39.696,40.685,7.719,pass,1143
+eqs,3,TLCSailfish2 R=1..2,Baseline,,40.49,41.57,7.797,pass,1143
+eqs,3,TLCSailfish2 R=1..2,Identity,,40.599,41.777,7.734,pass,1143
+confirm,1,TLCSailfish2 R=1..3,Packed with identity,,47544.2,48437.384,146.578,pass,560415
+confirm,1,TLCSailfish2 R=1..3,Identity,,45777.442,45816.251,246.203,pass,560415
+confirm,1,TLCSailfish2 R=1..3,Manyan,,29483.998,29746.272,90.047,pass,560415
+repeated,1,TLCSailfish2,Baseline,25000,1125.169,1130.376,17.453,incomplete,
+repeated,1,TLCSailfish2,Packed with identity,25000,1138.744,1146.151,15.484,incomplete,
+repeated,1,MCInnerSerial,Baseline,,596.649,598.261,11.656,pass,195
+repeated,1,MCInnerSerial,Packed with identity,,587.063,587.78,11.25,pass,195
+repeated,1,TLCSailfish2 R=1..2,Baseline,,41.189,43.415,7.438,pass,1143
+repeated,1,TLCSailfish2 R=1..2,Packed with identity,,41.246,42.384,7.609,pass,1143
+repeated,2,TLCSailfish2,Packed with identity,25000,1125.279,1128.994,15.719,incomplete,
+repeated,2,TLCSailfish2,Baseline,25000,1118.808,1122.478,17.406,incomplete,
+repeated,2,MCInnerSerial,Packed with identity,,600.999,602.912,11.516,pass,195
+repeated,2,MCInnerSerial,Baseline,,586.408,588.496,11.297,pass,195
+repeated,2,TLCSailfish2 R=1..2,Packed with identity,,40.684,41.79,7.531,pass,1143
+repeated,2,TLCSailfish2 R=1..2,Baseline,,40.037,41.442,7.734,pass,1143
+repeated,3,TLCSailfish2,Baseline,25000,1118.468,1120.319,17.344,incomplete,
+repeated,3,TLCSailfish2,Packed with identity,25000,1115.466,1121.359,15.594,incomplete,
+repeated,3,MCInnerSerial,Baseline,,597.137,600.014,11.344,pass,195
+repeated,3,MCInnerSerial,Packed with identity,,595.511,598.232,11.859,pass,195
+repeated,3,TLCSailfish2 R=1..2,Baseline,,39.971,41.425,7.656,pass,1143
+repeated,3,TLCSailfish2 R=1..2,Packed with identity,,41.117,42.422,7.547,pass,1143
+repeated,4,TLCSailfish2,Packed with identity,25000,1127.658,1133.599,15.594,incomplete,
+repeated,4,TLCSailfish2,Baseline,25000,1112.987,1117.103,18.578,incomplete,
+repeated,4,MCInnerSerial,Packed with identity,,598.47,600.686,11.422,pass,195
+repeated,4,MCInnerSerial,Baseline,,592.761,594.859,11.859,pass,195
+repeated,4,TLCSailfish2 R=1..2,Packed with identity,,41.178,42.756,7.594,pass,1143
+repeated,4,TLCSailfish2 R=1..2,Baseline,,40.889,42.589,7.688,pass,1143
+repeated,5,TLCSailfish2,Baseline,25000,1117.92,1125.727,18.391,incomplete,
+repeated,5,TLCSailfish2,Packed with identity,25000,1137.864,1144.777,15.734,incomplete,
+repeated,5,MCInnerSerial,Baseline,,593.314,596.022,11.234,pass,195
+repeated,5,MCInnerSerial,Packed with identity,,600.139,605.031,11.469,pass,195
+repeated,5,TLCSailfish2 R=1..2,Baseline,,40.275,41.389,7.719,pass,1143
+repeated,5,TLCSailfish2 R=1..2,Packed with identity,,39.946,41.181,7.703,pass,1143
+finalbig,1,TLCSailfish2 R=1..3,Candidate,,45477.649,46072.64,230.234,pass,560415
+last,1,TLCSailfish2,Baseline,25000,1125.837,1131.719,17.344,incomplete,
+last,1,TLCSailfish2,Candidate,25000,1066.969,1067.619,17.75,incomplete,
+last,1,TLCSailfish2,Identity,25000,1086.324,1094.399,18.25,incomplete,
+last,1,MCInnerSerial,Baseline,,583.69,588.995,11.25,pass,195
+last,1,MCInnerSerial,Candidate,,590.862,592.038,11.828,pass,195
+last,1,MCInnerSerial,Identity,,588.434,590.733,11.266,pass,195
+last,1,TLCSailfish2 R=1..2,Baseline,,41.033,42.837,7.891,pass,1143
+last,1,TLCSailfish2 R=1..2,Candidate,,37.865,38.967,7.688,pass,1143
+last,1,TLCSailfish2 R=1..2,Identity,,38.622,39.835,7.766,pass,1143
+last,2,TLCSailfish2,Candidate,25000,1089.687,1096.376,18.016,incomplete,
+last,2,TLCSailfish2,Identity,25000,1074.706,1077.317,18.469,incomplete,
+last,2,TLCSailfish2,Baseline,25000,1120.184,1126.523,18.5,incomplete,
+last,2,MCInnerSerial,Candidate,,590.016,592.921,11.703,pass,195
+last,2,MCInnerSerial,Identity,,585.642,588.241,11.547,pass,195
+last,2,MCInnerSerial,Baseline,,594.377,597.143,11.375,pass,195
+last,2,TLCSailfish2 R=1..2,Candidate,,39.751,41.143,7.625,pass,1143
+last,2,TLCSailfish2 R=1..2,Identity,,38.913,40.115,7.875,pass,1143
+last,2,TLCSailfish2 R=1..2,Baseline,,39.592,40.551,7.562,pass,1143
+last,3,TLCSailfish2,Identity,25000,1089.136,1091.598,17.141,incomplete,
+last,3,TLCSailfish2,Baseline,25000,1117.191,1121.21,18.125,incomplete,
+last,3,TLCSailfish2,Candidate,25000,1090.616,1096.192,18.016,incomplete,
+last,3,MCInnerSerial,Identity,,582.237,583.05,11.359,pass,195
+last,3,MCInnerSerial,Baseline,,589.869,595.402,11.219,pass,195
+last,3,MCInnerSerial,Candidate,,591.787,593.472,11.422,pass,195
+last,3,TLCSailfish2 R=1..2,Identity,,39.56,40.969,7.656,pass,1143
+last,3,TLCSailfish2 R=1..2,Baseline,,41.56,42.791,7.672,pass,1143
+last,3,TLCSailfish2 R=1..2,Candidate,,39.375,40.447,7.734,pass,1143
+last,4,TLCSailfish2,Baseline,25000,1098.325,1098.257,17.516,incomplete,
+last,4,TLCSailfish2,Candidate,25000,1060.027,1059.482,17.922,incomplete,
+last,4,TLCSailfish2,Identity,25000,1060.688,1060.435,18.844,incomplete,
+last,4,MCInnerSerial,Baseline,,587.353,588.105,11.172,pass,195
+last,4,MCInnerSerial,Candidate,,590.645,591.254,11.328,pass,195
+last,4,MCInnerSerial,Identity,,584.682,585.034,11.453,pass,195
+last,4,TLCSailfish2 R=1..2,Baseline,,39.947,41.186,7.828,pass,1143
+last,4,TLCSailfish2 R=1..2,Candidate,,38.323,39.457,7.781,pass,1143
+last,4,TLCSailfish2 R=1..2,Identity,,38.724,39.931,7.812,pass,1143
+last,5,TLCSailfish2,Candidate,25000,1084.454,1090.922,17.984,incomplete,
+last,5,TLCSailfish2,Identity,25000,1083.223,1091.915,17.875,incomplete,
+last,5,TLCSailfish2,Baseline,25000,1115.618,1118.769,18.297,incomplete,
+last,5,MCInnerSerial,Candidate,,591.549,595.571,11.297,pass,195
+last,5,MCInnerSerial,Identity,,588.307,604.264,11.312,pass,195
+last,5,MCInnerSerial,Baseline,,598.893,773.705,11.609,pass,195
+last,5,TLCSailfish2 R=1..2,Candidate,,39.172,40.352,7.859,pass,1143
+last,5,TLCSailfish2 R=1..2,Identity,,40.718,47.636,7.828,pass,1143
+last,5,TLCSailfish2 R=1..2,Baseline,,42.323,45.996,7.703,pass,1143

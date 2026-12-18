@@ -35,6 +35,7 @@
 
 ### Changed
 
+- Reduce allocations when retaining sets and functions. Repeated equality checks can reuse the identity of stored values.
 - Reuse filtered powersets when the inputs repeat across candidate states. Merge sorted sets directly to reduce allocations during exploration.
 - Reuse changing transitions to check fairness when the fair action is the complete next step and its subscript covers every variable.
 - Speed up repeated `CHOOSE` lookups and functions that filter sequences with `SelectSeq`, especially when checking refinement between models.

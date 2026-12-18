@@ -67,6 +67,7 @@ type Pool struct {
 	scratch      []temporaryEntry
 	scratchWords int
 	kept         []entry
+	payload      []Word
 	normalized   []Word
 	index        map[uint64]Word
 }
@@ -150,7 +151,9 @@ func (p *Pool) Compare(a, b Word) int {
 }
 
 func (p *Pool) Equal(a, b Word) bool {
-	return a == b || KindOf(a) >= Set && KindOf(b) >= Set && p.Compare(a, b) == 0
+	// A pool interns each full tree exactly once. Distinct stable handles
+	// therefore differ. Borrowed values still need a structural comparison.
+	return a == b || (a|b)&temporary != 0 && KindOf(a) >= Set && KindOf(b) >= Set && p.Compare(a, b) == 0
 }
 
 // Union merges two canonical sets directly into fresh scratch space.
@@ -273,6 +276,24 @@ func (p *Pool) Sequence(v Word) bool {
 	return true
 }
 
+// Small, immutable payloads share a backing array. Each entry keeps
+// its own slice alive after the worker moves to the next block. Limit
+// capacity so appending to a view cannot overwrite its neighbor.
+const payloadWords = 4096
+
+func (p *Pool) retainWords(a []Word) []Word {
+	if len(a) > payloadWords {
+		return slices.Clone(a)
+	}
+	if len(a) > cap(p.payload)-len(p.payload) {
+		p.payload = make([]Word, 0, payloadWords)
+	}
+	start := len(p.payload)
+	p.payload = append(p.payload, a...)
+	end := len(p.payload)
+	return p.payload[start:end:end]
+}
+
 // Keep promotes a DAG bottom up. Canonical child words let the collision
 // check compare whole slices, including keys, without another traversal.
 func (p *Pool) Keep(x Word) Word {
@@ -311,7 +332,7 @@ func (p *Pool) Keep(x Word) Word {
 		p.index = make(map[uint64]Word)
 	}
 	id := handle(len(p.kept), k)
-	p.kept = append(p.kept, entry{slices.Clone(a), h, head})
+	p.kept = append(p.kept, entry{p.retainWords(a), h, head})
 	p.index[h] = id
 	slot.canonical = id
 	return id
@@ -333,6 +354,11 @@ func (p *Pool) Rollback(n int) {
 			delete(p.index, e.hash)
 		} else {
 			p.index[e.hash] = e.next
+		}
+		// Rewind the active block only. Older blocks and oversized
+		// allocations are released with their last surviving entry.
+		if len(e.items) > 0 && len(p.payload) > 0 && &e.items[len(e.items)-1] == &p.payload[len(p.payload)-1] {
+			p.payload = p.payload[:len(p.payload)-len(e.items)]
 		}
 		p.kept[j] = entry{}
 		p.kept = p.kept[:j]

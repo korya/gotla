@@ -101,6 +101,28 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("retained composites across growth and rollback", func(t *testing.T) {
+		const src = `VARIABLE x
+Root == <<0, {0}>>
+Init == x = Root
+Next == IF x = Root
+        THEN \E i \in 1..1024 : x' = <<i, {i, 0}>>
+        ELSE x' = <<0, {0}>>
+Valid == x[2] = {0, x[1]}
+NoReturn == [][x[1] # 1024 \/ x' # Root]_x`
+		c := project(t, src, "INVARIANT Valid")
+		if got := check(t, c, 0); got.Count != 1025 {
+			t.Fatal(got)
+		}
+		if got := check(t, c, 2, "--max-states", "1000"); got.Cause != "state-limit" || !slices.Contains(got.Pending, "Valid") {
+			t.Fatal(got)
+		}
+		got := check(t, project(t, src, "INVARIANT Valid\nPROPERTY NoReturn"), 1)
+		if got.Kind != "action" || got.Property != "NoReturn" || got.Trace == nil || len(got.Trace.States) != 3 ||
+			got.Trace.States[0]["x"] != got.Trace.States[2]["x"] || !strings.Contains(got.Trace.States[1]["x"], "1024") {
+			t.Fatal(got)
+		}
+	})
 	t.Run("powerset filter across candidate assignments", func(t *testing.T) {
 		const src = `VARIABLES x, y
 Init == x = {1} /\ y = {}
