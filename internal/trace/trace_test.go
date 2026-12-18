@@ -1,6 +1,7 @@
 package trace
 
 import (
+	"context"
 	"testing"
 
 	"github.com/korya/gotla/internal/program"
@@ -14,7 +15,9 @@ func (r rows) Lookup(id state.ID) (state.View, error) { return r[id-1], nil }
 func TestTrace(t *testing.T) {
 	p := &program.Program{Steps: []program.Step{{Name: "Init"}, {Name: "Advance"}}, Variables: []string{"x"}}
 	states := rows{{0}, {4}}
-	parents := Table{{}, {1, 1}}
+	var parents Table
+	parents.Append(Parent{})
+	parents.Append(Parent{From: 1, Action: 1})
 	last := state.View{8}
 	tr, e := parents.Build(t.Context(), p, states, 2, last, 1, nil)
 	states[0][0] = 8
@@ -22,7 +25,7 @@ func TestTrace(t *testing.T) {
 	if e != nil || len(tr.States) != 3 || tr.States[0]["x"] != "0" || tr.States[2]["x"] != "2" || tr.Steps[1].Action != "Advance" {
 		t.Fatal(tr, e)
 	}
-	parents[0].From = 2
+	parents.rows.At(0).From = 2
 	if _, e = parents.Build(t.Context(), p, states, 2, nil, 0, nil); e == nil {
 		t.Fatal("cycle")
 	}
@@ -31,10 +34,10 @@ func TestTrace(t *testing.T) {
 func BenchmarkTrace(b *testing.B) {
 	p := &program.Program{Steps: []program.Step{{}}, Variables: []string{"x"}}
 	states := make(rows, 32)
-	parents := make(Table, 32)
+	var parents Table
 	for i := range states {
 		states[i] = state.View{value.Word(i * 4)}
-		parents[i].From = state.ID(i)
+		parents.Append(Parent{From: state.ID(i)})
 	}
 	ctx := b.Context()
 	for b.Loop() {
@@ -54,12 +57,12 @@ func (r *collectionRows) Text(row state.View, i int) string { return r.pool.Text
 func BenchmarkCompositeTrace(b *testing.B) {
 	r := &collectionRows{}
 	p := &program.Program{Steps: []program.Step{{}}, Variables: []string{"x"}}
-	parents := make(Table, 32)
-	for i := range parents {
+	var parents Table
+	for i := range 32 {
 		v := r.pool.Tuple([]value.Word{value.Int(i), value.True})
 		r.rows = append(r.rows, state.View{r.pool.Keep(v)})
 		r.pool.Reset(0)
-		parents[i].From = state.ID(i)
+		parents.Append(Parent{From: state.ID(i)})
 	}
 	ctx := b.Context()
 	for b.Loop() {
@@ -99,6 +102,43 @@ func BenchmarkLoop(b *testing.B) {
 	for b.Loop() {
 		if tr, err := Loop(b.Context(), p, r, ids, actions, 3, nil, nil); err != nil || tr.Loop != 3 || len(tr.States) != 32 {
 			b.Fatal(err)
+		}
+	}
+}
+
+// Stop after a known number of parent visits without relying on a timer.
+type cancelAfter struct {
+	context.Context
+	cancel    context.CancelFunc
+	remaining int
+}
+
+func (c *cancelAfter) Err() error {
+	if c.remaining == 0 {
+		c.cancel()
+	}
+	c.remaining--
+	return c.Context.Err()
+}
+
+func TestTraceBoundsAndCancellation(t *testing.T) {
+	const n = 4097
+	var parents Table
+	states := make(rows, n)
+	for i := range states {
+		parents.Append(Parent{From: state.ID(i)})
+	}
+	p := &program.Program{Steps: []program.Step{{Name: "Move"}}}
+	if tr, err := parents.Build(t.Context(), p, states, n+1, nil, 0, nil); err == nil || tr != nil {
+		t.Fatal("accepted missing parent")
+	}
+	for _, visits := range []int{257, n + 257} {
+		ctx, cancel := context.WithCancel(t.Context())
+		c := &cancelAfter{ctx, cancel, visits}
+		tr, err := parents.Build(c, p, states, n, nil, 0, nil)
+		cancel()
+		if err != context.Canceled || tr != nil {
+			t.Fatalf("after %d visits: %v", visits, err)
 		}
 	}
 }

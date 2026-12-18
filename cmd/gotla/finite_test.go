@@ -114,6 +114,61 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("long safety witnesses", func(t *testing.T) {
+		for _, tc := range []struct {
+			name           string
+			modulus, limit int
+			wrap           bool
+		}{
+			{"fresh invariant failure", 4098, 0, false},
+			{"state limit", 4097, 3840, false},
+			{"repeated destination", 4097, 0, true},
+			{"repeated destination at capacity", 4097, 4097, true},
+			{"late return", 32769, 0, true},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				src := strings.Replace(cycle, "% 3", "% "+strconv.Itoa(tc.modulus), 1)
+				src += "Bounded == x < " + strconv.Itoa(tc.modulus-1) + "\nNoWrap == [][x' >= x]_x"
+				cfg, property, kind, length := "INVARIANT Bounded", "Bounded", "invariant", tc.modulus
+				if tc.wrap {
+					cfg, property, kind, length = "PROPERTY NoWrap", "NoWrap", "action", tc.modulus+1
+				}
+				c := project(t, src, cfg)
+				var args []string
+				if tc.limit != 0 {
+					args = []string{"--max-states", strconv.Itoa(tc.limit)}
+				}
+				if tc.limit != 0 && tc.limit < tc.modulus {
+					got := check(t, c, 2, args...)
+					if got.Outcome != "incomplete" || got.Cause != "state-limit" || got.Trace != nil ||
+						len(got.Completed) != 0 || !slices.Equal(got.Pending, []string{property, "deadlock"}) {
+						t.Fatal(got)
+					}
+					return
+				}
+				got := check(t, c, 1, args...)
+				if got.Outcome != "violation" || got.Property != property || got.Kind != kind ||
+					!slices.Equal(got.Completed, []string{property}) || !slices.Equal(got.Pending, []string{"deadlock"}) {
+					t.Fatal(got)
+				}
+				tr := got.Trace
+				if tr == nil || tr.Loop != 0 || len(tr.States) != length || len(tr.Steps) != length {
+					t.Fatalf("expected %d states and incoming steps", length)
+				}
+				for i, row := range tr.States {
+					action, line, column := "Next", 5, 12
+					if i == 0 {
+						action, line, column = "Init", 4, 11
+					}
+					step := tr.Steps[i]
+					if row["x"] != strconv.Itoa(i%tc.modulus) || step.Action != action ||
+						step.File != "Probe.tla" || step.Line != line || step.Column != column {
+						t.Fatalf("step %d: %v %+v", i, row, step)
+					}
+				}
+			})
+		}
+	})
 	t.Run("named set returned by a call", func(t *testing.T) {
 		const src = cycle + `Make(n) == UNION {0..i : i \in 0..n}
 Corpus == Make(2)

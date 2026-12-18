@@ -164,8 +164,16 @@
       "BenchmarkProjectedBlocks/lookup":"Look up the 16384 first representatives of projected states",
       "BenchmarkProjectedHit":"Revisit a nested state with a changing hidden counter","BenchmarkRenameCache":"Revisit a retained nested tuple under two symmetry groups","BenchmarkSymmetryColumns":"Order a three-member group by subset membership and function values","BenchmarkSymmetricHit":"Revisit one nested state under permutations of three and two model values","BenchmarkInsert":"Insert 4096 distinct two-slot rows","BenchmarkHit":"Revisit 4096 existing rows","BenchmarkPromotion":"Promote 256 nested rows","BenchmarkCompositeHit":"Revisit a nested row at capacity","BenchmarkMixed":"Insert 4096 rows and repeat every lookup"}
   },
+  "internal/blocks": {
+    "Tests": ["TestTableGrowth","TestTableBounds"],
+    "Benchmarks": {
+      "BenchmarkAppend/tiny":"Append 32 eight-byte links to an empty table",
+      "BenchmarkAppend/million":"Append one million eight-byte links to an empty table",
+      "BenchmarkWalk":"Follow one million dependent links in a prepared table"
+    }
+  },
   "internal/trace": {
-    "Tests": ["TestTrace","TestLoop"],
+    "Tests": ["TestTrace","TestLoop","TestTraceBoundsAndCancellation"],
     "Benchmarks": {"BenchmarkCompositeTrace":"Render 32 tuple states","BenchmarkLoop":"Render an ordered 32-state loop","BenchmarkTrace":"Reconstruct a 32-state parent chain and copy its values"}
   },
   "internal/safety": {
@@ -196,7 +204,7 @@
     }
   },
   "internal/search": {
-    "Tests": ["TestSearch","TestTemporalRecording","TestAdmission"],
+    "Tests": ["TestSearch","TestParentDiscovery","TestTemporalRecording","TestAdmission"],
     "Benchmarks": {"BenchmarkExplore":"Traverse a scripted cycle with 128 vertices and 256 edges"}
   }
 }

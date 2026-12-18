@@ -9,6 +9,7 @@
 
 ### Performance
 
+- Reduce peak memory during large searches by keeping counterexample links in place as the checker discovers more states.
 - Reduce memory used to look up previously seen sets, tuples and functions during state exploration.
 - Reduce memory use on large `VIEW` searches by storing concrete states in blocks for expansion and replay.
 - Reduce peak memory when checks retain millions of distinct sets and functions. Growing the value pool no longer copies the entire table of retained values.

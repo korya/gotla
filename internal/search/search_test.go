@@ -188,3 +188,80 @@ func TestTemporalRecording(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Two seeds reach the last state by different actions, after several batches.
+type converging struct{}
+
+func (converging) Initial(ctx context.Context, emit state.Emit) error {
+	return send(ctx, state.Initial, []int{0, 1}, emit)
+}
+
+func (converging) Next(ctx context.Context, row state.View, emit state.Emit) error {
+	switch row[0] >> 2 {
+	case 0:
+		for i := 2; i <= 3840; i++ {
+			if err := emit(1, state.View{value.Int(i)}); err != nil {
+				return err
+			}
+		}
+	case 1:
+		return emit(2, state.View{value.Int(3840)})
+	case 3840:
+		return nil
+	default:
+		return emit(1, row)
+	}
+	return nil
+}
+
+func TestParentDiscovery(t *testing.T) {
+	p := machine()
+	p.Steps = append(p.Steps, program.Step{Name: "Return"})
+	p.Steps[2].At.Line = 42
+	checks := Checks{State: valid}
+	checks.Project = func(from, to state.View) (map[string]string, error) {
+		return map[string]string{"next": to[0].Text(nil)}, nil
+	}
+	// An existing row without a parent makes the first fresh ID invalid.
+	broken := newDictionary()
+	broken.rows = append(broken.rows, nil)
+	if r, err := Explore(t.Context(), p, converging{}, broken, checks); err == nil || err.Error() != "nonconsecutive state ID" || r.Outcome != "" {
+		t.Fatal("accepted a gap in state IDs", r, err)
+	}
+	witness := func(kind, seed, action string) *result.Trace {
+		t.Helper()
+		r, err := Explore(t.Context(), p, converging{}, newDictionary(), checks)
+		if err != nil || r.Kind != kind || r.Trace == nil {
+			t.Fatalf("expected %s, got %v, %v", kind, r, err)
+		}
+		tr := r.Trace
+		if len(tr.States) != 2 || len(tr.Steps) != 2 || len(tr.Aliases) != 2 ||
+			tr.States[0]["x"] != seed || tr.States[1]["x"] != "3840" ||
+			tr.Steps[1].Action != action || tr.Aliases[0]["next"] != "3840" {
+			t.Fatalf("wrong %s path: %+v", kind, tr)
+		}
+		return tr
+	}
+	witness("deadlock", "0", "Move")
+	checks.Edge = func(from, to state.View) (program.Rule, error) {
+		if from[0] == value.Int(1) {
+			return program.Rule{Name: "NoReturn"}, nil
+		}
+		return program.Rule{}, nil
+	}
+	if tr := witness("action", "1", "Return"); tr.Steps[1].Line != 42 {
+		t.Fatalf("wrong source for repeated edge: %+v", tr.Steps[1])
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	checks.State = func(v state.View, seed bool) (string, program.Rule, error) {
+		if v[0] == value.Int(3840) {
+			cancel()
+		}
+		return valid(v, seed)
+	}
+	if r, err := Explore(ctx, p, converging{}, newDictionary(), checks); err != context.Canceled || r.Outcome != "" {
+		t.Fatal(r, err)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"maps"
 	"strconv"
 
+	"github.com/korya/gotla/internal/blocks"
 	"github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/result"
 	"github.com/korya/gotla/internal/state"
@@ -41,7 +42,16 @@ func (project Projection) apply(ctx context.Context, out *result.Trace, j int, f
 	return nil
 }
 
-type Table []Parent
+// Table keeps one parent per admitted state, in discovery order.
+// The zero value is ready to use. Do not copy a live table.
+type Table struct {
+	rows blocks.Table[Parent]
+}
+
+func (t *Table) Len() int { return t.rows.Len() }
+
+func (t *Table) Append(parent Parent) { t.rows.Append(parent) }
+
 type Reader interface {
 	Lookup(state.ID) (state.View, error)
 }
@@ -50,13 +60,13 @@ type Reader interface {
 type renderer interface{ Text(state.View, int) string }
 
 // Build accepts an optional last step for a rejected or repeated destination.
-func (t Table) Build(ctx context.Context, p *program.Program, store Reader, id state.ID, last state.View, via state.ActionID, project Projection) (*result.Trace, error) {
+func (t *Table) Build(ctx context.Context, p *program.Program, store Reader, id state.ID, last state.View, via state.ActionID, project Projection) (*result.Trace, error) {
 	depth := 0
-	for at := id; at != 0; at = t[at-1].From {
+	for at := id; at != 0; at = t.rows.At(int(at - 1)).From {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		if int(at) > len(t) || depth >= len(t) {
+		if int(at) > t.Len() || depth >= t.Len() {
 			return nil, errors.New("invalid parent chain")
 		}
 		depth++
@@ -81,7 +91,7 @@ func (t Table) Build(ctx context.Context, p *program.Program, store Reader, id s
 		if err != nil {
 			return nil, err
 		}
-		step := t[id-1]
+		step := t.rows.At(int(id - 1))
 		depth--
 		add(out, p, store, depth, row, step.Action)
 		if last == nil {
