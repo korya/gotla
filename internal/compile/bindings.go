@@ -494,6 +494,9 @@ func (c *compiler) bound(n node, phase mode, d int, action bool) int {
 	} else {
 		expr := c.expr(body, phase, d+1)
 		id = c.list(n, op, append(groups, expr))
+		if op == p.Filter && len(groups) == 1 {
+			c.describeFilter(id, c.out.Bounds[groups[0]], expr)
+		}
 	}
 	restore()
 	return id

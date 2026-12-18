@@ -174,12 +174,29 @@ const (
 	DomainString
 )
 
+// Interval retains the unwrapped Range instruction and its proven endpoints.
+type Interval struct {
+	ID     int
+	Lo, Hi int64
+}
+
+// FiniteFilter describes a total predicate over two integer fields or a
+// function space. The original Filter remains executable for other uses.
+type FiniteFilter struct {
+	Space, Slot, Body int
+	Ranges            [2]Interval   // fields in canonical order, or keys and values
+	Keys              [2]value.Word // record fields
+	Sum               Interval      // accepted record totals
+	Ordered           bool          // nondecreasing function with a fixed sum
+}
+
 // Program uses separate tapes for expressions (Code) and action control
 // (Flow). Init and Next are entry points into Flow. Expression operands
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
-	TemporalView                                bool // allow temporal analysis on the configured VIEW graph
+	FiniteFilters                               map[int]FiniteFilter // keyed by Filter instruction
+	TemporalView                                bool                 // allow temporal analysis on the configured VIEW graph
 	Alias                                       *Alias
 	DomainTests                                 []DomainTest
 	View                                        []int // state slots used for search identity
