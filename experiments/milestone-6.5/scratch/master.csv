@@ -1,0 +1,78 @@
+Series,Trial,Model,Build,State cap,CPU ms,Elapsed ms,Peak MiB,Outcome,Distinct
+master comparison,1,TLCSailfish2 R3,Master,0,51261.742,51584.774,376.484,pass,560415
+master comparison,2,TLCSailfish2 R3,Master,0,50726.591,50703.603,376.047,pass,560415
+master comparison,3,TLCSailfish2 R3,Master,0,50165.003,50131.466,377.797,pass,560415
+master comparison,4,TLCSailfish2 R3,Master,0,50379.258,50327.713,375.453,pass,560415
+master comparison,5,TLCSailfish2 R3,Master,0,51728.051,51639.834,378.25,pass,560415
+master comparison,1,TLCSailfish2,Master,25000,1181.701,1183.69,19.672,incomplete,
+master comparison,1,TLCSailfish2,Candidate,25000,659.218,659.946,15.422,incomplete,
+master comparison,1,TLCSailfish2 R2,Master,0,44.472,45.446,9.562,pass,1143
+master comparison,1,TLCSailfish2 R2,Candidate,0,28.331,29.623,7.844,pass,1143
+master comparison,2,TLCSailfish2,Candidate,25000,651.058,651.038,15.672,incomplete,
+master comparison,2,TLCSailfish2,Master,25000,1199.922,1199.9,19.953,incomplete,
+master comparison,2,TLCSailfish2 R2,Candidate,0,28.174,29.477,7.516,pass,1143
+master comparison,2,TLCSailfish2 R2,Master,0,44.789,46.019,9.266,pass,1143
+master comparison,3,TLCSailfish2,Master,25000,1201.196,1206.734,19.953,incomplete,
+master comparison,3,TLCSailfish2,Candidate,25000,653.843,653.824,16.172,incomplete,
+master comparison,3,TLCSailfish2 R2,Master,0,47.532,48.733,9.406,pass,1143
+master comparison,3,TLCSailfish2 R2,Candidate,0,28.946,30.268,7.906,pass,1143
+master comparison,4,TLCSailfish2,Candidate,25000,652.875,652.804,15.25,incomplete,
+master comparison,4,TLCSailfish2,Master,25000,1182.392,1181.25,19.953,incomplete,
+master comparison,4,TLCSailfish2 R2,Candidate,0,29.159,30.461,7.656,pass,1143
+master comparison,4,TLCSailfish2 R2,Master,0,46.247,47.116,9.516,pass,1143
+master comparison,5,TLCSailfish2,Master,25000,1188.264,1188.849,19.562,incomplete,
+master comparison,5,TLCSailfish2,Candidate,25000,657.52,657.317,14.953,incomplete,
+master comparison,5,TLCSailfish2 R2,Master,0,45.984,46.288,9.344,pass,1143
+master comparison,5,TLCSailfish2 R2,Candidate,0,29.877,30.796,7.672,pass,1143
+master comparison,1,EWD840,Master,0,9.542,23.975,6.562,pass,302
+master comparison,1,EWD840,Candidate,0,7.877,9.078,6.672,pass,302
+master comparison,1,EWD840,Manyan,0,6.783,11.182,4.391,pass,302
+master comparison,1,MCPaxosTiny,Master,0,153.902,155.177,11.062,pass,3921
+master comparison,1,MCPaxosTiny,Candidate,0,149.167,150.512,10.391,pass,3921
+master comparison,1,MCPaxosTiny,Manyan,0,162.505,164.864,7.203,pass,3921
+master comparison,2,EWD840,Candidate,0,6.595,7.994,6.75,pass,302
+master comparison,2,EWD840,Manyan,0,5.142,7.096,4.453,pass,302
+master comparison,2,EWD840,Master,0,6.554,7.871,6.531,pass,302
+master comparison,2,MCPaxosTiny,Candidate,0,145.072,146.211,10.234,pass,3921
+master comparison,2,MCPaxosTiny,Manyan,0,162.625,164.871,7.203,pass,3921
+master comparison,2,MCPaxosTiny,Master,0,150.503,150.791,11.375,pass,3921
+master comparison,3,EWD840,Manyan,0,5.055,6.985,4.406,pass,302
+master comparison,3,EWD840,Master,0,7.226,8.207,6.453,pass,302
+master comparison,3,EWD840,Candidate,0,6.881,8.776,6.641,pass,302
+master comparison,3,MCPaxosTiny,Manyan,0,158.357,160.617,7.234,pass,3921
+master comparison,3,MCPaxosTiny,Master,0,150.839,151.501,10.984,pass,3921
+master comparison,3,MCPaxosTiny,Candidate,0,146.79,148.473,10.094,pass,3921
+master comparison,4,EWD840,Master,0,6.41,7.44,6.609,pass,302
+master comparison,4,EWD840,Candidate,0,6.744,7.431,6.594,pass,302
+master comparison,4,EWD840,Manyan,0,5.541,7.606,4.438,pass,302
+master comparison,4,MCPaxosTiny,Master,0,147.68,148.444,11.547,pass,3921
+master comparison,4,MCPaxosTiny,Candidate,0,147.088,148.331,10.672,pass,3921
+master comparison,4,MCPaxosTiny,Manyan,0,164.855,167.136,7.156,pass,3921
+master comparison,5,EWD840,Candidate,0,7.17,8.136,6.688,pass,302
+master comparison,5,EWD840,Manyan,0,5.825,7.628,4.453,pass,302
+master comparison,5,EWD840,Master,0,7.086,7.98,6.484,pass,302
+master comparison,5,MCPaxosTiny,Candidate,0,146.545,147.725,10.484,pass,3921
+master comparison,5,MCPaxosTiny,Manyan,0,163.931,166.348,7.203,pass,3921
+master comparison,5,MCPaxosTiny,Master,0,151.308,152.554,10.719,pass,3921
+three rounds,1,TLCSailfish2 R3,Manyan,0,29669.855,29927.019,86.75,pass,560415
+three rounds,1,TLCSailfish2 R3,Candidate,0,28644.164,29625.456,158.562,pass,560415
+three rounds,2,TLCSailfish2 R3,Manyan,0,30233.511,30863.332,90.109,pass,560415
+three rounds,2,TLCSailfish2 R3,Candidate,0,28028.189,28173.397,161.172,pass,560415
+three rounds,3,TLCSailfish2 R3,Candidate,0,28497.337,28977.306,157.016,pass,560415
+three rounds,3,TLCSailfish2 R3,Manyan,0,30119.417,30613.495,90.875,pass,560415
+three rounds,4,TLCSailfish2 R3,Candidate,0,28030.255,28145.332,160.344,pass,560415
+three rounds,4,TLCSailfish2 R3,Manyan,0,29956.66,32257.688,76.391,pass,560415
+three rounds,5,TLCSailfish2 R3,Manyan,0,29823.526,29907.203,92.922,pass,560415
+three rounds,5,TLCSailfish2 R3,Candidate,0,27594.702,27596.46,161.0,pass,560415
+short,1,TLCSailfish2 R2,Manyan,0,30.813,34.357,4.672,pass,1143
+short,2,TLCSailfish2 R2,Manyan,0,29.975,31.673,4.688,pass,1143
+short,3,TLCSailfish2 R2,Manyan,0,29.573,31.238,4.703,pass,1143
+short,4,TLCSailfish2 R2,Manyan,0,30.176,32.066,4.688,pass,1143
+short,5,TLCSailfish2 R2,Manyan,0,29.835,31.546,4.672,pass,1143
+repeat,1,MCInnerSerial,Candidate,0,546.232,546.855,11.047,pass,195
+repeat,2,MCInnerSerial,Candidate,0,540.428,541.167,12.047,pass,195
+repeat,3,MCInnerSerial,Candidate,0,546.589,547.778,11.859,pass,195
+repeat,4,MCInnerSerial,Candidate,0,546.504,547.609,11.734,pass,195
+repeat,5,MCInnerSerial,Candidate,0,544.396,545.16,12.172,pass,195
+long,1,MCInnerSerial,Manyan,,204109.732,205620.689,50.531,pass,195
+long-base,1,MCInnerSerial,Master,,240622.89,240010.983,42.422,timeout,
