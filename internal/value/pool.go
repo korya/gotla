@@ -66,7 +66,7 @@ type Pool struct {
 	textBytes    int
 	scratch      []temporaryEntry
 	scratchWords int
-	kept         []entry
+	kept         entryTable
 	payload      []Word
 	normalized   []Word
 	index        map[uint64]Word
@@ -85,7 +85,7 @@ func (p *Pool) Reset(n int) { p.scratch = p.scratch[:n] }
 // ScratchWords counts reserved payload capacity, including reusable entries.
 func (p *Pool) ScratchWords() int { return p.scratchWords }
 
-func (p *Pool) Retained() int { return len(p.kept) }
+func (p *Pool) Retained() int { return p.kept.n }
 
 func (p *Pool) Items(x Word) []Word {
 	if x&temporary != 0 {
@@ -327,12 +327,12 @@ func (p *Pool) Keep(x Word) Word {
 	var mask [2]Word
 	packed := k == Set && len(a) >= 8 && len(a) <= relationSize && p.packRelation(a, &mask)
 	head := p.index[h]
-	for id := head; id != 0; id = p.kept[stableIndex(id)].next {
+	for id := head; id != 0; id = p.kept.at(stableIndex(id)).next {
 		if k != KindOf(id) {
 			continue
 		}
 		if packed && id&relationFlag != 0 {
-			if !slices.Equal(mask[:], p.kept[stableIndex(id)].items) {
+			if !slices.Equal(mask[:], p.kept.at(stableIndex(id)).items) {
 				continue
 			}
 		} else if !slices.Equal(a, p.Items(id)) {
@@ -344,19 +344,19 @@ func (p *Pool) Keep(x Word) Word {
 	if p.index == nil {
 		p.index = make(map[uint64]Word)
 	}
-	id := handle(len(p.kept), k)
+	id := handle(p.kept.n, k)
 	if packed {
 		id |= relationFlag
 		a = mask[:]
 	}
-	p.kept = append(p.kept, entry{p.retainWords(a), h, head})
+	p.kept.append(entry{p.retainWords(a), h, head})
 	p.index[h] = id
 	slot.canonical = id
 	return id
 }
 
 func (p *Pool) Rollback(n int) {
-	if len(p.kept) == n {
+	if p.kept.n == n {
 		return
 	}
 	if p.relations != nil {
@@ -367,9 +367,8 @@ func (p *Pool) Rollback(n int) {
 			p.scratch[j].canonical = 0
 		}
 	}
-	for len(p.kept) > n {
-		j := len(p.kept) - 1
-		e := p.kept[j]
+	for p.kept.n > n {
+		e := p.kept.at(p.kept.n - 1)
 		if e.next == 0 {
 			delete(p.index, e.hash)
 		} else {
@@ -380,8 +379,7 @@ func (p *Pool) Rollback(n int) {
 		if len(e.items) > 0 && len(p.payload) > 0 && &e.items[len(e.items)-1] == &p.payload[len(p.payload)-1] {
 			p.payload = p.payload[:len(p.payload)-len(e.items)]
 		}
-		p.kept[j] = entry{}
-		p.kept = p.kept[:j]
+		p.kept.removeLast()
 	}
 }
 

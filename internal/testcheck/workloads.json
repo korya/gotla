@@ -101,8 +101,12 @@
     "Benchmarks": {"BenchmarkSANY":"Decode an offline SANY XML document with one declaration"}
   },
   "internal/value": {
-    "Tests": ["TestWords","TestInternText","TestRelations","TestRelationRollback","TestRelationProbes","TestRelationFallbacks","TestRetainedValues","TestRetainedRollback","TestUnion","TestPool","TestCompositeOrder","TestLookupHints"],
-    "Benchmarks": {"BenchmarkRelationFilter":"Filter sixteen right endpoints by a row of a stored relation","BenchmarkRetainSets":"Intern 4096 distinct sets with shared members","BenchmarkUnion":"Merge two sorted sets of 24 integers with eight common elements","BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
+    "Tests": ["TestWords","TestInternText","TestRelations","TestRelationRollback","TestRelationProbes","TestRelationFallbacks","TestRetainedValues","TestRetainedRollback","TestEntryTable","TestDiscardedHandle","TestRetainedCollisionRollback","TestRelationBlockReuse","TestUnion","TestPool","TestCompositeOrder","TestLookupHints"],
+    "Benchmarks": {"BenchmarkRelationFilter":"Filter sixteen right endpoints by a row of a stored relation","BenchmarkRetainedEntries/read":"Read and verify 16384 retained singleton sets",
+      "BenchmarkRetainedEntries/insert":"Retain 16384 distinct singleton sets in a fresh pool",
+      "BenchmarkRetainedEntries/rollback":"Retain and roll back 4097 singleton sets in a reused pool",
+      "BenchmarkRetainedEntries/tiny":"Retain one singleton set in a fresh pool",
+      "BenchmarkRetainSets":"Intern 4096 distinct sets with shared members","BenchmarkUnion":"Merge two sorted sets of 24 integers with eight common elements","BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
     "Tests": ["TestFiniteProof","TestFunctionProof","TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestResponseLower","TestTemporalLower","TestFullNext","TestSubstitutions","TestInstructionGrowth"],
