@@ -264,7 +264,7 @@ func TestQuantifierBorrow(t *testing.T) {
 	w.exec.active = true
 	row := state.View{value.Int(5)}
 	w.Pool.Alloc(value.Set, smallWords+1)
-	mark := w.Pool.Mark()
+	mark := w.markBody()
 	x := w.get(3, row)
 	w.recycle(mark, 0)
 	w.Pool.Set(nil)
@@ -272,10 +272,10 @@ func TestQuantifierBorrow(t *testing.T) {
 		t.Fatal("recycled borrowed function", x, y)
 	}
 	// Once the borrowed function predates the mark, reuse later scratch.
-	mark = w.Pool.Mark()
+	mark = w.markBody()
 	w.Pool.Set(nil)
 	w.recycle(mark, 0)
-	if w.Pool.Mark() != mark {
+	if w.Pool.Mark() != mark.scratch {
 		t.Fatal("pinned unrelated results")
 	}
 }
@@ -334,6 +334,35 @@ func TestRelationScan(t *testing.T) {
 					t.Fatal(i, got, err)
 				}
 			}
+		}
+	}
+}
+
+// Exercise a filter in a large scope after scratch reuse has started.
+// Its body builds a tuple, with no argument saves during the scan.
+func BenchmarkScopedFilter(b *testing.B) {
+	const slot = 128
+	code := &p.Program{
+		Composite: true, Locals: slot + 1, Variables: []string{"s"},
+		Args: []int{1, 0, 5}, Bounds: []p.Bound{{Domain: 0, Slots: []int{slot}}},
+		Code: []p.Instr{
+			{Op: p.Current}, {Op: p.Local, A: slot}, {Op: p.Tuple, B: 1},
+			{Op: p.Length, A: 2}, {Op: p.Literal, Value: value.Int(1)},
+			{Op: p.Equal, A: 3, B: 4}, {Op: p.Filter, A: 1, B: 3},
+		},
+	}
+	w := NewPlanned(&p.Plan{Program: code})
+	w.Pool.Alloc(value.Set, smallWords+1)
+	domain, items := w.Pool.Alloc(value.Set, 128)
+	for i := range items {
+		items[i] = value.Int(i)
+	}
+	from := state.View{domain}
+	mark := w.Pool.Mark()
+	b.ReportAllocs()
+	for b.Loop() {
+		if got := w.get(6, from); got != domain || w.Pool.Mark() != mark {
+			b.Fatal(got, w.Pool.Mark())
 		}
 	}
 }

@@ -30,6 +30,7 @@ type bindings struct {
 	flags           []bool
 	locals          []value.Word
 	saved           []bool
+	argumentSaves   uint64 // shared with ENABLED probes that can force lazy arguments
 }
 type Worker struct {
 	stages     map[int]*Worker
@@ -146,6 +147,7 @@ again:
 					return 0, err
 				}
 				w.postSaved[i.A], w.postValues[i.A] = len(w.undo)+1, v
+				w.argumentSaves++
 			}
 			return w.postValues[i.A], nil
 		}
@@ -155,6 +157,7 @@ again:
 				return 0, err
 			}
 			w.locals[i.A], w.saved[i.A] = v, true
+			w.argumentSaves++
 		}
 		return w.locals[i.A], nil
 	case p.Fixed:

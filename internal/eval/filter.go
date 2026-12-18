@@ -32,7 +32,7 @@ func (w *Worker) filterSpaces(id int, filter p.Instr, from state.View) (value.Wo
 		a := w.items(id, w.get(scope.A, from), value.Set)
 		slot, body := b.Slots[0], w.code.Args[filter.B-1]
 		var out []value.Word
-		mark := w.Pool.Mark()
+		mark := w.markBody()
 		w.subsets(id, a, func(v value.Word) {
 			w.locals[slot] = v
 			if w.matches(body, slot, from) {
@@ -40,7 +40,7 @@ func (w *Worker) filterSpaces(id int, filter p.Instr, from state.View) (value.Wo
 			} else {
 				w.recycle(mark, slot)
 			}
-			mark = w.Pool.Mark()
+			mark = w.markBody()
 		})
 		result, items := w.Pool.Alloc(value.Set, len(out))
 		copy(items, out)
@@ -90,7 +90,7 @@ func (w *Worker) filterSpaces(id int, filter p.Instr, from state.View) (value.Wo
 		remaining -= size
 		for rank := range size {
 			w.poll()
-			mark := w.Pool.Mark()
+			mark := w.markBody()
 			v, words := w.Pool.Alloc(value.Mapping, 2*len(keys))
 			for j := len(keys) - 1; j >= 0; j-- {
 				words[j*2], words[j*2+1] = keys[j], values[rank%len(values)]

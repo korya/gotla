@@ -123,6 +123,53 @@ NoReturn == [][x[1] # 1024 \/ x' # Root]_x`
 			t.Fatal(got)
 		}
 	})
+	t.Run("scratch reuse after a rejected subset or function forces an argument", func(t *testing.T) {
+		const src = cycle + `KeepSubset(a) ==
+    /\ {s \in SUBSET {1,2,3} : a[1] = x /\ Cardinality(s) = 2} = {{1,2},{1,3},{2,3}}
+    /\ a = <<x>>
+KeepTable(a) ==
+    /\ Cardinality({f \in [1..2 -> {0,1}] : a[1] = x /\ f[1] = 1}) = 2
+    /\ a = <<x>>
+OK == Cardinality(1..9000) = 9000 /\ KeepSubset(<<x>>) /\ KeepTable(<<x>>)`
+		if got := check(t, project(t, src, "INVARIANT OK"), 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("scratch reuse after an enabled probe forces an outer argument", func(t *testing.T) {
+		c := project(t, cycle+`Use(a) ==
+    /\ Cardinality(1..9000) = 9000
+    /\ \A i \in {1,2,3} :
+          /\ ENABLED (x' = a[1])
+          /\ <<i+10>> # a
+          /\ a[1] = x
+    /\ a = <<x>>
+OK == Use(<<x>>)`, "INVARIANT OK")
+		if got := check(t, c, 0); got.Count != 3 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("scratch reuse with nested successor argument and backtracking", func(t *testing.T) {
+		const src = `VARIABLE x
+Init == x = 0
+Step(a) ==
+    /\ Cardinality(1..9000) = 9000
+    /\ \E k \in {1,2,3} :
+        /\ x' = k
+        /\ \A i \in {1,2} :
+            \A j \in {3,4} :
+                /\ << <<i+j+10>> >> # a'
+                /\ a'[1][1] = k
+        /\ a' = << <<k>> >>
+Next == Step(<< <<x>> >>)
+BelowThree == x < 3`
+		if got := check(t, project(t, src, ""), 0); got.Count != 4 {
+			t.Fatal(got)
+		}
+		got := check(t, project(t, src, "INVARIANT BelowThree"), 1)
+		if got.Property != "BelowThree" || got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.States[0]["x"] != "0" || got.Trace.States[1]["x"] != "3" {
+			t.Fatal(got)
+		}
+	})
 	t.Run("relation filters and counterexample order", func(t *testing.T) {
 		const src = `VARIABLE e
 Root == {<<i % 2, i>> : i \in 1..12}
