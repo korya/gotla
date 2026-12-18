@@ -101,8 +101,8 @@
     "Benchmarks": {"BenchmarkSANY":"Decode an offline SANY XML document with one declaration"}
   },
   "internal/value": {
-    "Tests": ["TestWords","TestInternText","TestUnion","TestPool","TestCompositeOrder","TestLookupHints"],
-    "Benchmarks": {"BenchmarkUnion":"Merge two sorted sets of 24 integers with eight common elements","BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
+    "Tests": ["TestWords","TestInternText","TestRetainedValues","TestRetainedRollback","TestUnion","TestPool","TestCompositeOrder","TestLookupHints"],
+    "Benchmarks": {"BenchmarkRetainSets":"Intern 4096 distinct sets with shared members","BenchmarkUnion":"Merge two sorted sets of 24 integers with eight common elements","BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
     "Tests": ["TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestResponseLower","TestTemporalLower","TestFullNext","TestSubstitutions","TestInstructionGrowth"],
