@@ -2,6 +2,17 @@
 
 The [relation experiments](../relations/README.md#remaining-cpu-costs) found that `Worker.releaseBody` spent 10.1% of CPU samples scanning saved arguments directly. A filter can evaluate the same predicate thousands of times without saving another argument. The worker now skips that scan whenever the count of saved arguments stays unchanged during the predicate.
 
+## Comparison with master
+
+The [comparison trials](master.csv) cover the entire branch against remote master `d91121c` and Manyan 0.23.0. The candidate includes all four optimizations. The next section isolates scratch reuse against the previous local build.
+
+- For R3, combine the master trial in the [relation study](../relations/README.md) with four more runs of that same binary. The five candidate and Manyan trials come from the comparison below. The builds ran in separate batches.
+- For R2, use five fresh master and candidate runs, plus the five Manyan results below. The five-round control compares both gotla builds at 25,000 states.
+- EWD840 and MCPaxosTiny use a fresh five-run comparison of all three builds with rotating order.
+- For MCInnerSerial, compare the five candidate runs below with the [earlier master timeout and Manyan pass](../powersets/README.md#original-mcinnerserial). Those two long reference trials overlapped other work.
+
+All measurements use the same Mac and one worker. The comparison file repeats the selected earlier trials so readers can recompute the medians directly.
+
 ## Whole-process comparison
 
 Each row gives separate medians of five runs. Baseline is the previous local build with compact relations. Candidate adds the argument counter. Both use the earlier powerset and composite storage changes on top of `d91121c`.
