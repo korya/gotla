@@ -284,7 +284,7 @@ Numeric `TLCSet` and `TLCGet` calls compile only inside assumptions. Both are ef
 
 #### Values and state identity
 
-Use compact tagged values in `internal/value`. Store small scalars directly and refer to immutable composite values by handles. New candidates can borrow scratch values from one worker. Promote only the data needed by retained states, witnesses, or emitted output before resetting that scratch space.
+Use compact tagged values in `internal/value`. Store small scalars directly and refer to immutable composite values by handles. New candidates can borrow scratch values from one worker. Promote only the data needed by retained states, witnesses, emitted output or bounded worker-local caches before resetting that scratch space.
 
 Before evaluating a predicate, the worker records the scratch position and the number of arguments it has saved. An argument read for the first time inside the predicate can keep a temporary value alive. If the count changes, check the outer slots for both current and successor values before resetting scratch. Nested `ENABLED` probes share the counter with the enclosing bindings. Derived functions and recursive results need separate lifetime checks on every reset. See the [scratch reuse measurements](../experiments/milestone-6.5/scratch/README.md).
 
@@ -315,6 +315,14 @@ Two transitions can share the same source, action and destination view and still
 The binder resolves the configured symmetry definition. The compiler lowers each term of a union to its generator domain. It uses the ordinary argument bindings for helper calls and keeps `IF` lazy, so the evaluator checks only the selected domains. The empty set contributes no permutations. The evaluator checks disjointness and the permutation budget before search. The CLI selects `store.WithSymmetry` for safety checks and eligible progress proofs. The search interface stays unchanged.
 
 The store indexes one canonical key per orbit. A single renaming applies to every slot, including nested set members, function keys and values. Order atoms by decreasing occurrence count within each group. A renaming preserves the multiset of those counts, so the store only needs to compare exact rows for ties. If counting would expand a large shared value, try all permutations instead.
+
+A [per-store cache](../internal/store/rename_cache.go) reuses renamed immutable subvalues across candidates. Every hit requires the exact retained handle and permutation index. The table has 8,192 slots. A promotion may charge up to 128 words for one node with retained children.
+
+The cumulative budget is 262,144 words including entry charges, excluding the table and index overhead. Eviction never refunds that budget. Promotion precedes the candidate rollback mark. Borrowed keys and temporal image enumeration bypass the cache.
+
+For one sorted group of at least three atoms, the store can [order the atoms directly](../internal/store/symmetry_columns.go). Each field must be independent of the group, a subset of it or a total function on it with independent results. Among atoms with equal counts, compare fields in row order. Place members before nonmembers for subsets and smaller results first for functions. Exchanging two atoms tied on every field leaves the row unchanged.
+
+Unrecognized shapes and rows outside the scratch limits use the usual permutation search. The [comparison](../experiments/milestone-6.5/symmetry/renaming.md) measures both paths.
 
 `Lookup` returns the first concrete state that reached the key. This keeps each trace edge legal and lets action checks inspect actual successors. A quotient edge can connect representatives whose original names differ. Temporal counterexamples therefore still require concrete exploration under `SYMMETRY` ([TLA-015](product.md#tla-015-liveness-traces)).
 

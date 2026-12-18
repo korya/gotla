@@ -1,0 +1,175 @@
+workload,series,max_states,tool,trial,outcome,distinct,cpu_s,elapsed_s,peak_mib
+KVS Large,complete,,master,1,pass,36720,1.1191,1.1196,14.84
+KVS Large,complete,,master,2,pass,36720,1.1209,1.1205,14.25
+KVS Large,complete,,master,3,pass,36720,1.1158,1.1155,14.44
+KVS Large,complete,,master,4,pass,36720,1.144,1.1444,14.58
+KVS Large,complete,,master,5,pass,36720,1.1365,1.137,14.38
+KVS Large,complete,,candidate,1,pass,36720,0.6249,0.6249,13.83
+KVS Large,complete,,candidate,2,pass,36720,0.6312,0.6336,14.69
+KVS Large,complete,,candidate,3,pass,36720,0.6283,0.6289,14.86
+KVS Large,complete,,candidate,4,pass,36720,0.6351,0.6345,14.62
+KVS Large,complete,,candidate,5,pass,36720,0.6641,0.9668,15.05
+KVS Large,complete,,manyan,1,pass,36720,0.2302,0.2321,5.25
+KVS Large,complete,,manyan,2,pass,36720,0.2323,0.2366,5.27
+KVS Large,complete,,manyan,3,pass,36720,0.2323,0.2346,5.27
+KVS Large,complete,,manyan,4,pass,36720,0.2303,0.234,5.27
+KVS Large,complete,,manyan,5,pass,36720,0.2378,0.2429,5.31
+KVS Medium,complete,,master,1,pass,65520,1.2196,1.2193,18.64
+KVS Medium,complete,,master,2,pass,65520,1.2362,1.2356,18.45
+KVS Medium,complete,,master,3,pass,65520,1.2324,1.2315,16.72
+KVS Medium,complete,,master,4,pass,65520,1.2586,1.2579,18.58
+KVS Medium,complete,,master,5,pass,65520,1.2354,1.2356,18.14
+KVS Medium,complete,,candidate,1,pass,65520,1.0611,1.06,18.64
+KVS Medium,complete,,candidate,2,pass,65520,1.1,1.0991,17.53
+KVS Medium,complete,,candidate,3,pass,65520,1.0834,1.0833,17.94
+KVS Medium,complete,,candidate,4,pass,65520,1.0943,1.0939,19.17
+KVS Medium,complete,,candidate,5,pass,65520,1.0799,1.0787,19.17
+KVS Medium,complete,,manyan,1,pass,65520,0.4012,0.4032,6.05
+KVS Medium,complete,,manyan,2,pass,65520,0.4057,0.4081,6.05
+KVS Medium,complete,,manyan,3,pass,65520,0.4086,0.4106,6.05
+KVS Medium,complete,,manyan,4,pass,65520,0.4059,0.4081,6.05
+KVS Medium,complete,,manyan,5,pass,65520,0.4051,0.407,6.05
+MultiPaxos,complete,,master,1,pass,343796,8.3862,8.3729,83.12
+MultiPaxos,complete,,master,2,pass,343796,8.4254,8.4205,83.09
+MultiPaxos,complete,,master,3,pass,343796,8.3974,8.3895,82.67
+MultiPaxos,complete,,master,4,pass,343796,8.5086,8.5088,83.5
+MultiPaxos,complete,,master,5,pass,343796,8.5672,8.5594,83.33
+MultiPaxos,complete,,candidate,1,pass,343796,6.9307,6.9186,84.2
+MultiPaxos,complete,,candidate,2,pass,343796,6.9817,6.9869,76.77
+MultiPaxos,complete,,candidate,3,pass,343796,6.9305,6.9251,76.94
+MultiPaxos,complete,,candidate,4,pass,343796,6.9396,6.9349,84.03
+MultiPaxos,complete,,candidate,5,pass,343796,6.9394,6.9355,76.05
+MultiPaxos,complete,,manyan,1,pass,343796,3.9739,3.9806,39.81
+MultiPaxos,complete,,manyan,2,pass,343796,4.0,4.0106,39.83
+MultiPaxos,complete,,manyan,3,pass,343796,4.002,4.0112,39.77
+MultiPaxos,complete,,manyan,4,pass,343796,4.0037,4.0172,39.8
+MultiPaxos,complete,,manyan,5,pass,343796,4.0693,4.131,38.94
+KVS Large,capped,75000,master,1,state-limit,,1.3694,1.3909,22.38
+KVS Large,capped,75000,master,2,state-limit,,1.3729,1.391,22.25
+KVS Large,capped,75000,master,3,state-limit,,1.3399,1.3407,22.44
+KVS Large,capped,75000,master,4,state-limit,,1.3712,1.3724,21.97
+KVS Large,capped,75000,master,5,state-limit,,1.373,1.3717,22.14
+KVS Large,capped,75000,candidate,1,state-limit,,0.7449,0.7417,22.31
+KVS Large,capped,75000,candidate,2,state-limit,,0.7694,0.7742,22.72
+KVS Large,capped,75000,candidate,3,state-limit,,0.7577,0.7571,21.98
+KVS Large,capped,75000,candidate,4,state-limit,,0.7743,0.7978,22.53
+KVS Large,capped,75000,candidate,5,state-limit,,0.7937,0.8384,22.73
+KVS Medium,capped,125000,master,1,state-limit,,1.0416,1.0359,29.84
+KVS Medium,capped,125000,master,2,state-limit,,1.0524,1.0474,29.16
+KVS Medium,capped,125000,master,3,state-limit,,1.0583,1.0547,29.11
+KVS Medium,capped,125000,master,4,state-limit,,1.053,1.0481,29.92
+KVS Medium,capped,125000,master,5,state-limit,,1.0546,1.0508,28.84
+KVS Medium,capped,125000,candidate,1,state-limit,,0.9176,0.9131,29.39
+KVS Medium,capped,125000,candidate,2,state-limit,,0.9286,0.9278,28.02
+KVS Medium,capped,125000,candidate,3,state-limit,,0.9224,0.9191,29.42
+KVS Medium,capped,125000,candidate,4,state-limit,,0.9363,0.9354,29.28
+KVS Medium,capped,125000,candidate,5,state-limit,,0.9269,0.9228,29.69
+MultiPaxos,capped,45000,master,1,state-limit,,1.1367,1.1361,37.52
+MultiPaxos,capped,45000,master,2,state-limit,,1.1459,1.1404,36.47
+MultiPaxos,capped,45000,master,3,state-limit,,1.1848,1.2481,37.28
+MultiPaxos,capped,45000,master,4,state-limit,,1.1568,1.1558,37.11
+MultiPaxos,capped,45000,master,5,state-limit,,1.134,1.13,37.27
+MultiPaxos,capped,45000,candidate,1,state-limit,,0.935,0.9315,37.38
+MultiPaxos,capped,45000,candidate,2,state-limit,,0.9636,0.9597,37.42
+MultiPaxos,capped,45000,candidate,3,state-limit,,0.9735,0.9714,37.31
+MultiPaxos,capped,45000,candidate,4,state-limit,,0.9621,0.9639,37.28
+MultiPaxos,capped,45000,candidate,5,state-limit,,0.9527,0.9481,37.42
+KVS Large,long,,master,1,time,,173.7622,180.8188,846.08
+KVS Large,long,,candidate,1,time,,177.6268,180.0996,1278.7
+KVS Large,long,,manyan,1,time,,171.8299,180.6915,757.84
+KVS Medium,long,,master,1,time,,172.9708,180.8477,1063.91
+KVS Medium,long,,candidate,1,time,,177.3585,180.0852,1455.11
+KVS Medium,long,,manyan,1,time,,172.1448,180.6826,744.83
+MultiPaxos,long,,master,1,time,,172.5985,180.8047,873.81
+MultiPaxos,long,,candidate,1,time,,177.5522,180.0878,1147.09
+MultiPaxos,long,,manyan,1,time,,171.676,180.7287,537.56
+KVS Large,prototype,75000,master,1,state-limit,,1.4044,1.7669,22.31
+KVS Large,prototype,75000,master,2,state-limit,,1.3905,1.3882,22.38
+KVS Large,prototype,75000,master,3,state-limit,,1.4251,1.4448,22.2
+KVS Large,prototype,75000,master,4,state-limit,,1.563,1.7573,22.36
+KVS Large,prototype,75000,master,5,state-limit,,1.5354,1.7985,22.42
+KVS Large,prototype,75000,cache,1,state-limit,,1.0271,1.0853,22.25
+KVS Large,prototype,75000,cache,2,state-limit,,1.0376,1.0404,22.3
+KVS Large,prototype,75000,cache,3,state-limit,,1.0621,1.1157,22.73
+KVS Large,prototype,75000,cache,4,state-limit,,1.1183,1.1959,22.12
+KVS Large,prototype,75000,cache,5,state-limit,,1.0705,1.1275,22.41
+KVS Large,prototype,75000,lazy,1,state-limit,,1.2793,1.2886,22.25
+KVS Large,prototype,75000,lazy,2,state-limit,,1.309,1.3092,22.47
+KVS Large,prototype,75000,lazy,3,state-limit,,1.3723,1.5698,22.39
+KVS Large,prototype,75000,lazy,4,state-limit,,1.4421,1.5751,22.31
+KVS Large,prototype,75000,lazy,5,state-limit,,1.4178,1.6877,21.97
+KVS Large,prototype,75000,ordering,1,state-limit,,0.9201,0.9261,23.05
+KVS Large,prototype,75000,ordering,2,state-limit,,0.9028,0.9014,22.17
+KVS Large,prototype,75000,ordering,3,state-limit,,1.0046,1.0577,22.22
+KVS Large,prototype,75000,ordering,4,state-limit,,1.0353,1.205,22.11
+KVS Large,prototype,75000,ordering,5,state-limit,,0.9757,1.03,22.0
+KVS Large,prototype,75000,reuse,1,state-limit,,1.3307,1.3323,22.33
+KVS Large,prototype,75000,reuse,2,state-limit,,1.3321,1.3334,22.17
+KVS Large,prototype,75000,reuse,3,state-limit,,1.3673,1.3845,22.0
+KVS Large,prototype,75000,reuse,4,state-limit,,1.5438,2.0037,21.78
+KVS Large,prototype,75000,reuse,5,state-limit,,1.4219,1.5098,22.12
+KVS Large,prototype,75000,combined,1,state-limit,,0.8093,0.8077,22.33
+KVS Large,prototype,75000,combined,2,state-limit,,0.7929,0.7905,22.66
+KVS Large,prototype,75000,combined,3,state-limit,,0.8522,0.8698,21.92
+KVS Large,prototype,75000,combined,4,state-limit,,0.888,0.9617,22.62
+KVS Large,prototype,75000,combined,5,state-limit,,0.9103,1.2344,22.47
+KVS Medium,prototype,125000,master,1,state-limit,,1.1481,1.165,29.25
+KVS Medium,prototype,125000,master,2,state-limit,,1.1061,1.1017,29.52
+KVS Medium,prototype,125000,master,3,state-limit,,1.1776,1.275,29.58
+KVS Medium,prototype,125000,master,4,state-limit,,1.2539,1.5512,29.33
+KVS Medium,prototype,125000,master,5,state-limit,,1.1125,1.1177,27.23
+KVS Medium,prototype,125000,cache,1,state-limit,,1.0034,1.0119,28.03
+KVS Medium,prototype,125000,cache,2,state-limit,,0.9799,0.9812,29.2
+KVS Medium,prototype,125000,cache,3,state-limit,,1.0829,1.1772,29.33
+KVS Medium,prototype,125000,cache,4,state-limit,,1.0777,1.2265,29.11
+KVS Medium,prototype,125000,cache,5,state-limit,,1.007,1.0418,29.47
+KVS Medium,prototype,125000,lazy,1,state-limit,,1.0696,1.069,29.23
+KVS Medium,prototype,125000,lazy,2,state-limit,,1.0655,1.0625,29.27
+KVS Medium,prototype,125000,lazy,3,state-limit,,1.1558,1.1882,29.05
+KVS Medium,prototype,125000,lazy,4,state-limit,,1.17,1.2888,29.91
+KVS Medium,prototype,125000,lazy,5,state-limit,,1.1056,1.158,29.22
+KVS Medium,prototype,125000,ordering,1,state-limit,,1.1208,1.1232,29.17
+KVS Medium,prototype,125000,ordering,2,state-limit,,1.1628,1.2122,29.42
+KVS Medium,prototype,125000,ordering,3,state-limit,,1.252,1.522,29.2
+KVS Medium,prototype,125000,ordering,4,state-limit,,1.2041,1.3308,29.2
+KVS Medium,prototype,125000,ordering,5,state-limit,,1.1043,1.1079,29.44
+KVS Medium,prototype,125000,reuse,1,state-limit,,1.0276,1.0382,29.16
+KVS Medium,prototype,125000,reuse,2,state-limit,,1.006,1.0095,27.77
+KVS Medium,prototype,125000,reuse,3,state-limit,,1.0586,1.1007,29.47
+KVS Medium,prototype,125000,reuse,4,state-limit,,1.055,1.0891,27.45
+KVS Medium,prototype,125000,reuse,5,state-limit,,1.0549,1.1068,29.28
+KVS Medium,prototype,125000,combined,1,state-limit,,1.0273,1.0305,28.31
+KVS Medium,prototype,125000,combined,2,state-limit,,1.0029,0.9997,29.38
+KVS Medium,prototype,125000,combined,3,state-limit,,1.1348,1.2246,29.23
+KVS Medium,prototype,125000,combined,4,state-limit,,1.0907,1.1639,28.12
+KVS Medium,prototype,125000,combined,5,state-limit,,1.0773,1.1372,29.55
+MultiPaxos,prototype,45000,master,1,state-limit,,1.2332,1.2459,37.48
+MultiPaxos,prototype,45000,master,2,state-limit,,1.2449,1.341,37.27
+MultiPaxos,prototype,45000,master,3,state-limit,,1.338,1.6685,37.22
+MultiPaxos,prototype,45000,master,4,state-limit,,1.3452,1.5827,36.06
+MultiPaxos,prototype,45000,master,5,state-limit,,1.1767,1.1896,35.92
+MultiPaxos,prototype,45000,cache,1,state-limit,,0.9917,0.9875,38.55
+MultiPaxos,prototype,45000,cache,2,state-limit,,1.0019,1.0035,37.59
+MultiPaxos,prototype,45000,cache,3,state-limit,,1.1203,1.3133,35.61
+MultiPaxos,prototype,45000,cache,4,state-limit,,1.0554,1.0845,37.16
+MultiPaxos,prototype,45000,cache,5,state-limit,,0.9764,0.973,37.41
+MultiPaxos,prototype,45000,lazy,1,state-limit,,1.1882,1.1929,37.3
+MultiPaxos,prototype,45000,lazy,2,state-limit,,1.2069,1.2097,37.19
+MultiPaxos,prototype,45000,lazy,3,state-limit,,1.2804,1.319,35.89
+MultiPaxos,prototype,45000,lazy,4,state-limit,,1.3061,1.4424,37.22
+MultiPaxos,prototype,45000,lazy,5,state-limit,,1.1923,1.2111,37.34
+MultiPaxos,prototype,45000,ordering,1,state-limit,,1.1827,1.1818,36.36
+MultiPaxos,prototype,45000,ordering,2,state-limit,,1.2125,1.2159,37.23
+MultiPaxos,prototype,45000,ordering,3,state-limit,,1.2874,1.3432,37.11
+MultiPaxos,prototype,45000,ordering,4,state-limit,,1.3416,1.5868,36.67
+MultiPaxos,prototype,45000,ordering,5,state-limit,,1.1669,1.1662,35.88
+MultiPaxos,prototype,45000,reuse,1,state-limit,,1.2617,1.43,37.38
+MultiPaxos,prototype,45000,reuse,2,state-limit,,1.203,1.2071,37.14
+MultiPaxos,prototype,45000,reuse,3,state-limit,,1.3127,1.4102,37.33
+MultiPaxos,prototype,45000,reuse,4,state-limit,,1.3166,1.4573,37.41
+MultiPaxos,prototype,45000,reuse,5,state-limit,,1.1635,1.1684,37.16
+MultiPaxos,prototype,45000,combined,1,state-limit,,1.0099,1.0432,38.47
+MultiPaxos,prototype,45000,combined,2,state-limit,,1.0104,1.014,35.53
+MultiPaxos,prototype,45000,combined,3,state-limit,,1.1134,1.2732,36.31
+MultiPaxos,prototype,45000,combined,4,state-limit,,1.0772,1.1299,38.41
+MultiPaxos,prototype,45000,combined,5,state-limit,,1.0053,1.0255,38.03
