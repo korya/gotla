@@ -1,0 +1,50 @@
+config,tool,trial,outcome,distinct,cpu_s,elapsed_s,peak_mib
+MCLeastCircularSubstringMedium,master,1,deadline,,178.1854,180.7962,1756.14
+MCLeastCircularSubstringMedium,cache,1,pass,1007232,2.4332,2.682,134.55
+MCLeastCircularSubstringMedium,cache,2,pass,1007232,2.3384,2.3302,143.42
+MCLeastCircularSubstringMedium,cache,3,pass,1007232,2.3647,2.4243,139.14
+MCLeastCircularSubstringMedium,cache,4,pass,1007232,2.4142,2.4076,152.05
+MCLeastCircularSubstringMedium,cache,5,pass,1007232,2.4419,2.519,139.12
+MCLeastCircularSubstringMedium,candidate,1,pass,1007232,2.3753,2.6487,161.98
+MCLeastCircularSubstringMedium,candidate,2,pass,1007232,2.5529,2.6523,140.77
+MCLeastCircularSubstringMedium,candidate,3,pass,1007232,2.4411,2.4414,135.28
+MCLeastCircularSubstringMedium,candidate,4,pass,1007232,2.4665,2.5587,138.88
+MCLeastCircularSubstringMedium,candidate,5,pass,1007232,2.3614,2.3547,149.88
+MCLeastCircularSubstringMedium,manyan,1,pass,1007232,1.2545,1.2616,98.89
+MCLeastCircularSubstringMedium,manyan,2,pass,1007232,1.2623,1.2663,98.94
+MCLeastCircularSubstringMedium,manyan,3,pass,1007232,1.2702,1.2765,99.12
+MCLeastCircularSubstringMedium,manyan,4,pass,1007232,1.2665,1.2714,98.81
+MCLeastCircularSubstringMedium,manyan,5,pass,1007232,1.266,1.2726,98.83
+DijkstraMutex Safety-4-processors,master,1,deadline,,178.2407,180.7762,1946.03
+DijkstraMutex Safety-4-processors,candidate,1,pass,33288512,120.3934,123.1868,1984.08
+DijkstraMutex Safety-4-processors,manyan,1,pass,33288512,80.6236,81.4463,1093.41
+SlushLarge,master,1,deadline,,177.5056,180.3529,1901.06
+SlushLarge,candidate,1,deadline,,177.0108,180.3225,1993.48
+SlushLarge,manyan,1,deadline,,177.411,180.1704,1479.27
+SlushSmall,master,1,pass,274678,1.5894,1.9069,35.19
+SlushSmall,master,2,pass,274678,1.6031,1.6092,36.55
+SlushSmall,master,3,pass,274678,1.606,1.6208,35.59
+SlushSmall,master,4,pass,274678,1.5918,1.5947,35.72
+SlushSmall,master,5,pass,274678,1.599,1.6011,35.91
+SlushSmall,candidate,1,pass,274678,1.3693,1.3737,36.16
+SlushSmall,candidate,2,pass,274678,1.3712,1.3777,36.0
+SlushSmall,candidate,3,pass,274678,1.3733,1.3808,36.45
+SlushSmall,candidate,4,pass,274678,1.4064,1.4264,35.98
+SlushSmall,candidate,5,pass,274678,1.3686,1.3687,35.77
+SlushSmall,manyan,1,pass,274678,0.9206,0.925,19.72
+SlushSmall,manyan,2,pass,274678,0.9176,0.9222,19.77
+SlushSmall,manyan,3,pass,274678,0.9273,0.9355,19.72
+SlushSmall,manyan,4,pass,274678,0.9526,0.978,19.73
+SlushSmall,manyan,5,pass,274678,0.9342,0.9378,19.77
+DijkstraMutex Safety-4-processors (400k limit),master,1,state-limit,,1.7726,1.8009,39.33
+DijkstraMutex Safety-4-processors (400k limit),master,2,state-limit,,1.7495,1.7664,39.33
+DijkstraMutex Safety-4-processors (400k limit),master,3,state-limit,,1.7468,1.9232,40.34
+DijkstraMutex Safety-4-processors (400k limit),candidate,1,state-limit,,1.0967,1.1124,38.91
+DijkstraMutex Safety-4-processors (400k limit),candidate,2,state-limit,,1.0866,1.0896,39.81
+DijkstraMutex Safety-4-processors (400k limit),candidate,3,state-limit,,1.0951,1.1003,40.28
+SlushLarge (400k limit),master,1,state-limit,,1.6713,1.6839,41.3
+SlushLarge (400k limit),master,2,state-limit,,1.6727,1.6778,39.27
+SlushLarge (400k limit),master,3,state-limit,,1.6775,1.6776,39.75
+SlushLarge (400k limit),candidate,1,state-limit,,1.423,1.7804,39.33
+SlushLarge (400k limit),candidate,2,state-limit,,1.4147,1.4196,39.06
+SlushLarge (400k limit),candidate,3,state-limit,,1.408,1.4255,38.78
