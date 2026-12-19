@@ -95,6 +95,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | Shared storage | [Choosing between stable and compact records](docs/milestones/compact-tables.md) |
 | Value storage | [Block metadata for retained sets and functions](docs/milestones/value-entry-blocks.md) |
 | Symmetry storage | [Pack concrete representatives while preserving replay](docs/milestones/packed-representatives.md) |
+| Powerset actions | [Skip impossible subsets while preserving evaluation order](docs/milestones/powerset-actions.md) |
 | Finite sets | [Stream initial records, check filtered membership and prune ordered functions](docs/milestones/finite-spaces.md) |
 | Distribution | [6. macOS qualification](docs/milestones/milestone-6.md) · [Release automation](docs/milestones/release-automation.md) |
 | Compatibility | [6.5. TLC survey and verification](docs/milestones/milestone-6.5.md) · [Review bindings and replay counterexamples](docs/milestones/independent-verification.md) |

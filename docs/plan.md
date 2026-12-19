@@ -129,6 +129,8 @@ The [trace table](milestones/hybrid-blocks.md) stores parent links in batches of
 
 The [compact table](milestones/compact-tables.md) now handles block growth for retained value metadata and the temporal graph. Trace parents keep stable addresses in their own table. See the [comparison](../experiments/milestone-6.5/retention/compact-tables/production.md).
 
+The [powerset optimization](milestones/powerset-actions.md) skips impossible subsets when a successor action starts with an independent subset guard. The [measurements](../experiments/milestone-6.5/cpu-gap/production.md) cover `bosco` and the release workloads.
+
 ### 7. Support Linux, formatting, and PlusCal translation
 
 Extend the [experimental Linux builds](../experiments/milestone-6/results.md#experimental-cross-builds) to full migration-suite coverage. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.
