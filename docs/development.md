@@ -364,7 +364,7 @@ GOTLA_CANDIDATE="$GOTLA_COMPAT_DIR/gotla" GOTLA_COMPAT=graphs \
   go test -count=1 -timeout 10m -v -run '^TestCompatibility$' ./cmd/reference
 ```
 
-For offline reporting use the two saved `directory:sha256` values. The [latest compatibility report](../experiments/milestone-6.5/extended/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
+For offline reporting use the two saved `directory:sha256` values. The [frozen compatibility report](../experiments/milestone-6.5/extended/summary.md) gives a working example for a machine holding those captures. Regeneration needs both complete run directories and the matching repository pins. It does not run Java or the candidate.
 
 ```sh
 export GOTLA_REFERENCE_RUN='reference-<id>:<receipt sha256>'
@@ -373,6 +373,16 @@ GOTLA_COMPAT=report go test -count=1 -v -run '^TestCompatibility$' ./cmd/referen
 ```
 
 Generate the report twice and compare both files byte for byte. Publish only the generated `summary.md` and `pairs.csv` after reviewing the diagnostics. Keep the logs, executables and original inputs outside git. Compare builds against a single reference receipt. Join by module and configuration and inspect gains and losses individually. A changed profile or new reference receipt starts a separate baseline. The release gates remain independent.
+
+### Recheck unresolved configurations
+
+Use the [latest list of pairs](../experiments/milestone-6.5/recheck-33/refresh-pairs.csv) to select follow-up work. Filter out rows whose `assessment` is `repeatable match`. Keep the complete module and configuration paths together. Several Toolbox models share the filename `MC.cfg`.
+
+The [reproduction instructions](../experiments/milestone-6.5/recheck-33/refresh.md#reproduction) describe the inputs, tool versions, worker count and limits for these retries. Record each attempt, including timeouts. The [trial records](../experiments/milestone-6.5/recheck-33/refresh-trials.csv) distinguish an external stop from an incomplete result under [TLA-003](product.md#tla-003-incomplete-runs).
+
+Count a pass when gotla and TLC each pass twice with matching checks and distinct state counts. Compare the gotla exit codes and complete JSON across runs. Keep count discrepancies visible even when all verdicts agree, as in [DijkstraMutex](../experiments/milestone-6.5/recheck-33/dijkstra.md). An empty queue can still leave temporal checks pending.
+
+Report retries separately from the frozen survey and its independent verification count. Use Manyan as a diagnostic comparison. For [TLA-006](product.md#tla-006-performance) measurements, follow the [full comparison procedure](#run-the-full-suite-locally).
 
 ## Run public references
 

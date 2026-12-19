@@ -2,6 +2,8 @@
 
 **Approved and implemented.** See the [results](../../experiments/milestone-6.5/finite-spaces/results.md). Run both large CoffeeCan configurations and CarTalkPuzzle Model_3 unchanged. Stream initial records, test a supplied value directly and prune function prefixes that cannot satisfy a proven constraint.
 
+The [follow-up comparison](../../experiments/milestone-6.5/recheck-33/refresh.md#repeatable-comparisons) confirmed CoffeeCan1000Beans twice in TLC at 501,500 states. [CoffeeCan3000Beans and CarTalkPuzzle](../../experiments/milestone-6.5/recheck-33/refresh.md#ten-gotla-passes-without-a-tlc-verdict) passed twice in gotla. TLC exhausted its heap while checking liveness on CoffeeCan3000Beans. It timed out before initialization on CarTalkPuzzle.
+
 ## Approach summary
 
 The consumer determines how much of a finite set must exist in memory. CoffeeCan needs one initial state at a time. A Boolean membership expression already supplies the candidate. CarTalkPuzzle needs a concrete set for a second filter and prints the result without exploring any states.
@@ -25,7 +27,7 @@ flowchart LR
 - General constraint solving, arbitrary recursive sums, infinite enumeration and native code generation.
 - Changes to state identity, traversal order, fairness, output limits or the global collection limit.
 - Streaming through arbitrary quantifiers, nested actions, composition or a public lazy value type. An initializer `x = v /\ x \in Filter` and a next-state assignment `x' = v /\ x' \in Filter` still enumerate through `Each`. Unprimed membership in a next-state guard is a Boolean expression (`internal/compile/lower.go:291–334`).
-- New compatibility credit without repeatable TLC evidence. Keep the [33 open comparisons](../../experiments/milestone-6.5/reassessment/README.md) separate from implementation progress.
+- New compatibility credit without repeatable TLC evidence. Track the [original 33 open comparisons](../../experiments/milestone-6.5/reassessment/README.md) separately from implementation progress.
 
 ## Plan
 

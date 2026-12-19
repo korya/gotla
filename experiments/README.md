@@ -1,6 +1,8 @@
 # gotla experiments
 
-The [Milestone 4.5 comparison](milestone-4.5/interpreter-results.md) measures two gotla builds and Manyan on the same safety workloads. It includes individual trials and commands for reproducing the public comparison.
+The [TLC survey](milestone-6.5/results.md) covers 188 public configurations. The [latest recheck](milestone-6.5/recheck-33/refresh.md) explains which comparisons remain open and includes CPU time, elapsed time and peak memory for each trial.
+
+For performance, compare the [v0.3.0 Mac release](milestone-6/results.md#v030) and the [development build after the storage changes](milestone-6.5/retention/compact-tables/production.md#full-reference-comparison) against their respective Manyan baselines. The [Milestone 4.5 comparison](milestone-4.5/interpreter-results.md) documents the earlier interpreter work.
 
 Use the reports below to trace a design decision to the experiments that informed it. Earlier reports retain their original baselines and acceptance limits. The [product requirements](../docs/product.md#tla-006-performance) define the current release criteria.
 

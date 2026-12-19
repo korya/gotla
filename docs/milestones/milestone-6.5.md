@@ -4,7 +4,11 @@ Measure how often gotla can check an existing TLC model without editing it. Star
 
 ## Outcome
 
-The [completed survey](../../experiments/milestone-6.5/qualification/README.md) records all 188 outcomes and ranks the remaining gaps. All 111 conclusive verdicts match. Independent review covers 110. Separate retries added 33 comparisons under different reference conditions. Full TLC compatibility remains open.
+The [original survey](../../experiments/milestone-6.5/extended/summary.md) covered 188 module and configuration pairs. Gotla matched all 111 conclusive TLC verdicts. Independent review verified 110 of them.
+
+The [milestone closeout](../../experiments/milestone-6.5/qualification/README.md) added 33 separate comparisons. [Subsequent retries](../../experiments/milestone-6.5/recheck-33/refresh.md) brought that total to 47 across development builds. Gotla matches 46 by default. The last match requires [`--temporal-view`](../../experiments/milestone-6.5/temporal-view.md) on MCDistributedReplicatedLog and applies only to the projection.
+
+[Thirty pairs remain open](../../experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). Ten of them passed twice in gotla without a completed TLC verdict. The milestone measures compatibility on this collection. It does not establish full TLC compatibility.
 
 ## First implementation
 

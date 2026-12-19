@@ -4,7 +4,7 @@ gotla is a TLA+ model checker written in Go. It runs as a single executable with
 
 When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it identifies where the loop starts. If you opt into [checking a projected model](#check-liveness-with-view), the loop may repeat only in that view.
 
-[Download v0.3.0](https://github.com/korya/gotla/releases/tag/v0.3.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [CLI options](#check-options)
+[Download v0.3.0](https://github.com/korya/gotla/releases/tag/v0.3.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
 
 ## Try it
 
@@ -157,27 +157,29 @@ gotla can run many existing TLC models unchanged. It supports a subset of TLA+ a
 | Configuration and traces | TLC configuration files and step-by-step counterexamples | Use `ALIAS` for display fields, computed `VIEW` expressions for state identity and [`--temporal-view`](#check-liveness-with-view) for projected checks. |
 | Expressions | Recursive functions, `LAMBDA` and membership tests such as `x \in Nat` | Use `SelectSeq` on sequences and define infix operators such as `\prec`. |
 
+**Unreleased changes on `master`.** The [source build](#build-from-source) also checks [some large filtered sets](experiments/milestone-6.5/finite-spaces/results.md) without constructing every candidate up front. It completes both large CoffeeCan configurations and CarTalkPuzzle Model_3 unchanged. See [what changed since v0.3.0](CHANGELOG.md#unreleased).
+
 Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. It can check existing PlusCal translations. PlusCal translation, source formatting and proof verification remain outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
 
 ### Compatibility results
 
-The [original survey](experiments/milestone-6.5/results.md) covers 188 module and configuration pairs. TLC gave a conclusive result for 111 of them.
+The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. Development builds matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
 
-| Comparison | Agreements with TLC |
-| --- | ---: |
-| [v0.2.0, original survey](experiments/milestone-6.5/lambda/pairs.csv) | 97/111 |
-| [Development build, same survey](experiments/milestone-6.5/extended/pairs.csv) | **111/111** |
-| [Separate retries across development builds](experiments/milestone-6.5/recheck-33/refresh.md) | **46/47** by default |
+| Group | Pairs | What we found |
+| --- | ---: | --- |
+| [Original comparison](experiments/milestone-6.5/extended/summary.md) | 111 | **111/111** verdicts matched, up from [97/111 in v0.2.0](experiments/milestone-6.5/lambda/pairs.csv). |
+| [Separate retries](experiments/milestone-6.5/recheck-33/refresh.md) | 47 | **46/47** matched by default. **47/47** matched with `--temporal-view` on one model. |
+| [Open comparisons](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open) | 30 | 13 hit resource limits, 10 lack a TLC verdict, 5 use unsupported operations, 1 used a fallback for a Java override and 1 has inconsistent TLC counts. |
 
-We [independently verified 110 of the 111 agreements](experiments/milestone-6.5/results.md#deterministic-configurations). That includes 98 passes and all 12 violations. One model samples random graphs. Both tools reported a pass, but neither recorded which graphs it checked. A [separate control](experiments/milestone-6.5/extended/README.md#graph-control) checks identical inputs in both tools. Across all 188 pairs, verified coverage is **110/188 (58.5%)**.
+**Why the flag matters.** For MCDistributedReplicatedLog, gotla returns incomplete by default. With [`--temporal-view`](experiments/milestone-6.5/temporal-view.md), it reproduces TLC’s `InSync` violation on the projected graph. That verdict applies only to the projection.
 
-Of the 77 pairs without a conclusive result in the original survey, [earlier retries](experiments/milestone-6.5/powersets/README.md#original-mcinnerserial) recovered 36 repeatable comparisons. [Rechecking the remaining 41](experiments/milestone-6.5/reassessment/README.md) added 8 more. The [latest 33 retries](experiments/milestone-6.5/recheck-33/refresh.md) added CoffeeCan1000Beans, MCLeastCircularSubstringMedium and `bosco`.
+**Independent verification covers 110 of 188 pairs (58.5%).** We [verified 98 passes and all 12 violations](experiments/milestone-6.5/results.md#deterministic-configurations) from the original comparison. The remaining pass used random graphs that neither checker recorded. A [separate control](experiments/milestone-6.5/extended/README.md#graph-control) checks identical graphs in both tools. We count the retries separately.
 
-Another **30 pairs** remain open. They include [DijkstraMutex](experiments/milestone-6.5/recheck-33/dijkstra.md), where all three tools passed but TLC reported different state counts across runs.
-
-**MCDistributedReplicatedLog** returns incomplete by default. [With `--temporal-view`](experiments/milestone-6.5/temporal-view.md), gotla reproduces TLC’s `InSync` violation on the projected graph, bringing the separate comparison to 47/47. This verdict applies only to the projection.
+The [latest recheck](experiments/milestone-6.5/recheck-33/refresh.md#repeatable-comparisons) confirmed CoffeeCan1000Beans, MCLeastCircularSubstringMedium and `bosco`. [DijkstraMutex](experiments/milestone-6.5/recheck-33/dijkstra.md) remains open. Gotla, TLC and Manyan all passed, but TLC reported two different state counts.
 
 ## Performance against Manyan
+
+### Release benchmarks
 
 The [v0.3.0 Mac binary](experiments/milestone-6/results.md#v030) met both targets on all four safety workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload. The largest slowdown was 19.6% on Private 1.
 
@@ -194,13 +196,19 @@ The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more
 
 The [v0.3.0 comparison](experiments/milestone-6/results.md#v030) also includes TLC and everystate.
 
+### Development builds
+
+The [five-run comparison after the storage changes](experiments/milestone-6.5/retention/compact-tables/production.md#full-reference-comparison) met both limits on the four release workloads.
+
+Manyan used less CPU on [seven other models that both checkers passed](experiments/milestone-6.5/recheck-33/refresh.md#what-the-process-measurements-tell-us). Gotla used less peak memory on YoYoAllGraphs, MCEWD687a and EWD998Chan. These individual runs overlapped on a busy Mac, so use them to identify models worth profiling.
+
 ## Roadmap
 
 | Milestone | Status | Scope |
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
 | [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.3.0 release checks](experiments/milestone-6/results.md#v030). |
-| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results and remaining gaps](experiments/milestone-6.5/qualification/README.md). |
+| [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results](experiments/milestone-6.5/results.md) and [remaining gaps](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
 ## Run the package checks

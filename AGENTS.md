@@ -67,7 +67,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 
 - Derive expectations from the original inputs and [pinned references](docs/development.md#run-public-references). Never regenerate expected verdicts from gotla output.
 - For a [TLC survey](docs/development.md#survey-tlc-compatibility), use a clean committed build on Apple Silicon. Compare each module and configuration against the same reference capture.
-- Report matching verdicts separately from independently verified results. Keep inconclusive TLC runs separate from [known gaps](experiments/milestone-6.5/results.md).
+- Report matching verdicts separately from independently verified results. Keep [diagnostic retries](docs/development.md#recheck-unresolved-configurations) separate from the [frozen survey](experiments/milestone-6.5/extended/summary.md).
 - For performance work, compare the base, candidate and Manyan with identical inputs, checks, hardware and worker count. Report CPU time, elapsed time and peak RSS per workload. Apply [TLA-006](docs/product.md#tla-006-performance) to whole processes.
 - Keep private models, logs and evidence outside the repository. Store reviewed public measurements under [experiments/](experiments/README.md).
 
