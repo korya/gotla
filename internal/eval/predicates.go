@@ -15,7 +15,7 @@ type answer struct {
 
 func (w *Worker) projected(id int, from state.View, slot uint16) (bool, error) {
 	e := w.exec
-	if w.after == nil || w.post || (w.bindings != nil && w.depth != 0) || len(from) == 0 || e.source != &from[0] {
+	if !w.after.Present() || w.post || (w.bindings != nil && w.depth != 0) || len(from) == 0 || e.source != &from[0] {
 		return w.predicateTest(id, from, false)
 	}
 	data := e.plan.Tests[slot-1]
@@ -44,3 +44,17 @@ func (w *Worker) projected(id int, from state.View, slot uint16) (bool, error) {
 	}
 	return ok, err
 }
+
+// Both successor generation and temporal labeling reuse source buffers.
+// The pointer alone cannot distinguish two successive expansions.
+func (w *Worker) beginSource(from state.View) bool {
+	e := w.exec
+	if e == nil || e.results == nil || len(from) == 0 {
+		return false
+	}
+	clear(e.results[:])
+	e.source = &from[0]
+	return true
+}
+
+func (w *Worker) endSource() { w.exec.source = nil }

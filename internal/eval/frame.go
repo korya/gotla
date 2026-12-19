@@ -74,9 +74,16 @@ func (w *Worker) Predicate(id int, from state.View) (ok bool, err error) {
 	return w.test(id, from)
 }
 func (w *Worker) Pair(id int, from, to state.View) (bool, error) {
+	return w.pair(id, from, state.BorrowTarget(to, nil))
+}
+
+func (w *Worker) pair(id int, from state.View, to state.Target) (bool, error) {
+	previous := w.post
 	w.after = to
 	ok, err := w.Predicate(id, from)
-	w.after = nil
+	// A fault can unwind a lazy primed argument before it restores post.
+	w.post = previous
+	w.after = state.Target{}
 	if w.exec != nil {
 		clear(w.exec.pairChoices)
 	}

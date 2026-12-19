@@ -137,7 +137,7 @@ func TestPair(t *testing.T) {
 	from, to := state.View{0}, state.View{4}
 	for _, want := range []bool{true, false, true} {
 		ok, err := w.Pair(4, from, to)
-		if err != nil || ok != want || w.after != nil || w.post {
+		if err != nil || ok != want || w.after.Present() || w.post {
 			t.Fatal(ok, err)
 		}
 		from, to = to, from

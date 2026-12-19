@@ -9,6 +9,7 @@
 
 ### Performance
 
+- Speed up liveness checks when several outgoing transitions repeat the same predicates or fairness checks. No model or configuration changes are needed.
 - Speed up actions that choose a subset and immediately check it against an independent upper bound. Existing models and configurations need no changes.
 - Reduce peak memory during large searches by keeping counterexample links in place as the checker discovers more states.
 - Reduce memory used to look up previously seen sets, tuples and functions during state exploration.

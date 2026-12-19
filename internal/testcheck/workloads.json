@@ -126,8 +126,11 @@
     "Benchmarks": {"BenchmarkSubsetGuards":"Recognize an independent union in a powerset guard","BenchmarkActionTables":"Plan two disjoint process guards through a forwarded parameter","BenchmarkChoicePlan":"Group repeated choices with separate binders","BenchmarkPlanFilters":"Select field comparisons for a two-clause record filter","BenchmarkRejectFreeLocal":"Decline reuse for two functions that close over a free local","BenchmarkAnalyze":"Group two equivalent functions with distinct local slots"}
   },
   "internal/eval": {
-    "Tests": ["TestGuardedSubsets","TestGuardedSubsetStop","TestActionDispatch","TestFixedMembership","TestInitialFilter","TestInitialCleanup","TestFilteredMember","TestPartitions","TestPartitionLimits","TestPath","TestOrderedPowerset","TestCardinalityGraph","TestCandidateFilter","TestPowerFilter","TestAlias","TestFilterSpaces","TestNestedSequenceDomain","TestDomainMembership","TestIndexedFunction","TestRecursiveMemo","TestFunctionLookup","TestFunctionPreparation","TestSetupRegisters","TestSymmetryDomains","TestComposition","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestNestedScratch","TestEnabledScratch","TestSelectorScratch","TestRelationScan","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestChoiceCache","TestBorrowedChoice","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
-    "Benchmarks": {"BenchmarkGuardedSubsets/scan":"Test all 256 subsets against a five-element upper bound",
+    "Tests": ["TestEdgeBatch","TestEdgeDestinations","TestEdgeFault","TestGuardedSubsets","TestGuardedSubsetStop","TestActionDispatch","TestFixedMembership","TestInitialFilter","TestInitialCleanup","TestFilteredMember","TestPartitions","TestPartitionLimits","TestPath","TestOrderedPowerset","TestCardinalityGraph","TestCandidateFilter","TestPowerFilter","TestAlias","TestFilterSpaces","TestNestedSequenceDomain","TestDomainMembership","TestIndexedFunction","TestRecursiveMemo","TestFunctionLookup","TestFunctionPreparation","TestSetupRegisters","TestSymmetryDomains","TestComposition","TestEnumeration","TestAssert","TestEnabledPredicate","TestEnabled","TestFairExpansion","TestTemporalBindings","TestFairRetention","TestOperands","TestPair","TestFiniteExpressions","TestIsFiniteSet","TestFiniteConstant","TestCartesianProduct","TestSequenceMembership","TestSequenceOperations","TestInterruptedEvent","TestPlannedFunctions","TestFields","TestCallCache","TestDirectSets","TestGenerationAndPredicate","TestFunctionFault","TestCacheLifetime","TestAvailable","TestCacheBypass","TestSimpleBounds","TestDirectQuantifiers","TestQuantifierScratch","TestQuantifierBorrow","TestNestedScratch","TestEnabledScratch","TestSelectorScratch","TestRelationScan","TestCollectionScan","TestImageLimit","TestRecordFilter","TestSourcePredicateCache","TestPollInterval","TestCancelOutput","TestChoiceCache","TestBorrowedChoice","TestCompositeRetention","TestCompositeTemporary","TestCompositeSuccessor"],
+    "Benchmarks": {"BenchmarkEdgeBatch/setup":"Reset both caches for one source",
+      "BenchmarkEdgeBatch/hit":"Reuse a false occurrence on another edge",
+      "BenchmarkEdgeBatch/destination":"Evaluate a predicate that reads the destination",
+      "BenchmarkGuardedSubsets/scan":"Test all 256 subsets against a five-element upper bound",
       "BenchmarkGuardedSubsets/pruned":"Test singletons and generate the 32 passing subsets",
       "BenchmarkActionDispatch/scan":"Scan 13 labels for each of two participants",
       "BenchmarkActionDispatch/table":"Select one guarded arm for each of two participants",
@@ -186,7 +189,7 @@
     "Benchmarks": {"BenchmarkCheck":"Check one invariant and one initial predicate on a prepared seed"}
   },
   "internal/temporal": {
-    "Tests": ["TestProgress","TestProgressErrors","TestSuffixAction","TestBoundedLoops","TestStability","TestStabilityWitness","TestAlternativeWitness","TestTemporalPatterns","TestProjectedEdges","TestGraphBlocks","TestGraph","TestFullNextLabels","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
+    "Tests": ["TestProgress","TestProgressErrors","TestSuffixAction","TestBoundedLoops","TestStability","TestStabilityWitness","TestAlternativeWitness","TestTemporalPatterns","TestProjectedEdges","TestGraphBlocks","TestGraph","TestEdgeBatches","TestFullNextLabels","TestFairLabelLimit","TestWitness","TestStrongRefinement","TestInterruptedAnalysis"],
     "Benchmarks": {
       "BenchmarkProgress":"Check six images at each of 512 ordered orbits under weak fairness",
       "BenchmarkFairGraph/label/1":"Measure label cost for 1 bound actions on a 512-state ring",
@@ -202,6 +205,7 @@
       "BenchmarkBlockRecord":"Record a ring of 4097 vertices with synthetic stutters",
       "BenchmarkViewRecord":"Record 512 projected edges with retained successors","BenchmarkRecord":"Record a ring of 512 states and implicit stutters",
       "BenchmarkLabel":"Label a 512-state ring with one fair action",
+      "BenchmarkBatchLabel":"Label a 512-state ring using a per-source batch",
       "BenchmarkFullNextLabel":"Reuse the full next step while labeling a 512-state ring",
       "BenchmarkComponents/sparse":"Search 512 vertices and 512 edges for a missing mark",
       "BenchmarkComponents/dense":"Search 512 vertices and 32768 edges for a missing mark",

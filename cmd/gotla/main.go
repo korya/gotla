@@ -48,9 +48,14 @@ func explore(ctx context.Context, p *program.Program, limit uint32) (result.Resu
 	if err != nil {
 		return result.Result{}, err
 	}
-	return execute(ctx, p, limit, eval.NewPlanned(plan))
+	worker := eval.NewPlanned(plan)
+	var batch temporal.EdgeBatch
+	if p.Temporal != nil && !p.Effects && len(p.View) == 0 && p.ComputedView == nil {
+		batch = eval.NewEdgeBatch(worker)
+	}
+	return execute(ctx, p, limit, worker, batch)
 }
-func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval.Worker) (result.Result, error) {
+func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval.Worker, batch temporal.EdgeBatch) (result.Result, error) {
 	worker.Context = ctx
 	p, err := worker.PrepareTemporal(p)
 	if err != nil {
@@ -132,7 +137,7 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		checks.Edge = predicates.Edge
 	}
 	if t := p.Temporal; t != nil {
-		facts := temporal.Evaluator{Lookup: storage.Lookup, Predicate: worker.TemporalPredicate, Occurs: worker.Occurs, Enabled: worker.Enabled}
+		facts := temporal.Evaluator{Batch: batch, Lookup: storage.Lookup, Predicate: worker.TemporalPredicate, Occurs: worker.Occurs, Enabled: worker.Enabled}
 		graph := new(temporal.Graph)
 		checks.Record = graph.Record
 		if projected != nil && p.TemporalView {

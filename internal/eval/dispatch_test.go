@@ -70,7 +70,7 @@ func sourcePredicateWorker() *Worker {
 func BenchmarkSourcePredicate(b *testing.B) {
 	w := sourcePredicateWorker()
 	row := state.View{value.True}
-	w.after = row
+	w.after = state.BorrowTarget(row, nil)
 	w.exec.source = &row[0]
 	for b.Loop() {
 		for _, arg := range []value.Word{value.True, value.True, value.False} {

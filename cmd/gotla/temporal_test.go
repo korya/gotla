@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/korya/gotla/internal/eval"
+	"github.com/korya/gotla/internal/optimize"
+	"github.com/korya/gotla/internal/state"
 	"github.com/korya/gotla/internal/temporal"
 	"github.com/korya/gotla/internal/testbinary"
 	"github.com/korya/gotla/internal/value"
@@ -631,6 +633,133 @@ Alternate == \A i \in Proc: <>(x=i)
 		r := c.run(tc.exit, "check", c.path("Probe.tla"), "--max-states", tc.limit)
 		if r.Count != tc.count || r.Exhaustive != (tc.exit == 0) || r.Trace != nil || tc.exit == 2 && (r.Cause != "state-limit" || len(r.Completed) > 0) {
 			t.Fatal(r)
+		}
+	}
+}
+
+// A disabled action can still fail when tested on a concrete transition.
+// Compare the CLI with the ordinary worker, including pending checks.
+func TestTemporalEdgeDiagnostics(t *testing.T) {
+	binary := testbinary.Candidate(t, ".")
+	const instance = `EXTENDS Base
+VARIABLE y
+R == INSTANCE Base WITH x <- y
+Init == x = FALSE /\ y = TRUE
+Next == x' = FALSE /\ y' = "oops"
+Wrapped == R!A
+Spec == Init /\ [][Next]_<<x,y>> /\ WF_y(%s)
+Live == []<>(x = FALSE)`
+	const incompatible = "incompatible equality operands"
+	for _, tc := range []struct {
+		name, body, file string
+		line             int
+		message          string
+	}{
+		{"assignment before false", `EXTENDS Naturals
+VARIABLE x,y
+Init == x = 0 /\ y = 0
+Next == x' = "oops" /\ y' = 1 - y
+A == x' = 0 /\ FALSE
+Spec == Init /\ [][Next]_<<x,y>> /\ WF_x(A)
+Live == []<>(y = 0)`, "Probe.tla", 6, incompatible},
+		{"instance", fmt.Sprintf(instance, "R!A"), "Base.tla", 3, incompatible},
+		{"wrapped instance", fmt.Sprintf(instance, "Wrapped"), "Base.tla", 3, incompatible},
+		{"nested action argument", `EXTENDS Naturals
+VARIABLE x
+Step == x' = 1 - x
+Check(a) == ENABLED a /\ FALSE /\ Step
+Spec == x = 0 /\ [][Step]_x /\ WF_x(Check(Step))
+Live == []<>(x = x)`, "Probe.tla", 4, "no successor"},
+		{"second destination", `VARIABLE x
+Next == x' = 1 \/ x' = "oops"
+A == x' = 0 /\ FALSE
+Spec == x = 0 /\ [][Next]_x /\ SF_x(A)
+Live == []<>(x = x)`, "Probe.tla", 4, incompatible},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := stage(t, binary)
+			c.write("Base.tla", "---- MODULE Base ----\nVARIABLE x\nA == x /\\ x' = FALSE\n====\n")
+			c.write("Probe.tla", "---- MODULE Probe ----\n"+tc.body+"\n====\n")
+			c.write("Probe.cfg", "SPECIFICATION Spec\nPROPERTY Live\n")
+			cmd := exec.CommandContext(t.Context(), binary, "check", "Probe.tla", "--json")
+			cmd.Dir = c.dir
+			out, err := cmd.Output()
+			var r observation
+			if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != 3 || json.Unmarshal(out, &r) != nil || r.Outcome != "input-error" || r.Kind != "evaluation" || r.File != tc.file || r.Line != tc.line || !strings.Contains(r.Message, tc.message) || r.Trace != nil || !slices.Contains(r.Pending, "Live") {
+				t.Fatalf("%v: %s", err, out)
+			}
+			compareWorkers(t, compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg")), 0, string(out))
+		})
+	}
+}
+
+// All three states share one lookup buffer. At each source one binding
+// fails before reading the target. The other can match only one edge.
+func TestTemporalEdgeLabels(t *testing.T) {
+	c := stage(t, "")
+	c.write("Probe.tla", `---- MODULE Probe ----
+EXTENDS Naturals
+VARIABLE x
+Next == x' \in 0..2
+A(i) == x # i /\ x' = i
+Spec == x = 0 /\ [][Next]_x /\ (\A i \in 0..2: SF_x(A(i)))
+Live == []<>(x = 0)
+====`)
+	c.write("Probe.cfg", "SPECIFICATION Spec\nPROPERTY Live\n")
+	code := compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg"))
+	plan, err := optimize.Analyze(t.Context(), code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, planned := range []bool{false, true} {
+		w := eval.New(code)
+		var batch temporal.EdgeBatch
+		if planned {
+			w = eval.NewPlanned(plan)
+			batch = eval.NewEdgeBatch(w)
+		}
+		run, err := w.PrepareTemporal(code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		store := new(packed)
+		var g temporal.Graph
+		for i := range 3 {
+			id, fresh, err := store.Intern([]value.Word{value.Int(i)})
+			if err != nil || !fresh {
+				t.Fatal(err)
+			}
+			if err = g.Record(0, id, 0, true); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for i := range 3 {
+			for j := range 3 {
+				if err = g.Record(state.ID(i+1), state.ID(j+1), 1, false); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if err = g.Label(t.Context(), run.Temporal, temporal.Evaluator{Batch: batch, Lookup: store.Lookup, Predicate: w.TemporalPredicate, Enabled: w.Enabled, Occurs: w.Occurs}); err != nil {
+			t.Fatal(err)
+		}
+		if len(run.Temporal.Actions) != 3 {
+			t.Fatal(run.Temporal.Actions)
+		}
+		for i := range 3 {
+			id := state.ID(i + 1)
+			for k, a := range run.Temporal.Actions {
+				enabled := a.Values[0] != value.Int(i)
+				if g.Facts(id).Enabled[k] != enabled || g.Edge(id, 0).Taken[k] {
+					t.Fatal(planned, i, k)
+				}
+				for j := range 3 {
+					want := enabled && a.Values[0] == value.Int(j)
+					if g.Edge(id, j+1).Taken[k] != want {
+						t.Fatal(planned, i, j, k, want)
+					}
+				}
+			}
 		}
 	}
 }

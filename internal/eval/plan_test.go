@@ -31,7 +31,7 @@ func TestPlannedFunctions(t *testing.T) {
 	if w.get(3, row) != x || w.Pool.Mark() != mark {
 		t.Fatal("missed hit")
 	}
-	w.after = state.View{value.Int(6)}
+	w.after = state.BorrowTarget(state.View{value.Int(6)}, nil)
 	w.post = true
 	if w.equal(x, w.get(3, row)) {
 		t.Fatal("post-state alias")

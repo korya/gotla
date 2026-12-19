@@ -15,7 +15,7 @@ func (w *Worker) Project(from, to state.View) (fields map[string]string, err err
 		return nil, errors.New(a.Error)
 	}
 	v := New(a.Code)
-	v.Context, v.after = w.Context, to
+	v.Context, v.after = w.Context, state.BorrowTarget(to, nil)
 	if w.Pool != nil {
 		v.Pool = w.Pool
 	}
