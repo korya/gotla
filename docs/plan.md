@@ -117,7 +117,9 @@ Use the [Milestone 6.5 blueprint](milestones/milestone-6.5.md) to compare unmodi
 
 **Done when** each exhaustive pair has a recorded outcome and a reviewed compatibility report ranks the gaps. Fix at least one confirmed blocker with regression tests. Preserve verified matches and resolve every observed false pass.
 
-The [finite-space follow-up](milestones/finite-spaces.md) completes [three more unchanged inputs](../experiments/milestone-6.5/finite-spaces/results.md). The [new comparison](../experiments/milestone-6.5/recheck-33/refresh.md#repeatable-comparisons) confirms CoffeeCan1000Beans with TLC. CoffeeCan3000Beans and CarTalkPuzzle still lack repeatable TLC verdicts.
+The [latest recheck](../experiments/milestone-6.5/recheck-33/refresh.md) confirmed CoffeeCan1000Beans, MCLeastCircularSubstringMedium and `bosco`. The [finite-space follow-up](milestones/finite-spaces.md) also completes CoffeeCan3000Beans and CarTalkPuzzle unchanged. Both still lack repeatable TLC verdicts.
+
+The [remaining comparisons](../experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open) need different follow-ups. Profile BPConProof at equal state counts to investigate its memory limit. For unfinished TLC checks, preserve the original trials and [record retries separately](development.md#recheck-unresolved-configurations).
 
 The [symmetry store](milestones/packed-representatives.md) packs concrete representatives into blocks to reduce memory use. The [measurements](../experiments/milestone-6.5/symmetry/packed.md#production-results) leave compatibility counts unchanged.
 

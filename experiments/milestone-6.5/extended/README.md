@@ -1,6 +1,6 @@
 # Extended compatibility checks
 
-A [later run on MCInnerSerial](../powersets/README.md#original-mcinnerserial) brought the retry count to 36. [Rechecking the remaining 41](../reassessment/README.md) brings it to 44, leaving 33 open. The numbers below describe the earlier build.
+A [later run on MCInnerSerial](../powersets/README.md#original-mcinnerserial) brought the retry count to 36. [Rechecking the remaining 41](../reassessment/README.md) brought it to 44. The [latest recheck](../recheck-33/refresh.md) brought it to 47, leaving 30 open. The numbers below describe the earlier build.
 
 Two more configurations have repeatable comparisons with TLC. The [frozen survey](summary.md) at `11e582d` still has 111/111 matching verdicts and 110 independent verifications. Both generated reports agreed. All 188 [configuration keys and classifications](pairs.csv) match the [closeout](../qualification/pairs.csv). Separate retries now cover 35 of the other 77 configurations. We keep these results separate because deadlines, library staging and reference versions differ.
 
