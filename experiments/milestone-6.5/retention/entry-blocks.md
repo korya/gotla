@@ -4,7 +4,7 @@ The [value pool](../../../docs/milestones/value-entry-blocks.md) now stores meta
 
 ## Production results
 
-On 2026-12-18 we compared master `1c67ea8` with the implementation in [entries.go](../../../internal/value/entries.go) on the same Apple M4 Max. Both builds used Go 1.27.5, `CGO_ENABLED=0`, `-trimpath` and `-buildvcs=true`. See [reproduction](#reproduction) for inputs, worker count and process limits.
+On 2026-12-18 we compared master `1c67ea8` with the implementation in [entries.go](https://github.com/korya/gotla/blob/c43a9c6dda1716c5534ed93a6f396f46a43d45c4/internal/value/entries.go) on the same Apple M4 Max. Both builds used Go 1.27.5, `CGO_ENABLED=0`, `-trimpath` and `-buildvcs=true`. See [reproduction](#reproduction) for inputs, worker count and process limits.
 
 Each cell shows median CPU seconds / elapsed seconds / peak RSS in MiB. The [80 process trials](entry-production.csv) used five rounds per configuration, rotating the build order. CPU includes user and system time. Elapsed time includes launch. We measured one checker process at a time with `wait4`.
 
@@ -65,7 +65,7 @@ Separate instrumented runs reproduced all seven [ordered digests](#identity-audi
 
 The [package checks](../../../AGENTS.md#check-a-change), focused CLI scenarios and race tests for value, store and evaluator passed. The local suite passed 82 of 82 trials. The full suite passed 90 of 90 with the measured candidate. A fresh build with the same flags produced an identical binary.
 
-The [entry table tests](../../../internal/value/entries_test.go) exercise growth, removal and reuse. The [store test](../../../internal/store/composite_test.go) rejects 100 fresh rows while allowing duplicates at capacity. The [CLI case](../../../cmd/gotla/finite_test.go#L388-L417) verifies the complete search, the pending checks and the exact counterexample.
+The [entry table tests](https://github.com/korya/gotla/blob/c43a9c6dda1716c5534ed93a6f396f46a43d45c4/internal/value/entries_test.go) exercise growth, removal and reuse. The [store test](../../../internal/store/composite_test.go) rejects 100 fresh rows while allowing duplicates at capacity. The [CLI case](../../../cmd/gotla/finite_test.go#L388-L417) verifies the complete search, the pending checks and the exact counterexample.
 
 ## Prototype evidence
 
