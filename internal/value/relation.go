@@ -104,13 +104,13 @@ func (d *relationIndex) rollback(n int) {
 
 func (p *Pool) stableItems(x Word) []Word {
 	if x&relationFlag == 0 {
-		return p.kept.at(int(x >> 4)).items
+		return p.kept.At(int(x >> 4)).items
 	}
 	d := p.relations
 	index := stableIndex(x)
 	view := &d.views[index%len(d.views)]
 	if view.id != x {
-		mask := p.kept.at(index).items
+		mask := p.kept.At(index).items
 		n := bits.OnesCount64(uint64(mask[0])) + bits.OnesCount64(uint64(mask[1]))
 		// Callers may still be iterating the evicted slice.
 		items := make([]Word, 0, n)
@@ -145,7 +145,7 @@ func (p *Pool) relationRow(set, left Word) ([]edge, []Word, bool) {
 	if left.Temporary() {
 		return nil, nil, false
 	}
-	return p.relations.rows[left], p.kept.at(stableIndex(set)).items, true
+	return p.relations.rows[left], p.kept.At(stableIndex(set)).items, true
 }
 
 func hasEdge(row []edge, mask []Word, right Word) bool {

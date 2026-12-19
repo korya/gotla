@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math"
 
+	"github.com/korya/gotla/internal/blocks"
 	p "github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/source"
 	"github.com/korya/gotla/internal/state"
@@ -49,14 +50,14 @@ func (l labels) row(i int) []bool {
 // Graph stores edges consecutively in breadth-first expansion order.
 type Graph struct {
 	roots        []state.ID
-	vertices     blocks[vertex]
-	edges        blocks[transition]
+	vertices     blocks.Compact[vertex]
+	edges        blocks.Compact[transition]
 	targets      map[int]state.View // concrete successors differing from their VIEW representative
 	facts, taken labels
 	stutter      []bool
 }
 
-func (g *Graph) Size() int           { return g.vertices.n }
+func (g *Graph) Size() int           { return g.vertices.Len() }
 func (g *Graph) Initial() []state.ID { return g.roots }
 
 func (g *Graph) Facts(id state.ID) Facts {
@@ -66,12 +67,12 @@ func (g *Graph) Facts(id state.ID) Facts {
 }
 
 func (g *Graph) OutDegree(id state.ID) int {
-	v := g.vertices.at(int(id - 1))
+	v := g.vertices.At(int(id - 1))
 	return v.end - v.first
 }
 
 func (g *Graph) Edge(id state.ID, index int) Edge {
-	v := g.vertices.at(int(id - 1))
+	v := g.vertices.At(int(id - 1))
 	if uint(index) >= uint(v.end-v.first) {
 		panic("temporal edge index out of range")
 	}
@@ -81,7 +82,7 @@ func (g *Graph) Edge(id state.ID, index int) Edge {
 		return Edge{To: id, Taken: g.stutter}
 	}
 	k := v.first + index
-	e := g.edges.at(k)
+	e := g.edges.At(k)
 	return Edge{To: e.to, Via: e.via, Taken: g.taken.row(k)}
 }
 
@@ -90,7 +91,7 @@ func (g *Graph) Record(from, to state.ID, via state.ActionID, fresh bool) error 
 		if int(to) != g.Size()+1 {
 			return errors.New("nonconsecutive temporal vertex")
 		}
-		g.vertices.append(vertex{})
+		g.vertices.Append(vertex{})
 	}
 	if from == 0 {
 		if fresh {
@@ -98,19 +99,20 @@ func (g *Graph) Record(from, to state.ID, via state.ActionID, fresh bool) error 
 		}
 		return nil
 	}
-	v := g.vertices.at(int(from - 1))
+	// Borrow only after adding the vertex. Appending edges grows a separate table.
+	v := g.vertices.At(int(from - 1))
 	if v.first == v.end {
-		v.first = g.edges.n
-		g.edges.append(transition{to: from})
-	} else if v.end != g.edges.n {
+		v.first = g.edges.Len()
+		g.edges.Append(transition{to: from})
+	} else if v.end != g.edges.Len() {
 		return errors.New("out-of-order expansion")
 	}
 	// Predecessors store one local edge index alongside a 32-bit state ID.
-	if uint64(g.edges.n-v.first) > math.MaxUint32 {
+	if uint64(g.edges.Len()-v.first) > math.MaxUint32 {
 		return &source.Error{Kind: "unsupported", Message: "unsupported:temporal outdegree"}
 	}
-	g.edges.append(transition{to: to, via: via})
-	v.end = g.edges.n
+	g.edges.Append(transition{to: to, via: via})
+	v.end = g.edges.Len()
 	return nil
 }
 
@@ -124,7 +126,7 @@ func (g *Graph) RecordView(from, to state.ID, via state.ActionID, fresh bool, ta
 		if g.targets == nil {
 			g.targets = make(map[int]state.View)
 		}
-		g.targets[g.edges.n-1] = target
+		g.targets[g.edges.Len()-1] = target
 	}
 	return nil
 }
@@ -135,8 +137,8 @@ func (g *Graph) Transitions(w *Witness) ([]state.ActionID, []state.View) {
 	actions := make([]state.ActionID, len(w.States))
 	var targets []state.View
 	for j, v := range w.States {
-		k := g.vertices.at(int(v-1)).first + w.Edges[j]
-		actions[j] = g.edges.at(k).via
+		k := g.vertices.At(int(v-1)).first + w.Edges[j]
+		actions[j] = g.edges.At(k).via
 		if target := g.targets[k]; target != nil {
 			if targets == nil {
 				targets = make([]state.View, len(w.States))
@@ -172,7 +174,7 @@ func (g *Graph) checkLabels(t *p.Temporal, limit int) error {
 		}
 		count++
 		rows := limit / count
-		if g.Size() >= rows || g.edges.n >= rows-g.Size() {
+		if g.Size() >= rows || g.edges.Len() >= rows-g.Size() {
 			return &source.Error{Kind: "unsupported", Message: "unsupported:fairness label limit", Location: a.Domain.At}
 		}
 	}
@@ -189,11 +191,11 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 		return err
 	}
 	width := len(t.Predicates) + len(t.Actions)
-	if width != 0 && g.Size() > math.MaxInt/width || len(t.Actions) != 0 && g.edges.n > math.MaxInt/len(t.Actions) {
+	if width != 0 && g.Size() > math.MaxInt/width || len(t.Actions) != 0 && g.edges.Len() > math.MaxInt/len(t.Actions) {
 		return &source.Error{Kind: "unsupported", Message: "unsupported:temporal graph size"}
 	}
 	g.facts = labels{data: make([]bool, g.Size()*width), width: width}
-	g.taken = labels{data: make([]bool, g.edges.n*len(t.Actions)), width: len(t.Actions)}
+	g.taken = labels{data: make([]bool, g.edges.Len()*len(t.Actions)), width: len(t.Actions)}
 	g.stutter = make([]bool, len(t.Actions))
 	// A concrete stutter satisfies every [A]_v and no changing action.
 	for _, index := range t.RequiredOnLoop {
@@ -205,7 +207,7 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 			return err
 		}
 		id := state.ID(j + 1)
-		v := g.vertices.at(j)
+		v := g.vertices.At(j)
 		borrowed, err := e.Lookup(id)
 		if err != nil {
 			return err
@@ -223,7 +225,7 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 			}
 			// A changing successor proves enabledness. The converse fails
 			// when constraints exclude a successor. Probe uncertain rows.
-			if a.FullNext && v.first+1 < v.end && g.edges.at(v.first+1).to != id {
+			if a.FullNext && v.first+1 < v.end && g.edges.At(v.first+1).to != id {
 				facts.Enabled[k] = true
 				continue
 			}
@@ -233,9 +235,9 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 		}
 		// Empty adjacency lists still permit indefinite stuttering.
 		if v.first == v.end {
-			v.first = g.edges.n
-			g.edges.append(transition{to: id})
-			v.end = g.edges.n
+			v.first = g.edges.Len()
+			g.edges.Append(transition{to: id})
+			v.end = g.edges.Len()
 			continue
 		}
 		if len(t.Actions) == 0 {
@@ -247,7 +249,7 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 			if err = ctx.Err(); err != nil {
 				return err
 			}
-			edge := g.edges.at(i)
+			edge := g.edges.At(i)
 			taken := g.taken.row(i)
 			dst := g.targets[i]
 			if edge.to == id && dst == nil {

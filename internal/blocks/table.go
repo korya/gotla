@@ -1,4 +1,4 @@
-// Package blocks stores append-only records without moving earlier records.
+// Package blocks stores indexed records in stable or compact tables.
 package blocks
 
 const (

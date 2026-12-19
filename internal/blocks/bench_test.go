@@ -41,3 +41,52 @@ func BenchmarkWalk(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkCompactAppend(b *testing.B) {
+	const size = 8193
+	for b.Loop() {
+		var table Compact[int]
+		for i := range size {
+			table.Append(i)
+		}
+		if table.Len() != size || *table.At(size - 1) != size-1 {
+			b.Fatal("missing records")
+		}
+	}
+}
+
+func BenchmarkCompactRead(b *testing.B) {
+	const size = 8193
+	var table Compact[int]
+	for i := range size {
+		table.Append(i)
+	}
+	for b.Loop() {
+		sum := 0
+		for i := range size {
+			sum += *table.At(i)
+		}
+		if sum != size*(size-1)/2 {
+			b.Fatal(sum)
+		}
+	}
+}
+
+func BenchmarkCompactRefill(b *testing.B) {
+	const size = 8193
+	var table Compact[int]
+	for i := range size {
+		table.Append(i)
+	}
+	for b.Loop() {
+		for range size {
+			table.Pop()
+		}
+		for i := range size {
+			table.Append(i)
+		}
+		if table.Len() != size || *table.At(size - 1) != size-1 {
+			b.Fatal("missing records")
+		}
+	}
+}

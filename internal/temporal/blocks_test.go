@@ -1,6 +1,7 @@
 package temporal
 
 import (
+	"strconv"
 	"testing"
 
 	p "github.com/korya/gotla/internal/program"
@@ -9,14 +10,16 @@ import (
 )
 
 func TestGraphBlocks(t *testing.T) {
+	for _, n := range []state.ID{1023, 1024, 1025, 2047, 2048, 2049, 4095, 4096, 4097} {
+		t.Run(strconv.Itoa(int(n)), func(t *testing.T) { checkGraphBlocks(t, n) })
+	}
+}
+
+func checkGraphBlocks(t *testing.T, n state.ID) {
 	var g Graph
-	const n = 2*blockSize + 1
-	for i := 1; i <= n; i++ {
-		if err := g.Record(0, state.ID(i), 0, true); err != nil {
+	for i := state.ID(1); i <= n; i++ {
+		if err := g.Record(0, i, 0, true); err != nil {
 			t.Fatal(err)
-		}
-		if i == 1 && len(g.vertices.data[0]) >= blockSize {
-			t.Fatal("allocated a full block for one state")
 		}
 	}
 	// Mix terminal states, self-loops and changing steps. Label adds
@@ -77,7 +80,7 @@ func TestGraphBlocks(t *testing.T) {
 	// The monitor reads the same rows repeatedly during component search.
 	// Access across a block boundary must not materialize a row.
 	allocs := testing.AllocsPerRun(100, func() {
-		for id := state.ID(blockSize); id <= blockSize+1; id++ {
+		for id := n - 1; id <= n; id++ {
 			_ = g.Facts(id)
 			for i := range g.OutDegree(id) {
 				_ = g.Edge(id, i)

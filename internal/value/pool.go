@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+
+	"github.com/korya/gotla/internal/blocks"
 )
 
 // Composite words use tag 11. Only the owning Pool can interpret them.
@@ -43,6 +45,9 @@ type entry struct {
 	hash  uint64
 	next  Word
 }
+
+// Handles encode entry ordinals. Keep the ordinal across appends, never an entry pointer.
+type entryTable = blocks.Compact[entry]
 
 type temporaryEntry struct {
 	items     []Word
@@ -85,7 +90,7 @@ func (p *Pool) Reset(n int) { p.scratch = p.scratch[:n] }
 // ScratchWords counts reserved payload capacity, including reusable entries.
 func (p *Pool) ScratchWords() int { return p.scratchWords }
 
-func (p *Pool) Retained() int { return p.kept.n }
+func (p *Pool) Retained() int { return p.kept.Len() }
 
 func (p *Pool) Items(x Word) []Word {
 	if x&temporary != 0 {
@@ -328,7 +333,7 @@ func (p *Pool) Keep(x Word) Word {
 	packed := k == Set && len(a) >= 8 && len(a) <= relationSize && p.packRelation(a, &mask)
 	for next := p.index.head(h); next != 0; {
 		id := next
-		e := p.kept.at(stableIndex(id))
+		e := p.kept.At(stableIndex(id))
 		next = e.next
 		if e.hash != h || KindOf(id) != k {
 			continue
@@ -343,7 +348,7 @@ func (p *Pool) Keep(x Word) Word {
 		slot.canonical = id
 		return id
 	}
-	id := handle(p.kept.n, k)
+	id := handle(p.kept.Len(), k)
 	if packed {
 		id |= relationFlag
 		a = mask[:]
@@ -354,7 +359,7 @@ func (p *Pool) Keep(x Word) Word {
 }
 
 func (p *Pool) Rollback(n int) {
-	if p.kept.n == n {
+	if p.kept.Len() == n {
 		return
 	}
 	if p.relations != nil {
@@ -365,15 +370,15 @@ func (p *Pool) Rollback(n int) {
 			p.scratch[j].canonical = 0
 		}
 	}
-	for p.kept.n > n {
-		e := p.kept.at(p.kept.n - 1)
+	for p.kept.Len() > n {
+		e := p.kept.At(p.kept.Len() - 1)
 		p.index.removeLatest(e)
 		// Rewind the active block only. Older blocks and oversized
 		// allocations are released with their last surviving entry.
 		if len(e.items) > 0 && len(p.payload) > 0 && &e.items[len(e.items)-1] == &p.payload[len(p.payload)-1] {
 			p.payload = p.payload[:len(p.payload)-len(e.items)]
 		}
-		p.kept.removeLast()
+		p.kept.Pop()
 	}
 }
 
