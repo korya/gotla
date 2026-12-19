@@ -163,11 +163,13 @@ func benchmarkRing(b *testing.B, n state.ID) {
 	}
 }
 
-func BenchmarkLabel(b *testing.B) { benchmarkLabel(b, false) }
+func BenchmarkLabel(b *testing.B) { benchmarkLabel(b, false, nil) }
 
-func BenchmarkFullNextLabel(b *testing.B) { benchmarkLabel(b, true) }
+func BenchmarkFullNextLabel(b *testing.B) { benchmarkLabel(b, true, nil) }
 
-func benchmarkLabel(b *testing.B, fullNext bool) {
+func BenchmarkBatchLabel(b *testing.B) { benchmarkLabel(b, false, &testBatch{}) }
+
+func benchmarkLabel(b *testing.B, fullNext bool, batch EdgeBatch) {
 	var g Graph
 	if err := g.Record(0, 1, 0, true); err != nil {
 		b.Fatal(err)
@@ -179,7 +181,7 @@ func benchmarkLabel(b *testing.B, fullNext bool) {
 	}
 	row := state.View{0}
 	spec := &p.Temporal{Actions: []p.FairAction{{FullNext: fullNext}}}
-	e := Evaluator{Lookup: func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil }, Enabled: func(p.FairAction, state.View) (bool, error) { return true, nil }, Occurs: func(_ p.FairAction, a, b state.View) (bool, error) { return a[0] != b[0], nil }}
+	e := Evaluator{Batch: batch, Lookup: func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil }, Enabled: func(p.FairAction, state.View) (bool, error) { return true, nil }, Occurs: func(_ p.FairAction, a, b state.View) (bool, error) { return a[0] != b[0], nil }}
 	for b.Loop() {
 		if err := g.Label(b.Context(), spec, e); err != nil || !g.Edge(512, 1).Taken[0] {
 			b.Fatal(err)
@@ -365,5 +367,82 @@ func TestFullNextLabels(t *testing.T) {
 	}
 	if g.Edge(2, 1).Taken[0] || g.Edge(3, 0).Taken[0] {
 		t.Fatal("stutter changed the subscript")
+	}
+}
+
+// Use the same source buffer for every lookup, including destinations.
+type testBatch struct {
+	from                state.View
+	begins, ends, calls int
+	err                 error
+	cancel              context.CancelFunc
+}
+
+func (b *testBatch) Begin(from state.View) {
+	b.from = from
+	b.begins++
+	if b.cancel != nil {
+		b.cancel()
+	}
+}
+func (b *testBatch) End() { b.from = nil; b.ends++ }
+func (b *testBatch) Check(index int, a p.FairAction, to state.View) (bool, error) {
+	b.calls++
+	if a.Occurs != index {
+		return false, errors.New("wrong action index")
+	}
+	return b.from[0] != to[0], b.err
+}
+
+func TestEdgeBatches(t *testing.T) {
+	var g Graph
+	for _, err := range []error{g.Record(0, 1, 0, true), g.Record(1, 2, 1, true), g.Record(1, 1, 2, false), g.Record(2, 1, 1, false)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	spec := &p.Temporal{Actions: []p.FairAction{{FullNext: true}, {Occurs: 1, OccurrenceOnly: true}, {Occurs: 2}}, RequiredOnLoop: []int{1}}
+	row := state.View{0}
+	e := Evaluator{
+		Lookup:  func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil },
+		Enabled: func(p.FairAction, state.View) (bool, error) { return true, nil },
+		Occurs:  func(_ p.FairAction, from, to state.View) (bool, error) { return from[0] != to[0], nil },
+	}
+	if err := g.Label(t.Context(), spec, e); err != nil {
+		t.Fatal(err)
+	}
+	facts, taken := g.facts.data, g.taken.data
+	b := &testBatch{}
+	e.Batch = b
+	e.Occurs = nil
+	if err := g.Label(t.Context(), spec, e); err != nil || b.begins != 2 || b.ends != 2 || b.calls != 4 || b.from != nil || !slices.Equal(facts, g.facts.data) || !slices.Equal(taken, g.taken.data) {
+		t.Fatal(err, b, g.facts, g.taken)
+	}
+	for _, where := range []string{"lookup", "occurrence", "cancellation"} {
+		t.Run(where, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			want := errors.New(where)
+			batch := &testBatch{}
+			callbacks := e
+			callbacks.Batch = batch
+			switch where {
+			case "lookup":
+				callbacks.Lookup = func(id state.ID) (state.View, error) {
+					if id == 2 {
+						return nil, want
+					}
+					return e.Lookup(id)
+				}
+			case "occurrence":
+				batch.err = want
+			case "cancellation":
+				batch.cancel = cancel
+				want = context.Canceled
+			}
+			if err := g.Label(ctx, spec, callbacks); !errors.Is(err, want) || batch.begins != 1 || batch.ends != 1 || batch.from != nil {
+				t.Fatal(err, batch)
+			}
+		})
 	}
 }

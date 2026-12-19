@@ -42,7 +42,7 @@ func compareWorkers(t *testing.T, code *program.Program, limit uint32, out strin
 	}
 	for _, run := range []func(context.Context, *program.Program, uint32) (result.Result, error){
 		func(ctx context.Context, p *program.Program, n uint32) (result.Result, error) {
-			return execute(ctx, p, n, eval.New(p))
+			return execute(ctx, p, n, eval.New(p), nil)
 		},
 		explore, explore,
 	} {

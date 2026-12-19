@@ -54,10 +54,10 @@ func (w *Worker) eligible(id int, from state.View) (objectKey, uint64, bool) {
 			}
 			a = w.keepFilter(w.row[d.Slot], maxObjectWords)
 		case p.After:
-			if w.after == nil {
+			if !w.after.Present() {
 				return objectKey{}, 0, false
 			}
-			a = w.after[d.Slot]
+			a = w.after.Read()[d.Slot]
 		}
 		if a.Temporary() {
 			return objectKey{}, 0, false
@@ -108,7 +108,7 @@ func (w *Worker) keepFilter(x value.Word, limit int) value.Word {
 
 func (w *Worker) object(id int, i p.Instr, from state.View) value.Word {
 	e := w.exec
-	if i.Op == p.Choose && w.after != nil {
+	if i.Op == p.Choose && w.after.Present() {
 		if n := e.plan.Objects[i.ObjectSlot-1].PairSlot; n != 0 {
 			slot := &e.pairChoices[n-1]
 			if slot.valid {

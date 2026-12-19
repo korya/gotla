@@ -29,8 +29,8 @@ func TestNestedScratch(t *testing.T) {
 				from := state.View{value.Int(4)}
 				want := from[0]
 				if tc.post {
-					w.after = state.View{value.Int(5)}
-					want = w.after[0]
+					w.after = state.BorrowTarget(state.View{value.Int(5)}, nil)
+					want = w.after.Read()[0]
 				}
 				w.Pool.Alloc(value.Set, smallWords+1)
 				outer := w.markBody()

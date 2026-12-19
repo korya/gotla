@@ -81,7 +81,7 @@ func (w *Worker) test(id int, row state.View) (bool, error) {
 func (w *Worker) predicateTest(id int, row state.View, useCache bool) (bool, error) {
 	orig := id
 	i := w.code.Code[id]
-	if useCache && i.TestSlot != 0 && w.after != nil && w.exec != nil {
+	if useCache && i.TestSlot != 0 && w.after.Present() && w.exec != nil {
 		return w.projected(id, row, i.TestSlot)
 	}
 	if i.Op == p.Forward {

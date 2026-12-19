@@ -152,9 +152,13 @@ func TestCompositeSuccessor(t *testing.T) {
 		t.Fatal("absent successor")
 	}
 	for _, n := range []int{1, 2, 1} {
-		w.after = state.View{value.Int(n)}
+		var read bool
+		w.after = state.BorrowTarget(state.View{value.Int(n)}, &read)
 		if v, ok := w.Pool.Lookup(w.get(0, nil), value.Int(2)); !ok || v != value.Int(n) {
 			t.Fatal("stale successor")
+		}
+		if !read {
+			t.Fatal("untracked object key")
 		}
 		w.Pool.Reset(0)
 	}

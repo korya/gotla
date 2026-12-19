@@ -149,7 +149,17 @@ func (g *Graph) Transitions(w *Witness) ([]state.ActionID, []state.View) {
 	return actions, targets
 }
 
+// EdgeBatch evaluates outgoing edges for a single borrowed source.
+// Each index identifies one expanded action and its fixed bindings.
+// Check may borrow the destination only until it returns.
+type EdgeBatch interface {
+	Begin(state.View)
+	Check(int, p.FairAction, state.View) (bool, error)
+	End()
+}
+
 type Evaluator struct {
+	Batch     EdgeBatch // optional alternative to Occurs
 	Lookup    func(state.ID) (state.View, error)
 	Predicate func(p.StatePredicate, state.View) (bool, error)
 	Enabled   func(p.FairAction, state.View) (bool, error)
@@ -243,35 +253,52 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 		if len(t.Actions) == 0 {
 			continue
 		}
-		// Index zero is synthetic. An explicit self-loop may instead
-		// have a distinct concrete VIEW successor and must be evaluated.
-		for i := v.first + 1; i < v.end; i++ {
-			if err = ctx.Err(); err != nil {
-				return err
-			}
-			edge := g.edges.At(i)
-			taken := g.taken.row(i)
-			dst := g.targets[i]
-			if edge.to == id && dst == nil {
-				copy(taken, g.stutter)
-				continue
-			}
-			if dst == nil {
-				dst, err = e.Lookup(edge.to)
-				if err != nil {
-					return err
-				}
-			}
-			for k, a := range t.Actions {
-				if a.FullNext && edge.to != id {
-					taken[k] = true
-					continue
-				}
-				if taken[k], err = e.Occurs(a, row, dst); err != nil {
-					return err
-				}
-			}
+		if err := g.labelEdges(ctx, t, e, id, v, row); err != nil {
+			return err
 		}
 	}
 	return ctx.Err()
+}
+
+func (g *Graph) labelEdges(ctx context.Context, t *p.Temporal, e Evaluator, id state.ID, v *vertex, row state.View) error {
+	if e.Batch != nil {
+		e.Batch.Begin(row)
+		defer e.Batch.End()
+	}
+	var err error
+	// Index zero is synthetic. An explicit self-loop may instead
+	// have a distinct concrete VIEW successor and must be evaluated.
+	for i := v.first + 1; i < v.end; i++ {
+		if err = ctx.Err(); err != nil {
+			return err
+		}
+		edge := g.edges.At(i)
+		taken := g.taken.row(i)
+		dst := g.targets[i]
+		if edge.to == id && dst == nil {
+			copy(taken, g.stutter)
+			continue
+		}
+		if dst == nil {
+			dst, err = e.Lookup(edge.to)
+			if err != nil {
+				return err
+			}
+		}
+		for k, a := range t.Actions {
+			if a.FullNext && edge.to != id {
+				taken[k] = true
+				continue
+			}
+			if e.Batch != nil {
+				taken[k], err = e.Batch.Check(k, a, dst)
+			} else {
+				taken[k], err = e.Occurs(a, row, dst)
+			}
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

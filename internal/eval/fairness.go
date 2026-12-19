@@ -209,9 +209,13 @@ func (w *Worker) TemporalPredicate(a p.StatePredicate, row state.View) (bool, er
 }
 
 func (w *Worker) Occurs(a p.FairAction, from, to state.View) (bool, error) {
+	return w.occurs(a, from, state.BorrowTarget(to, nil))
+}
+
+func (w *Worker) occurs(a p.FairAction, from state.View, to state.Target) (bool, error) {
 	if a.Domain != nil {
 		w.bindTemporal(a.Domain, a.Values)
 		defer w.unbindTemporal(a.Domain)
 	}
-	return w.Pair(a.Occurs, from, to)
+	return w.pair(a.Occurs, from, to)
 }

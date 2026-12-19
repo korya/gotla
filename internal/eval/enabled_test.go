@@ -32,13 +32,13 @@ func TestEnabledPredicate(t *testing.T) {
 	w.undo = append(w.undo, 0)
 	w.choices = []choice{{pc: 17}}
 	w.postSaved[0] = 2
-	w.after = state.View{value.Int(9), value.Int(8)}
+	w.after = state.BorrowTarget(state.View{value.Int(9), value.Int(8)}, nil)
 	for _, x := range []int{2, 3, -1, 10, 1} {
 		ok, err := w.Predicate(7, state.View{value.Int(x), value.Int(1)})
 		if err != nil || ok != (x < 3) {
 			t.Fatal(x, ok, err)
 		}
-		if len(w.undo) != 1 || !w.set[0] || w.row[0] != value.Int(42) || len(w.choices) != 1 || w.choices[0].pc != 17 || w.postSaved[0] != 2 || w.after[0] != value.Int(9) || w.Pool.Mark() != 0 {
+		if len(w.undo) != 1 || !w.set[0] || w.row[0] != value.Int(42) || len(w.choices) != 1 || w.choices[0].pc != 17 || w.postSaved[0] != 2 || w.after.Read()[0] != value.Int(9) || w.Pool.Mark() != 0 {
 			t.Fatal("probe changed the enclosing search")
 		}
 	}

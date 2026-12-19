@@ -91,8 +91,8 @@ func (w *Worker) unknown(id int) error {
 // cache belong to the nested search.
 func (w *Worker) enabledPredicate(id int, i p.Instr, from state.View) bool {
 	if w.post || p.Op(i.B) == p.After || p.Op(i.B) == p.Candidate {
-		if w.after != nil {
-			from = w.after
+		if w.after.Present() {
+			from = w.after.Read()
 		} else if len(w.undo) == len(w.row) {
 			from = w.row
 		} else {

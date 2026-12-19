@@ -51,7 +51,7 @@ type Worker struct {
 	Pool      *value.Pool
 	Print     func(value.Word) error
 	PrintPair func(value.Word, value.Word) error
-	after     state.View
+	after     state.Target
 	choices   []choice
 	code      *p.Program
 	row       state.View
@@ -176,14 +176,14 @@ again:
 	case p.Literal:
 		return i.Value, nil
 	case p.After:
-		if w.after == nil {
+		if !w.after.Present() {
 			return 0, w.fail(id, "no successor")
 		}
-		return w.after[i.A], nil
+		return w.after.Read()[i.A], nil
 	case p.Current:
 		if w.post {
-			if w.after != nil {
-				return w.after[i.A], nil
+			if w.after.Present() {
+				return w.after.Read()[i.A], nil
 			}
 			if !w.set[i.A] {
 				if w.enabling {
@@ -266,10 +266,8 @@ func (w *Worker) Initial(ctx context.Context, emit state.Emit) error {
 }
 
 func (w *Worker) Next(ctx context.Context, from state.View, emit state.Emit) error {
-	if e := w.exec; e != nil && e.results != nil && len(from) > 0 {
-		clear(e.results[:])
-		e.source = &from[0]
-		defer func() { e.source = nil }()
+	if w.beginSource(from) {
+		defer w.endSource()
 	}
 	return w.run(ctx, w.code.Next, 1, from, emit)
 }
