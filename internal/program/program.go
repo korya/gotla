@@ -240,6 +240,7 @@ type Call struct {
 // indices, frames, operands and source locations aligned with the original.
 type Plan struct {
 	Actions       map[int]ActionTable // indexed by the first Split of a disjoint group
+	SubsetGuards  map[int]bool        // Each followed by an independent subset guard
 	Program       *Program
 	RecursiveMemo []bool // indexed function frames with overlapping recursive calls
 	Functions     []int  // zero means no slot

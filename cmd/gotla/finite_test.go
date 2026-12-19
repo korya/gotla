@@ -607,6 +607,113 @@ Bad == \A x \in {1} : {y \in {1} : <<x,y>> \in <<e>>[2]} = {}`
 			t.Fatal(got)
 		}
 	})
+	t.Run("subset guard preserves outer bindings and sibling choice", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x = {1,3}
+Next == \/ \E k \in {4,5} : \E r \in SUBSET (1..5) :
+                /\ r \subseteq (x \cup {k})
+                /\ PrintT(r)
+                /\ x' = x
+        \/ /\ PrintT("done")
+           /\ UNCHANGED x`, "")
+		got := check(t, c, 0)
+		want := []string{"{}", "{1}", "{3}", "{4}", "{1, 3}", "{1, 4}", "{3, 4}", "{1, 3, 4}",
+			"{}", "{1}", "{3}", "{5}", "{1, 3}", "{1, 5}", "{3, 5}", "{1, 3, 5}", `"done"`}
+		if got.Count != 1 || !slices.Equal(got.Values, want) {
+			t.Fatal(got)
+		}
+	})
+	t.Run("subset guard over message images", func(t *testing.T) {
+		c := project(t, `VARIABLE sent
+Init == sent = {<<1,0>>}
+Next == \E r \in SUBSET ((1..3) \X {0,1}) :
+           /\ r \subseteq (sent \cup {<<i,0>> : i \in {3}} \cup {<<i,1>> : i \in {3}})
+           /\ sent' = r
+OK == Cardinality(sent) <= 3`, "INVARIANT OK")
+		plan, err := optimize.Analyze(t.Context(), compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg")))
+		if err != nil || len(plan.SubsetGuards) != 1 {
+			t.Fatal(err, plan)
+		}
+		if got := check(t, c, 0); got.Count != 8 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("subset guard defers a lazy error past the empty choice", func(t *testing.T) {
+		const src = `VARIABLE x
+Init == x = 0
+Next == \E r \in SUBSET {1,2,3} :
+           /\ r \subseteq (x \cup x)
+           /\ PrintT(r)
+           /\ x' = x+1
+Zero == x = 0`
+		c := project(t, src, "")
+		if got := check(t, c, 2, "--max-states", "1"); got.Cause != "state-limit" || !slices.Equal(got.Values, []string{"{}"}) {
+			t.Fatal(got)
+		}
+		if got := check(t, c, 3); got.Kind != "evaluation" || got.Line != 6 || !slices.Equal(got.Values, []string{"{}"}) {
+			t.Fatal(got)
+		}
+		got := check(t, project(t, src, "INVARIANT Zero"), 1)
+		if got.Property != "Zero" || got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.States[1]["x"] != "1" || !slices.Equal(got.Values, []string{"{}"}) {
+			t.Fatal(got)
+		}
+	})
+	t.Run("subset guard preserves the prefix before a later singleton fails", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x = {1}
+Next == \E r \in SUBSET {1,2} :
+           /\ r \subseteq (x \cup 42)
+           /\ PrintT(r)
+           /\ UNCHANGED x`, "")
+		if got := check(t, c, 3); got.Kind != "evaluation" || got.Line != 6 || !slices.Equal(got.Values, []string{"{}", "{1}"}) {
+			t.Fatal(got)
+		}
+	})
+	t.Run("subset guard checks action returning to a known state", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x = {1,2}
+Next == \E r \in SUBSET (1..4) : /\ r \subseteq (x \cup {1,2})
+                                  /\ x' = r
+NoReturn == [][x # {} \/ x' # {1,2}]_x`, "PROPERTY NoReturn")
+		got := check(t, c, 1)
+		if got.Property != "NoReturn" || got.Trace == nil || len(got.Trace.States) != 3 || got.Trace.States[0]["x"] != "{1, 2}" || got.Trace.States[1]["x"] != "{}" || got.Trace.States[2]["x"] != "{1, 2}" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("subset guard validates the original domain", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x = {}
+Next == \E r \in SUBSET (1..19) : /\ r \subseteq x
+                                   /\ x' = r`, "")
+		if got := check(t, c, 2); got.Cause != "unsupported:powerset size" || got.Line != 5 {
+			t.Fatal(got)
+		}
+		c = project(t, `VARIABLE x
+Init == x = 0
+Next == \E r \in SUBSET {} : /\ r \subseteq x
+                              /\ x' = r`, "")
+		if got := check(t, c, 3); got.Kind != "evaluation" || got.Line != 5 {
+			t.Fatal(got)
+		}
+	})
+	t.Run("subset guard preserves candidate dependence and output", func(t *testing.T) {
+		c := project(t, `VARIABLE x
+Init == x = {}
+Next == \E r \in SUBSET {1,2} :
+          /\ r \subseteq (x \cup (IF Cardinality(r) = 2 THEN r ELSE {}))
+          /\ x' = r`, "")
+		if got := check(t, c, 0); got.Count != 4 {
+			t.Fatal(got)
+		}
+		c = project(t, `VARIABLE x
+Init == x = {1,2}
+Next == \E r \in SUBSET {1,2} :
+          /\ r \subseteq (IF PrintT(r) THEN x ELSE {})
+          /\ UNCHANGED x`, "")
+		if got := check(t, c, 0); !slices.Equal(got.Values, []string{"{}", "{1}", "{2}", "{1, 2}"}) {
+			t.Fatal(got)
+		}
+	})
 	t.Run("powerset filter across candidate assignments", func(t *testing.T) {
 		const src = `VARIABLES x, y
 Init == x = {1} /\ y = {}
