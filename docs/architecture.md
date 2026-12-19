@@ -237,8 +237,13 @@ An action can [skip impossible subsets](milestones/powerset-actions.md) when a s
 | Record, function, `CHOOSE` witness or collection from a function lookup | Instruction ID and up to three complete stable inputs, distinguishing current, successor and local slots | One worker, 16,384 buckets and up to 32,768 results that grow the pool. Skip borrowed keys and bound each new tree to 96 words. |
 | Pure powerset filter | Instruction ID and up to three inputs, including assigned candidate slots | Share the worker’s object table. Intern temporary candidate keys up to 96 words and results up to 512 words. Charge new storage against a separate 65,536-word budget. Fall back to evaluation for unassigned or unstable keys. |
 | Equivalent `CHOOSE` expressions | Ordered expression tree with bound variables numbered by introduction order and separate current and successor reads | One `Pair` call. Only share successful, stable results. Clear on return or error. Free locals, effects and unknown forms prevent sharing. |
-| Source predicate | Instruction slot and up to two free scalar locals | One source expansion. Only predicates independent of the successor qualify. Clear the 256 entries at the next expansion. |
+| Source predicate | Instruction slot and up to two free scalar locals | One successor expansion or one batch of outgoing temporal edges. Clear the 256 entries for each source. Only predicates independent of the destination qualify. |
+| False action occurrence | Expanded action index, including its quantified binding | One source during temporal labeling. Store a bit for each of the first 256 actions. Evaluate higher indices normally. |
 | Field position | Instruction or scalar key and domain size | One worker. Check the actual key after a hint hit. A mismatch falls back to checked lookup. |
+
+When [labeling edges](milestones/edge-cache.md), the worker evaluates a real transition before it can reuse a false occurrence. The [borrowed target](../internal/state/state.go) records reads from expressions, object keys and nested enabledness probes. Only a successful false result without any destination read qualifies. A [failed enabledness test](milestones/fairness-guards.md) alone cannot rule out an error on a concrete edge.
+
+The graph ends each batch before reusing the source buffer, including on errors and cancellation. Both temporal caches stay off for VIEW and programs flagged for effects. Stuttering, full-action shortcuts and witness replay follow their existing paths.
 
 For an ordinary function lookup, track the key expression, all domains and the body. Only the body binds the key variables. Recursive calls, local functions and prepared tables follow their own evaluation rules. For `SelectSeq`, the element parameter is bound only inside the predicate. Include dependencies of both the sequence and the predicate when caching the enclosing function.
 
