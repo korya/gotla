@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"iter"
 	"slices"
 
 	p "github.com/korya/gotla/internal/program"
@@ -269,46 +270,55 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 	return pool.Set(out)
 }
 
+const maxPowerBase = 18
+
 // A canonical set orders elements by cardinality, then lexicographically.
 // Generate the index combinations in that order. Each subset is already
 // sorted, so neither the subsets nor the powerset need another sort.
-func (w *Worker) subsets(id int, a []value.Word, visit func(value.Word)) {
-	if len(a) > 18 {
+func (w *Worker) subsets(id int, a []value.Word, first, last int) iter.Seq[value.Word] {
+	if len(a) > maxPowerBase {
 		w.unsupported(id, "powerset size")
 	}
-	var positions [18]int
-	for size := 0; size <= len(a); size++ {
-		for j := range size {
-			positions[j] = j
-		}
-		for {
-			w.poll()
-			v, items := w.Pool.Alloc(value.Set, size)
-			for j := range items {
-				items[j] = a[positions[j]]
+	return func(yield func(value.Word) bool) {
+		var positions [maxPowerBase]int
+		for size := first; size <= min(last, len(a)); size++ {
+			for j := range size {
+				positions[j] = j
 			}
-			visit(v)
-			j := size - 1
-			for j >= 0 && positions[j] == len(a)-size+j {
-				j--
-			}
-			if j < 0 {
-				break
-			}
-			positions[j]++
-			for k := j + 1; k < size; k++ {
-				positions[k] = positions[k-1] + 1
+			for {
+				w.poll()
+				v, items := w.Pool.Alloc(value.Set, size)
+				for j := range items {
+					items[j] = a[positions[j]]
+				}
+				if !yield(v) {
+					return
+				}
+				j := size - 1
+				for j >= 0 && positions[j] == len(a)-size+j {
+					j--
+				}
+				if j < 0 {
+					break
+				}
+				positions[j]++
+				for k := j + 1; k < size; k++ {
+					positions[k] = positions[k-1] + 1
+				}
 			}
 		}
 	}
 }
 
 func (w *Worker) power(id int, a []value.Word) value.Word {
-	if len(a) > 18 {
+	if len(a) > maxPowerBase {
 		w.unsupported(id, "powerset size")
 	}
 	result, out := w.Pool.Alloc(value.Set, 1<<len(a))
-	w.subsets(id, a, func(v value.Word) { out[0] = v; out = out[1:] })
+	for v := range w.subsets(id, a, 0, len(a)) {
+		out[0] = v
+		out = out[1:]
+	}
 	return result
 }
 

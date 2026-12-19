@@ -335,6 +335,13 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			}
 			goto resume
 		case p.Each:
+			if w.exec != nil && w.exec.plan.SubsetGuards != nil && action != state.Initial &&
+				!w.post && !w.enabling && w.exec.plan.SubsetGuards[pc-1] {
+				if err := w.guardedSubsets(w.code.Bounds[i.A], pc, action, from, emit); err != nil {
+					return err
+				}
+				goto resume
+			}
 			if action == state.Initial && w.code.FiniteFilters != nil {
 				if handled, err := w.initialRecords(i.A, pc, emit); handled {
 					return err

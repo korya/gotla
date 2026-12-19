@@ -38,7 +38,7 @@ func (w *Worker) filterSpaces(id int, filter p.Instr, from state.View) (value.Wo
 		slot, body := b.Slots[0], w.code.Args[filter.B-1]
 		var out []value.Word
 		mark := w.markBody()
-		w.subsets(id, a, func(v value.Word) {
+		for v := range w.subsets(id, a, 0, len(a)) {
 			w.locals[slot] = v
 			if w.matches(body, slot, from) {
 				out = append(out, v)
@@ -46,7 +46,7 @@ func (w *Worker) filterSpaces(id int, filter p.Instr, from state.View) (value.Wo
 				w.recycle(mark, slot)
 			}
 			mark = w.markBody()
-		})
+		}
 		result, items := w.Pool.Alloc(value.Set, len(out))
 		copy(items, out)
 		return result, true
