@@ -1,0 +1,34 @@
+module,config,profile,gotla,tlc,manyan,gotla_states,tlc_states,manyan_states,assessment
+specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.tla,specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.cfg,extended,pass|pass,time,time,0,,,TLC wall deadline before initial states
+specifications/CoffeeCan/CoffeeCan.tla,specifications/CoffeeCan/CoffeeCan1000Beans.cfg,extended,pass|pass,pass|pass,error,501500,501500|501500,,repeatable match
+specifications/CoffeeCan/CoffeeCan.tla,specifications/CoffeeCan/CoffeeCan3000Beans.cfg,extended,pass|pass,error,error,4504500,,,TLC JVM heap exhausted during liveness checking
+specifications/KeyValueStore/MCKVS.tla,specifications/KeyValueStore/MCKVSSafetyLarge.cfg,extended,time,time,time,,,,gotla deadline
+specifications/KeyValueStore/MCKVS.tla,specifications/KeyValueStore/MCKVSSafetyMedium.cfg,extended,time,time,time,,,,gotla deadline
+specifications/LeastCircularSubstring/MCLeastCircularSubstring.tla,specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg,extended,pass|pass,pass|pass,pass,1007232,1007232|1007232,1007232,repeatable match
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorLivenessLarge.cfg,elevator,pass|pass,time,pass,50653,,50653,TLC wall deadline during temporal checks
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorSafetyLarge.cfg,extended,time,time,time,,,,gotla deadline
+specifications/MultiCarElevator/Elevator.tla,specifications/MultiCarElevator/ElevatorSafetyMedium.cfg,extended,time,time,time,,,,gotla deadline
+specifications/MultiPaxos-SMR/MultiPaxos_MC.tla,specifications/MultiPaxos-SMR/MultiPaxos_MC.cfg,extended,time,time,time,,,,gotla deadline
+specifications/NanoBlockchain/MCNano.tla,specifications/NanoBlockchain/MCNanoLarge.cfg,extended,time|time,time,time,,,,gotla deadline
+specifications/SlushProtocol/Slush.tla,specifications/SlushProtocol/SlushLarge.cfg,extended,time,time,time,,,,gotla deadline
+specifications/SpanningTree/SpanTreeRandom.tla,specifications/SpanningTree/SpanTreeRandom.cfg,extended,incomplete|incomplete,pass|pass,pass,,1|4924,79550,random edges in fairness
+specifications/SpanningTree/SpanTreeTest.tla,specifications/SpanningTree/SpanTreeTest5Nodes.cfg,extended,pass|pass,time,time,410112,,,TLC wall deadline with queued states at last sample
+specifications/TLC/TestGraphs.tla,specifications/TLC/TestGraphs.cfg,alternate,incomplete|incomplete,error,error,,,,STRING enumeration
+specifications/TLC/TestMCReachability.tla,specifications/TLC/TestMCReachability.cfg,alternate,incomplete|incomplete,error,error,,,,STRING enumeration
+specifications/YoYo/YoYoAllGraphs.tla,specifications/YoYo/YoYoAllGraphs.cfg,alternate,pass|pass,error,pass,26731,,26731,TLC cannot enumerate Seq({1})
+specifications/aba-asyn-byz/aba_asyn_byz.tla,specifications/aba-asyn-byz/aba_asyn_byz.cfg,extended,pass|pass,time,rss,5843977,,,TLC wall deadline during temporal checks
+specifications/bcastFolklore/bcastFolklore.tla,specifications/bcastFolklore/bcastFolklore.cfg,extended,pass|pass,time,rss,501552,,,TLC wall deadline with queued states at last sample
+specifications/bosco/bosco.tla,specifications/bosco/bosco.cfg,extended,time|pass|pass,pass|time|pass,time|pass,1072452,1072452|1072452,1072452,repeatable match
+specifications/byzpaxos/BPConProof.tla,specifications/byzpaxos/BPConProof.cfg,extended,rss,time,time,,,,gotla RSS guard
+specifications/byzpaxos/PConProof.tla,specifications/byzpaxos/PConProof.cfg,extended,pass|pass,time,time,1009133,,,TLC wall deadline with queued states at last sample
+specifications/c1cs/c1cs.tla,specifications/c1cs/c1cs.cfg,extended,time,time,time,,,,gotla deadline
+specifications/dag-consensus/TLCSailfish2.tla,specifications/dag-consensus/TLCSailfish2.cfg,extended,time,time,time,,,,gotla deadline
+specifications/detector_chan96/EnvironmentController.tla,specifications/detector_chan96/EnvironmentController.cfg,extended,time,time,time,,,,gotla deadline
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.tla,specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,extended,pass|pass,pass|pass|pass|pass,pass,33288512,33288510|33288512|33288510|33288512,33288512,TLC distinct counts vary
+specifications/diskpaxos/MC_HDiskSynod.tla,specifications/diskpaxos/MC_HDiskSynod.cfg,extended,time,time,time,,,,gotla deadline
+specifications/ewd687a/MCEWD687a.tla,specifications/ewd687a/MCEWD687a.cfg,alternate,pass|pass,error,pass,18028,,18028,TLC cannot enumerate Seq({Leader})
+specifications/ewd998/EWD998.tla,specifications/ewd998/EWD998.cfg,extended,time,time,time,,,,gotla deadline
+specifications/ewd998/EWD998Chan.tla,specifications/ewd998/EWD998Chan.cfg,alternate,pass|pass,time,pass,1524022,,1524022,TLC wall deadline with queued states at last sample
+specifications/ewd998/EWD998ChanTrace.tla,specifications/ewd998/EWD998ChanTrace.cfg,alternate,incomplete|incomplete,error,error,,,,TLCGet
+specifications/ewd998/SmokeEWD998_SC.tla,specifications/ewd998/SmokeEWD998_SC.cfg,alternate,incomplete|incomplete,error,error,,,,JavaTime
+specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.tla,specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.cfg,source-only,violation|violation,violation|violation,violation,,,,source fallback only

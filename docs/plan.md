@@ -17,7 +17,7 @@ Milestones 1 through 5 are complete for the [supported fragment](development.md#
 | [4.5. Interpreter optimization](milestones/milestone-4.5.md) | Complete | [Three safety workloads](../experiments/milestone-4.5/interpreter-results.md) meet the timing criterion. All three exceeded the memory limit in effect at that time. |
 | [5. Liveness and fairness](milestones/milestone-5.md) | Complete | [All public trials](../experiments/milestone-5/results.md) match expectations, including EWD840. |
 | [6. macOS release](milestones/milestone-6.md) | In progress | Complete qualification of the [v0.1.0 prerelease](../experiments/milestone-6/results.md). |
-| [6.5. TLC compatibility](milestones/milestone-6.5.md) | Complete | [Extended survey](../experiments/milestone-6.5/extended/README.md) records 111/111 matching verdicts, 110 independently verified. [Separate retries](../experiments/milestone-6.5/reassessment/README.md) match 43/44 by default and 44/44 with the projected VIEW check. Another 33 pairs lack a conclusive comparison. |
+| [6.5. TLC compatibility](milestones/milestone-6.5.md) | Complete | [Extended survey](../experiments/milestone-6.5/extended/README.md) records 111/111 matching verdicts, 110 independently verified. [Separate retries](../experiments/milestone-6.5/recheck-33/refresh.md) match 46/47 by default and 47/47 with the projected VIEW check. Another 30 pairs lack a conclusive comparison. |
 | [7–10. Further workflows](#subsequent-releases) | Planned | Qualify Linux, then add formatting, PlusCal translation and the remaining Java CLI workflows. |
 
 ## Completion criteria for every milestone
@@ -117,7 +117,7 @@ Use the [Milestone 6.5 blueprint](milestones/milestone-6.5.md) to compare unmodi
 
 **Done when** each exhaustive pair has a recorded outcome and a reviewed compatibility report ranks the gaps. Fix at least one confirmed blocker with regression tests. Preserve verified matches and resolve every observed false pass.
 
-The [finite-space follow-up](milestones/finite-spaces.md) completes [three more unchanged inputs](../experiments/milestone-6.5/finite-spaces/results.md). They still need repeatable TLC verdicts before they count as agreements.
+The [finite-space follow-up](milestones/finite-spaces.md) completes [three more unchanged inputs](../experiments/milestone-6.5/finite-spaces/results.md). The [new comparison](../experiments/milestone-6.5/recheck-33/refresh.md#repeatable-comparisons) confirms CoffeeCan1000Beans with TLC. CoffeeCan3000Beans and CarTalkPuzzle still lack repeatable TLC verdicts.
 
 The [symmetry store](milestones/packed-representatives.md) packs concrete representatives into blocks to reduce memory use. The [measurements](../experiments/milestone-6.5/symmetry/packed.md#production-results) leave compatibility counts unchanged.
 

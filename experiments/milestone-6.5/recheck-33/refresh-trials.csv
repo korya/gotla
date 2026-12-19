@@ -1,0 +1,132 @@
+config,tool,revision,trial,wall_limit_s,rss_guard_mib,outcome,exit,distinct,generated,queued,completed,pending,detail,cpu_s,elapsed_s,peak_mib
+specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.cfg,gotla,02bab86,1,360,2048,pass,0,0,,,,,"one solution: 1, 3, 9, 27, 81",65.393,128.682,33.41
+specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.cfg,gotla,02bab86,2,360,2048,pass,0,0,,,,,"one solution: 1, 3, 9, 27, 81",65.149,89.725,31.92
+specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.cfg,TLC,5a47802,1,600,3200,time,,,,,,,wall deadline before initial states,322.963,601.462,732.91
+specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,111.285,181.134,3.92
+specifications/CoffeeCan/CoffeeCan1000Beans.cfg,gotla,02bab86,1,210,2048,pass,0,501500,,,EventuallyTerminates|MonotonicDecrease|LoopInvariant|TerminationHypothesis|TypeInvariant|deadlock,,,2.278,3.252,133.33
+specifications/CoffeeCan/CoffeeCan1000Beans.cfg,gotla,02bab86,2,240,2048,pass,0,501500,,,EventuallyTerminates|MonotonicDecrease|LoopInvariant|TerminationHypothesis|TypeInvariant|deadlock,,,2.232,2.586,139.44
+specifications/CoffeeCan/CoffeeCan1000Beans.cfg,TLC,5a47802,1,420,3200,pass,0,501500,2000002,0,,,,40.13,74.774,965.89
+specifications/CoffeeCan/CoffeeCan1000Beans.cfg,TLC,5a47802,2,420,3200,pass,0,501500,2000002,0,,,,41.293,81.165,991.88
+specifications/CoffeeCan/CoffeeCan1000Beans.cfg,Manyan,0.23.0,1,180,2048,error,75,0,0,0,,,set exceeds 1000000 elements,0.004,0.024,3.22
+specifications/CoffeeCan/CoffeeCan3000Beans.cfg,gotla,02bab86,1,300,2048,pass,0,4504500,,,EventuallyTerminates|MonotonicDecrease|LoopInvariant|TerminationHypothesis|TypeInvariant|deadlock,,,24.455,39.078,978.77
+specifications/CoffeeCan/CoffeeCan3000Beans.cfg,gotla,02bab86,2,300,2048,pass,0,4504500,,,EventuallyTerminates|MonotonicDecrease|LoopInvariant|TerminationHypothesis|TypeInvariant|deadlock,,,24.835,45.697,893.08
+specifications/CoffeeCan/CoffeeCan3000Beans.cfg,TLC,5a47802,1,1080,3200,error,1,4504500,18000002,0,,,JVM heap exhausted during liveness checking,2500.36,729.795,2082.8
+specifications/CoffeeCan/CoffeeCan3000Beans.cfg,Manyan,0.23.0,1,180,2048,error,75,0,0,0,,,set exceeds 1000000 elements,0.006,0.169,3.84
+specifications/KeyValueStore/MCKVSSafetyLarge.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,118.156,211.99,365.27
+specifications/KeyValueStore/MCKVSSafetyLarge.cfg,TLC,5a47802,1,300,3200,time,,6182393,53579907,3618703,,,wall deadline with queued states at last sample,237.786,300.602,1641.36
+specifications/KeyValueStore/MCKVSSafetyLarge.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,106.444,180.896,429.38
+specifications/KeyValueStore/MCKVSSafetyMedium.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,113.691,210.766,366.5
+specifications/KeyValueStore/MCKVSSafetyMedium.cfg,TLC,5a47802,1,300,3200,time,,8679895,111725666,3384102,,,wall deadline with queued states at last sample,272.164,300.223,1663.36
+specifications/KeyValueStore/MCKVSSafetyMedium.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,104.174,181.088,391.7
+specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg,gotla,02bab86,1,210,2048,pass,0,1007232,,,TypeInvariant|Correctness|deadlock,,,2.503,3.298,138.61
+specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg,gotla,02bab86,2,240,2048,pass,0,1007232,,,TypeInvariant|Correctness|deadlock,,,2.516,3.034,138.98
+specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg,TLC,5a47802,1,540,3200,pass,0,1007232,1017073,0,,,,133.279,263.708,1263.95
+specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg,TLC,5a47802,2,540,3200,pass,0,1007232,1017073,0,,,,126.569,218.834,1264.12
+specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg,Manyan,0.23.0,1,180,2048,pass,0,1007232,1017073,0,,,,1.375,2.512,92.11
+specifications/MultiCarElevator/ElevatorLivenessLarge.cfg,gotla,02bab86,1,210,2048,pass,0,50653,,,TemporalInvariant|TypeInvariant|SafetyInvariant|deadlock,,,2.196,3.264,36.58
+specifications/MultiCarElevator/ElevatorLivenessLarge.cfg,gotla,02bab86,2,240,2048,pass,0,50653,,,TemporalInvariant|TypeInvariant|SafetyInvariant|deadlock,,,2.154,2.839,36.23
+specifications/MultiCarElevator/ElevatorLivenessLarge.cfg,TLC,5a47802,1,750,3200,time,,50653,230899,0,,,wall deadline during temporal checks,382.534,750.476,791.77
+specifications/MultiCarElevator/ElevatorLivenessLarge.cfg,Manyan,0.23.0,1,180,2048,pass,0,50653,230899,0,,,,0.639,1.343,33.16
+specifications/MultiCarElevator/ElevatorSafetyLarge.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,134.774,210.81,487.72
+specifications/MultiCarElevator/ElevatorSafetyLarge.cfg,TLC,5a47802,1,300,3200,time,,9970440,70321755,1245484,,,wall deadline with queued states at last sample,302.189,300.719,1378.45
+specifications/MultiCarElevator/ElevatorSafetyLarge.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,97.096,181.532,481.11
+specifications/MultiCarElevator/ElevatorSafetyMedium.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,159.183,210.754,429.73
+specifications/MultiCarElevator/ElevatorSafetyMedium.cfg,TLC,5a47802,1,300,3200,time,,9424621,54408883,919238,,,wall deadline with queued states at last sample,305.374,300.544,1633.47
+specifications/MultiCarElevator/ElevatorSafetyMedium.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,85.106,181.186,368.39
+specifications/MultiPaxos-SMR/MultiPaxos_MC.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,162.271,210.373,478.84
+specifications/MultiPaxos-SMR/MultiPaxos_MC.cfg,TLC,5a47802,1,300,3200,time,,2588569,8731330,1077518,,,wall deadline with queued states at last sample,310.544,300.879,1734.09
+specifications/MultiPaxos-SMR/MultiPaxos_MC.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,82.736,181.597,221.84
+specifications/NanoBlockchain/MCNanoLarge.cfg,gotla,02bab86,1,240,2048,time,,,,,,,wall deadline,134.637,240.55,673.59
+specifications/NanoBlockchain/MCNanoLarge.cfg,gotla,02bab86,2,600,2048,time,,,,,,,wall deadline,813.945,600.267,1409.41
+specifications/NanoBlockchain/MCNanoLarge.cfg,TLC,5a47802,1,300,3200,time,,13355714,20602859,8545638,,,wall deadline with queued states at last sample,346.894,300.625,1698.66
+specifications/NanoBlockchain/MCNanoLarge.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,101.539,182.126,532.58
+specifications/SlushProtocol/SlushLarge.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,164.74,210.874,1339.02
+specifications/SlushProtocol/SlushLarge.cfg,TLC,5a47802,1,300,3200,time,,14104767,86027310,4079599,,,wall deadline with queued states at last sample,338.745,300.63,1438.73
+specifications/SlushProtocol/SlushLarge.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,82.685,181.116,772.0
+specifications/SpanningTree/SpanTreeRandom.cfg,gotla,02bab86,1,210,2048,incomplete,2,,,,,TypeOK|Liveness|Safety,SpanTreeRandom.tla:66:34: unsupported:fairness effect,0.006,0.012,5.83
+specifications/SpanningTree/SpanTreeRandom.cfg,gotla,02bab86,2,240,2048,incomplete,2,,,,,TypeOK|Liveness|Safety,SpanTreeRandom.tla:66:34: unsupported:fairness effect,0.005,0.011,5.89
+specifications/SpanningTree/SpanTreeRandom.cfg,TLC,5a47802,1,300,3200,pass,0,1,1,0,,,sampled graph,0.699,0.801,120.16
+specifications/SpanningTree/SpanTreeRandom.cfg,TLC,5a47802,2,300,3200,pass,0,4924,46185,0,,,sampled graph,1.951,1.766,619.66
+specifications/SpanningTree/SpanTreeRandom.cfg,Manyan,0.23.0,1,180,2048,pass,0,79550,1357252,0,,,sampled graph,2.196,3.763,48.08
+specifications/SpanningTree/SpanTreeTest5Nodes.cfg,gotla,02bab86,1,210,2048,pass,0,410112,,,TypeOK|Liveness|Safety,,,15.39,19.927,70.72
+specifications/SpanningTree/SpanTreeTest5Nodes.cfg,gotla,02bab86,2,240,2048,pass,0,410112,,,TypeOK|Liveness|Safety,,,15.599,20.599,61.05
+specifications/SpanningTree/SpanTreeTest5Nodes.cfg,TLC,5a47802,1,600,3200,time,,60697,123094,45465,,,wall deadline with queued states at last sample,339.214,600.444,881.69
+specifications/SpanningTree/SpanTreeTest5Nodes.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,118.409,181.092,3.95
+specifications/TLC/TestGraphs.cfg,gotla,02bab86,1,210,2048,incomplete,2,,,,,Termination|Live|Refinement|deadlock,IOUtils.tla:111:17: unsupported:STRING enumeration,0.007,0.01,6.91
+specifications/TLC/TestGraphs.cfg,gotla,02bab86,2,240,2048,incomplete,2,,,,,Termination|Live|Refinement|deadlock,IOUtils.tla:111:17: unsupported:STRING enumeration,0.008,0.028,6.97
+specifications/TLC/TestGraphs.cfg,TLC,7c00e6c,1,300,3200,error,255,,,,,,cannot enumerate STRING in IOUtils,0.714,0.699,121.95
+specifications/TLC/TestGraphs.cfg,Manyan,0.23.0,1,180,2048,error,255,,,,,,I/O disabled: IOUtils.ioEnv,0.008,0.014,5.7
+specifications/TLC/TestMCReachability.cfg,gotla,02bab86,1,210,2048,incomplete,2,,,,,Termination|Live|deadlock,IOUtils.tla:111:17: unsupported:STRING enumeration,0.007,0.011,6.67
+specifications/TLC/TestMCReachability.cfg,gotla,02bab86,2,240,2048,incomplete,2,,,,,Termination|Live|deadlock,IOUtils.tla:111:17: unsupported:STRING enumeration,0.008,0.028,6.83
+specifications/TLC/TestMCReachability.cfg,TLC,7c00e6c,1,300,3200,error,255,,,,,,cannot enumerate STRING in IOUtils,0.793,0.551,122.55
+specifications/TLC/TestMCReachability.cfg,Manyan,0.23.0,1,180,2048,error,255,,,,,,I/O disabled: IOUtils.ioEnv,0.007,0.011,5.25
+specifications/YoYo/YoYoAllGraphs.cfg,gotla,02bab86,1,210,2048,pass,0,26731,,,TypeOK|NeighborInv|FinishIffTerminated|Liveness,,,0.738,1.042,16.06
+specifications/YoYo/YoYoAllGraphs.cfg,gotla,02bab86,2,240,2048,pass,0,26731,,,TypeOK|NeighborInv|FinishIffTerminated|Liveness,,,0.711,0.955,16.0
+specifications/YoYo/YoYoAllGraphs.cfg,TLC,7c00e6c,1,300,3200,error,75,0,0,0,,,cannot enumerate Seq({1}),0.92,0.791,135.28
+specifications/YoYo/YoYoAllGraphs.cfg,Manyan,0.23.0,1,180,2048,pass,0,26731,48535,0,,,,0.657,0.929,33.88
+specifications/aba-asyn-byz/aba_asyn_byz.cfg,gotla,02bab86,1,420,2048,pass,0,5843977,,,TypeOK|Unforg_Ltl|Corr_Ltl|Agreement_Ltl|deadlock,,,104.578,178.128,1397.84
+specifications/aba-asyn-byz/aba_asyn_byz.cfg,gotla,02bab86,2,420,2048,pass,0,5843977,,,TypeOK|Unforg_Ltl|Corr_Ltl|Agreement_Ltl|deadlock,,,104.36,183.507,1576.38
+specifications/aba-asyn-byz/aba_asyn_byz.cfg,TLC,5a47802,1,540,3200,time,,2793842,35375273,409928,,,wall deadline during temporal checks,372.254,541.445,1961.36
+specifications/aba-asyn-byz/aba_asyn_byz.cfg,Manyan,0.23.0,1,180,2048,rss,,,,,,,RSS guard,62.774,103.163,2450.27
+specifications/bcastFolklore/bcastFolklore.cfg,gotla,02bab86,1,300,2048,pass,0,501552,,,TypeOK|UnforgLtl|CorrLtl|RelayLtl|ReliableChan|deadlock,,,45.292,64.282,205.7
+specifications/bcastFolklore/bcastFolklore.cfg,gotla,02bab86,2,300,2048,pass,0,501552,,,TypeOK|UnforgLtl|CorrLtl|RelayLtl|ReliableChan|deadlock,,,46.782,71.522,199.67
+specifications/bcastFolklore/bcastFolklore.cfg,TLC,5a47802,1,540,3200,time,,325266,2762061,216909,,,wall deadline with queued states at last sample,344.661,540.379,2118.84
+specifications/bcastFolklore/bcastFolklore.cfg,Manyan,0.23.0,1,180,2048,rss,,,,,,,RSS guard,45.778,70.161,2757.75
+specifications/bosco/bosco.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,159.595,211.332,51.64
+specifications/bosco/bosco.cfg,gotla,02bab86,2,720,2048,pass,0,1072452,,,TypeOK|Lemma3_0|Lemma3_1|Lemma4_0|Lemma4_1|deadlock,,,238.239,241.564,75.81
+specifications/bosco/bosco.cfg,gotla,02bab86,3,720,2048,pass,0,1072452,,,TypeOK|Lemma3_0|Lemma3_1|Lemma4_0|Lemma4_1|deadlock,,,235.023,238.303,75.72
+specifications/bosco/bosco.cfg,TLC,5a47802,1,300,3200,pass,0,1072452,29223200,0,,,,305.382,294.831,1221.62
+specifications/bosco/bosco.cfg,TLC,5a47802,2,300,3200,time,,1008978,23828577,222786,,,wall deadline with queued states at last sample,293.41,300.452,1139.41
+specifications/bosco/bosco.cfg,TLC,5a47802,3,540,3200,pass,0,1072452,29223200,0,,,,302.153,292.778,1184.3
+specifications/bosco/bosco.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,121.846,180.786,35.72
+specifications/bosco/bosco.cfg,Manyan,0.23.0,2,720,2048,pass,0,1072452,29223200,0,,,,142.538,145.416,60.39
+specifications/byzpaxos/BPConProof.cfg,gotla,02bab86,1,240,2048,rss,,,,,,,RSS guard,246.312,200.106,2068.0
+specifications/byzpaxos/BPConProof.cfg,TLC,5a47802,1,300,3200,time,,30558776,60789023,30532875,,,wall deadline with queued states at last sample,336.578,300.811,1523.86
+specifications/byzpaxos/BPConProof.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,83.569,182.655,788.66
+specifications/byzpaxos/PConProof.cfg,gotla,02bab86,1,300,2048,pass,0,1009133,,,TypeOK|PAccInv|P1bInv|P1cInv|P2aInv|deadlock,,,65.149,102.27,130.36
+specifications/byzpaxos/PConProof.cfg,gotla,02bab86,2,300,2048,pass,0,1009133,,,TypeOK|PAccInv|P1bInv|P1cInv|P2aInv|deadlock,,,62.414,98.003,150.28
+specifications/byzpaxos/PConProof.cfg,TLC,5a47802,1,300,3200,time,,375679,18792472,116755,,,wall deadline with queued states at last sample,190.549,300.215,909.03
+specifications/byzpaxos/PConProof.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,129.788,181.053,46.22
+specifications/c1cs/c1cs.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,147.047,210.115,443.73
+specifications/c1cs/c1cs.cfg,TLC,5a47802,1,300,3200,time,,1378809,29533474,573087,,,wall deadline with queued states at last sample,310.086,300.615,1694.62
+specifications/c1cs/c1cs.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,107.921,180.646,413.47
+specifications/dag-consensus/TLCSailfish2.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,147.359,211.953,376.19
+specifications/dag-consensus/TLCSailfish2.cfg,TLC,5a47802,1,300,3200,time,,2275364,4304586,1809631,,,wall deadline with queued states at last sample,317.414,300.49,1631.12
+specifications/dag-consensus/TLCSailfish2.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,108.817,180.501,102.58
+specifications/detector_chan96/EnvironmentController.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,149.7,211.205,304.53
+specifications/detector_chan96/EnvironmentController.cfg,TLC,5a47802,1,300,3200,time,,225788,1070294,141133,,,wall deadline with queued states at last sample,289.169,300.36,861.83
+specifications/detector_chan96/EnvironmentController.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,107.023,180.154,1698.45
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,gotla,02bab86,1,420,2048,pass,0,33288512,,,inv_1293897508027437000|deadlock,,,140.201,248.172,1598.09
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,gotla,02bab86,2,420,2048,pass,0,33288512,,,inv_1293897508027437000|deadlock,,,141.558,216.614,1623.89
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,TLC,5a47802,1,780,3200,pass,0,33288510,146157708,0,,,"fp 89, seed -387214775829867238",296.963,463.718,1296.67
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,TLC,5a47802,2,780,3200,pass,0,33288512,146157716,0,,,"fp 7, seed -7600619492975994538",293.076,435.97,1286.19
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,TLC,5a47802,3,840,3200,pass,0,33288510,146157708,0,,,"controlled fp 89, seed -387214775829867238",292.157,431.134,1288.81
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,TLC,5a47802,4,840,3200,pass,0,33288512,146157716,0,,,"controlled fp 114, seed -387214775829867238",295.143,372.399,1286.28
+specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,Manyan,0.23.0,1,360,2048,pass,0,33288512,146157716,0,,,,94.055,207.154,934.89
+specifications/diskpaxos/MC_HDiskSynod.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,156.776,211.528,404.44
+specifications/diskpaxos/MC_HDiskSynod.cfg,TLC,5a47802,1,300,3200,time,,3286231,33081332,1298891,,,wall deadline with queued states at last sample,313.095,300.884,1838.14
+specifications/diskpaxos/MC_HDiskSynod.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,112.717,180.128,194.2
+specifications/ewd687a/MCEWD687a.cfg,gotla,02bab86,1,210,2048,pass,0,18028,,,TypeOK|CountersConsistent|TreeWithRoot|DT1Inv|DT2,,,0.699,0.906,11.61
+specifications/ewd687a/MCEWD687a.cfg,gotla,02bab86,2,240,2048,pass,0,18028,,,TypeOK|CountersConsistent|TreeWithRoot|DT1Inv|DT2,,,0.638,0.99,11.81
+specifications/ewd687a/MCEWD687a.cfg,TLC,7c00e6c,1,300,3200,error,75,1,1,1,,,cannot enumerate Seq({Leader}),0.916,0.633,147.06
+specifications/ewd687a/MCEWD687a.cfg,Manyan,0.23.0,1,180,2048,pass,0,18028,137161,0,,,,0.361,0.585,13.86
+specifications/ewd998/EWD998.cfg,gotla,02bab86,1,210,2048,time,,,,,,,wall deadline,166.909,210.326,414.0
+specifications/ewd998/EWD998.cfg,TLC,5a47802,1,300,3200,time,,3547173,21341876,1869323,,,wall deadline during temporal checks,297.713,300.181,1951.19
+specifications/ewd998/EWD998.cfg,Manyan,0.23.0,1,180,2048,time,,,,,,,wall deadline,113.87,180.824,443.66
+specifications/ewd998/EWD998Chan.cfg,gotla,02bab86,1,420,2048,pass,0,1524022,,,TypeOK|EWD998Spec,,,103.42,155.232,240.67
+specifications/ewd998/EWD998Chan.cfg,gotla,02bab86,2,420,2048,pass,0,1524022,,,TypeOK|EWD998Spec,,,101.583,173.444,255.77
+specifications/ewd998/EWD998Chan.cfg,TLC,7c00e6c,1,600,3200,time,,1005543,7829039,84537,,,wall deadline with queued states at last sample,406.925,600.833,1217.06
+specifications/ewd998/EWD998Chan.cfg,Manyan,0.23.0,1,180,2048,pass,0,1524022,12882257,0,,,,92.917,133.819,398.64
+specifications/ewd998/EWD998ChanTrace.cfg,gotla,02bab86,1,210,2048,incomplete,2,,,,,TraceAccepted|deadlock,EWD998ChanTrace.tla:182:13: unsupported:TLCGet,0.006,0.009,6.91
+specifications/ewd998/EWD998ChanTrace.cfg,gotla,02bab86,2,240,2048,incomplete,2,,,,,TraceAccepted|deadlock,EWD998ChanTrace.tla:182:13: unsupported:TLCGet,0.006,0.012,7.36
+specifications/ewd998/EWD998ChanTrace.cfg,TLC,7c00e6c,1,300,3200,error,10,,,,,,cannot enumerate STRING in IOUtils,0.981,0.731,150.19
+specifications/ewd998/EWD998ChanTrace.cfg,Manyan,0.23.0,1,180,2048,error,10,,,,,,I/O disabled: IOUtils.ioEnv,0.011,0.024,5.8
+specifications/ewd998/SmokeEWD998_SC.cfg,gotla,02bab86,1,210,2048,incomplete,2,,,,,,SmokeEWD998_SC.tla:7:34: unsupported:JavaTime,0.007,0.019,6.36
+specifications/ewd998/SmokeEWD998_SC.cfg,gotla,02bab86,2,240,2048,incomplete,2,,,,,,SmokeEWD998_SC.tla:7:34: unsupported:JavaTime,0.007,0.015,6.39
+specifications/ewd998/SmokeEWD998_SC.cfg,TLC,7c00e6c,1,300,3200,error,10,,,,,,cannot enumerate Int for IOEnvExec exitValue,0.768,0.504,125.44
+specifications/ewd998/SmokeEWD998_SC.cfg,Manyan,0.23.0,1,180,2048,error,10,,,,,,I/O disabled: CSV.write,0.008,0.034,4.52
+specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.cfg,gotla,02bab86,1,210,2048,violation,1,,,,NotSolved,deadlock,NotSolved,0.021,0.03,6.28
+specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.cfg,gotla,02bab86,2,240,2048,violation,1,,,,NotSolved,deadlock,NotSolved,0.02,0.043,6.14
+specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.cfg,TLC,5a47802,1,300,3200,violation,12,233,768,26,,,NotSolved,0.859,0.89,146.94
+specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.cfg,TLC,5a47802,2,300,3200,violation,12,233,768,26,,,NotSolved,0.896,1.018,147.31
+specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.cfg,Manyan,0.23.0,1,180,2048,violation,12,233,768,26,,,NotSolved,0.009,0.021,5.8

@@ -2,7 +2,7 @@
 
 On 2026-12-18 the [three optimizations](../../../docs/milestones/finite-spaces.md) let gotla complete both large CoffeeCan configurations and CarTalkPuzzle Model_3 unchanged. Three runs per input produced byte-identical JSON. All nine exited 0 with exhaustive checks and nothing pending.
 
-The [earlier probes](README.md) used a changed initializer or a special generator. These measurements use the original specifications, configurations and dependencies. The [33 open comparisons](../reassessment/README.md) still need repeatable reference evidence. No new full-size TLC agreement is claimed.
+The [earlier probes](README.md) used a changed initializer or a special generator. These measurements use the original specifications, configurations and dependencies. These runs left [33 comparisons](../reassessment/README.md) open. A [later survey](../recheck-33/refresh.md#repeatable-comparisons) confirmed CoffeeCan1000Beans twice with TLC.
 
 ## Original inputs
 

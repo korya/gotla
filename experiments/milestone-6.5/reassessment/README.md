@@ -2,7 +2,7 @@
 
 On 2026-12-18, gotla completed **16 exhaustive passes** and found one source-only violation. Of those passes, **8** now have matching TLC results in two runs of each tool. The other 8 still lack a repeatable reference. No model or configuration was reduced.
 
-[Earlier retries](../powersets/README.md#original-mcinnerserial) recovered 36 of the 77 pairs left inconclusive by the original survey. With these 8 additions, gotla matches **43/44** separate retries by default and **44/44** with [`--temporal-view`](../temporal-view.md) on MCDistributedReplicatedLog. **33 pairs remain open.** The [frozen survey](../extended/summary.md) stays at 111/111 matching verdicts, 110 independently verified. These runs provide no additional independent verification credit.
+[Earlier retries](../powersets/README.md#original-mcinnerserial) recovered 36 of the 77 pairs left inconclusive by the original survey. With these 8 additions, gotla matches **43/44** separate retries by default and **44/44** with [`--temporal-view`](../temporal-view.md) on MCDistributedReplicatedLog. The [next 33 retries](../recheck-33/refresh.md) confirmed three more comparisons after this run. The [frozen survey](../extended/summary.md) stays at 111/111 matching verdicts, 110 independently verified. These runs provide no additional independent verification credit.
 
 | Remaining obstacle | Pairs | Next step |
 | --- | ---: | --- |
