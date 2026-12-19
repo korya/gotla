@@ -227,6 +227,8 @@ A translated process can select an action using its program counter. After forwa
 
 An existential search can reuse work across several bindings. The optimizer marks the prefix of each alternative that is independent of the final bound variable. An empty inner domain never triggers a prefix. The first element evaluates each needed prefix in source order. Subsequent elements can skip alternatives whose prefix already failed. Unknown dependencies and effects prevent this optimization.
 
+An action can [skip impossible subsets](milestones/powerset-actions.md) when a single choice from `SUBSET U` immediately tests `r ⊆ A`. The planner checks that the upper bound is pure and independent of the choice. The worker runs the guard and continuation on the empty set and each singleton in order. Only elements whose singleton passes can appear in a larger choice. Each binding has its own list of eligible elements. The original size limit applies to `U`.
+
 | Reused value | Identity | Lifetime and fallback |
 | --- | --- | --- |
 | Derived function | Ordered expression tree, state direction, fixed slots and local binding order | One predicate on one worker. Skip generation, post-state interpretation, free locals, effects and unknown forms. Clear borrowed handles before scratch reset. |
