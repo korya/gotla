@@ -34,7 +34,7 @@ func (x *valueIndex) insert(t *entryTable, id Word, e entry) {
 	case n == 0:
 		x.heads = make([]Word, 16)
 		x.active = len(x.heads)
-	case x.active == n && n <= math.MaxInt/16 && t.n >= n+n/2:
+	case x.active == n && n <= math.MaxInt/16 && t.Len() >= n+n/2:
 		heads := make([]Word, 2*n)
 		copy(heads, x.heads)
 		x.heads = heads
@@ -44,7 +44,7 @@ func (x *valueIndex) insert(t *entryTable, id Word, e entry) {
 	}
 	b := x.bucket(e.hash)
 	e.next = x.heads[b]
-	t.append(e)
+	t.Append(e)
 	x.heads[b] = id
 }
 
@@ -54,7 +54,7 @@ func (x *valueIndex) split(t *entryTable) {
 	bit := len(x.heads) / 2
 	low, high := &x.heads[x.active-bit], &x.heads[x.active]
 	for id := *low; id != 0; {
-		e := t.at(stableIndex(id))
+		e := t.At(stableIndex(id))
 		if int(e.hash)&bit == 0 {
 			*low = id
 			low = &e.next

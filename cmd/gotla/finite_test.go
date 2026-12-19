@@ -473,6 +473,33 @@ NoReturn == [][x[1] # 1024 \/ x' # Root]_x`
 				t.Fatal("wrong counterexample", i, got.Trace)
 			}
 		}
+
+		// The last vertex is the first in a new block. A stutter there
+		// satisfies Live but is the only loop that can violate Below.
+		const temporal = src + `
+Live == []<>(x[1] <= 1024)
+Below == []<>(x[1] < 1024)`
+		live := project(t, temporal, "INVARIANT Valid\nPROPERTY Live")
+		complete := []string{"Valid", "Live", "deadlock"}
+		if pass := check(t, live, 0); pass.Outcome != "pass" || pass.Count != 1025 ||
+			!slices.Equal(pass.Completed, complete) || len(pass.Pending) != 0 {
+			t.Fatal(pass)
+		}
+		if limited := check(t, live, 2, "--max-states", "1024"); limited.Outcome != "incomplete" ||
+			limited.Cause != "state-limit" || len(limited.Completed) != 0 || !slices.Equal(limited.Pending, complete) {
+			t.Fatal(limited)
+		}
+		below := check(t, project(t, temporal, "INVARIANT Valid\nPROPERTY Below"), 1)
+		if below.Outcome != "violation" || below.Kind != "temporal" || below.Property != "Below" ||
+			!slices.Equal(below.Completed, []string{"Valid", "Below", "deadlock"}) || len(below.Pending) != 0 {
+			t.Fatal(below)
+		}
+		tr := below.Trace
+		if tr == nil || tr.Loop != 2 || len(tr.States) != 2 || len(tr.Steps) != 2 ||
+			tr.States[0]["x"] != "<<0, {0}>>" || tr.States[1]["x"] != "<<1024, {0, 1024}>>" ||
+			tr.Steps[0].Action != "Init" || tr.Steps[1].Action != "Next" {
+			t.Fatal("wrong recurrence witness", tr)
+		}
 	})
 	t.Run("scratch reuse after a rejected subset or function forces an argument", func(t *testing.T) {
 		const src = cycle + `KeepSubset(a) ==

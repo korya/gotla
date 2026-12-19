@@ -5,7 +5,7 @@ import "testing"
 // Force the latest entry into a chosen bucket without breaking either chain.
 func forceHash(t *testing.T, p *Pool, id Word, h uint64) {
 	t.Helper()
-	e := p.kept.at(stableIndex(id))
+	e := p.kept.At(stableIndex(id))
 	if stableIndex(id) != p.Retained()-1 || p.index.head(e.hash) != id {
 		t.Fatal("collision fixture must be the newest value")
 	}
@@ -41,7 +41,7 @@ func TestBucketSplits(t *testing.T) {
 					t.Fatal("chain order", j, prev)
 				}
 				seen[j] = true
-				e := p.kept.at(j)
+				e := p.kept.At(j)
 				if b >= p.index.active || p.index.bucket(e.hash) != b {
 					t.Fatal("bucket", j)
 				}

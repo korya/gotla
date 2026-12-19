@@ -144,7 +144,7 @@ func BenchmarkWalk(b *testing.B) {
 
 func BenchmarkTinyRecord(b *testing.B)  { benchmarkRing(b, 1) }
 func BenchmarkRecord(b *testing.B)      { benchmarkRing(b, 512) }
-func BenchmarkBlockRecord(b *testing.B) { benchmarkRing(b, 2*blockSize+1) }
+func BenchmarkBlockRecord(b *testing.B) { benchmarkRing(b, 4097) }
 
 func benchmarkRing(b *testing.B, n state.ID) {
 	for b.Loop() {
@@ -157,7 +157,7 @@ func benchmarkRing(b *testing.B, n state.ID) {
 				b.Fatal(err)
 			}
 		}
-		if g.Size() != int(n) || g.edges.n != 2*int(n) {
+		if g.Size() != int(n) || g.edges.Len() != 2*int(n) {
 			b.Fatal(g.Size())
 		}
 	}
@@ -252,7 +252,8 @@ func BenchmarkFairGraph(b *testing.B) {
 // Parallel concrete edges share a projected destination. Only the last
 // occurrence satisfies fairness, even when the row spans several blocks.
 func TestProjectedEdges(t *testing.T) {
-	for _, n := range []int{2, blockSize - 1, blockSize, blockSize + 1, 2 * blockSize, 2*blockSize + 1} {
+	// The synthetic stutter precedes the n explicit edges in storage.
+	for _, n := range []int{2, 1022, 1023, 1024, 1025, 2046, 2047, 2048, 2049, 4094, 4095, 4096, 4097} {
 		t.Run(strconv.Itoa(n), func(t *testing.T) {
 			var g Graph
 			if err := g.Record(0, 1, 0, true); err != nil {

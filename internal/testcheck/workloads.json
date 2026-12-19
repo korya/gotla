@@ -101,7 +101,7 @@
     "Benchmarks": {"BenchmarkSANY":"Decode an offline SANY XML document with one declaration"}
   },
   "internal/value": {
-    "Tests": ["TestWords","TestInternText","TestRelations","TestRelationRollback","TestRelationProbes","TestRelationFallbacks","TestRetainedValues","TestRetainedRollback","TestEntryTable","TestDiscardedHandle","TestRetainedCollisionRollback","TestBucketSplits","TestSplitRollback","TestRelationBlockReuse","TestUnion","TestPool","TestCompositeOrder","TestLookupHints"],
+    "Tests": ["TestWords","TestInternText","TestRelations","TestRelationRollback","TestRelationProbes","TestRelationFallbacks","TestRetainedValues","TestRetainedRollback","TestDiscardedHandle","TestRetainedCollisionRollback","TestBucketSplits","TestSplitRollback","TestRelationBlockReuse","TestUnion","TestPool","TestCompositeOrder","TestLookupHints"],
     "Benchmarks": {"BenchmarkRelationFilter":"Filter sixteen right endpoints by a row of a stored relation","BenchmarkRetainedEntries/read":"Read and verify 16384 retained singleton sets",
       "BenchmarkRetainedLookup":"Look up 16384 retained singleton sets using fresh scratch values",
       "BenchmarkRetainedEntries/insert":"Retain 16384 distinct singleton sets in a fresh pool",
@@ -165,8 +165,11 @@
       "BenchmarkProjectedHit":"Revisit a nested state with a changing hidden counter","BenchmarkRenameCache":"Revisit a retained nested tuple under two symmetry groups","BenchmarkSymmetryColumns":"Order a three-member group by subset membership and function values","BenchmarkSymmetricHit":"Revisit one nested state under permutations of three and two model values","BenchmarkInsert":"Insert 4096 distinct two-slot rows","BenchmarkHit":"Revisit 4096 existing rows","BenchmarkPromotion":"Promote 256 nested rows","BenchmarkCompositeHit":"Revisit a nested row at capacity","BenchmarkMixed":"Insert 4096 rows and repeat every lookup"}
   },
   "internal/blocks": {
-    "Tests": ["TestTableGrowth","TestTableBounds"],
+    "Tests": ["TestTableGrowth","TestTableBounds","TestCompactGrowth","TestCompactReuse","TestCompactBounds"],
     "Benchmarks": {
+      "BenchmarkCompactAppend":"Append 8193 records to a new compact table",
+      "BenchmarkCompactRead":"Read 8193 records by index in a prepared compact table",
+      "BenchmarkCompactRefill":"Pop and refill 8193 records using existing compact blocks",
       "BenchmarkAppend/tiny":"Append 32 eight-byte links to an empty table",
       "BenchmarkAppend/million":"Append one million eight-byte links to an empty table",
       "BenchmarkWalk":"Follow one million dependent links in a prepared table"
