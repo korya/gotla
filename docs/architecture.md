@@ -290,9 +290,18 @@ Before evaluating a predicate, the worker records the scratch position and the n
 
 Each worker stores retained composite contents in 4,096-word blocks. Larger values use a separate array. Each stored slice ends at its own capacity. Rollback restores hash chains and discards cached handles before the evaluator can reuse storage. Within the same pool, stable handles identify complete canonical values. Borrowed inputs still require structural equality.
 
-The [entry table](../internal/value/entries.go) stores each payload slice, hash and collision link separately from the payload words. The first block starts at four entries and doubles to 1,024. Subsequent blocks each hold 1,024 entries. Growing the directory copies only slice headers once the first block is full.
+The [value pool](../internal/value/pool.go) stores each payload slice, hash and collision link in `blocks.Compact[entry]`. The payload words stay in separate arrays. The [compact table](../internal/blocks/compact.go) allocates four slots on first use and doubles the first block to 1,024. Each later block adds 1,024 slots without moving earlier records.
 
-The ordinal in a handle selects the block and slot. Reads check the live count before indexing. Rollback clears discarded entries in reverse order and keeps the blocks for reuse. A later value can reuse a discarded ordinal, so the worker must invalidate scratch handles and relation views before that happens. See the [memory and timing comparison](../experiments/milestone-6.5/retention/entry-blocks.md#production-results).
+Choose the table by how callers keep references. Each type has one owner and starts empty. Never copy a live table.
+
+| If the caller needs | Use | What survives growth |
+| --- | --- | --- |
+| Small initial allocation or removal from the tail | `blocks.Compact[T]` | Live indices. Borrow a pointer only until the next `Append` or `Pop` on that table. |
+| Stable pointers across appends | `blocks.Table[T]` | Both indices and pointers. The table only appends. |
+
+Both tables check `At` against the live count. `Compact.Pop` clears the entire removed record and keeps its slot available for refill. Run `go test -bench . -benchmem ./internal/blocks` to compare append, read and reuse costs. See the [design and measurements](../experiments/milestone-6.5/retention/compact-tables/README.md).
+
+The ordinal in a handle selects the block and slot. Rollback clears decoded relation views and cached canonical handles that refer to discarded entries. Borrowed scratch values remain valid. For each discarded entry, the pool repairs its hash chain and rewinds the active payload when possible before popping the record. A later value can reuse that ordinal. See the [memory and timing comparison](../experiments/milestone-6.5/retention/entry-blocks.md#production-results).
 
 The [value index](../internal/value/index.go) stores one handle per bucket. Each entry links to the next older value in its bucket. Matching requires the full hash, kind and exact contents. At 1.5 entries per bucket, the next insertion doubles the directory and copies the heads. Each insertion then splits one chain until all buckets are active. Lookups use the old bucket for any chain awaiting its split. Both halves preserve insertion order so rollback can remove each discarded value from the head of its chain. See the [VIEW and value index measurements](../experiments/milestone-6.5/retention/storage.md).
 
@@ -355,7 +364,7 @@ For each fresh state, search appends the predecessor ID and incoming action to t
 
 Each traversal owns one [append-only table](../internal/blocks/table.go) through `trace.Table`. The first append allocates 256 records. Further allocations add 2, 4, 8 and then 16 pages at a time. Only the directory copies pointers during growth. A batch holds at most 32 KiB of eight-byte links and leaves at most 4,095 spare slots. Total memory still grows with the number of states.
 
-Trace reconstruction validates the parent chain and counts its links before filling the result backwards. Successful checks never follow these links. Temporal witnesses use the monitor's walk. Keep `blocks.Table` for append-heavy sequences with unknown length and a single owner. A caller needing rollback or frequent reads should measure those costs separately. See the [comparison](../experiments/milestone-6.5/retention/hybrid-blocks/README.md#production-results) and run `go test -bench . -benchmem ./internal/blocks` to measure appends and dependent reads.
+Trace reconstruction validates the parent chain and counts its links before filling the result backwards. Successful checks never follow these links. Temporal witnesses use the monitor's walk. The [stable table](../internal/blocks/table.go) preserves parent pointers across every append. See the [trace comparison](../experiments/milestone-6.5/retention/hybrid-blocks/README.md#production-results).
 
 ```mermaid
 flowchart LR
@@ -382,7 +391,7 @@ For [initial states](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org
 
 The [temporal engine](../internal/temporal) checks for an infinite behavior that satisfies the specification and violates a requested property. Build a compact graph only when the bound model requires temporal analysis. Register every admitted initial ID and every reachable vertex, even when it has no outgoing edges.
 
-The [graph](../internal/temporal/graph.go) stores a range of edge indices per vertex and a destination ID and action ID per edge. Each collection grows from four records to 2,048, then adds fixed-size [blocks](../internal/temporal/blocks.go). Appending another block preserves existing indices. On 64-bit systems the records occupy 16 bytes per vertex and 8 bytes per edge. [Memory measurements](../experiments/milestone-6.5/temporal-memory/README.md) cover both large and small graphs.
+The [graph](../internal/temporal/graph.go) stores a range of edge indices per vertex and a destination ID and action ID per edge. Vertices and transitions use independent [compact tables](../internal/blocks/compact.go) with 1,024 slots per full block. Record a fresh vertex before borrowing the source vertex. Appending transitions keeps that vertex pointer valid because only the edge table grows. On 64-bit systems the records occupy 16 bytes per vertex and 8 bytes per edge. [Memory measurements](../experiments/milestone-6.5/temporal-memory/README.md) cover both large and small graphs.
 
 The monitor uses `OutDegree` and `Edge` to read a row by local index, even when it crosses a block boundary. Index zero denotes a synthetic stutter. A generated self-loop keeps its own action and any concrete VIEW target. Labels occupy separate arrays indexed by vertex or edge. Reading a row returns views into those arrays without copying the transitions.
 

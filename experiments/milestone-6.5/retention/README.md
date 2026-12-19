@@ -4,6 +4,8 @@ The candidate allocates small permanent sets and functions from shared 4,096-wor
 
 The [metadata follow-up](entry-blocks.md#production-results) measures separate blocks for the entries that refer to those payloads. The [trace comparison](hybrid-blocks/README.md#production-results) explains why only parent links use the generic page table.
 
+The [compact table study](compact-tables/README.md) compares seven ways to share block storage or change graph block size.
+
 ## Where the work goes
 
 A counter build of the [previous implementation](../powersets/README.md) followed the full three-round TLCSailfish2 search. Its 21,954,646 attempts to retain temporary composites broke down as follows.

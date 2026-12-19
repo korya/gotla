@@ -1,6 +1,6 @@
 # Store retained value metadata in blocks
 
-**Implemented.** Each value pool owns a [private table](../../internal/value/entries.go) of 1,024-entry blocks. This avoids copying millions of records when one more distinct set or function enters the pool.
+**Implemented.** Each value pool owns a table of 1,024-entry blocks. This avoids copying millions of records when one more distinct set or function enters the pool. The [shared compact implementation](compact-tables.md) replaced the [original table](https://github.com/korya/gotla/blob/c43a9c6dda1716c5534ed93a6f396f46a43d45c4/internal/value/entries.go).
 
 ## Approach summary
 

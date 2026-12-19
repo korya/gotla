@@ -125,6 +125,8 @@ The [value pool](milestones/value-entry-blocks.md) stores metadata in blocks to 
 
 The [trace table](milestones/hybrid-blocks.md) stores parent links in batches of fixed pages to reduce peak memory during large searches. The [comparison](../experiments/milestone-6.5/retention/hybrid-blocks/README.md#production-results) covers exhaustive searches, a state limit and long counterexamples.
 
+The [compact table](milestones/compact-tables.md) now handles block growth for retained value metadata and the temporal graph. Trace parents keep stable addresses in their own table. See the [comparison](../experiments/milestone-6.5/retention/compact-tables/production.md).
+
 ### 7. Support Linux, formatting, and PlusCal translation
 
 Extend the [experimental Linux builds](../experiments/milestone-6/results.md#experimental-cross-builds) to full migration-suite coverage. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.

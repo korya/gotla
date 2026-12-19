@@ -8,6 +8,16 @@ The [long safety cases](milestones/hybrid-blocks.md) check every value, incoming
 
 The [retained value case](milestones/value-entry-blocks.md) crosses two entry boundaries with nested tuples and sets. An exhaustive run reaches 1,025 states and completes `Valid` and `deadlock`. At 1,000 states both checks remain pending with exit 2 and `state-limit`. The `NoReturn` action check fails on the return to the initial state. Require exit 1 and the exact path `<<0, {0}>> → <<1024, {0, 1024}>> → <<0, {0}>>` with steps `Init, Next, Next` ([TLA-011](product.md#tla-011-state-and-action-violations)).
 
+The [shared storage cases](milestones/compact-tables.md#test-plan) add temporal checks to the same retained value fixture. They run in `TestFiniteCLI`, separately from the counted acceptance trials.
+
+| Property and limit | Exit | Required result |
+| --- | ---: | --- |
+| `Live`, unrestricted | 0 | 1,025 states. `Valid`, `Live` and `deadlock` complete. |
+| `Live`, 1,024 states | 2 | `state-limit` with all three checks pending and none complete. |
+| `Below`, unrestricted | 1 | `Valid`, `Below` and `deadlock` complete. Report a temporal violation of `Below` along `<<0, {0}>> → <<1024, {0, 1024}>>` with `Init, Next` and `loop = 2`. |
+
+The final state can stutter forever. Its first component never drops below 1,024 on that loop, so the recurrence property fails ([TLA-015](product.md#tla-015-liveness-traces)).
+
 The finite CLI symmetry cases check a subset and a total function over the same three clients. A complete search finds four orbits. A limit of three leaves the checks pending. A failing invariant must show the same clients removed from the set and updated in the function along the concrete trace ([TLA-014](product.md#tla-014-safety-traces)).
 
 The [packed storage](milestones/packed-representatives.md) case follows a single owner across two block boundaries. The invariant fails at phase 50. All 51 states keep owner `a`, even when the canonical key would switch owners. The initial step is `Init` and the next 50 steps are `Next`. With a 49-state limit the CLI exits 2 with `state-limit` and leaves both checks pending ([TLA-003](product.md#tla-003-incomplete-runs)).
