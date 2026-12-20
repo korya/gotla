@@ -90,10 +90,14 @@ func (w *Worker) smallTree(x value.Word, left *int) bool {
 // rollback. Intern the complete tree or decline caching. Charge both keys
 // and results against one worker budget, even if their bucket is evicted.
 func (w *Worker) keepFilter(x value.Word, limit int) value.Word {
+	return w.keepBounded(x, limit, &w.exec.filterWords)
+}
+
+func (w *Worker) keepBounded(x value.Word, limit int, spent *int) value.Word {
 	if !x.Temporary() {
 		return x
 	}
-	budget := min(limit, filterBudget-w.exec.filterWords)
+	budget := min(limit, filterBudget-*spent)
 	left := budget
 	if !w.smallTree(x, &left) {
 		return x
@@ -101,7 +105,7 @@ func (w *Worker) keepFilter(x value.Word, limit int) value.Word {
 	before := w.Pool.Retained()
 	x = w.Pool.Keep(x)
 	if w.Pool.Retained() != before {
-		w.exec.filterWords += budget - left
+		*spent += budget - left
 	}
 	return x
 }

@@ -266,6 +266,8 @@ type Plan struct {
 	Guards        map[int][]GuardArm // indexed by existential expression
 
 	InvariantClauses []InvariantClause
+	FilterInputs     map[int]Projection
+	InvariantInputs  map[int]Projection
 }
 
 // InvariantClause retains the original rule for violation reports. Each

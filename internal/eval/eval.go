@@ -133,6 +133,11 @@ again:
 		if w.exec != nil && i.ObjectSlot != 0 && !w.post && (w.bindings == nil || w.depth == 0) {
 			return w.object(id, i, from), nil
 		}
+		if i.Op == p.Filter && w.exec != nil && w.exec.plan.FilterInputs != nil && !w.post && w.bindings != nil && w.depth == 0 && w.Pool != nil {
+			if inputs, ok := w.exec.plan.FilterInputs[id]; ok {
+				return w.cachedFilter(id, i, from, inputs), nil
+			}
+		}
 	case p.And, p.Or:
 		for _, id := range w.code.Args[i.A:i.B] {
 			v, err := w.test(id, from)

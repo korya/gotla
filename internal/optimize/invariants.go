@@ -23,6 +23,7 @@ func (a *analysis) invariants() {
 		}
 		for _, id := range ids {
 			if a.budget <= 0 || len(clauses) >= maxSites || a.ctx.Err() != nil {
+				a.plan.InvariantInputs = nil
 				return
 			}
 			// Use the size threshold to decide whether to track changes at
@@ -30,6 +31,9 @@ func (a *analysis) invariants() {
 			// a large set, so retain every proven dependency.
 			before := a.budget
 			clause := a.invariantClause(rule, id)
+			if a.invariantProjection(&clause) {
+				useful = true
+			}
 			useful = useful || (clause.Reads != 0 && before-a.budget >= 7)
 			clauses = append(clauses, clause)
 		}

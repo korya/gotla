@@ -84,3 +84,37 @@ func (w *Worker) ChangedPairs(clause p.InvariantClause, old, row state.View) (ok
 	}
 	return true, nil
 }
+
+const invariantBuckets = 2048
+
+// SuccessorPredicate is only installed for safety checks on a successor.
+// Initial checks, action pairs and temporal predicates use Predicate directly.
+func (w *Worker) SuccessorPredicate(id int, from state.View) (bool, error) {
+	if w.exec == nil || w.Pool == nil || w.after.Present() || w.post || from == nil {
+		return w.Predicate(id, from)
+	}
+	q, ok := w.exec.plan.InvariantInputs[id]
+	if !ok {
+		return w.Predicate(id, from)
+	}
+	key, h, ok := w.projectionKey(id, q, from)
+	if !ok {
+		return w.Predicate(id, from)
+	}
+	c := &w.exec.reuse
+	if c.passed == nil {
+		c.passed = make([]projectionKey, invariantBuckets)
+	}
+	slot := &c.passed[h%invariantBuckets]
+	if *slot == key {
+		if err := w.Context.Err(); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+	passed, err := w.Predicate(id, from)
+	if passed && err == nil {
+		*slot = key
+	}
+	return passed, err
+}

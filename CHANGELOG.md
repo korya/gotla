@@ -13,6 +13,8 @@
 
 ### Performance
 
+- Speed up checks that repeatedly build the same filtered sets or evaluate invariants with unchanged inputs. Eligible models can use extra memory for cached results.
+
 - Speed up eligible liveness checks by reusing the actions that generated each transition. The checker may use extra memory to record these actions.
 
 - Speed up safety checks by reusing unchanged invariant results, selecting actions by their program counter and caching repeated function updates. Large models can use more peak memory.
