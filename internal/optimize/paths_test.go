@@ -53,13 +53,14 @@ func TestDispatchPaths(t *testing.T) {
 		{Op: p.Current}, {Op: p.Local}, {Op: p.Literal, Value: value.Int(1)},
 		{Op: p.Apply, A: 0, B: 1}, {Op: p.Equal, A: 3, B: 2}, {Op: p.Contains, A: 2, B: 3},
 		{Op: p.Implies, A: 4, B: 5}, {Op: p.Equal, A: 0, B: 1}, {Op: p.Apply, A: 0, B: 1, Effect: true},
+		{Op: p.Contains, A: 1, B: 3}, {Op: p.Set}, {Op: p.Equal, A: 3, B: 10},
 	}}
 	plan, err := Analyze(t.Context(), c)
 	if err != nil {
 		t.Fatal(err)
 	}
 	a := plan.Program.Code
-	if a[3].Path != p.CurrentLocal || a[4].Path != p.CompareLookupLiteral || a[5].Test != p.LookupMemberTest || a[6].Test != p.ImplicationTest || a[7].Test != p.GeneralTest || a[8].Path != p.Generic {
+	if a[3].Path != p.CurrentLocal || a[4].Path != p.CompareLookupLiteral || a[5].Test != p.LookupMemberTest || a[6].Test != p.ImplicationTest || a[7].Test != p.GeneralTest || a[8].Path != p.Generic || a[9].Test != p.LookupMemberTest || a[11].Path != p.CompareLookupEmptySet {
 		t.Fatal(a)
 	}
 }

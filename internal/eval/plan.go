@@ -32,7 +32,7 @@ type execution struct {
 
 func NewPlanned(plan *p.Plan) *Worker {
 	w := New(plan.Program)
-	if !plan.Program.Composite && plan.Program.Locals == 0 {
+	if !plan.Program.Composite && plan.Program.Locals == 0 && len(plan.Actions) == 0 {
 		return w
 	}
 	w.exec = &execution{plan: plan}

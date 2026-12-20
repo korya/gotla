@@ -95,6 +95,20 @@ again:
 		i = w.code.Code[id]
 	}
 	switch i.Op {
+	case p.Conditional:
+		args := w.code.Args[i.A:i.B]
+		for len(args) > 1 {
+			if w.yes(args[0], from) {
+				id = args[1]
+				goto again
+			}
+			args = args[2:]
+		}
+		if len(args) == 0 {
+			w.bad(id, "no matching CASE arm")
+		}
+		id = args[0]
+		goto again
 	case p.Scope:
 		w.resetArguments(i)
 		id = int(i.Value)
@@ -363,7 +377,10 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			// unexpected label or type error must follow the ordinary path.
 			if w.exec != nil && w.exec.plan.Actions != nil && from != nil && !w.post && !w.enabling {
 				if table, ok := w.exec.plan.Actions[pc-1]; ok {
-					label, found := w.Pool.Lookup(from[table.Variable], w.locals[table.Slot])
+					label, found := from[table.Variable], true
+					if table.Slot != p.ScalarAction {
+						label, found = w.Pool.Lookup(label, w.locals[table.Slot])
+					}
 					if target, hit := table.Targets[label]; found && hit {
 						pc = target
 						continue

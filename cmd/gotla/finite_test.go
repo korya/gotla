@@ -114,6 +114,42 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("scalar dispatch preserves labels and fallbacks", func(t *testing.T) {
+		const src = `VARIABLE pc
+Init == pc = "start"
+Begin == pc = "start" /\ pc' = "work"
+Finish == pc = "work" /\ pc' = "end"
+Next == Begin \/ Finish
+Safe == pc # "end"`
+		got := check(t, project(t, src, "INVARIANT Safe"), 1)
+		if got.Kind != "invariant" || got.Property != "Safe" || got.Trace == nil || len(got.Trace.Steps) != 3 || got.Trace.Steps[1].Action != "Begin" || got.Trace.Steps[2].Action != "Finish" {
+			t.Fatal(got, got.Trace)
+		}
+		if got := check(t, project(t, src, ""), 1); got.Kind != "deadlock" || got.Trace == nil || len(got.Trace.States) != 3 {
+			t.Fatal(got)
+		}
+		if got := check(t, project(t, strings.Replace(src, `pc = "work"`, `pc = "start"`, 1), "INVARIANT Safe"), 1); got.Trace == nil || len(got.Trace.States) != 2 || got.Trace.Steps[1].Action != "Finish" {
+			t.Fatal(got)
+		}
+		if got := check(t, project(t, strings.Replace(src, `pc = "start"`, "pc = 0", 1), ""), 3); got.Kind != "evaluation" {
+			t.Fatal(got)
+		}
+	})
+	t.Run("local membership and empty set lookup", func(t *testing.T) {
+		const src = `VARIABLE f
+Init == f = <<{}, {1}>>
+Next == f' = f
+Valid == \A i \in 1..2 : IF f[i] = {} THEN i = 1 ELSE \A j \in 1..2 : (j \in f[i]) <=> j = 1`
+		if got := check(t, project(t, src, "INVARIANT Valid"), 0); got.Count != 1 {
+			t.Fatal(got)
+		}
+		for _, v := range []string{"<<0, {1}>>", "<<{}>>"} {
+			got := check(t, project(t, strings.Replace(src, "<<{}, {1}>>", v, 1), "INVARIANT Valid"), 3)
+			if got.Kind != "evaluation" {
+				t.Fatal(got)
+			}
+		}
+	})
 	t.Run("long safety witnesses", func(t *testing.T) {
 		for _, tc := range []struct {
 			name           string

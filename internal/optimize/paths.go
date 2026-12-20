@@ -41,6 +41,8 @@ func (a *analysis) paths() {
 				i.Path = p.CompareFieldLiteral
 			case x.Op == p.Field && y.Op == p.Local:
 				i.Path = p.CompareFieldLocal
+			case x.Op == p.Apply && x.Path != p.Generic && y.Op == p.Set && y.A == y.B:
+				i.Path = p.CompareLookupEmptySet
 			case x.Op == p.Apply && x.Path != p.Generic && y.Op == p.Literal:
 				i.Path = p.CompareLookupLiteral
 			case y.Op == p.Literal:
@@ -54,7 +56,7 @@ func (a *analysis) paths() {
 			if y.Op == p.Set {
 				i.Value = literalMask(c, y)
 			}
-			if x.Op == p.Literal && y.Op == p.Apply && y.Path != p.Generic {
+			if (x.Op == p.Literal || x.Op == p.Local) && y.Op == p.Apply && y.Path != p.Generic {
 				i.Test = p.LookupMemberTest
 			}
 			if x.Op == p.CachedCall {

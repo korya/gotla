@@ -7,6 +7,12 @@ import (
 )
 
 func (w *Worker) fastApply(id int, i p.Instr, from state.View) (value.Word, error) {
+	if i.Path == p.CurrentLocal && !w.post && from != nil {
+		if v, ok := w.Pool.Lookup(from[w.code.Code[i.A].A], w.locals[w.code.Code[i.B].A]); ok {
+			return v, nil
+		}
+		return 0, w.fail(id, "key outside function domain")
+	}
 	var a, k value.Word
 	var err error
 	left, right := w.code.Code[i.A], w.code.Code[i.B]
@@ -14,8 +20,6 @@ func (w *Worker) fastApply(id int, i p.Instr, from state.View) (value.Word, erro
 		a = w.fixed[left.B]
 	} else if i.Value != 0 && !w.ready[left.B] {
 		return w.constantLookup(id, i, from)
-	} else if i.Path == p.CurrentLocal && !w.post && from != nil {
-		a = from[left.A]
 	} else if left.Op == p.Save && !w.post && left.Value == 0 && w.saved[left.A] {
 		a = w.locals[left.A]
 	} else {
@@ -56,6 +60,17 @@ func (w *Worker) fastEqual(id int, i p.Instr, from state.View) (bool, error) {
 		x, y = w.field(i.A, l), r.Value
 	case p.CompareFieldLocal:
 		x, y = w.field(i.A, l), w.locals[r.A]
+	case p.CompareLookupEmptySet:
+		x, err = w.fastApply(i.A, l, from)
+		if err != nil {
+			return false, err
+		}
+		// Preserve the generic equality type check without allocating {}.
+		if value.KindOf(x) < value.Atom {
+			return false, w.fail(id, "incompatible equality operands")
+		}
+		empty := value.KindOf(x) == value.Set && len(w.Pool.Items(x)) == 0
+		return (i.Op == p.Equal) == empty, nil
 	case p.CompareLookupLiteral:
 		x, err = w.fastApply(i.A, l, from)
 		y = r.Value
@@ -92,11 +107,16 @@ func (w *Worker) predicateTest(id int, row state.View, useCache bool) (bool, err
 	case p.CompareTest:
 		return w.fastEqual(id, i, row)
 	case p.LookupMemberTest:
+		left := w.code.Code[i.A]
+		x := left.Value
+		if left.Op == p.Local {
+			x = w.locals[left.A]
+		}
 		y, err := w.fastApply(i.B, w.code.Code[i.B], row)
 		if err != nil {
 			return false, err
 		}
-		return w.has(w.items(i.B, y, value.Set), w.code.Code[i.A].Value), nil
+		return w.has(w.items(i.B, y, value.Set), x), nil
 	case p.CallMemberTest:
 		x := w.call(i.A, w.code.Code[i.A], row)
 		if i.Value != 0 && w.exec.plan.DirectSets {
