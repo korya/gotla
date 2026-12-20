@@ -4,15 +4,15 @@ gotla is a TLA+ model checker written in Go. It runs as a single executable with
 
 When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it identifies where the loop starts. If you opt into [checking a projected model](#check-liveness-with-view), the loop may repeat only in that view.
 
-[Download v0.3.0](https://github.com/korya/gotla/releases/tag/v0.3.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
+[Download v0.4.0](https://github.com/korya/gotla/releases/tag/v0.4.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
 
 ## Try it
 
-[Version 0.3.0](CHANGELOG.md#030---2026-12-18) adds action composition, `ALIAS`, `POSTCONDITION` and optional [liveness checks with `VIEW`](#check-liveness-with-view). It also reduces memory use during liveness checks.
+[Version 0.4.0](CHANGELOG.md#040---2026-12-20) fixes a fairness bug that could hide liveness violations. If you swap variables through `INSTANCE`, rerun your liveness checks. Existing commands and input files still work.
 
 ### Check your own model
 
-Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.3.0/SHA256SUMS-archives) before extracting it.
+Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.4.0/SHA256SUMS-archives) before extracting it.
 
 Run these commands from the directory containing the executable. Replace the example paths with yours. On Windows, use `.\gotla.exe` in place of `./gotla`.
 
@@ -157,13 +157,13 @@ gotla can run many existing TLC models unchanged. It supports a subset of TLA+ a
 | Configuration and traces | TLC configuration files and step-by-step counterexamples | Use `ALIAS` for display fields, computed `VIEW` expressions for state identity and [`--temporal-view`](#check-liveness-with-view) for projected checks. |
 | Expressions | Recursive functions, `LAMBDA` and membership tests such as `x \in Nat` | Use `SelectSeq` on sequences and define infix operators such as `\prec`. |
 
-**Unreleased changes on `master`.** The [source build](#build-from-source) also checks [some large filtered sets](experiments/milestone-6.5/finite-spaces/results.md) without constructing every candidate up front. It completes both large CoffeeCan configurations and CarTalkPuzzle Model_3 unchanged. See [what changed since v0.3.0](CHANGELOG.md#unreleased).
+**Added in v0.4.0.** The checker handles [large filtered sets](experiments/milestone-6.5/finite-spaces/results.md) without constructing every candidate up front in supported cases. It completes both large CoffeeCan configurations and CarTalkPuzzle Model_3 unchanged.
 
 Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. It can check existing PlusCal translations. PlusCal translation, source formatting and proof verification remain outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
 
 ### Compatibility results
 
-The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. Development builds matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
+The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. A [build of the v0.4.0 revision](experiments/milestone-6/results.md#v040-qualification) matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
 
 | Group | Pairs | What we found |
 | --- | ---: | --- |
@@ -181,20 +181,20 @@ The [latest recheck](experiments/milestone-6.5/recheck-33/refresh.md#repeatable-
 
 ### Release benchmarks
 
-The [v0.3.0 Mac binary](experiments/milestone-6/results.md#v030) met both targets on all four safety workloads. It finished MCPaxosTiny faster than Manyan and used more peak memory on every workload. The largest slowdown was 19.6% on Private 1.
+The [v0.4.0 Mac binary](experiments/milestone-6/results.md#v040) met both limits on all four safety workloads. See the [comparison with v0.3.0](experiments/milestone-6/results.md#comparison-with-v030) for the changes in CPU time, elapsed time and memory.
 
 Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0. These runs do not measure the cost of liveness checks or `--temporal-view`.
 
 | Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| EWD840 | 7.653 | 5.950 | 8.502 | 7.952 | 6.594 | 4.375 |
-| MCPaxosTiny | 145.290 | 158.785 | 146.244 | 161.297 | 10.234 | 7.188 |
-| Private 1 | 9,715.642 | 8,115.339 | 9,718.950 | 8,127.959 | 13.953 | 6.266 |
-| Private 2 | 5,511.970 | 4,962.862 | 5,525.823 | 4,971.260 | 13.953 | 6.109 |
+| EWD840 | 7.449 | 6.215 | 8.350 | 7.623 | 6.766 | 4.406 |
+| MCPaxosTiny | 149.299 | 161.458 | 149.943 | 165.034 | 10.219 | 7.203 |
+| Private 1 | 4,527.048 | 8,249.904 | 4,538.370 | 8,308.992 | 14.656 | 6.297 |
+| Private 2 | 3,624.982 | 5,053.399 | 3,656.187 | 5,080.366 | 14.781 | 6.156 |
 
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 
-The [v0.3.0 comparison](experiments/milestone-6/results.md#v030) also includes TLC and everystate.
+The [v0.4.0 comparison](experiments/milestone-6/results.md#v040) also includes TLC and everystate.
 
 ### Development builds
 
@@ -207,7 +207,7 @@ Manyan used less CPU on [seven other models that both checkers passed](experimen
 | Milestone | Status | Scope |
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
-| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.3.0 release checks](experiments/milestone-6/results.md#v030). |
+| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.4.0 release checks](experiments/milestone-6/results.md#v040). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results](experiments/milestone-6.5/results.md) and [remaining gaps](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
 
