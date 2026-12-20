@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [0.4.0] - 2026-12-20
+
+gotla v0.4.0 fixes a fairness check that could miss liveness violations. If you swap variables through `INSTANCE`, rerun your liveness checks. Existing models and commands need no changes.
+
+This release also checks larger finite sets and reduces repeated work during state exploration. Use `gotla validate` to check modules and `gotla check` to check safety, deadlocks and liveness under fairness assumptions.
+
+See [supported workflows and release checks](https://github.com/korya/gotla/blob/master/experiments/milestone-6/results.md#v040) and [TLC compatibility limits](https://github.com/korya/gotla/blob/v0.4.0/docs/development.md#compatibility-limits).
+
 ### Added
 
 - Check large initial record sets such as CoffeeCan1000Beans and CoffeeCan3000Beans without storing the full set. Test membership in supported filtered record and function sets directly.
@@ -14,11 +22,8 @@
 ### Performance
 
 - Skip repeated successor generation when different choices enable the same updates. Speed up fairness checks through `INSTANCE` and lookups in identity functions. Existing models need no changes.
-
 - Speed up checks that repeatedly build the same filtered sets or evaluate invariants with unchanged inputs. Eligible models can use extra memory for cached results.
-
 - Speed up eligible liveness checks by reusing the actions that generated each transition. The checker may use extra memory to record these actions.
-
 - Speed up safety checks by reusing unchanged invariant results, selecting actions by their program counter and caching repeated function updates. Large models can use more peak memory.
 - Speed up liveness checks with repeated fairness conditions by reusing results when the state values they read match.
 - Speed up large searches such as DijkstraMutex by skipping unnecessary comparisons with previously visited states.
@@ -34,6 +39,16 @@
 - Speed up checks with `SYMMETRY` by reusing renamed values and skipping redundant permutations of interchangeable IDs in sets and functions.
 - Reuse constant sets returned by named operators across membership checks. This avoids rebuilding the same set for every state in LeastCircularSubstring.
 - Select the matching action directly when process steps start with distinct program counter labels, speeding up models such as DijkstraMutex and Slush.
+
+### Installation
+
+Choose `darwin_arm64` for Apple Silicon. Linux and Windows builds are experimental. Choose `amd64` for x86-64 or `arm64` for 64-bit ARM. Verify the ZIP against `SHA256SUMS-archives` before extracting it.
+
+The macOS binary has an ad hoc signature without Developer ID signing or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+
+### Release checks
+
+The dedicated clean Mac runner was unavailable for first-launch testing. The publisher checks its rebuild against its own manifest before uploading. We compare all seven public files with the rehearsal after publication.
 
 ## [0.3.0] - 2026-12-18
 
