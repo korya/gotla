@@ -171,7 +171,11 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 		out, err = proveProgress(ctx, p, worker, reduced, checks)
 	}
 	if !trial || errors.Is(err, temporal.ErrConcrete) {
-		out, err = search.Explore(ctx, p, worker, storage, checks)
+		var steps search.Steps = worker
+		if worker.ReducesWitnesses() {
+			steps = eval.SearchSteps{Worker: worker}
+		}
+		out, err = search.Explore(ctx, p, steps, storage, checks)
 	}
 	if err == nil && projected != nil && projected.Merged {
 		out.Scope = "view"

@@ -99,7 +99,7 @@ func (b *EdgeBatch) PrepareLabels(t *p.Temporal, vertices int) bool {
 		return false
 	}
 	for _, a := range t.Actions {
-		if a.Projection != nil || a.FullNext || a.OccurrenceOnly {
+		if a.FullNext || a.OccurrenceOnly || a.Projection != nil && !directPermutation(code, a.Projection) {
 			return false
 		}
 	}
@@ -162,7 +162,7 @@ func (b *EdgeBatch) stateLabel(column int, row state.View) (bool, error) {
 	if column < enabledBase {
 		result, err = w.TemporalPredicate(c.program.Predicates[column], row)
 	} else {
-		result, err = w.Enabled(c.program.Actions[column-enabledBase], row)
+		result, err = w.enabled(c.program.Actions[column-enabledBase], row, true)
 	}
 	if err == nil {
 		c.remember(column, row, w.reads, result)
@@ -224,4 +224,31 @@ func (b *EdgeBatch) occurrence(index int, to state.View) (bool, error) {
 		}
 	}
 	return result, nil
+}
+
+// Only a permutation preserves the meaning of each read bit. Computed
+// substitutions and repeated variables require ordinary label evaluation.
+func directPermutation(c *p.Program, projection []int) bool {
+	if len(projection) != len(c.Variables) {
+		return false
+	}
+	var seen uint8
+	for _, id := range projection {
+		x := c.Code[id]
+		if x.Op != p.Current || x.A < 0 || x.A >= len(projection) || seen&(1<<x.A) != 0 {
+			return false
+		}
+		seen |= 1 << x.A
+	}
+	return true
+}
+
+func (w *Worker) restoreReads(saved uint8, projection []int) {
+	mask := saved | (w.reads &^ sourceReads)
+	for j, id := range projection {
+		if w.reads&(1<<j) != 0 {
+			mask |= 1 << w.code.Code[id].A
+		}
+	}
+	w.reads = mask
 }

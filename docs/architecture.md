@@ -250,6 +250,10 @@ When [labeling edges](milestones/edge-cache.md), a successful false test indepen
 
 The optional label batch handles graphs of at least 256 states with two to four variables, two to 256 expanded actions and up to 256 predicates. It excludes VIEW, symmetry, effects, composed actions and special action forms. Keep all state reads in the evaluator behind `current` and `destination`, including shortcuts and nested probes. Record the reads that selected a branch. A nested cache hit must report its inputs or conservatively prevent reuse. Failed evaluations propagate in source order. The graph still owns stuttering, borrowed row lifetimes and witness replay.
 
+An instance can use the label cache when its projection permutes every state slot exactly once. The worker saves the caller’s read mask and builds the projected row in a reusable frame. It starts recording dependencies after the copy. On return it maps the probe’s reads back to the caller’s slots and restores the previous mask. Computed substitutions and repeated variables use ordinary labeling. The frame belongs to one worker and releases borrowed values on every exit.
+
+For a nonrecursive indexed function with one scalar key and that same local as its body, the [identity plan](../internal/optimize/functions.go) avoids creating a binding. The evaluator still prepares the domain, evaluates the key and checks membership in that order. Local functions and prepared tables keep the ordinary path.
+
 For an ordinary function lookup, track the key expression, all domains and the body. Only the body binds the key variables. Recursive calls, local functions and prepared tables follow their own evaluation rules. For `SelectSeq`, the element parameter is bound only inside the predicate. Include dependencies of both the sequence and the predicate when caching the enclosing function.
 
 The [projection planner](../internal/optimize/projections.go) walks all branches, including lazy arguments. The planner leaves expressions with fewer than 96 visits on their existing paths. The planner allows at most 512 visits per filter and 4,096 per invariant. Both share a limit of 4,096 sites and a visit budget of 64 times the instruction count. An incomplete proof leaves the ordinary evaluation path intact.
@@ -408,6 +412,12 @@ For each generated successor, keep three decisions separate.
 1. **Does a successor exist?** Count generated steps for deadlock detection before filtering or deduplicating them. An implicit temporal stutter cannot mask a deadlock.
 2. **Which safety checks apply?** Check action properties even on edges to known states. Evaluate invariants on new states and preserve TLC's checks on candidates excluded by constraints.
 3. **What must survive?** Admit only eligible states to the frontier. Temporal runs also save transitions between admitted states, including back edges and self-loops. Copy a rejected candidate if it ends a counterexample.
+
+The [quantified action planner](../internal/optimize/quantified_actions.go) recognizes two variables bound over one constant integer range. It proves that the first controls only the guards and the second controls only the assignments. Each assignment must belong to the same straight-line action. The planner follows named ranges and saved arguments, checks every conditional branch and rejects unknown dependencies. The proof budget is 512 expression visits per candidate, with a shared allowance of 64 times the program expression count.
+
+Only the [search adapter](../internal/eval/quantified_actions.go) can omit duplicate lists of successors. It emits the first successful list immediately and checks each remaining source guard in order. A callback failure stops the entire traversal before any later guard runs. Ordinary `Worker.Next` still emits every list. Search keeps the first discovery order, duplicate edges within the first list and edges from different actions.
+
+The temporal graph can therefore contain fewer parallel edges. Each omitted edge repeats an earlier source, destination, action and set of temporal observations. The label budget applies to the retained graph. Action properties, constraints, effects, sampling, composition, generated fairness observations, symmetry and views prevent this reduction. Recheck this proof before introducing any observer of transition counts or individual bindings.
 
 Use the [TLC successor order](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org.lamport.tlatools/src/tlc2/tool/Worker.java#L335-L369) as the reference for competing failures. Evaluate constraints before the visited lookup. Check applicable invariants before action properties. Only enqueue a new state once those checks succeed.
 

@@ -10,6 +10,7 @@ import (
 // retained across states, so its key must include every state dependency.
 // Reject undiscovered reads, effects and recursion, even in lazy branches.
 type dependencies struct {
+	action     *actionInputs
 	plan       *p.Plan
 	object     bool
 	filter     bool
@@ -30,6 +31,21 @@ func (d *dependencies) visit(id int, bound []int) bool {
 	i := c.Code[id]
 	if i.Effect {
 		return false
+	}
+	// A saved argument is safe here only when this arm resets it and
+	// its entire definition is a direct read of a bound local.
+	if d.action != nil {
+		switch i.Op {
+		case p.Fixed:
+			return d.visit(i.A, bound)
+		case p.Save:
+			if i.Value != 0 || i.A < d.action.first || i.A >= d.action.end || c.Code[i.B].Op != p.Local {
+				return false
+			}
+		case p.Literal, p.Current, p.Local, p.Apply, p.Not, p.Boolean, p.And, p.Or, p.Add, p.Sub, p.Mul, p.Div, p.Mod, p.Equal, p.NotEqual, p.Less, p.LessEqual, p.Greater, p.GreaterEqual, p.Conditional, p.Forward:
+		default:
+			return false
+		}
 	}
 	// For a two-key universal, every state read must be an application
 	// indexed by one of the original keys. Collect the mappings per key.
