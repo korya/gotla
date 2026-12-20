@@ -95,11 +95,15 @@ func benchStore(b *testing.B, hit, mix bool) {
 			build(s, false)
 		}
 	}
+	b.ReportMetric(float64(storePayload(s))/float64(s.count), "payload-B/state")
+}
+
+func storePayload(s *Store) int {
 	bytes := 4 * cap(s.slots)
 	for _, row := range s.blocks {
 		bytes += 8 * cap(row)
 	}
-	b.ReportMetric(float64(bytes)/float64(s.count), "payload-B/state")
+	return bytes
 }
 
 func BenchmarkInsert(b *testing.B) { benchStore(b, false, false) }
@@ -132,35 +136,67 @@ func TestStoreContract(t *testing.T) {
 		Intern(state.View) (state.ID, bool, error)
 		Lookup(state.ID) (state.View, error)
 	}
-	for name, s := range map[string]visited{"map": &mapStore{index: make(map[[2]value.Word]state.ID)}, "flat": New(t.Context(), 2, 0)} {
+	const prefix = packThreshold + 1
+	for name, s := range map[string]visited{
+		"map":     &mapStore{index: make(map[[2]value.Word]state.ID)},
+		"flat":    New(t.Context(), 2, 0),
+		"compact": WithPacking(WithPool(New(t.Context(), 2, 0), new(value.Pool))),
+	} {
 		t.Run(name, func(t *testing.T) {
 			candidate := state.View{0, value.True}
-			var first state.View
-			for i := range 8192 {
-				candidate[0] = value.Word(i * 4)
+			intern := func(n, want int, newRow bool) {
+				t.Helper()
+				candidate[0] = value.Int(n)
 				id, fresh, err := s.Intern(candidate)
-				if err != nil || !fresh || int(id) != i+1 {
-					t.Fatal(i, id, fresh, err)
-				}
-				if i == 0 {
-					first, err = s.Lookup(id)
-					if err != nil {
-						t.Fatal(err)
-					}
+				if err != nil || fresh != newRow || int(id) != want {
+					t.Fatalf("Intern(%d) = (%d, %t, %v), want (%d, %t, nil)", n, id, fresh, err, want, newRow)
 				}
 			}
-			if first[0] != 0 || first[1] != value.True {
-				t.Fatal(first)
-			}
-			for i := 8191; i >= 0; i-- {
-				candidate[0] = value.Word(i * 4)
-				id, fresh, err := s.Intern(candidate)
-				if err != nil || fresh || int(id) != i+1 {
-					t.Fatal(i, id, fresh, err)
+			lookup := func(id int) state.View {
+				t.Helper()
+				row, err := s.Lookup(state.ID(id))
+				if err != nil {
+					t.Fatal(id, err)
 				}
-				row, err := s.Lookup(id)
-				if err != nil || !slices.Equal(row, candidate) {
-					t.Fatal(i, row, err)
+				return row
+			}
+			intern(0, 1, true)
+			first := lookup(1)
+			for i := 1; i < prefix; i++ {
+				intern(i, i+1, true)
+			}
+			if !slices.Equal(first, state.View{0, value.True}) {
+				t.Fatal("conversion invalidated first row", first)
+			}
+			if c, ok := s.(*Compact); ok && (c.fields == nil || c.suffix != nil) {
+				t.Fatal("expected packed prefix")
+			}
+
+			// Keep a decoded source alive across overflow and both kinds of hit.
+			source := lookup(2)
+			intern(-1, prefix+1, true)
+			intern(prefix, prefix+2, true)
+			intern(1, 2, false)
+			intern(-1, prefix+1, false)
+			intern(prefix, prefix+2, false)
+			if !slices.Equal(source, state.View{value.Int(1), value.True}) {
+				t.Fatal("insertion invalidated decoded source", source)
+			}
+			if c, ok := s.(*Compact); ok && (c.base.count != prefix || c.suffix == nil || c.suffix.count != 2) {
+				t.Fatal("unexpected prefix or suffix length")
+			}
+
+			for id := prefix + 2; id >= 1; id-- {
+				n := id - 1
+				switch id {
+				case prefix + 1:
+					n = -1
+				case prefix + 2:
+					n = prefix
+				}
+				intern(n, id, false)
+				if row := lookup(id); !slices.Equal(row, candidate) {
+					t.Fatal(id, row, candidate)
 				}
 			}
 		})

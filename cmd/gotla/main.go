@@ -102,7 +102,7 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 	var storage search.Visited = visited
 	if p.Composite {
 		composite := store.WithPool(visited, worker.Pool)
-		storage = composite
+		storage = store.WithPacking(composite)
 		if len(p.View) > 0 || p.ComputedView != nil {
 			if p.ComputedView != nil {
 				view := eval.New(p)

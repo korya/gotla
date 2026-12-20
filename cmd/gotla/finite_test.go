@@ -954,6 +954,119 @@ OK == x=0`, "INVARIANT OK")
 			t.Fatal(got)
 		}
 	})
+	t.Run("compact state counterexamples", func(t *testing.T) {
+		// A wide initial frontier crosses the packing threshold while
+		// keeping the failing path short enough to inspect in full.
+		const src = `VARIABLES x, y
+Init == /\ x \in 0..65536
+        /\ y = <<1>>
+Next == /\ x' = (IF x = 65538 THEN 65536 ELSE IF x >= 65536 THEN x+1 ELSE x)
+        /\ UNCHANGED y
+OK == x < 65538
+Display == [now |-> x, later |-> x']
+Spec == Init /\ [][Next]_<<x,y>> /\ WF_<<x,y>>(Next)
+Bad == <>[](x<=65536)`
+		for _, tc := range []struct {
+			cfg, goal, last string
+			loop            int
+		}{
+			{"INIT Init\nNEXT Next\nINVARIANT OK", "OK", "65538", 0},
+			{"SPECIFICATION Spec\nPROPERTY Bad", "Bad", "65536", 1},
+		} {
+			c := project(t, src, "")
+			c.write("Probe.cfg", tc.cfg+"\nALIAS Display\n")
+			got := check(t, c, 1)
+			tr := got.Trace
+			if got.Outcome != "violation" || got.Property != tc.goal || tr == nil || tr.Loop != tc.loop || len(tr.States) != 3 || len(tr.Aliases) != 3 {
+				t.Fatal(got)
+			}
+			for i, next := range []string{"65537", "65538", tc.last} {
+				x := strconv.Itoa(65536 + i)
+				if tr.States[i]["x"] != x || tr.States[i]["y"] != "<<1>>" || tr.Aliases[i]["now"] != x || tr.Aliases[i]["later"] != next {
+					t.Fatal(i, tr)
+				}
+			}
+		}
+	})
+	t.Run("compact state mixed traces", func(t *testing.T) {
+		// The prefix ends at x=65536. The negative outlier and the next
+		// positive value go into the suffix. The return must reuse a prefix ID.
+		const src = `VARIABLES x, y
+Init == /\ x \in 0..65536
+        /\ y = <<1>>
+Next == /\ x' = (IF x = 65536 THEN -1 ELSE IF x = -1 THEN 65537 ELSE IF x = 65537 THEN 65536 ELSE x)
+        /\ UNCHANGED y
+Spec == Init /\ [][Next]_<<x,y>> /\ WF_<<x,y>>(Next)
+Safe == x # 65537
+NoReturn == [][~(x=65537 /\ x'=65536)]_<<x,y>>
+Bad == <>[](x # -1)
+Display == [now |-> x, later |-> x']`
+		for _, tc := range []struct {
+			kind, property, config string
+			x                      []string
+			loop                   int
+		}{
+			{"invariant", "Safe", "INVARIANT Safe", []string{"65536", "-1", "65537"}, 0},
+			{"action", "NoReturn", "PROPERTY NoReturn", []string{"65536", "-1", "65537", "65536"}, 0},
+			{"deadlock", "deadlock", "", []string{"65536", "-1", "65537"}, 0},
+			{"temporal", "Bad", "PROPERTY Bad", []string{"65536", "-1", "65537"}, 1},
+		} {
+			t.Run(tc.kind, func(t *testing.T) {
+				body := src
+				if tc.kind == "deadlock" {
+					body = strings.Replace(body, "Next == ", "Next == /\\ x # 65537\n        ", 1)
+				}
+				cfg := tc.config + "\nALIAS Display"
+				c := project(t, body, cfg)
+				if tc.loop != 0 {
+					c.write("Probe.cfg", "SPECIFICATION Spec\n"+cfg+"\n")
+				}
+				got := check(t, c, 1, "--max-states", "65539")
+				if got.Outcome != "violation" || got.Kind != tc.kind || got.Property != tc.property {
+					t.Fatalf("unexpected verdict: %+v", got)
+				}
+				tr, n := got.Trace, len(tc.x)
+				if tr == nil || tr.Loop != tc.loop || tr.ViewLoop != 0 || len(tr.States) != n || len(tr.Steps) != n || len(tr.Aliases) != n {
+					t.Fatalf("unexpected trace: %+v", tr)
+				}
+				for i, x := range tc.x {
+					action := "Next"
+					if i == 0 {
+						action = "Init"
+					}
+					later := x
+					if i+1 < n {
+						later = tc.x[i+1]
+					} else if tc.loop != 0 {
+						later = tc.x[tc.loop-1]
+					}
+					row, alias, step := tr.States[i], tr.Aliases[i], tr.Steps[i]
+					if len(row) != 2 || row["x"] != x || row["y"] != "<<1>>" || step.Action != action || step.File != "Probe.tla" || step.Line <= 0 || step.Column <= 0 {
+						t.Fatalf("state %d: %v via %+v, want x=%s via %s", i, row, step, x, action)
+					}
+					if len(alias) != 2 || alias["now"] != x || alias["later"] != later {
+						t.Fatalf("alias %d: %v, want %s -> %s", i, alias, x, later)
+					}
+				}
+			})
+		}
+	})
+	t.Run("compact state fallback", func(t *testing.T) {
+		c := project(t, `VARIABLES x, y
+Init == /\ x \in 0..65536
+        /\ y = <<1>>
+Next == /\ x' = (IF x = 65536 THEN -1 ELSE IF x = -1 THEN 65537 ELSE 65536)
+        /\ UNCHANGED y`, "")
+		if got := check(t, c, 0); got.Count != 65539 || got.Outcome != "pass" {
+			t.Fatal(got)
+		}
+		if got := check(t, c, 0, "--max-states", "65539"); got.Count != 65539 || got.Outcome != "pass" {
+			t.Fatal(got)
+		}
+		if got := check(t, c, 2, "--max-states", "65538"); got.Cause != "state-limit" || got.Outcome != "incomplete" || got.Trace != nil {
+			t.Fatal(got)
+		}
+	})
 	t.Run("alias preserves replay and reads successor", func(t *testing.T) {
 		c := project(t, cycle+`OK == x < 2
 Display == [now |-> x, later |-> x', label |-> "counter"]`, "INVARIANT OK\nALIAS Display")
