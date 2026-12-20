@@ -320,6 +320,10 @@ Hash and compare values by TLA+ meaning. A set's construction order cannot affec
 
 `internal/store` uses a hash to find candidates and exact comparison to confirm equality. A collision can cost another comparison. It must never hide a reachable state. Start with compact integer IDs and checked capacity limits. Overflow must stop the check safely.
 
+For ordinary composite searches with two to eight variables, [compact storage](../internal/store/compact.go) inspects the first 65,536 distinct states. If their varying bits fit in one word, the store rebuilds the index once in discovery order and checks every ID before switching. The packed word encodes the complete state relative to a fixed base per variable. Each insertion checks every omitted bit. The first value outside the layout freezes the packed prefix. Later states use full rows with IDs continuing after that prefix. A fitting candidate still probes the prefix before entering the suffix. VIEW and symmetry retain their own representations.
+
+A decoded row remains valid across insertions until the next lookup. Temporal labeling copies the source before reading destinations. Trace reconstruction saves the adjacent row and the loop target when it needs them to evaluate `ALIAS` or display projected successors. See the [measurements and fallback tests](../experiments/milestone-6.5/compact-rows/README.md).
+
 This design combines [Manyan's direct hashing and selective encoding](https://github.com/soasme/manyan/blob/v0.23.0/docs/optimizations.md) with [everystate's slot-based execution](https://github.com/mattzcarey/everystate/blob/v0.4.6/ARCHITECTURE.md). Exact comparison costs memory. Measure packed state bytes against shared composite values using the same verdicts, traces, and output.
 
 #### State identity with a view

@@ -1,0 +1,16 @@
+config,build,trial,distinct,cpu_s,wall_s,peak_rss_mib,host_idle_pct,limit,outcome_or_cause
+MCLeastCircularSubstringMedium.cfg,master,1,1007232,2.342665,2.337765,145.188,65.57,,pass
+MCLeastCircularSubstringMedium.cfg,master,2,1007232,2.313054,2.311529,148.812,66.21,,pass
+MCLeastCircularSubstringMedium.cfg,master,3,1007232,2.319397,2.310965,145.375,69.13,,pass
+MCLeastCircularSubstringMedium.cfg,master,4,1007232,2.336248,2.32786,137.078,57.07,,pass
+MCLeastCircularSubstringMedium.cfg,master,5,1007232,2.315897,2.304261,145.0,72.21,,pass
+MCLeastCircularSubstringMedium.cfg,compact,1,1007232,2.35723,2.347963,128.672,64.43,,pass
+MCLeastCircularSubstringMedium.cfg,compact,2,1007232,2.387749,2.467,142.297,57.14,,pass
+MCLeastCircularSubstringMedium.cfg,compact,3,1007232,2.37206,2.366598,137.891,60.07,,pass
+MCLeastCircularSubstringMedium.cfg,compact,4,1007232,2.355738,2.346826,134.422,68.84,,pass
+MCLeastCircularSubstringMedium.cfg,compact,5,1007232,2.371828,2.361152,132.641,71.07,,pass
+MCLeastCircularSubstringMedium.cfg,expand,1,1007232,2.335002,2.322521,149.688,64.39,,pass
+MCLeastCircularSubstringMedium.cfg,expand,2,1007232,2.346961,2.335469,145.062,65.09,,pass
+MCLeastCircularSubstringMedium.cfg,expand,3,1007232,2.320119,2.308662,149.156,69.29,,pass
+MCLeastCircularSubstringMedium.cfg,expand,4,1007232,2.359032,2.354438,145.125,70.93,,pass
+MCLeastCircularSubstringMedium.cfg,expand,5,1007232,2.379427,2.369394,149.297,71.09,,pass
