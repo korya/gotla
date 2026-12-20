@@ -209,3 +209,11 @@ The [publisher](https://github.com/korya/gotla/actions/runs/50239667657) rebuilt
 | `gotla_0.3.0_darwin_arm64.zip` | `afdd33cefad331749650628618f756d78fa7ce9746ed96be3eb52dbf8ace568d` |
 | `gotla` | `b06c702ce2f604434545b81ce2f317f00447fc1fc500d316d538e17ab336faec` |
 | [`SHA256SUMS-archives`](https://github.com/korya/gotla/releases/download/v0.3.0/SHA256SUMS-archives) | `8a4ccaa124039880d77c711b14e4cfdfa233a0c212c28309c7dec8867f4b0c37` |
+
+## v0.4.0
+
+The release targets Apple Silicon. Linux and Windows builds for x86-64 and ARM64 remain experimental.
+
+Use `gotla validate` to load modules and resolve names. Use `gotla check` for finite safety, deadlock, liveness and fairness checks. See the [compatibility limits](../../docs/development.md#compatibility-limits).
+
+Qualification is pending. The release report will record the tested revision, measurements and download checks.
