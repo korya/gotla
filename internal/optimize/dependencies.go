@@ -10,11 +10,14 @@ import (
 // retained across states, so its key must include every state dependency.
 // Reject undiscovered reads, effects and recursion, even in lazy branches.
 type dependencies struct {
-	plan   *p.Plan
-	object bool
-	filter bool
-	inputs p.ObjectInputs
-	left   int
+	plan      *p.Plan
+	object    bool
+	filter    bool
+	invariant bool
+	indices   []int
+	maps      [2]uint64
+	inputs    p.ObjectInputs
+	left      int
 }
 
 func (d *dependencies) visit(id int, bound []int) bool {
@@ -26,6 +29,21 @@ func (d *dependencies) visit(id int, bound []int) bool {
 	i := c.Code[id]
 	if i.Effect {
 		return false
+	}
+	// For a two-key universal, every state read must be an application
+	// indexed by one of the original keys. Collect the mappings per key.
+	if d.indices != nil {
+		if i.Op == p.Current {
+			return false
+		}
+		if i.Op == p.Apply && c.Code[i.A].Op == p.Current && c.Code[i.B].Op == p.Local {
+			key := slices.Index(d.indices, c.Code[i.B].A)
+			if key < 0 {
+				return false
+			}
+			d.maps[key] |= 1 << c.Code[i.A].A
+			return true
+		}
 	}
 	switch i.Op {
 	case p.Literal, p.Fixed:
@@ -59,7 +77,7 @@ func (d *dependencies) visit(id int, bound []int) bool {
 	case p.Save:
 		return i.Value == 0 && d.visit(i.B, bound)
 	case p.Scope:
-		return !d.object && d.visit(int(i.Value), bound)
+		return (!d.object || d.invariant) && d.visit(int(i.Value), bound)
 	case p.CachedCall:
 		// closedLoop already proved that the body depends only on these arguments.
 		args := d.plan.Calls[id]
@@ -121,7 +139,7 @@ func (d *dependencies) visit(id int, bound []int) bool {
 		}
 		for _, g := range c.Args[i.A : i.B-1] {
 			b := c.Bounds[g]
-			if !d.visit(b.Domain, bound) || len(b.Slots) > d.left {
+			if b.Domain < 0 || !d.visit(b.Domain, bound) || len(b.Slots) > d.left {
 				return false
 			}
 			d.left -= len(b.Slots)
