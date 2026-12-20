@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [interpreter experiments](milestone-6.5/interpreter-reuse/README.md) compare temporal reuse, incremental invariant checks and action dispatch independently and together against master and Manyan.
+
 The [TLC survey](milestone-6.5/results.md) covers 188 public configurations. The [latest recheck](milestone-6.5/recheck-33/refresh.md) explains which comparisons remain open and includes CPU time, elapsed time and peak memory for each trial.
 
 The [CPU investigation](milestone-6.5/cpu-gap/README.md) compares gotla and Manyan on bosco, DijkstraMutex and ElevatorLivenessLarge. It tests how much work the checker can save by narrowing subset choices, skipping disabled actions and packing state keys. The [compact state comparison](milestone-6.5/compact-rows/README.md) covers exact one-word keys and fallback to full rows. The [powerset measurements](milestone-6.5/cpu-gap/production.md) cover the implementation in gotla.
