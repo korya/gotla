@@ -10,14 +10,15 @@ import (
 // retained across states, so its key must include every state dependency.
 // Reject undiscovered reads, effects and recursion, even in lazy branches.
 type dependencies struct {
-	plan      *p.Plan
-	object    bool
-	filter    bool
-	invariant bool
-	indices   []int
-	maps      [2]uint64
-	inputs    p.ObjectInputs
-	left      int
+	plan       *p.Plan
+	object     bool
+	filter     bool
+	invariant  bool
+	indices    []int
+	maps       [2]uint64
+	inputs     p.ObjectInputs
+	projection *p.Projection
+	left       int
 }
 
 func (d *dependencies) visit(id int, bound []int) bool {
@@ -65,19 +66,28 @@ func (d *dependencies) visit(id int, bound []int) bool {
 			return op == p.Current
 		}
 		input := p.Input{Op: op, Slot: i.A}
-		if slices.Contains(d.inputs.Keys[:d.inputs.Count], input) {
+		keys, count := d.inputs.Keys[:], &d.inputs.Count
+		if q := d.projection; q != nil {
+			keys, count = q.Inputs[:], &q.Count
+		}
+		if slices.Contains(keys[:*count], input) {
 			return true
 		}
-		if d.inputs.Count == len(d.inputs.Keys) {
+		if *count == len(keys) {
 			return false
 		}
-		d.inputs.Keys[d.inputs.Count] = input
-		d.inputs.Count++
+		keys[*count] = input
+		*count++
 		return true
 	case p.Save:
-		return i.Value == 0 && d.visit(i.B, bound)
+		// Priming a direct lexical local leaves its value unchanged. Other
+		// arguments can switch state reads and need the ordinary evaluator.
+		if i.Value != 0 && (d.projection == nil || i.Value != 1 || c.Code[i.B].Op != p.Local) {
+			return false
+		}
+		return d.visit(i.B, bound)
 	case p.Scope:
-		return (!d.object || d.invariant) && d.visit(int(i.Value), bound)
+		return (!d.object || d.invariant || d.projection != nil) && d.visit(int(i.Value), bound)
 	case p.CachedCall:
 		// closedLoop already proved that the body depends only on these arguments.
 		args := d.plan.Calls[id]

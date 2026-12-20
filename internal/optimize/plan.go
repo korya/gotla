@@ -37,7 +37,9 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 	a.choices()
 	a.threadJumps()
 	a.invariantMemo()
+	a.projectionBudget = 64 * len(code.Code)
 	a.invariants()
+	a.filters()
 	a.generation()
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -85,10 +87,11 @@ func (a *analysis) recursion() {
 }
 
 type analysis struct {
-	ctx      context.Context
-	original *p.Program
-	plan     *p.Plan
-	budget   int
+	ctx              context.Context
+	original         *p.Program
+	plan             *p.Plan
+	budget           int
+	projectionBudget int
 }
 
 // Clone the instruction slice only when the first replacement is known.

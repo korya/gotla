@@ -10,6 +10,7 @@ import (
 // plan and the program it describes can be shared by independent workers.
 type execution struct {
 	invariant    invariantCache
+	reuse        projectionCache
 	recursion    *recursiveMemo
 	objects      []objectEntry
 	pairChoices  []choiceResult

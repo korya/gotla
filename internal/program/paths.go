@@ -51,3 +51,10 @@ type ObjectInputs struct {
 type GuardArm struct {
 	Prefix, Tail []int
 }
+
+// Projection lists every external input to one pure expression in traversal
+// order. A plan fixes both the slot kinds and the length for each site.
+type Projection struct {
+	Inputs [6]Input
+	Count  int
+}
