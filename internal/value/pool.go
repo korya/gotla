@@ -50,8 +50,9 @@ type entry struct {
 type entryTable = blocks.Compact[entry]
 
 type temporaryEntry struct {
-	items     []Word
-	canonical Word
+	items      []Word
+	canonical  Word
+	updateSlot uint16 // one-based pending update, zero for ordinary scratch
 }
 
 // Temporary identifies a borrowed composite, whose handle becomes invalid
@@ -65,6 +66,7 @@ func RankBucket(n int, x Word) int {
 }
 
 type Pool struct {
+	updates      *[updateSlots]update
 	rank         [LookupBuckets]uint8
 	Strings      []string
 	textIDs      map[string]Word
@@ -345,7 +347,7 @@ func (p *Pool) Keep(x Word) Word {
 		} else if !slices.Equal(a, p.Items(id)) {
 			continue
 		}
-		slot.canonical = id
+		p.promoted(slot, x, id)
 		return id
 	}
 	id := handle(p.kept.Len(), k)
@@ -354,13 +356,16 @@ func (p *Pool) Keep(x Word) Word {
 		a = mask[:]
 	}
 	p.index.insert(&p.kept, id, entry{items: p.retainWords(a), hash: h})
-	slot.canonical = id
+	p.promoted(slot, x, id)
 	return id
 }
 
 func (p *Pool) Rollback(n int) {
 	if p.kept.Len() == n {
 		return
+	}
+	if p.updates != nil {
+		clear(p.updates[:])
 	}
 	if p.relations != nil {
 		p.relations.rollback(n)

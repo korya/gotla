@@ -214,6 +214,21 @@ func (w *Worker) mapping(id int, words []value.Word) value.Word {
 func (w *Worker) update(id int, args []int, from state.View) value.Word {
 	base := w.get(args[0], from)
 	slot, expr := args[len(args)-2], args[len(args)-1]
+	if len(args) == 4 {
+		a := w.items(id, base, value.Mapping)
+		key := w.get(args[1], from)
+		for j := 0; j < len(a); j += 2 {
+			if w.equal(a[j], key) {
+				w.locals[slot] = a[j+1]
+				v := w.get(expr, from)
+				if v == a[j+1] {
+					return base
+				}
+				return w.Pool.WithValue(base, j+1, v)
+			}
+		}
+		return base
+	}
 	var replace func(value.Word, []int) value.Word
 	replace = func(x value.Word, path []int) value.Word {
 		if len(path) == 0 {
