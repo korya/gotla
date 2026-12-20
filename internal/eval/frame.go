@@ -61,7 +61,17 @@ func compatible(a, b value.Word) bool {
 	return a.SameType(b) || value.KindOf(a) == value.Atom || value.KindOf(b) == value.Atom
 }
 func (w *Worker) equal(a, b value.Word) bool { return a == b || w.Pool != nil && w.Pool.Equal(a, b) }
-func (w *Worker) Predicate(id int, from state.View) (ok bool, err error) {
+func (w *Worker) Predicate(id int, from state.View) (bool, error) {
+	if w.exec != nil {
+		memo := w.exec.plan.InvariantMemo
+		if memo != nil && memo.Expr == id && from != nil && !w.after.Present() && !w.post && w.Pool != nil {
+			return w.memoizedInvariant(id, from, memo.Variable)
+		}
+	}
+	return w.predicate(id, from)
+}
+
+func (w *Worker) predicate(id int, from state.View) (ok bool, err error) {
 	defer catch(&err)
 	w.untilPoll = 0
 	if w.Pool != nil {

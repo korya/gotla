@@ -236,9 +236,17 @@ type Call struct {
 	Args        []int
 }
 
+// InvariantMemo identifies one pure state invariant whose result depends
+// only on a single state variable. Each worker owns the actual answers.
+type InvariantMemo struct {
+	Expr     int
+	Variable int
+}
+
 // Plan owns a read-only view of the program. Rewrites keep instruction
 // indices, frames, operands and source locations aligned with the original.
 type Plan struct {
+	InvariantMemo *InvariantMemo
 	Actions       map[int]ActionTable // indexed by the first Split of a disjoint group
 	SubsetGuards  map[int]bool        // Each followed by an independent subset guard
 	Program       *Program
