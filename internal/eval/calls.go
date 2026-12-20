@@ -154,7 +154,7 @@ func (w *Worker) peek(id int, from state.View, left int) (value.Word, bool) {
 			if from == nil {
 				return 0, false
 			}
-			return from[i.A], true
+			return w.current(from, i.A), true
 		case p.Local:
 			return w.locals[i.A], true
 		case p.Fixed:

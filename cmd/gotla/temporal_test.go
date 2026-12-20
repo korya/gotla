@@ -33,6 +33,15 @@ Fair == Spec /\ WF_x(A)
 Limit == ~x
 Future == <>x
 `
+	// Repeated values of x share a label cache across distinct y values.
+	const shared = `VARIABLE x, y
+Init == x = 0 /\ y \in 0..127
+Next == x' = 1-x /\ UNCHANGED y
+A(i) == x # i /\ x' = i /\ UNCHANGED y
+Spec == Init /\ [][Next]_<<x,y>> /\ (\A i \in 0..1 : SF_<<x,y>>(A(i)))
+Live == []<>(x=1)
+Missing == []<>(x=2)
+`
 	const bare = "SPECIFICATION Spec\nPROPERTY "
 	const fair = "SPECIFICATION Fair\nPROPERTY "
 	const frozen = `VARIABLE x
@@ -109,6 +118,8 @@ Init == x=0 /\ y=0
 Next == UNCHANGED x /\ y'=1
 Spec == Init /\ [][Next]_<<x,y>> /\ WF_x(Next)
 P == <>(y=1)`, bare + "P", 1, 0, "P", "0:1"},
+		{"shared labels fair progress", shared, bare + "Live", 0, 256, "", ""},
+		{"shared labels fair cycle", shared, bare + "Missing", 1, 0, "Missing", "0 1:1"},
 		{"wide fair choice", fanout, bare + "Progress", 0, 4098, "", ""},
 		{"last fair branch", fanout, bare + "Below", 1, 0, "Below", "0 4097:2"},
 		{"symmetric termination", finish, three + fair + "P", 0, 4, "", ""},
@@ -671,6 +682,13 @@ Step == x' = 1 - x
 Check(a) == ENABLED a /\ FALSE /\ Step
 Spec == x = 0 /\ [][Step]_x /\ WF_x(Check(Step))
 Live == []<>(x = x)`, "Probe.tla", 4, "no successor"},
+		{"late target after shared rejections", `EXTENDS Naturals
+VARIABLE x,y
+Init == x = 0 /\ y \in 0..255
+Next == (x' = 0 /\ y' = (y+1)%256) \/ (y=255 /\ x'= "oops" /\ y'=0)
+A(i) == x' = i /\ FALSE
+Spec == Init /\ [][Next]_<<x,y>> /\ (\A i \in 1..2 : SF_x(A(i)))
+Live == []<>(x=x)`, "Probe.tla", 6, incompatible},
 		{"second destination", `VARIABLE x
 Next == x' = 1 \/ x' = "oops"
 A == x' = 0 /\ FALSE

@@ -47,7 +47,7 @@ func (w *Worker) eligible(id int, from state.View) (objectKey, uint64, bool) {
 			if from == nil {
 				return objectKey{}, 0, false
 			}
-			a = from[d.Slot]
+			a = w.current(from, d.Slot)
 		case p.Candidate:
 			if !w.set[d.Slot] {
 				return objectKey{}, 0, false
@@ -57,7 +57,7 @@ func (w *Worker) eligible(id int, from state.View) (objectKey, uint64, bool) {
 			if !w.after.Present() {
 				return objectKey{}, 0, false
 			}
-			a = w.after.Read()[d.Slot]
+			a = w.destination(d.Slot)
 		}
 		if a.Temporary() {
 			return objectKey{}, 0, false

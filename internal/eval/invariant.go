@@ -15,7 +15,7 @@ type invariantCache struct {
 
 func (w *Worker) memoizedInvariant(id int, from state.View, slot int) (bool, error) {
 	c := &w.exec.invariant
-	ordinal, ok := w.Pool.Ordinal(from[slot])
+	ordinal, ok := w.Pool.Ordinal(w.current(from, slot))
 	if !ok || ordinal >= len(c.passed)*64 {
 		return w.predicate(id, from)
 	}

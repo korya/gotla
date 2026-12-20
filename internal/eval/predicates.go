@@ -42,6 +42,8 @@ func (w *Worker) projected(id int, from state.View, slot uint16) (bool, error) {
 	saved := &e.results[key]
 	if saved.slot == slot && saved.x == x && saved.y == y {
 		w.poll()
+		// This table does not record which source slots were read.
+		w.reads |= sourceReads
 		return saved.result, nil
 	}
 	ok, err := w.predicateTest(id, from, false)

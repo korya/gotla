@@ -158,6 +158,15 @@ type EdgeBatch interface {
 	End()
 }
 
+// A labelBatch may reuse results across vertices during one Label call.
+// It fills zeroed slices in column order. Begin and End still bracket
+// real edges only. Stutters and lookup order remain graph responsibilities.
+type labelBatch interface {
+	PrepareLabels(*p.Temporal, int) bool
+	LabelState(state.View, []bool, []bool) error
+	LabelEdge(state.View, []bool) error
+}
+
 type Evaluator struct {
 	Batch     EdgeBatch // optional alternative to Occurs
 	Lookup    func(state.ID) (state.View, error)
@@ -211,6 +220,10 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 	for _, index := range t.RequiredOnLoop {
 		g.stutter[index] = true
 	}
+	batch, _ := e.Batch.(labelBatch)
+	if batch != nil && !batch.PrepareLabels(t, g.Size()) {
+		batch = nil
+	}
 	var row state.View
 	for j := range g.Size() {
 		if err := ctx.Err(); err != nil {
@@ -224,23 +237,29 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 		}
 		row = append(row[:0], borrowed...)
 		facts := g.Facts(id)
-		for k, test := range t.Predicates {
-			if facts.True[k], err = e.Predicate(test, row); err != nil {
+		if batch != nil {
+			if err = batch.LabelState(row, facts.True, facts.Enabled); err != nil {
 				return err
 			}
-		}
-		for k, a := range t.Actions {
-			if a.OccurrenceOnly {
-				continue
+		} else {
+			for k, test := range t.Predicates {
+				if facts.True[k], err = e.Predicate(test, row); err != nil {
+					return err
+				}
 			}
-			// A changing successor proves enabledness. The converse fails
-			// when constraints exclude a successor. Probe uncertain rows.
-			if a.FullNext && v.first+1 < v.end && g.edges.At(v.first+1).to != id {
-				facts.Enabled[k] = true
-				continue
-			}
-			if facts.Enabled[k], err = e.Enabled(a, row); err != nil {
-				return err
+			for k, a := range t.Actions {
+				if a.OccurrenceOnly {
+					continue
+				}
+				// A changing successor proves enabledness. The converse fails
+				// when constraints exclude a successor. Probe uncertain rows.
+				if a.FullNext && v.first+1 < v.end && g.edges.At(v.first+1).to != id {
+					facts.Enabled[k] = true
+					continue
+				}
+				if facts.Enabled[k], err = e.Enabled(a, row); err != nil {
+					return err
+				}
 			}
 		}
 		// Empty adjacency lists still permit indefinite stuttering.
@@ -253,14 +272,14 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 		if len(t.Actions) == 0 {
 			continue
 		}
-		if err := g.labelEdges(ctx, t, e, id, v, row); err != nil {
+		if err := g.labelEdges(ctx, t, e, batch, id, v, row); err != nil {
 			return err
 		}
 	}
 	return ctx.Err()
 }
 
-func (g *Graph) labelEdges(ctx context.Context, t *p.Temporal, e Evaluator, id state.ID, v *vertex, row state.View) error {
+func (g *Graph) labelEdges(ctx context.Context, t *p.Temporal, e Evaluator, batch labelBatch, id state.ID, v *vertex, row state.View) error {
 	if e.Batch != nil {
 		e.Batch.Begin(row)
 		defer e.Batch.End()
@@ -284,6 +303,12 @@ func (g *Graph) labelEdges(ctx context.Context, t *p.Temporal, e Evaluator, id s
 			if err != nil {
 				return err
 			}
+		}
+		if batch != nil {
+			if err = batch.LabelEdge(dst, taken); err != nil {
+				return err
+			}
+			continue
 		}
 		for k, a := range t.Actions {
 			if a.FullNext && edge.to != id {
