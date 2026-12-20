@@ -12,6 +12,7 @@ import (
 func (a *analysis) actions() {
 	c := a.plan.Program
 	a.budget = 16 * len(c.Code)
+	a.scalarActions()
 	for pc, i := range c.Flow {
 		if pc%256 == 0 && a.ctx.Err() != nil {
 			return
@@ -65,11 +66,15 @@ func (a *analysis) subsetGuard(b p.Bound, id int) bool {
 }
 
 // Each consecutive Split queues one alternative. The fallthrough after
-// the last Split is the first arm. Every arm must begin with a reset and
-// the same pure lookup. A partial table could skip a valid successor.
+// the last Split is the first arm. Every arm must test the same scalar or
+// indexed variable against a distinct literal. A partial table could skip a valid successor.
 func (a *analysis) actionTable(start, slot int) (p.ActionTable, bool) {
 	c := a.plan.Program
 	t := p.ActionTable{Slot: slot, Variable: -1}
+	prefix := p.Reset
+	if slot == p.ScalarAction {
+		prefix = p.Mark
+	}
 	for pc := start; pc < len(c.Flow); pc++ {
 		if pc%256 == 0 && a.ctx.Err() != nil {
 			return t, false
@@ -79,7 +84,7 @@ func (a *analysis) actionTable(start, slot int) (p.ActionTable, bool) {
 		if split {
 			arm = c.Flow[pc].A
 		}
-		if arm < pc || arm >= len(c.Flow)-1 || c.Flow[arm].Op != p.Reset || c.Flow[arm+1].Op != p.Guard {
+		if arm < pc || arm >= len(c.Flow)-1 || c.Flow[arm].Op != prefix || c.Flow[arm+1].Op != p.Guard {
 			return t, false
 		}
 		eq := c.Code[c.Flow[arm+1].B]
@@ -87,11 +92,20 @@ func (a *analysis) actionTable(start, slot int) (p.ActionTable, bool) {
 			return t, false
 		}
 		read, label := c.Code[eq.A], c.Code[eq.B]
-		if read.Op != p.Apply || read.Path != p.CurrentLocal || c.Code[read.B].A != slot ||
-			label.Op != p.Literal || label.Effect || value.KindOf(label.Value) != value.Text {
+		if read.Effect || label.Op != p.Literal || label.Effect || value.KindOf(label.Value) != value.Text {
 			return t, false
 		}
-		variable := c.Code[read.A].A
+		variable := read.A
+		if slot == p.ScalarAction {
+			if read.Op != p.Current {
+				return t, false
+			}
+		} else {
+			if read.Op != p.Apply || read.Path != p.CurrentLocal || c.Code[read.B].A != slot {
+				return t, false
+			}
+			variable = c.Code[read.A].A
+		}
 		if t.Variable < 0 {
 			t.Variable = variable
 			t.Targets = make(map[value.Word]int)
@@ -105,4 +119,13 @@ func (a *analysis) actionTable(start, slot int) (p.ActionTable, bool) {
 		}
 	}
 	return t, false
+}
+
+func (a *analysis) scalarActions() {
+	c := a.plan.Program
+	if c.Next >= 0 && c.Next < len(c.Flow) && c.Flow[c.Next].Op == p.Split {
+		if table, ok := a.actionTable(c.Next, p.ScalarAction); ok {
+			a.plan.Actions = map[int]p.ActionTable{c.Next: table}
+		}
+	}
 }

@@ -80,18 +80,6 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 			panic(fault{err})
 		}
 		return value.True
-	case p.Conditional:
-		args := w.code.Args[i.A:i.B]
-		for len(args) > 1 {
-			if w.yes(args[0], from) {
-				return w.get(args[1], from)
-			}
-			args = args[2:]
-		}
-		if len(args) == 0 {
-			w.bad(id, "no matching CASE arm")
-		}
-		return w.get(args[0], from)
 	case p.Implies:
 		return value.Bool(!w.yes(i.A, from) || w.yes(i.B, from))
 	case p.Equivalent:

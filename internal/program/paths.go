@@ -15,6 +15,7 @@ const (
 	CompareFieldLiteral
 	CompareFieldLocal
 	CompareLookupLiteral
+	CompareLookupEmptySet
 	CompareLiteral
 	FilterFields
 	FilterRelation

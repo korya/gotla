@@ -75,3 +75,50 @@ func BenchmarkActionTables(b *testing.B) {
 		}
 	}
 }
+
+func scalarActions() *p.Program {
+	return &p.Program{
+		Variables: []string{"pc", "other"},
+		Code:      []p.Instr{{Op: p.Current}, {Value: value.String(0)}, {Value: value.String(1)}, {Op: p.Equal, B: 1}, {Op: p.Equal, B: 2}},
+		Flow:      []p.Instr{{Op: p.Split, A: 4}, {Op: p.Mark, A: 1}, {Op: p.Guard, B: 3}, {Op: p.Emit}, {Op: p.Mark, A: 2}, {Op: p.Guard, B: 4}, {Op: p.Emit}},
+	}
+}
+
+func TestScalarActions(t *testing.T) {
+	c := scalarActions()
+	plan, err := Analyze(t.Context(), c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	table := plan.Actions[0]
+	if table.Slot != p.ScalarAction || table.Variable != 0 || len(table.Targets) != 2 || table.Targets[value.String(0)] != 1 || table.Targets[value.String(1)] != 4 {
+		t.Fatal(table)
+	}
+	for name, edit := range map[string]func(*p.Program){
+		"duplicate":               func(c *p.Program) { c.Code[2] = c.Code[1] },
+		"different variable":      func(c *p.Program) { c.Code[4].A = len(c.Code); c.Code = append(c.Code, p.Instr{Op: p.Current, A: 1}) },
+		"impure guard":            func(c *p.Program) { c.Code[3].Effect = true },
+		"assignment before guard": func(c *p.Program) { c.Flow[2].Op = p.Bind },
+		"post state":              func(c *p.Program) { c.Code[0].Op = p.After },
+		"not next":                func(c *p.Program) { c.Next = 1 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := scalarActions()
+			edit(c)
+			plan, err := Analyze(t.Context(), c)
+			if err != nil || len(plan.Actions) != 0 {
+				t.Fatal(err, plan)
+			}
+		})
+	}
+}
+
+func BenchmarkScalarActions(b *testing.B) {
+	c := scalarActions()
+	for b.Loop() {
+		plan, err := Analyze(b.Context(), c)
+		if err != nil || len(plan.Actions) != 1 {
+			b.Fatal(err, plan)
+		}
+	}
+}

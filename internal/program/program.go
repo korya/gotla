@@ -254,8 +254,11 @@ type Plan struct {
 	Guards        map[int][]GuardArm // indexed by existential expression
 }
 
-// ActionTable selects an existing arm by the string at variable[slot].
-// Targets point to the original argument reset, before the guard.
+// ScalarAction selects by the variable itself instead of an indexed lookup.
+const ScalarAction = -1
+
+// ActionTable selects one disjoint arm by its leading string guard.
+// Scalar targets start at Mark. Indexed targets start at Reset.
 type ActionTable struct {
 	Variable, Slot int
 	Targets        map[value.Word]int

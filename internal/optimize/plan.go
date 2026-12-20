@@ -15,10 +15,14 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 		return nil, err
 	}
 	plan := &p.Plan{Program: code, DirectSets: true}
+	a := analysis{ctx: ctx, original: code, plan: plan, budget: 16 * len(code.Code)}
 	if !code.Composite && code.Locals == 0 {
+		a.scalarActions()
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		return plan, nil
 	}
-	a := analysis{ctx: ctx, original: code, plan: plan, budget: 16 * len(code.Code)}
 	a.recursion()
 	a.functions()
 	if err := ctx.Err(); err != nil {
