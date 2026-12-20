@@ -56,11 +56,27 @@ func TestEdgeBatch(t *testing.T) {
 	if b.from != nil || w.exec.source != nil {
 		t.Fatal("source retained")
 	}
+	before := *w.exec.results
+	b.Begin(from)
+	b.End()
+	if *w.exec.results != before {
+		t.Fatal("empty batch cleared predicate cache")
+	}
 	from[0] = value.False
 	b.Begin(from)
 	defer b.End()
-	if ok, err := b.Check(0, a, to); err != nil || !ok {
+	if ok, err := b.Check(256, a, to); err != nil || !ok {
 		t.Fatal("stale source", ok, err)
+	}
+	// An unrelated slot must survive later lookups in this batch.
+	marker := answer{slot: 2}
+	var slot int
+	if w.exec.results[slot].slot != 0 {
+		slot++
+	}
+	w.exec.results[slot] = marker
+	if ok, err := b.Check(0, a, to); err != nil || !ok || w.exec.results[slot] != marker {
+		t.Fatal("repeated clear", ok, err)
 	}
 }
 
@@ -95,6 +111,26 @@ func TestEdgeDestinations(t *testing.T) {
 }
 
 func TestEdgeFault(t *testing.T) {
+	t.Run("first predicate", func(t *testing.T) {
+		w := sourcePredicateWorker()
+		w.code.Code[2] = p.Instr{Op: p.Probe, TestSlot: 1}
+		batch := NewEdgeBatch(w)
+		batch.Begin(state.View{value.True})
+		defer batch.End()
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		w.Context = ctx
+		action := p.FairAction{Occurs: 2}
+		to := state.View{value.False}
+		if _, err := batch.Check(256, action, to); !errors.Is(err, context.Canceled) || *w.exec.results != [256]answer{} {
+			t.Fatal("cached failed evaluation", err)
+		}
+		w.Context = t.Context()
+		if ok, err := batch.Check(256, action, to); err != nil || !ok {
+			t.Fatal(ok, err)
+		}
+	})
+
 	w := pairWorker()
 	w.code.Code[2].B = 3
 	w.code.Code[3] = p.Instr{Op: p.Probe, B: int(p.After)}
@@ -114,7 +150,7 @@ func TestEdgeFault(t *testing.T) {
 }
 
 func BenchmarkEdgeBatch(b *testing.B) {
-	for _, name := range []string{"setup", "hit", "destination"} {
+	for _, name := range []string{"setup", "first", "hit", "destination"} {
 		b.Run(name, func(b *testing.B) {
 			w := sourcePredicateWorker()
 			batch := NewEdgeBatch(w)
@@ -130,6 +166,16 @@ func BenchmarkEdgeBatch(b *testing.B) {
 			if name == "setup" {
 				for b.Loop() {
 					batch.Begin(from)
+					batch.End()
+				}
+				return
+			}
+			if name == "first" {
+				for b.Loop() {
+					batch.Begin(from)
+					if ok, err := batch.Check(256, action, to); err != nil || ok {
+						b.Fatal(ok, err)
+					}
 					batch.End()
 				}
 				return

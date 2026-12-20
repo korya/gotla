@@ -32,6 +32,12 @@ func (w *Worker) projected(id int, from state.View, slot uint16) (bool, error) {
 			return w.predicateTest(id, from, false)
 		}
 	}
+	// Only eligible lookups need a clean table. Reset before evaluating
+	// the predicate, which can itself perform another lookup.
+	if e.pendingClear {
+		clear(e.results[:])
+		e.pendingClear = false
+	}
 	key := uint8((uint64(x)*0x9e3779b97f4a7c15+uint64(y)*0x517cc1b727220a95)>>56 + uint64(slot))
 	saved := &e.results[key]
 	if saved.slot == slot && saved.x == x && saved.y == y {
@@ -52,7 +58,7 @@ func (w *Worker) beginSource(from state.View) bool {
 	if e == nil || e.results == nil || len(from) == 0 {
 		return false
 	}
-	clear(e.results[:])
+	e.pendingClear = true
 	e.source = &from[0]
 	return true
 }

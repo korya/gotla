@@ -20,13 +20,14 @@ type execution struct {
 	unary map[int]unarySite
 	fast  *[512]memoEntry
 
-	results   *[256]answer
-	source    *value.Word
-	plan      *p.Plan
-	functions []value.Word
-	active    bool
-	hints     *[64]int
-	calls     map[callKey]value.Word
+	results      *[256]answer
+	source       *value.Word
+	plan         *p.Plan
+	functions    []value.Word
+	active       bool
+	pendingClear bool
+	hints        *[64]int
+	calls        map[callKey]value.Word
 }
 
 func NewPlanned(plan *p.Plan) *Worker {
