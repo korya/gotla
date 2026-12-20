@@ -85,12 +85,28 @@ func BenchmarkSourcePredicate(b *testing.B) {
 func TestSourcePredicateCache(t *testing.T) {
 	w := sourcePredicateWorker()
 	row := state.View{value.True}
-	for _, x := range []value.Word{value.True, value.False, value.True} {
+	for index, x := range []value.Word{value.True, value.False, value.True} {
+		if index > 0 {
+			// Expanding a source without a cache lookup must leave the table untouched.
+			before := *w.exec.results
+			if err := w.Next(t.Context(), row, func(state.ActionID, state.View) error { return nil }); err != nil {
+				t.Fatal(err)
+			}
+			if before == [256]answer{} || *w.exec.results != before {
+				t.Fatal("unused expansion changed predicate cache")
+			}
+		}
 		// Reuse the same slice for a different source each time.
 		row[0] = x
 		seen := false
 		err := w.Next(t.Context(), row, func(_ state.ActionID, to state.View) error {
 			seen = true
+			// A different source bypasses the cache even with a target present.
+			before := *w.exec.results
+			w.locals[0] = x
+			if ok, err := w.Pair(2, state.View{x}, to); err != nil || !ok || *w.exec.results != before {
+				t.Fatal("bypass changed predicate cache", ok, err)
+			}
 			for _, arg := range []value.Word{value.True, value.True, value.False} {
 				w.locals[0] = arg
 				if ok, err := w.Pair(2, row, to); err != nil || ok != (x == arg) {

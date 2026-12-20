@@ -13,6 +13,7 @@ import (
 
 	"github.com/korya/gotla/internal/eval"
 	"github.com/korya/gotla/internal/optimize"
+	"github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/state"
 	"github.com/korya/gotla/internal/temporal"
 	"github.com/korya/gotla/internal/testbinary"
@@ -696,20 +697,29 @@ Live == []<>(x = x)`, "Probe.tla", 4, incompatible},
 // All three states share one lookup buffer. At each source one binding
 // fails before reading the target. The other can match only one edge.
 func TestTemporalEdgeLabels(t *testing.T) {
+	t.Run("simple", func(t *testing.T) { checkEdgeLabels(t, "x # i", false) })
+	// Make the same source comparison large enough for predicate reuse.
+	t.Run("cached", func(t *testing.T) { checkEdgeLabels(t, "(x + 1 + 1 + 1) # (i + 3)", true) })
+}
+
+func checkEdgeLabels(t *testing.T, guard string, cached bool) {
 	c := stage(t, "")
-	c.write("Probe.tla", `---- MODULE Probe ----
+	c.write("Probe.tla", fmt.Sprintf(`---- MODULE Probe ----
 EXTENDS Naturals
 VARIABLE x
 Next == x' \in 0..2
-A(i) == x # i /\ x' = i
+A(i) == %s /\ x' = i
 Spec == x = 0 /\ [][Next]_x /\ (\A i \in 0..2: SF_x(A(i)))
 Live == []<>(x = 0)
-====`)
+====`, guard))
 	c.write("Probe.cfg", "SPECIFICATION Spec\nPROPERTY Live\n")
 	code := compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg"))
 	plan, err := optimize.Analyze(t.Context(), code)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if cached && !slices.ContainsFunc(plan.Program.Code, func(i program.Instr) bool { return i.Op == program.NotEqual && i.TestSlot != 0 }) {
+		t.Fatal("source comparison has no predicate cache slot")
 	}
 	for _, planned := range []bool{false, true} {
 		w := eval.New(code)
