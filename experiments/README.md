@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [automatic fairness comparison](milestone-6.5/generated-fairness/README.md) measures the effect of reusing generated transitions on liveness checks and safety controls.
+
 The [interpreter experiments](milestone-6.5/interpreter-reuse/README.md) compare temporal reuse, incremental invariant checks and action dispatch independently and together against master and Manyan. The [integrated comparison](milestone-6.5/interpreter-reuse/integrated.md) repeats the measurements after implementation.
 
 The [TLC survey](milestone-6.5/results.md) covers 188 public configurations. The [latest recheck](milestone-6.5/recheck-33/refresh.md) explains which comparisons remain open and includes CPU time, elapsed time and peak memory for each trial.
