@@ -35,6 +35,7 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 	a.dependencies()
 	a.choices()
 	a.threadJumps()
+	a.invariantMemo()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

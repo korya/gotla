@@ -78,6 +78,7 @@ type Pool struct {
 	normalized   []Word
 	index        valueIndex
 	relations    *relationIndex
+	revision     uint64
 }
 
 // BorrowedSince reports whether resetting to mark would invalidate v.
@@ -91,6 +92,20 @@ func (p *Pool) Reset(n int) { p.scratch = p.scratch[:n] }
 
 // ScratchWords counts reserved payload capacity, including reusable entries.
 func (p *Pool) ScratchWords() int { return p.scratchWords }
+
+// Revision changes when a rollback frees retained ordinals for reuse.
+func (p *Pool) Revision() uint64 { return p.revision }
+
+// Ordinal returns the exact index of a retained composite in this pool.
+// A borrowed value can have an index if Keep already promoted it.
+// Cache users must invalidate on a change of pool or Revision.
+func (p *Pool) Ordinal(x Word) (int, bool) {
+	x = p.canonical(x)
+	if x.Temporary() || KindOf(x) < Set {
+		return 0, false
+	}
+	return stableIndex(x), true
+}
 
 func (p *Pool) Retained() int { return p.kept.Len() }
 
@@ -367,6 +382,7 @@ func (p *Pool) Rollback(n int) {
 	if p.updates != nil {
 		clear(p.updates[:])
 	}
+	p.revision++
 	if p.relations != nil {
 		p.relations.rollback(n)
 	}

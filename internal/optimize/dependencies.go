@@ -258,3 +258,24 @@ func (a *analysis) guards(id int, i p.Instr) {
 	}
 	a.plan.Guards[id] = arms
 }
+
+// Spend at most one bitset on the first sufficiently expensive invariant
+// with exactly one current-state input. The dependency walk rejects effects,
+// recursion and unknown operations even in branches not yet reached.
+func (a *analysis) invariantMemo() {
+	c := a.plan.Program
+	if !c.Composite || c.Effects || len(c.View) != 0 || c.ComputedView != nil || len(c.Symmetry) != 0 {
+		return
+	}
+	a.budget = 32 * len(c.Code)
+	for index, r := range c.Invariants {
+		if a.budget <= 0 || index%128 == 0 && a.ctx.Err() != nil {
+			return
+		}
+		in, ok := a.inputs(r.Expr, true, 192, 10)
+		if ok && in.Count == 1 && in.Keys[0].Op == p.Current {
+			a.plan.InvariantMemo = &p.InvariantMemo{Expr: r.Expr, Variable: in.Keys[0].Slot}
+			return
+		}
+	}
+}

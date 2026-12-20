@@ -9,6 +9,7 @@ import (
 // All mutable state belongs to one worker, including lookup hints. The
 // plan and the program it describes can be shared by independent workers.
 type execution struct {
+	invariant    invariantCache
 	recursion    *recursiveMemo
 	objects      []objectEntry
 	pairChoices  []choiceResult
