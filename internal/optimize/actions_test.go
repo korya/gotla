@@ -122,3 +122,21 @@ func BenchmarkScalarActions(b *testing.B) {
 		}
 	}
 }
+func TestThreadJumps(t *testing.T) {
+	c := processActions()
+	// A chain before a mark must stop at the mark. Preserve back edges.
+	c.Flow = []p.Instr{{Op: p.Jump, A: 1}, {Op: p.Jump, A: 2}, {Op: p.Jump, A: 3}, {Op: p.Mark, A: 4}, {Op: p.Jump, A: 1}}
+	original := slices.Clone(c.Flow)
+	plan, err := Analyze(t.Context(), c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := slices.Clone(original)
+	want[0].A, want[1].A = 3, 3
+	if !slices.Equal(c.Flow, original) || !slices.Equal(plan.Program.Flow, want) {
+		t.Fatal(c.Flow, plan.Program.Flow)
+	}
+	if plan.Program.Code[3].Path != p.CurrentLocal {
+		t.Fatal("lost earlier code rewrites")
+	}
+}

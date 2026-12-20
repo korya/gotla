@@ -329,10 +329,7 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 		pc++
 		switch i.Op {
 		case p.Reset:
-			clear(w.saved[i.A:i.B])
-			if w.code.PostArgs {
-				clear(w.postSaved[i.A:i.B])
-			}
+			w.resetArguments(i)
 		case p.Branch:
 			ok, e := w.test(i.B, from)
 			if e != nil {
@@ -373,7 +370,7 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			}
 			goto resume
 		case p.Split:
-			// Keep the original guard and all work after it. A missing key,
+			// A hit proves the indexed equality. A missing key,
 			// unexpected label or type error must follow the ordinary path.
 			if w.exec != nil && w.exec.plan.Actions != nil && from != nil && !w.post && !w.enabling {
 				if table, ok := w.exec.plan.Actions[pc-1]; ok {
@@ -382,7 +379,15 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 						label, found = w.Pool.Lookup(label, w.locals[table.Slot])
 					}
 					if target, hit := table.Targets[label]; found && hit {
-						pc = target
+						if table.Slot == p.ScalarAction {
+							// Execute the original Mark so traces retain the selected label.
+							pc = target
+							continue
+						}
+						// The arm starts with Reset and the exact Guard
+						// proved by the lookup. Preserve the argument scope.
+						w.resetArguments(w.code.Flow[target])
+						pc = target + 2
 						continue
 					}
 				}
@@ -393,6 +398,14 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 		case p.Mark:
 			action = state.ActionID(i.A)
 		case p.Bind:
+			// Copy direct reads such as UNCHANGED. Repeated assignments
+			// still check equality and enabledness still tracks reads.
+			if x := w.code.Code[i.B]; x.Op == p.Current && from != nil && !w.post && !w.enabling && !w.set[i.A] {
+				w.row[i.A] = from[x.A]
+				w.set[i.A] = true
+				w.undo = append(w.undo, i.A)
+				continue
+			}
 			v, err := w.expr(i.B, from)
 			if err != nil {
 				return err
