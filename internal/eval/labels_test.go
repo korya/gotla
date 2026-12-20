@@ -231,3 +231,39 @@ func BenchmarkLabelReuse(b *testing.B) {
 		batch.End()
 	}
 }
+
+// Both a direct local lookup and a cached invariant can satisfy a temporal
+// predicate without visiting the normal Current instruction. The label must
+// still depend on the mapping, including after a memo hit.
+func TestLabelOptimizedReads(t *testing.T) {
+	for _, memo := range []bool{false, true} {
+		plan := invariantPlan()
+		c := plan.Program
+		c.Locals = 1
+		c.Variables = append(c.Variables, "other")
+		if !memo {
+			c.Code[1] = p.Instr{Op: p.Local}
+			c.Code[2].Path = p.CurrentLocal
+			plan.InvariantMemo = nil
+		}
+		w := NewPlanned(plan)
+		w.locals[0] = value.Int(1)
+		b := NewEdgeBatch(w)
+		m := &p.Temporal{Predicates: []p.StatePredicate{{Expr: 3}}, Actions: make([]p.FairAction, 2)}
+		if !b.PrepareLabels(m, 256) {
+			t.Fatal("expected label reuse")
+		}
+		row := state.View{0, w.Pool.Keep(w.Pool.Tuple([]value.Word{value.True})), 0}
+		if ok, err := w.Predicate(3, row); err != nil || !ok {
+			t.Fatal(ok, err)
+		}
+		var truth [1]bool
+		if err := b.LabelState(row, truth[:], nil); err != nil || !truth[0] || b.labels.masks[0] != 2 {
+			t.Fatal("missing mapping read", memo, truth, err, b.labels.masks[0])
+		}
+		row[1] = w.Pool.Keep(w.Pool.Tuple([]value.Word{value.False}))
+		if err := b.LabelState(row, truth[:], nil); err != nil || truth[0] {
+			t.Fatal("stale label", memo, truth, err)
+		}
+	}
+}
