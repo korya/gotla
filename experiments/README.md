@@ -14,7 +14,7 @@ The [visited-state index experiments](milestone-6.5/visited-index/README.md) com
 
 The [predicate cache comparison](milestone-6.5/deferred-predicate-clearing/production.md) measures the cost of clearing only on first use across five public workloads.
 
-For performance, compare the [v0.3.0 Mac release](milestone-6/results.md#v030) and the [development build after the storage changes](milestone-6.5/retention/compact-tables/production.md#full-reference-comparison) against their respective Manyan baselines. The [Milestone 4.5 comparison](milestone-4.5/interpreter-results.md) documents the earlier interpreter work.
+For performance, compare the [v0.4.0 Mac release](milestone-6/results.md#v040) and the [development build after the storage changes](milestone-6.5/retention/compact-tables/production.md#full-reference-comparison) against their respective Manyan baselines. The [Milestone 4.5 comparison](milestone-4.5/interpreter-results.md) documents the earlier interpreter work.
 
 Use the reports below to trace a design decision to the experiments that informed it. Earlier reports retain their original baselines and acceptance limits. The [product requirements](../docs/product.md#tla-006-performance) define the current release criteria.
 

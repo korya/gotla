@@ -1,6 +1,6 @@
 # gotla release checks
 
-See [v0.3.0](#v030) for the current release results.
+See [v0.4.0](#v040) for the current release results.
 
 ## v0.1.0 prerelease
 
@@ -216,4 +216,70 @@ The release targets Apple Silicon. Linux and Windows builds for x86-64 and ARM64
 
 Use `gotla validate` to load modules and resolve names. Use `gotla check` for finite safety, deadlock, liveness and fairness checks. See the [compatibility limits](../../docs/development.md#compatibility-limits).
 
-Qualification is pending. The release report will record the tested revision, measurements and download checks.
+The [v0.4.0 release](https://github.com/korya/gotla/releases/tag/v0.4.0) has two approved verification gaps. We could not test first launch on a dedicated clean Mac. The publisher checked its own manifest before upload. We compared the public downloads with the rehearsal after publication.
+
+The Mac executable has an ad hoc signature. It lacks Developer ID signing and Apple notarization.
+
+### v0.4.0 qualification
+
+[CI](https://github.com/korya/gotla/actions/runs/50672563479) passed the Intel Mac package checks and public comparisons on [`8640f56`](https://github.com/korya/gotla/commit/8640f56993619708cdb3ba162f4d6941246d27de). The [rehearsal](https://github.com/korya/gotla/actions/runs/50672855835) cross-compiled all five archives on Ubuntu with Go 1.27.5.
+
+Each target passed four native smoke cases. Linux x86-64 and Apple Silicon also ran the offline acceptance suite. We extracted the rehearsed Mac executable for the local checks below.
+
+| Local check on Apple Silicon | Result |
+| --- | --- |
+| Signature and metadata | Ad hoc signature verified, v0.4.0, clean revision `8640f56` |
+| Front end | 88 trials, zero gaps |
+| Reference correctness | 228 trials, zero gaps |
+| Acceptance | 82/82 offline and 90/90 full, with overlapping cases |
+| Performance | 80 valid trials. Offline replay confirmed all eight decisions. |
+
+A separate clean build of the same revision matched all 111 conclusive verdicts in the [frozen survey](../milestone-6.5/extended/summary.md). All 188 classifications matched the earlier report. Of the 111 matches, 110 have independent verification. The original random graph inputs were unavailable. The separate deterministic graph control passed.
+
+### v0.4.0 performance
+
+The packaged Mac executable met both [TLA-006 limits](../../docs/product.md#tla-006-performance) on all four safety workloads. It finished faster than Manyan on three workloads. EWD840 took 9.5% longer. Peak RSS was higher on all four workloads, reaching 2.40 times Manyan’s on Private 2.
+
+Each figure is the median of five launches on an Apple M4 Max. Each tool used one worker. The harness rotated tool order and included startup time. CPU time combines user and system time. The comparison used Manyan 0.23.0, everystate 0.4.6 and TLC 2.19. The shared Mac had a median of 61% idle CPU during the run.
+
+| Workload | Tool | CPU (ms) | Elapsed (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| EWD840 | gotla | 7.449 | 8.350 | 6.766 |
+| EWD840 | Manyan | 6.215 | 7.623 | 4.406 |
+| EWD840 | everystate | 8.002 | 9.190 | 12.484 |
+| EWD840 | TLC | 1,132.455 | 746.420 | 266.375 |
+| MCPaxosTiny | gotla | 149.299 | 149.943 | 10.219 |
+| MCPaxosTiny | Manyan | 161.458 | 165.034 | 7.203 |
+| MCPaxosTiny | everystate | 346.052 | 348.789 | 14.750 |
+| MCPaxosTiny | TLC | 3,006.899 | 1,703.862 | 910.031 |
+| Private 1 | gotla | 4,527.048 | 4,538.370 | 14.656 |
+| Private 1 | Manyan | 8,249.904 | 8,308.992 | 6.297 |
+| Private 1 | everystate | 29,576.386 | 29,739.105 | 17.188 |
+| Private 1 | TLC | 64,081.745 | 64,951.902 | 10,187.984 |
+| Private 2 | gotla | 3,624.982 | 3,656.187 | 14.781 |
+| Private 2 | Manyan | 5,053.399 | 5,080.366 | 6.156 |
+| Private 2 | everystate | 17,048.174 | 17,210.163 | 17.125 |
+| Private 2 | TLC | 28,413.612 | 28,402.314 | 10,169.797 |
+
+### Comparison with v0.3.0
+
+We compared the published v0.3.0 Mac executable with a source build of the v0.4.0 revision and Manyan 0.23.0. Each tool used one worker for five rotating rounds on a shared Apple M4 Max. The last round overlapped local smoke tests. The packaged performance comparison ran separately.
+
+Each cell gives median CPU ms / elapsed ms / peak RSS MiB. Small differences can reflect background load.
+
+| Workload | v0.3.0 | v0.4.0 source | Manyan | CPU vs v0.3.0 |
+| --- | ---: | ---: | ---: | ---: |
+| EWD840 | 6.892 / 8.117 / 6.531 | 7.039 / 8.383 / 6.719 | 5.217 / 7.191 / 4.406 | +2.1% |
+| MCPaxosTiny | 152.807 / 163.947 / 10.156 | 153.234 / 155.908 / 10.266 | 162.368 / 166.996 / 7.234 | +0.3% |
+| Private 1 | 10,001.787 / 10,065.232 / 14.031 | 4,597.760 / 4,647.119 / 14.594 | 8,296.505 / 8,401.946 / 6.281 | -54.0% |
+| Private 2 | 5,689.505 / 5,724.562 / 13.984 | 3,723.952 / 3,931.910 / 14.516 | 5,157.607 / 5,263.404 / 6.125 | -34.5% |
+
+### v0.4.0 downloads
+
+The [publisher](https://github.com/korya/gotla/actions/runs/50675497485) rebuilt the archives from the annotated tag. All five public ZIPs and both checksum files matched the rehearsal byte for byte. We verified each executable’s platform and embedded revision. The downloaded Mac binary passed all 11 README commands and the exit status checks from 0 through 4.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `gotla_0.4.0_darwin_arm64.zip` | `24b009a55c001ec1860177f8e4b5848a40f9fe05a2d193c9afd18c6ef10eb902` |
+| `gotla` | `5353535f7529468da51ac525b6a67b4fa8c503fbfc284bd3e962191dd9b74b2b` |
+| [`SHA256SUMS-archives`](https://github.com/korya/gotla/releases/download/v0.4.0/SHA256SUMS-archives) | `56cfc04d37e2c99543ebc2e981f76f948d037986040b1d95ea2451ce687ecaf4` |
