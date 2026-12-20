@@ -1,0 +1,13 @@
+model,width,phase,calls,occupied,equal,unequal,longest_occupied_run
+Dijkstra,wide,lookup,205242,303869,139693,164176,28
+Dijkstra,wide,growth,65528,10642,0,10642,10
+Dijkstra,one,lookup,146018045,215142056,112729511,102412545,60
+Dijkstra,one,growth,33554424,5591222,0,5591222,16
+Substring,wide,lookup,1003914,790760,9838,780922,38
+Substring,wide,growth,1114096,186466,0,186466,13
+Substring,one,lookup,665489,365983,3,365980,41
+Substring,one,growth,131064,21782,0,21782,10
+bosco,wide,lookup,222243,292444,156694,135750,32
+bosco,wide,growth,65528,11000,0,11000,8
+bosco,one,lookup,29066524,44448575,27994054,16454521,45
+bosco,one,growth,2097144,349704,0,349704,14
