@@ -9,6 +9,7 @@
 
 ### Performance
 
+- Speed up large searches such as DijkstraMutex by skipping unnecessary comparisons with previously visited states.
 - Speed up state exploration when the checker can skip clearing an unused predicate cache.
 - Reduce peak memory on large searches such as DijkstraMutex by packing compatible states into one 64-bit word. Existing models and configurations need no changes.
 - Speed up liveness checks when several outgoing transitions repeat the same predicates or fairness checks. No model or configuration changes are needed.

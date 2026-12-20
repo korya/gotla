@@ -202,3 +202,94 @@ func TestStoreContract(t *testing.T) {
 		})
 	}
 }
+
+// Every key starts at the last bucket. Pairs share a full hash, and the
+// remaining keys differ only in the bits available to the tag.
+func TestIndexGrowth(t *testing.T) {
+	// Exercise large masks without allocating multi-gigabyte tables.
+	for bits := 4; bits <= 33; bits++ {
+		size := uint64(1) << bits
+		mask := int(size - 1)
+		if uint64(mask) != size-1 || mask < 0 {
+			break
+		}
+		id := uint32(min(size/2, uint64(1<<32-1)))
+		tag := indexTag(^uint64(0), mask)
+		if tag != ^uint32(mask) || (id|tag)&uint32(mask) != id {
+			t.Fatal(bits, id, tag)
+		}
+	}
+
+	s := New(t.Context(), 1, 32)
+	s.hash = func(v []value.Word) uint64 {
+		return (uint64(v[0]/2) << 56) | 0x00000030ffffffff
+	}
+	for i := 0; i < 32; i++ {
+		id, fresh, err := s.Intern(state.View{value.Word(i)})
+		if err != nil || !fresh || int(id) != i+1 {
+			t.Fatal(i, id, fresh, err)
+		}
+		// Growth moves bits 4 and 5 from the tag into the ID mask.
+		mask := len(s.slots) - 1
+		if first := s.slots[mask]; first != 1|(0x30&^uint32(mask)) {
+			t.Fatalf("size %d: first slot %#x", len(s.slots), first)
+		}
+		for j := 0; j <= i; j++ {
+			id, fresh, err := s.Intern(state.View{value.Word(j)})
+			if err != nil || fresh || int(id) != j+1 {
+				t.Fatal(i, j, id, fresh, err)
+			}
+		}
+	}
+	if _, _, err := s.Intern(state.View{32}); err != ErrCapacity {
+		t.Fatal(err)
+	}
+}
+
+func TestIndexCancellation(t *testing.T) {
+	for _, duringGrowth := range []bool{false, true} {
+		ctx, cancel := context.WithCancel(t.Context())
+		s := New(ctx, 1, 0)
+		s.hash = func([]value.Word) uint64 { return ^uint64(0) }
+		for i := range 512 {
+			if _, fresh, err := s.Intern(state.View{value.Word(i)}); err != nil || !fresh {
+				t.Fatal(i, err)
+			}
+		}
+		old := s.slots
+		snapshot := slices.Clone(old)
+		// Cancel after the entry check. During growth, interrupt a collision
+		// chain after rows have already been copied into the new index.
+		s.hash = func(v []value.Word) uint64 {
+			if !duringGrowth || v[0] == 300 {
+				cancel()
+			}
+			return ^uint64(0)
+		}
+		_, _, err := s.Intern(state.View{512})
+		cancel()
+		if err != context.Canceled || s.count != 512 || &old[0] != &s.slots[0] || !slices.Equal(s.slots, snapshot) {
+			t.Fatalf("growth=%t: %v, count %d", duringGrowth, err, s.count)
+		}
+	}
+}
+
+func BenchmarkTaggedCollisions(b *testing.B) {
+	s := New(b.Context(), 1, 0)
+	s.hash = func(v []value.Word) uint64 { return uint64(v[0])<<56 | 15 }
+	rows := make([][1]value.Word, 64)
+	for i := range rows {
+		rows[i][0] = value.Word(i)
+		if _, fresh, err := s.Intern(rows[i][:]); err != nil || !fresh {
+			b.Fatal(i, err)
+		}
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		for i := range rows {
+			if id, fresh, err := s.Intern(rows[i][:]); err != nil || fresh || int(id) != i+1 {
+				b.Fatal(i, id, err)
+			}
+		}
+	}
+}

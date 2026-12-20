@@ -22,7 +22,7 @@ type Store struct {
 	concreteWidth int // A projected key and its representative grow together.
 	limit         uint32
 	hash          func([]value.Word) uint64
-	slots         []state.ID
+	slots         []uint32 // Low bits hold the ID, high bits filter collisions. Zero is empty.
 	blocks        [][]value.Word
 	count         uint32
 }
@@ -31,7 +31,7 @@ func New(ctx context.Context, width int, limit uint32) *Store {
 	if limit == 0 {
 		limit = math.MaxUint32
 	}
-	return &Store{ctx: ctx, width: width, limit: limit, hash: value.Hash, slots: make([]state.ID, 16)}
+	return &Store{ctx: ctx, width: width, limit: limit, hash: value.Hash, slots: make([]uint32, 16)}
 }
 
 // Begin with 16 rows, double up to 4096, then use fixed size blocks.
@@ -62,37 +62,54 @@ func (s *Store) Lookup(id state.ID) (state.View, error) {
 	return s.row(id), nil
 }
 
-func (s *Store) find(slots []state.ID, v state.View) (int, error) {
-	mask := len(slots) - 1
-	at := int(s.hash(v)) & mask
-	for probes := 0; slots[at] != 0; probes++ {
-		if probes&255 == 0 && s.ctx.Err() != nil {
-			return 0, s.ctx.Err()
+// A table at most half full has enough low bits for every dense ID.
+// Use spare high bits for a hash filter. At 2^32 slots this becomes zero.
+func indexTag(hash uint64, mask int) uint32 { return uint32(hash>>32) &^ uint32(mask) }
+
+// find returns the decoded ID on a hit or the insertion position and ID zero.
+func (s *Store) find(v state.View, h uint64) (int, state.ID, error) {
+	mask := len(s.slots) - 1
+	at := int(h) & mask
+	tag := indexTag(h, mask)
+	for probes := 0; ; probes++ {
+		slot := s.slots[at]
+		if slot == 0 {
+			return at, 0, nil
 		}
-		if slices.Equal(s.row(slots[at]), v) {
-			break
+		if probes&255 == 0 && s.ctx.Err() != nil {
+			return 0, 0, s.ctx.Err()
+		}
+		if slot&^uint32(mask) == tag {
+			id := state.ID(slot & uint32(mask))
+			if slices.Equal(s.row(id), v) {
+				return at, id, nil
+			}
 		}
 		at = (at + 1) & mask
 	}
-	return at, nil
 }
 
 func (s *Store) grow() error {
 	if len(s.slots) > math.MaxInt/8 {
 		return ErrCapacity
 	}
-	next := make([]state.ID, 2*len(s.slots))
-	for i, id := range s.slots {
+	next := make([]uint32, len(s.slots)*2)
+	mask := len(next) - 1
+	// The rows are unique. Reinsert in discovery order without equality checks.
+	for i := uint32(0); i < s.count; i++ {
 		if i&255 == 0 && s.ctx.Err() != nil {
 			return s.ctx.Err()
 		}
-		if id != 0 {
-			at, err := s.find(next, s.row(id))
-			if err != nil {
-				return err
+		id := state.ID(i + 1)
+		h := s.hash(s.row(id))
+		at := int(h) & mask
+		for probes := 0; next[at] != 0; probes++ {
+			if probes&255 == 0 && s.ctx.Err() != nil {
+				return s.ctx.Err()
 			}
-			next[at] = id
+			at = (at + 1) & mask
 		}
+		next[at] = uint32(id) | indexTag(h, mask)
 	}
 	s.slots = next
 	return nil
@@ -105,11 +122,12 @@ func (s *Store) Intern(v state.View) (state.ID, bool, error) {
 	if err := s.ctx.Err(); err != nil {
 		return 0, false, err
 	}
-	at, err := s.find(s.slots, v)
+	h := s.hash(v)
+	at, id, err := s.find(v, h)
 	if err != nil {
 		return 0, false, err
 	}
-	if id := s.slots[at]; id != 0 {
+	if id != 0 {
 		return id, false, nil
 	}
 	if s.count >= s.limit {
@@ -119,7 +137,8 @@ func (s *Store) Intern(v state.View) (state.ID, bool, error) {
 		if err := s.grow(); err != nil {
 			return 0, false, err
 		}
-		at, err = s.find(s.slots, v)
+		// Growth changes both the starting bucket and the tag mask.
+		at, _, err = s.find(v, h)
 		if err != nil {
 			return 0, false, err
 		}
@@ -132,8 +151,8 @@ func (s *Store) Intern(v state.View) (state.ID, bool, error) {
 		s.blocks = append(s.blocks, make([]value.Word, size*s.width))
 	}
 	s.count++
-	id := state.ID(s.count)
+	id = state.ID(s.count)
 	copy(s.row(id), v)
-	s.slots[at] = id
+	s.slots[at] = uint32(id) | indexTag(h, len(s.slots)-1)
 	return id, true, nil
 }
