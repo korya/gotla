@@ -88,3 +88,52 @@ func BenchmarkActionDispatch(b *testing.B) {
 		})
 	}
 }
+
+func TestIndexedActionReset(t *testing.T) {
+	w := processWorker(true)
+	w.code.PostArgs = true
+	w.postSaved = []int{1}
+	w.saved[0] = true
+	for _, pc := range w.exec.plan.Actions[2].Targets {
+		w.code.Flow[pc].B = 1
+	}
+	row := state.View{w.Pool.Tuple([]value.Word{value.String(3), value.String(12)})}
+	count := 0
+	err := w.Next(t.Context(), row, func(_ state.ActionID, v state.View) error {
+		if w.saved[0] || w.postSaved[0] != 0 {
+			t.Fatal("dispatch skipped argument reset")
+		}
+		w.saved[0] = true
+		w.postSaved[0] = 1
+		count++
+		return nil
+	})
+	if err != nil || count != 2 {
+		t.Fatal(err, count)
+	}
+}
+
+func TestDirectBindBacktracking(t *testing.T) {
+	c := &p.Program{
+		Variables: []string{"x"}, Code: []p.Instr{{Op: p.Current}, {Value: value.Int(2)}},
+		Flow: []p.Instr{{Op: p.Split, A: 4}, {Op: p.Bind}, {Op: p.Bind, B: 1}, {Op: p.Emit}, {Op: p.Mark, A: 2}, {Op: p.Bind, B: 1}, {Op: p.Emit}},
+	}
+	w := New(c)
+	for _, x := range []int{1, 2} {
+		var actions []state.ActionID
+		err := w.Next(t.Context(), state.View{value.Int(x)}, func(a state.ActionID, v state.View) error {
+			if v[0] != value.Int(2) {
+				t.Fatal(v)
+			}
+			actions = append(actions, a)
+			return nil
+		})
+		want := []state.ActionID{2}
+		if x == 2 {
+			want = []state.ActionID{1, 2}
+		}
+		if err != nil || !slices.Equal(actions, want) || w.set[0] || len(w.undo) != 0 {
+			t.Fatal(err, x, actions)
+		}
+	}
+}

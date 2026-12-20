@@ -34,6 +34,7 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 	a.actions()
 	a.dependencies()
 	a.choices()
+	a.threadJumps()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -221,4 +222,32 @@ func closedLoop(c *p.Program, call p.Call, first int) bool {
 		}
 	}
 	return loop
+}
+
+// threadJumps visits forward targets before their callers. Keep instruction
+// addresses stable so existing action tables and trace locations remain valid.
+func (a *analysis) threadJumps() {
+	flow := a.plan.Program.Flow
+	copied := false
+	for pc := len(flow) - 1; pc >= 0; pc-- {
+		if pc%256 == 0 && a.ctx.Err() != nil {
+			return
+		}
+		j := flow[pc]
+		if j.Op != p.Jump || j.A <= pc || j.A >= len(flow) {
+			continue
+		}
+		target := flow[j.A]
+		if target.Op != p.Jump || target.A <= j.A || target.A >= len(flow) {
+			continue
+		}
+		if !copied {
+			view := *a.plan.Program
+			view.Flow = slices.Clone(flow)
+			flow = view.Flow
+			a.plan.Program = &view
+			copied = true
+		}
+		flow[pc].A = target.A
+	}
 }
