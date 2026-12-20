@@ -20,7 +20,8 @@ type compiler struct {
 	assuming     bool
 	finishing    bool
 	enabling     bool
-	specialized  bool // enclosing call has an operator substitution
+	projection   *r.Instance // instance whose variables already occupy projected slots
+	specialized  bool        // enclosing call has an operator substitution
 	definitions  map[*r.Symbol]int
 	effects      int
 	fixed        map[*r.Symbol]int

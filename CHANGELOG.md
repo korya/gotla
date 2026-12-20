@@ -7,6 +7,10 @@
 - Check large initial record sets such as CoffeeCan1000Beans and CoffeeCan3000Beans without storing the full set. Test membership in supported filtered record and function sets directly.
 - Check CarTalkPuzzle Model_3 by skipping ordered functions that cannot reach the required sum. The original configuration and output stay unchanged.
 
+### Fixed
+
+- Fairness checks now respect variable substitutions in instantiated actions. Previously, swapping two variables through `INSTANCE` could hide a liveness violation.
+
 ### Performance
 
 - Speed up safety checks by reusing unchanged invariant results, selecting actions by their program counter and caching repeated function updates. Large models can use more peak memory.

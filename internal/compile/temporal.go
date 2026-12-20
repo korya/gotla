@@ -304,6 +304,10 @@ func (c *compiler) fairness(t *p.Temporal, n node, domain *p.TemporalDomain) p.F
 			n.unsupported("fairness projection")
 		}
 		c.slots = slots
+		c.projection = n.env
+		for c.projection != nil && c.projection.Arguments {
+			c.projection = c.projection.Parent
+		}
 	}
 	c.enabling = true
 	act.Changed = c.variables(v, 0)
@@ -317,6 +321,7 @@ func (c *compiler) fairness(t *p.Temporal, n node, domain *p.TemporalDomain) p.F
 	c.emit(p.Instr{Op: p.TestEnabled})
 	c.enabling = false
 	c.slots = outer
+	c.projection = nil
 	if c.effects != before {
 		n.unsupported("fairness effect")
 	}

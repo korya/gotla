@@ -791,3 +791,35 @@ Live == []<>(x = 0)
 		}
 	}
 }
+
+// The swapped assignment is a stutter. TLC 2.19 and Manyan 0.23.0
+// both allow that loop under either fairness assumption.
+func TestInstanceFairness(t *testing.T) {
+	binary := testbinary.Candidate(t, ".")
+	for _, action := range []string{"I!A", "Step", `(y'=0 /\ x'=1)`} {
+		for _, fair := range []string{"WF_v(%[1]s)", "SF_v(%[1]s)", `WF_v(%[1]s) /\ SF_v(%[1]s)`} {
+			t.Run(action+"/"+fair, func(t *testing.T) {
+				c := stage(t, binary)
+				c.write("Base.tla", "---- MODULE Base ----\nVARIABLES x,y\nA == x'=0 /\\ y'=1\n====\n")
+				c.write("Swap.tla", fmt.Sprintf(`---- MODULE Swap ----
+EXTENDS Base
+I == INSTANCE Base WITH x <- y, y <- x
+Step == I!A
+v == <<x,y>>
+Spec == x=1 /\ y=0 /\ [][Step]_v /\ %s
+Goal == <> (x=0)
+====
+`, fmt.Sprintf(fair, action)))
+				c.write("Swap.cfg", "SPECIFICATION Spec\nPROPERTY Goal\n")
+				cmd := exec.CommandContext(t.Context(), binary, "check", "Swap.tla", "--json")
+				cmd.Dir = c.dir
+				out, err := cmd.Output()
+				var r observation
+				if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != 1 || json.Unmarshal(out, &r) != nil || r.Outcome != "violation" || r.Kind != "temporal" || r.Property != "Goal" || r.Trace == nil || r.Trace.Loop != 1 || len(r.Trace.States) != 1 || r.Trace.States[0]["x"] != "1" || r.Trace.States[0]["y"] != "0" {
+					t.Fatalf("%v: %s", err, out)
+				}
+				compareWorkers(t, compileModel(t, c.path("Swap.tla"), c.path("Swap.cfg")), 0, string(out))
+			})
+		}
+	}
+}
