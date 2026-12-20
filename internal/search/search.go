@@ -28,9 +28,11 @@ type Checks struct {
 	Finished func(count, diameter int) error
 	Record   func(from, to state.ID, via state.ActionID, fresh bool) error
 	Complete func(context.Context, int) (result.Result, error)
-	State    func(row state.View, seed bool) (kind string, rule program.Rule, err error)
-	Admit    func(from, to state.View) (bool, error)
-	Edge     func(from, to state.View) (program.Rule, error)
+	// Successor replaces State only for a non-initial candidate whose parent passed.
+	Successor func(from, row state.View) (string, program.Rule, error)
+	State     func(row state.View, seed bool) (kind string, rule program.Rule, err error)
+	Admit     func(from, to state.View) (bool, error)
+	Edge      func(from, to state.View) (program.Rule, error)
 }
 
 type traversal struct {
@@ -96,7 +98,13 @@ func (t *traversal) visit(action state.ActionID, v state.View) error {
 		}
 	}
 	if fresh || !admitted {
-		kind, name, err := t.checks.State(v, seed)
+		var kind string
+		var name program.Rule
+		if t.checks.Successor != nil && !seed {
+			kind, name, err = t.checks.Successor(t.from, v)
+		} else {
+			kind, name, err = t.checks.State(v, seed)
+		}
 		if err != nil {
 			return err
 		}

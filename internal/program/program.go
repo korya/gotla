@@ -260,6 +260,19 @@ type Plan struct {
 	Objects       []ObjectInputs
 	PairSlots     int
 	Guards        map[int][]GuardArm // indexed by existential expression
+
+	InvariantClauses []InvariantClause
+}
+
+// InvariantClause retains the original rule for violation reports. Each
+// bit corresponds to one state variable. Zero Reads requires a full check.
+// For eligible two-key universals, Indexed[i] identifies mappings accessed
+// through the i-th bound key.
+type InvariantClause struct {
+	Rule    Rule
+	Expr    int
+	Reads   uint64
+	Indexed [2]uint64
 }
 
 // ScalarAction selects by the variable itself instead of an indexed lookup.

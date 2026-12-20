@@ -123,7 +123,10 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 			storage = store.WithSymmetry(composite, groups)
 		}
 	}
-	checks := search.Checks{State: predicates.State}
+	checks := search.Checks{
+		State:     predicates.State,
+		Successor: predicates.Successor(ctx, worker.InvariantClauses(), worker.ChangedPairs),
+	}
 	if len(p.Postconditions) > 0 {
 		checks.Finished = worker.Finish
 	}
