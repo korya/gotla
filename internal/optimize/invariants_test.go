@@ -25,6 +25,19 @@ func TestInvariantClauses(t *testing.T) {
 	if x.Reads != 3 || x.Indexed != [2]uint64{1, 2} || x.Rule != c.Invariants[0] || x.Expr != 9 || y.Expr != 0 || y.Reads != 0 {
 		t.Fatal(x, y)
 	}
+	// A short membership test can still scan a large fixed domain.
+	c.Code = append(c.Code, p.Instr{Op: p.Contains, A: 4, B: 1})
+	c.Args[3] = len(c.Code) - 1
+	plan, err = Analyze(t.Context(), c)
+	if err != nil || len(plan.InvariantClauses) != 2 || plan.InvariantClauses[1].Reads != 1 {
+		t.Fatal(plan, err)
+	}
+	c.Args[2] = c.Args[3]
+	plan, err = Analyze(t.Context(), c)
+	if err != nil || plan.InvariantClauses != nil {
+		t.Fatal("unexpected change tracking for only tiny checks", plan, err)
+	}
+	c = invariantFixture()
 	// A whole-map read remains eligible for clause-level reuse only.
 	c.Code[7] = p.Instr{Op: p.Size, A: 5}
 	plan, err = Analyze(t.Context(), c)
