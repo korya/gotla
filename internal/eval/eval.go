@@ -33,6 +33,7 @@ type bindings struct {
 	argumentSaves   uint64 // shared with ENABLED probes that can force lazy arguments
 }
 type Worker struct {
+	reads      uint8
 	stages     map[int]*Worker
 	registers  map[int64]value.Word
 	stats      *runStats
@@ -193,11 +194,11 @@ again:
 		if !w.after.Present() {
 			return 0, w.fail(id, "no successor")
 		}
-		return w.after.Read()[i.A], nil
+		return w.destination(i.A), nil
 	case p.Current:
 		if w.post {
 			if w.after.Present() {
-				return w.after.Read()[i.A], nil
+				return w.destination(i.A), nil
 			}
 			if !w.set[i.A] {
 				if w.enabling {
@@ -210,7 +211,7 @@ again:
 		if from == nil {
 			return 0, w.fail(id, "no current state")
 		}
-		return from[i.A], nil
+		return w.current(from, i.A), nil
 	case p.Candidate:
 		if !w.set[i.A] {
 			if w.enabling {
@@ -374,7 +375,7 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			// unexpected label or type error must follow the ordinary path.
 			if w.exec != nil && w.exec.plan.Actions != nil && from != nil && !w.post && !w.enabling {
 				if table, ok := w.exec.plan.Actions[pc-1]; ok {
-					label, found := from[table.Variable], true
+					label, found := w.current(from, table.Variable), true
 					if table.Slot != p.ScalarAction {
 						label, found = w.Pool.Lookup(label, w.locals[table.Slot])
 					}
@@ -401,7 +402,7 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			// Copy direct reads such as UNCHANGED. Repeated assignments
 			// still check equality and enabledness still tracks reads.
 			if x := w.code.Code[i.B]; x.Op == p.Current && from != nil && !w.post && !w.enabling && !w.set[i.A] {
-				w.row[i.A] = from[x.A]
+				w.row[i.A] = w.current(from, x.A)
 				w.set[i.A] = true
 				w.undo = append(w.undo, i.A)
 				continue

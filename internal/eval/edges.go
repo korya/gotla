@@ -8,9 +8,10 @@ import (
 // EdgeBatch belongs to one worker during temporal labeling. Each bit
 // represents a successful false test independent of the destination.
 type EdgeBatch struct {
+	labels     *labelCache
 	worker     *Worker
 	from       state.View
-	absent     [4]uint64
+	absent     [labelColumns / 64]uint64
 	read       bool
 	predicates bool
 }
@@ -18,6 +19,9 @@ type EdgeBatch struct {
 func NewEdgeBatch(w *Worker) *EdgeBatch { return &EdgeBatch{worker: w} }
 
 func (b *EdgeBatch) Begin(from state.View) {
+	if b.labels != nil {
+		b.labels.generation++
+	}
 	b.from = from
 	clear(b.absent[:])
 	b.predicates = b.worker.beginSource(from)

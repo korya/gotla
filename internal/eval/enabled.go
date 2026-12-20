@@ -71,7 +71,7 @@ func (p *changeProbe) check(_ state.ActionID, row state.View) error {
 		if !p.worker.set[slot] {
 			return p.worker.unknown(p.occurs)
 		}
-		if !p.worker.equal(p.from[slot], row[slot]) {
+		if !p.worker.equal(p.worker.current(p.from, slot), row[slot]) {
 			return changing
 		}
 	}
@@ -92,6 +92,8 @@ func (w *Worker) unknown(id int) error {
 func (w *Worker) enabledPredicate(id int, i p.Instr, from state.View) bool {
 	if w.post || p.Op(i.B) == p.After || p.Op(i.B) == p.Candidate {
 		if w.after.Present() {
+			// A probe on the successor can depend on any destination slot.
+			w.reads = allReads
 			from = w.after.Read()
 		} else if len(w.undo) == len(w.row) {
 			from = w.row
@@ -115,7 +117,9 @@ func (w *Worker) enabledPredicate(id int, i p.Instr, from state.View) bool {
 	clear(q.postSaved)
 	q.choices = q.choices[:0]
 	defer q.rollback(0)
+	q.reads = 0
 	err := q.walk(i.A, state.Initial, from, witness)
+	w.reads |= q.reads
 	if err == found {
 		return true
 	}

@@ -446,3 +446,52 @@ func TestEdgeBatches(t *testing.T) {
 		})
 	}
 }
+
+type testLabels struct {
+	testBatch
+	stateErr error
+}
+
+func (*testLabels) PrepareLabels(*p.Temporal, int) bool { return true }
+func (b *testLabels) LabelState(row state.View, truth, enabled []bool) error {
+	for i := range truth {
+		truth[i] = row[0] == 1
+	}
+	enabled[0] = true
+	return b.stateErr
+}
+func (b *testLabels) LabelEdge(to state.View, taken []bool) error {
+	b.calls++
+	taken[0] = b.from[0] != to[0]
+	return b.err
+}
+
+func TestLabelBatch(t *testing.T) {
+	var g Graph
+	for _, err := range []error{g.Record(0, 1, 0, true), g.Record(1, 1, 1, false), g.Record(1, 2, 2, true)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	spec := &p.Temporal{Actions: []p.FairAction{{}}, Predicates: []p.StatePredicate{{}}}
+	row := state.View{0}
+	b := new(testLabels)
+	e := Evaluator{Batch: b, Lookup: func(id state.ID) (state.View, error) { row[0] = value.Word(id); return row, nil }}
+	if err := g.Label(t.Context(), spec, e); err != nil {
+		t.Fatal(err)
+	}
+	if b.calls != 1 || b.from != nil || !g.Facts(1).True[0] || g.Facts(2).True[0] || !g.Facts(2).Enabled[0] ||
+		g.Edge(1, 0).Taken[0] || g.Edge(1, 1).Taken[0] || !g.Edge(1, 2).Taken[0] || g.Edge(2, 0).Taken[0] {
+		t.Fatal("unexpected labels or borrowed source", g.facts, g.taken, b)
+	}
+	b.stateErr = errors.New("state")
+	if err := g.Label(t.Context(), spec, e); err != b.stateErr || b.calls != 1 {
+		t.Fatal(err, b)
+	}
+	b.stateErr = nil
+	b.err = errors.New("edge")
+	if err := g.Label(t.Context(), spec, e); err != b.err || b.calls != 2 || b.from != nil || b.begins != b.ends {
+		t.Fatal(err, b)
+	}
+}
+func BenchmarkLabelBatch(b *testing.B) { benchmarkLabel(b, false, new(testLabels)) }

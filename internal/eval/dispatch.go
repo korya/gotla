@@ -8,7 +8,7 @@ import (
 
 func (w *Worker) fastApply(id int, i p.Instr, from state.View) (value.Word, error) {
 	if i.Path == p.CurrentLocal && !w.post && from != nil {
-		if v, ok := w.Pool.Lookup(from[w.code.Code[i.A].A], w.locals[w.code.Code[i.B].A]); ok {
+		if v, ok := w.Pool.Lookup(w.current(from, w.code.Code[i.A].A), w.locals[w.code.Code[i.B].A]); ok {
 			return v, nil
 		}
 		return 0, w.fail(id, "key outside function domain")
