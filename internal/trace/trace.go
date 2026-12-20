@@ -52,6 +52,7 @@ func (t *Table) Len() int { return t.rows.Len() }
 
 func (t *Table) Append(parent Parent) { t.rows.Append(parent) }
 
+// Reader lends a row until the next lookup. Projections may need two rows.
 type Reader interface {
 	Lookup(state.ID) (state.View, error)
 }
@@ -83,6 +84,7 @@ func (t *Table) Build(ctx context.Context, p *program.Program, store Reader, id 
 			return nil, err
 		}
 	}
+	var saved state.View
 	for id != 0 {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -100,7 +102,10 @@ func (t *Table) Build(ctx context.Context, p *program.Program, store Reader, id 
 		if err := project.apply(ctx, out, depth, row, last); err != nil {
 			return nil, err
 		}
-		last = row
+		if project != nil {
+			saved = append(saved[:0], row...)
+			last = saved
+		}
 		id = step.From
 	}
 	return out, nil
@@ -183,10 +188,12 @@ func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID,
 				return nil, err
 			}
 		}
-		if j == loop-1 {
-			target = row
+		if project != nil || targets != nil {
+			if j == loop-1 {
+				target = append(state.View(nil), row...)
+			}
+			previous = append(previous[:0], row...)
 		}
-		previous = row
 		via = actions[j]
 	}
 	if err := connect(len(ids)-1, previous, target); err != nil {

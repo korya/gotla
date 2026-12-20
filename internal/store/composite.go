@@ -18,10 +18,7 @@ func (c *Composite) Intern(v state.View) (state.ID, bool, error) {
 	if len(v) != len(c.row) {
 		return c.Store.Intern(v)
 	}
-	mark := c.pool.Retained()
-	for j, x := range v {
-		c.row[j] = c.pool.Keep(x)
-	}
+	mark := c.promote(v)
 	id, fresh, err := c.Store.Intern(c.row)
 	if !fresh {
 		c.pool.Rollback(mark)
@@ -29,3 +26,11 @@ func (c *Composite) Intern(v state.View) (state.ID, bool, error) {
 	return id, fresh, err
 }
 func (c *Composite) Text(row state.View, i int) string { return c.pool.Text(row[i]) }
+
+func (c *Composite) promote(v state.View) int {
+	mark := c.pool.Retained()
+	for j, x := range v {
+		c.row[j] = c.pool.Keep(x)
+	}
+	return mark
+}
