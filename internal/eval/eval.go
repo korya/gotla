@@ -42,6 +42,7 @@ type Worker struct {
 	postValues []value.Word
 	probe      *Worker
 	fair       *changeProbe
+	reduce     bool
 	probing    bool
 	enabling   bool
 	untilPoll  uint8
@@ -351,6 +352,14 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			}
 			goto resume
 		case p.Each:
+			if w.reduce && !w.post && !w.enabling && action != state.Initial {
+				if bind := w.exec.plan.Witnesses[pc-1]; bind != 0 {
+					if err := w.quantifiedAction(w.code.Bounds[i.A], pc, bind, action, from, emit); err != nil {
+						return err
+					}
+					goto resume
+				}
+			}
 			if w.exec != nil && w.exec.plan.SubsetGuards != nil && action != state.Initial &&
 				!w.post && !w.enabling && w.exec.plan.SubsetGuards[pc-1] {
 				if err := w.guardedSubsets(w.code.Bounds[i.A], pc, action, from, emit); err != nil {

@@ -13,6 +13,8 @@
 
 ### Performance
 
+- Skip repeated successor generation when different choices enable the same updates. Speed up fairness checks through `INSTANCE` and lookups in identity functions. Existing models need no changes.
+
 - Speed up checks that repeatedly build the same filtered sets or evaluate invariants with unchanged inputs. Eligible models can use extra memory for cached results.
 
 - Speed up eligible liveness checks by reusing the actions that generated each transition. The checker may use extra memory to record these actions.

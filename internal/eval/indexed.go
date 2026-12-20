@@ -57,6 +57,14 @@ func (w *Worker) indexed(id int, i p.Instr, from state.View) value.Word {
 	} else {
 		w.poll()
 	}
+	if w.exec != nil && w.exec.plan.Identity != nil && w.exec.plan.Identity[i.A] {
+		domain := w.prepareDomainElement(id, w.code.Bounds[f.Groups[0]].Domain, from)
+		key := w.get(i.B, from)
+		if !domain.contains(w, key) {
+			w.bad(id, "key outside function domain")
+		}
+		return key
+	}
 	base := len(w.domains)
 	start := base - len(f.Groups)
 	if start < 0 || w.domains[start].frame != i.A {

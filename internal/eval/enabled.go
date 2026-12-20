@@ -13,7 +13,11 @@ var changing = errors.New("changing assignment")
 
 // Enabled runs outside successor enumeration. The assignment frame can
 // have a different width from the concrete state for an INSTANCE.
-func (w *Worker) Enabled(a p.FairAction, from state.View) (ok bool, err error) {
+func (w *Worker) Enabled(a p.FairAction, from state.View) (bool, error) {
+	return w.enabled(a, from, false)
+}
+
+func (w *Worker) enabled(a p.FairAction, from state.View, permutation bool) (ok bool, err error) {
 	if err = w.Context.Err(); err != nil {
 		return false, err
 	}
@@ -26,22 +30,35 @@ func (w *Worker) Enabled(a p.FairAction, from state.View) (ok bool, err error) {
 		disabled, err := w.Predicate(*a.Disabled, from)
 		return !disabled, err
 	}
+	if w.fair == nil {
+		w.fair = &changeProbe{worker: w}
+		w.fair.emit = w.fair.check
+	}
 	if a.Projection != nil {
 		if w.Pool != nil {
 			defer w.Pool.Reset(w.Pool.Mark())
 		}
-		row := make(state.View, len(a.Projection))
-		for j, id := range a.Projection {
-			row[j] = w.get(id, from)
+		frame := &w.fair.frame
+		frame.prepare(len(a.Projection))
+		defer frame.release()
+		if permutation {
+			// PrepareLabels proved a bijection. Copying the whole tuple
+			// is not a dependency of the action. Record only probe reads.
+			saved := w.reads
+			for j, id := range a.Projection {
+				frame.from[j] = w.current(from, w.code.Code[id].A)
+			}
+			defer w.restoreReads(saved, a.Projection)
+			w.reads = 0
+		} else {
+			for j, id := range a.Projection {
+				frame.from[j] = w.get(id, from)
+			}
 		}
-		from = row
+		from = frame.from
 		oldRow, oldSet := w.row, w.set
 		defer func() { w.row, w.set = oldRow, oldSet }()
-		w.row, w.set = make(state.View, len(row)), make([]bool, len(row))
-	}
-	if w.fair == nil {
-		w.fair = &changeProbe{worker: w}
-		w.fair.emit = w.fair.check
+		w.row, w.set = frame.row, frame.set
 	}
 	w.fair.from, w.fair.changed, w.fair.occurs = from, a.Changed, a.Occurs
 	w.enabling = true
@@ -59,6 +76,7 @@ func (w *Worker) Enabled(a p.FairAction, from state.View) (ok bool, err error) {
 // Enabled runs once per vertex and fairness action. Reuse the callback
 // across those calls, releasing all borrowed rows on every exit path.
 type changeProbe struct {
+	frame   projectedFrame
 	worker  *Worker
 	emit    state.Emit
 	from    state.View
@@ -132,3 +150,25 @@ func (w *Worker) enabledPredicate(id int, i p.Instr, from state.View) bool {
 var found = errors.New("enabled witness")
 
 func witness(state.ActionID, state.View) error { return found }
+
+// Projected rows and tentative assignments have the instance's width.
+// Keep capacity across probes but never retain borrowed scratch words.
+type projectedFrame struct {
+	from, row state.View
+	set       []bool
+}
+
+func (f *projectedFrame) prepare(n int) {
+	if cap(f.from) < n {
+		f.from = make(state.View, n)
+		f.row = make(state.View, n)
+		f.set = make([]bool, n)
+	} else {
+		f.from, f.row, f.set = f.from[:n], f.row[:n], f.set[:n]
+	}
+}
+func (f *projectedFrame) release() {
+	clear(f.from)
+	clear(f.row)
+	clear(f.set)
+}

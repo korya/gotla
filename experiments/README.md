@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [quantified action experiments](milestone-6.5/quantified-actions/README.md) test which bindings affect a successor.
+
 The [fairness prototypes](milestone-6.5/fairness-reuse/README.md) tested hand-selected actions on Elevator and six other models. The [automatic fairness comparison](milestone-6.5/generated-fairness/README.md) measures the implementation on liveness checks and safety controls.
 
 The [interpreter experiments](milestone-6.5/interpreter-reuse/README.md) compare temporal reuse, incremental invariant checks and action dispatch independently and together against master and Manyan. The [integrated comparison](milestone-6.5/interpreter-reuse/integrated.md) repeats the measurements after implementation.

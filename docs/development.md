@@ -199,6 +199,8 @@ Use `--max-states` for large searches. The evaluator uses signed 62-bit integers
 
 Pure filters over `[D -> R]` and `UNION {[D -> R] : i \in S}` can test functions as they are generated and reuse storage for rejected candidates. For example, a finite override of `Seq` can generate sequences of several lengths and keep only the sorted ones. The scan allows up to 256 keys per mapping and 1,048,576 candidates. The retained key budget is also 1,048,576 with a minimum charge of one per accepted mapping before duplicate removal.
 
+The [quantified action optimization](milestones/quantified-actions.md) can avoid repeated updates in actions such as `\E i,j \in Jobs : ready[i] /\ done' = [done EXCEPT ![j] = TRUE] /\ UNCHANGED ready`. Here `Jobs` is a constant integer range. The checker evaluates each source guard, including later lookups that could fail. If the guard depends on `j` or the update uses `i`, the checker runs the ordinary enumeration. Use the [Dispatch and Bad fixtures](../experiments/milestone-6.5/quantified-actions/README.md) to test both a successful search and a late lookup error.
+
 Three [finite filter optimizations](milestones/finite-spaces.md) apply automatically. Each requires a single bound value and closed integer ranges. When the compiler cannot establish the exact form and its safety, the usual evaluator and limits apply.
 
 | Use | Supported form |

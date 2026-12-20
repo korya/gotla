@@ -137,6 +137,8 @@ The [compact store](milestones/compact-rows.md) packs eligible composite states 
 
 The [powerset optimization](milestones/powerset-actions.md) skips impossible subsets when a successor action starts with an independent subset guard. The [measurements](../experiments/milestone-6.5/cpu-gap/production.md) cover `bosco` and the release workloads.
 
+The [quantified action optimizer](milestones/quantified-actions.md) skips duplicate successor lists when the guard and update use independent bindings. See the [public trials](../experiments/milestone-6.5/quantified-actions/implementation.md).
+
 ### 7. Support Linux, formatting, and PlusCal translation
 
 Extend the [experimental Linux builds](../experiments/milestone-6/results.md#experimental-cross-builds) to full migration-suite coverage. Add formatting, a CI formatting check, and translation for both PlusCal syntaxes. Preserve comments, annotations, embedded algorithms, and generated translations when formatting.

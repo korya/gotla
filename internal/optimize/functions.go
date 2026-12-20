@@ -151,3 +151,26 @@ func (k *key) visit(id int) bool {
 	}
 	return true
 }
+
+// Identity calls must still evaluate the domain and check membership.
+// No local frame or recursive application may need the bound value.
+func (a *analysis) identities() {
+	c := a.plan.Program
+	for j, f := range c.Indexed {
+		if j%128 == 0 && a.ctx.Err() != nil {
+			return
+		}
+		if f.Recursive || f.Local != 0 || f.Table != 0 || f.Width != 1 || len(f.Groups) != 1 {
+			continue
+		}
+		b := c.Bounds[f.Groups[0]]
+		body := c.Code[f.Body]
+		if b.Tuple || len(b.Slots) != 1 || body.Op != p.Local || body.A != b.Slots[0] || body.Effect {
+			continue
+		}
+		if a.plan.Identity == nil {
+			a.plan.Identity = make([]bool, len(c.Indexed))
+		}
+		a.plan.Identity[j] = true
+	}
+}

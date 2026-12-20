@@ -249,7 +249,9 @@ type InvariantMemo struct {
 // Plan owns a read-only view of the program. Rewrites keep instruction
 // indices, frames, operands and source locations aligned with the original.
 type Plan struct {
-	Generation    bool // all expanded fairness facts could come from Next
+	Identity      []bool      // indexed functions returning their single checked key
+	Witnesses     map[int]int // Each offset to first assignment after independent guards
+	Generation    bool        // all expanded fairness facts could come from Next
 	InvariantMemo *InvariantMemo
 	Actions       map[int]ActionTable // indexed by the first Split of a disjoint group
 	SubsetGuards  map[int]bool        // Each followed by an independent subset guard
