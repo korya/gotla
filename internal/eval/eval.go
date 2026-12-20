@@ -33,6 +33,7 @@ type bindings struct {
 	argumentSaves   uint64 // shared with ENABLED probes that can force lazy arguments
 }
 type Worker struct {
+	firstBind  int // instruction that assigned slot zero in the current row
 	reads      uint8
 	stages     map[int]*Worker
 	registers  map[int64]value.Word
@@ -399,6 +400,9 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 		case p.Mark:
 			action = state.ActionID(i.A)
 		case p.Bind:
+			if i.A == 0 {
+				w.firstBind = pc - 1
+			}
 			// Copy direct reads such as UNCHANGED. Repeated assignments
 			// still check equality and enabledness still tracks reads.
 			if x := w.code.Code[i.B]; x.Op == p.Current && from != nil && !w.post && !w.enabling && !w.set[i.A] {

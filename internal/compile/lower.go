@@ -16,6 +16,7 @@ import (
 )
 
 type compiler struct {
+	generation   *generationAnalysis
 	nextAction   node // resolved identity, retained only during lowering
 	assuming     bool
 	finishing    bool
@@ -176,6 +177,17 @@ func (c *compiler) unchanged(n, operand node, depth int) {
 }
 
 func (c *compiler) action(n node, phase mode, depth int) {
+	if g := c.generation; g != nil && !c.enabling && phase == transition {
+		if domain, ok := g.leaves[n]; ok {
+			delete(g.leaves, n)
+			if id, slot := c.generationKey(n, domain); id.symbol != nil {
+				start := len(c.out.Flow)
+				c.resolvedAction(c.resolve(n, depth), phase, depth)
+				g.add(c, id, slot, start)
+				return
+			}
+		}
+	}
 	c.resolvedAction(c.resolve(n, depth), phase, depth)
 }
 
@@ -294,6 +306,9 @@ func (c *compiler) resolvedAction(n node, phase mode, depth int) {
 				if n.name() == "=" {
 					c.emit(p.Instr{Op: p.Bind, A: slot, B: c.expr(a.next(), phase, depth+1)})
 				} else {
+					// Membership as a pair predicate can inspect values that a
+					// generator never emits, including empty domains.
+					c.generation = nil
 					rhs := c.resolve(a.next(), depth+1)
 					if c.enabling && c.domainShape(rhs, depth+1).symbolic {
 						// An earlier conjunct can already have supplied a value.
@@ -366,6 +381,9 @@ func (c *compiler) behavior(ob model.Obligation, phase mode, conjuncts []r.Expr)
 	n = c.resolve(n, 0)
 	if phase == transition {
 		c.nextAction = n
+		if c.generation != nil {
+			c.generation.find(n, node{})
+		}
 	}
 	start := len(c.out.Flow)
 	c.out.Steps = append(c.out.Steps, p.Step{Name: strings.Clone(name), At: n.at().Location()})
@@ -595,6 +613,12 @@ func (c *compiler) build(m *model.Model) {
 		}
 	}
 	c.out.Init = c.behavior(*init, seed, initial)
+	for _, ob := range m.Behavior {
+		if ob.Kind == "fairness" || ob.Kind == "quantified fairness" {
+			c.generation = newGeneration(c)
+			break
+		}
+	}
 	c.out.Next = c.behavior(*next, transition, nil)
 	c.temporal(m)
 }
