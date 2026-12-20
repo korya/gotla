@@ -81,6 +81,8 @@ Expand support for finite sets, sequences, records, functions, standard modules,
 
 The [Milestone 4.5 blueprint](milestones/milestone-4.5.md) defines the optimization and comparison gates. The [experiments](../experiments/milestone-4.5/evaluator-probes.md) test when reuse is safe and where it helps.
 
+The [filter and invariant blueprint](milestones/projection-reuse.md) describes how to reuse results across states with matching inputs.
+
 Use the [Milestone 4 measurements](../experiments/milestone-4/results.md#development-comparisons) as the baseline. The [Paxos experiment](../experiments/milestone-4/results.md#repeated-evaluation-in-paxos) shows how much work one repeated substitution can cause. Profile the other two safety workloads independently.
 
 1. Count expression evaluations, collection constructions and allocations. Keep the original evaluator available as a comparison in tests.
