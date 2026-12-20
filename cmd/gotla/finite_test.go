@@ -150,6 +150,24 @@ Valid == \A i \in 1..2 : IF f[i] = {} THEN i = 1 ELSE \A j \in 1..2 : (j \in f[i
 			}
 		}
 	})
+	t.Run("EXCEPT updates preserve old values and lazy errors", func(t *testing.T) {
+		const src = `VARIABLES f, x
+ Init == f = <<0, 0>> /\ x = 0
+ Next == /\ f' = [f EXCEPT ![1] = 1 - @, ![3] = 1 \div 0]
+         /\ x' = (x + 1) % 6
+ Valid == f[1] = x % 2 /\ f[2] = 0
+ Stop == x # 5`
+		if got := check(t, project(t, src, "INVARIANT Valid"), 0); got.Count != 6 {
+			t.Fatal(got)
+		}
+		got := check(t, project(t, src, "INVARIANT Valid Stop"), 1)
+		if got.Property != "Stop" || got.Trace == nil || len(got.Trace.States) != 6 || got.Trace.States[5]["f"] != "<<1, 0>>" {
+			t.Fatal(got, got.Trace)
+		}
+		if got := check(t, project(t, strings.Replace(src, "![3]", "![2]", 1), ""), 3); got.Kind != "evaluation" {
+			t.Fatal(got)
+		}
+	})
 	t.Run("long safety witnesses", func(t *testing.T) {
 		for _, tc := range []struct {
 			name           string
