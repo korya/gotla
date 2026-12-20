@@ -13,6 +13,8 @@
 
 ### Performance
 
+- Speed up eligible liveness checks by reusing the actions that generated each transition. The checker may use extra memory to record these actions.
+
 - Speed up safety checks by reusing unchanged invariant results, selecting actions by their program counter and caching repeated function updates. Large models can use more peak memory.
 - Speed up liveness checks with repeated fairness conditions by reusing results when the state values they read match.
 - Speed up large searches such as DijkstraMutex by skipping unnecessary comparisons with previously visited states.

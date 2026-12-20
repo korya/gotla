@@ -142,7 +142,7 @@ func execute(ctx context.Context, p *program.Program, limit uint32, worker *eval
 	if t := p.Temporal; t != nil {
 		facts := temporal.Evaluator{Batch: batch, Lookup: storage.Lookup, Predicate: worker.TemporalPredicate, Occurs: worker.Occurs, Enabled: worker.Enabled}
 		graph := new(temporal.Graph)
-		checks.Record = graph.Record
+		checks.Record = graph.Recorder(worker.Generated(t))
 		if projected != nil && p.TemporalView {
 			checks.Record = func(from, to state.ID, via state.ActionID, fresh bool) error {
 				return graph.RecordView(from, to, via, fresh, projected.Target)

@@ -30,10 +30,15 @@ type TemporalDomain struct {
 	At            source.Location
 }
 
+// Generator identifies one complete alternative and the local holding
+// its argument. Slot -1 matches all instances of an unparameterized action.
+type Generator struct{ Group, Slot int }
+
 // FairAction separates the existential search for a changing assignment
 // from the predicate tested on an actual transition. Projection maps the
 // caller's row into the instance's variables, or is nil for the root.
 type FairAction struct {
+	Generation          int  // one-based group of equivalent complete Next alternatives
 	FullNext            bool // each changing concrete edge witnesses this action
 	Entry, Occurs       int
 	Disabled            *int // explicit state disjunct in []<>P \/ []<><<A>>_v

@@ -49,6 +49,7 @@ func (l labels) row(i int) []bool {
 
 // Graph stores edges consecutively in breadth-first expansion order.
 type Graph struct {
+	generated    *generatedLabels
 	roots        []state.ID
 	vertices     blocks.Compact[vertex]
 	edges        blocks.Compact[transition]
@@ -224,6 +225,10 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 	if batch != nil && !batch.PrepareLabels(t, g.Size()) {
 		batch = nil
 	}
+	generated := g.generated
+	if generated != nil {
+		generated.destinations = make([]uint32, g.Size()+1)
+	}
 	var row state.View
 	for j := range g.Size() {
 		if err := ctx.Err(); err != nil {
@@ -237,7 +242,11 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 		}
 		row = append(row[:0], borrowed...)
 		facts := g.Facts(id)
-		if batch != nil {
+		if generated != nil {
+			if err = generated.label(ctx, g, id, v, row, facts, e, batch, t); err != nil {
+				return err
+			}
+		} else if batch != nil {
 			if err = batch.LabelState(row, facts.True, facts.Enabled); err != nil {
 				return err
 			}
@@ -269,7 +278,7 @@ func (g *Graph) Label(ctx context.Context, t *p.Temporal, e Evaluator) error {
 			v.end = g.edges.Len()
 			continue
 		}
-		if len(t.Actions) == 0 {
+		if generated != nil || len(t.Actions) == 0 {
 			continue
 		}
 		if err := g.labelEdges(ctx, t, e, batch, id, v, row); err != nil {

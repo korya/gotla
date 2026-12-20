@@ -117,6 +117,9 @@ func (c *compiler) resolve(n node, depth int) node {
 			return n
 		}
 		env := r.Compose(n.ref().Env, n.env)
+		if env != nil && c.generation != nil {
+			c.generation = nil
+		}
 		if a, ok := c.assignments[x]; ok && !c.originalDefinition(n, x) {
 			if a.Replacement == nil {
 				return n
@@ -281,6 +284,7 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 				}
 				if phase == transition && action {
 					if arg := c.actionArgument(a, f.node); arg != nil {
+						c.generation = nil
 						if actions == nil {
 							actions = make(map[int]*actionArgument)
 						}

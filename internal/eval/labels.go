@@ -126,12 +126,8 @@ func (b *EdgeBatch) PrepareLabels(t *p.Temporal, vertices int) bool {
 // LabelState keeps enabledness and predicate results in separate columns.
 // Failed evaluations always propagate before any later checks.
 func (b *EdgeBatch) LabelState(row state.View, truth, enabled []bool) error {
-	for k := range truth {
-		result, err := b.stateLabel(k, row)
-		if err != nil {
-			return err
-		}
-		truth[k] = result
+	if err := b.LabelPredicates(row, truth); err != nil {
+		return err
 	}
 	for k := range enabled {
 		result, err := b.stateLabel(enabledBase+k, row)
@@ -139,6 +135,18 @@ func (b *EdgeBatch) LabelState(row state.View, truth, enabled []bool) error {
 			return err
 		}
 		enabled[k] = result
+	}
+	return b.worker.Context.Err()
+}
+
+// LabelPredicates preserves caching when generation supplies the action facts.
+func (b *EdgeBatch) LabelPredicates(row state.View, truth []bool) error {
+	for k := range truth {
+		result, err := b.stateLabel(k, row)
+		if err != nil {
+			return err
+		}
+		truth[k] = result
 	}
 	return b.worker.Context.Err()
 }

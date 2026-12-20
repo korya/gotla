@@ -265,3 +265,28 @@ func TestRecursivePlan(t *testing.T) {
 		})
 	}
 }
+
+func TestGenerationPlan(t *testing.T) {
+	for _, composite := range []bool{false, true} {
+		c := &p.Program{Generators: map[int]p.Generator{0: {Group: 1}}, Composite: composite}
+		plan, err := Analyze(t.Context(), c)
+		if err != nil || !plan.Generation {
+			t.Fatal("missed plan", err)
+		}
+		for _, change := range []func(*p.Program){
+			func(p *p.Program) { p.View = []int{0} },
+			func(p *p.Program) { p.Symmetry = []int{0} },
+			func(c *p.Program) { c.ActionConstraints = []p.Rule{{}} },
+			func(c *p.Program) { c.Constraints = []p.Rule{{}} },
+			func(c *p.Program) { c.Effects = true },
+			func(c *p.Program) { c.PostArgs = true },
+		} {
+			copy := *c
+			change(&copy)
+			other, err := Analyze(t.Context(), &copy)
+			if err != nil || other.Generation {
+				t.Fatal("unsafe plan", err)
+			}
+		}
+	}
+}

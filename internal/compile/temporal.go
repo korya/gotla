@@ -56,6 +56,9 @@ func (c *compiler) temporal(m *model.Model) {
 			}
 		}
 		c.out.Temporal = &t
+		if g := c.generation; g != nil {
+			g.finish(&c.out, end)
+		}
 	}
 }
 
@@ -95,6 +98,9 @@ func (c *compiler) temporalScope(n node, label string, emit func(node, *p.Tempor
 
 func (c *compiler) temporalBindings(n node, label, quantifier string, emit func(node, *p.TemporalDomain)) {
 	d := &p.TemporalDomain{At: n.at().Location()}
+	if g := c.generation; g != nil {
+		g.domains[d] = n.first()
+	}
 	c.out.TemporalDomains = append(c.out.TemporalDomains, d)
 	firstLocal := c.out.Locals
 	for n.kind() == s.Quantifier {
@@ -286,6 +292,10 @@ func (c *compiler) fairness(t *p.Temporal, n node, domain *p.TemporalDomain) p.F
 	before := c.effects
 	v, a := n.first(), n.last()
 	act := p.FairAction{Domain: domain, Occurs: c.occurrence(n, v, a)}
+	if g := c.generation; g != nil && (domain == nil || len(domain.Groups) == 1 && len(domain.Slots) == 1 && domain.Guard == nil) {
+		id, _ := c.generationKey(a, g.domains[domain])
+		act.Generation = g.ids[id]
+	}
 	outer := c.slots
 	if n.env != nil {
 		var vars []*r.Symbol

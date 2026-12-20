@@ -54,3 +54,12 @@ func (t *Compact[T]) Pop() {
 	*t.At(t.n - 1) = zero
 	t.n--
 }
+
+// Reserved reports the number of allocated item slots and page headers.
+// Callers with byte budgets must account for both, including spare slots.
+func (t *Compact[T]) Reserved() (items, headers int) {
+	if len(t.pages) != 0 {
+		items = len(t.pages[0]) + (len(t.pages)-1)*compactSize
+	}
+	return items, cap(t.pages)
+}

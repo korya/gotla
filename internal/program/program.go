@@ -195,6 +195,9 @@ type FiniteFilter struct {
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	// Generators maps the instruction binding variable zero to the
+	// matching fairness group. No compiler or syntax identities escape.
+	Generators                                  map[int]Generator
 	FiniteFilters                               map[int]FiniteFilter // keyed by Filter instruction
 	TemporalView                                bool                 // allow temporal analysis on the configured VIEW graph
 	Alias                                       *Alias
@@ -246,6 +249,7 @@ type InvariantMemo struct {
 // Plan owns a read-only view of the program. Rewrites keep instruction
 // indices, frames, operands and source locations aligned with the original.
 type Plan struct {
+	Generation    bool // all expanded fairness facts could come from Next
 	InvariantMemo *InvariantMemo
 	Actions       map[int]ActionTable // indexed by the first Split of a disjoint group
 	SubsetGuards  map[int]bool        // Each followed by an independent subset guard

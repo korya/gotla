@@ -823,3 +823,95 @@ Goal == <> (x=0)
 		}
 	}
 }
+
+func TestFairnessGeneration(t *testing.T) {
+	binary := testbinary.Candidate(t, ".")
+	const base = `VARIABLE x
+A == x'=1
+B == x'=1
+Next == B \/ A
+Keep == x=0
+Spec == x=0 /\ [][Next]_x /\ WF_x(A) /\ SF_x(A)
+Goal == <> (x=1)`
+	const quantified = `VARIABLE x
+Actors == {1,2}
+Move(i) == x'=i
+Next == \E who \in Actors : Move(who)
+Spec == x=0 /\ [][Next]_x /\ (\A i \in Actors : SF_x(Move(i)))
+Goal == []<>(x=2)`
+	for _, tc := range []struct {
+		name, body, cfg string
+		planned         bool
+		exit            int
+		want            string
+	}{
+		{"parallel edges", base, "", true, 0, "pass"},
+		{"overlap and trace", strings.Replace(base, "<> (x=1)", "<> (x=2)", 1), "", true, 1, "violation"},
+		{"constraint", strings.Replace(base, "B == x'=1", "B == x'=0", 1), "CONSTRAINT Keep", false, 0, "pass"},
+		{"late incompatible target", strings.Replace(base, "B == x'=1", "B == x'=TRUE", 1), "", true, 3, "input-error"},
+		{"guard after bind", strings.Replace(base, "A == x'=1", `A == x'=1 /\ FALSE`, 1), "", false, 1, "violation"},
+		{"extra conjunct", strings.Replace(base, `B \/ A`, `B \/ (FALSE /\ A)`, 1), "", false, 0, "pass"},
+		{"state limit", base, "", true, 2, "incomplete"},
+		{"renamed binder", quantified, "", true, 0, "pass"},
+		{"composite binder", strings.NewReplacer("{1,2}", "{<<1>>,<<2>>}", "x'=i", "x'=i[1]").Replace(quantified), "", true, 0, "pass"},
+		{"repeat branch", strings.Replace(base, `B \/ A`, `A \/ B \/ A`, 1), "", true, 0, "pass"},
+		{"partial subscript", `VARIABLES x,y
+A == x'=1 /\ UNCHANGED y
+B == x'=0 /\ UNCHANGED y
+Next == A \/ B
+Spec == x=0 /\ y=0 /\ [][Next]_<<x,y>> /\ WF_y(A) /\ SF_y(A)
+Goal == <> (x=1)`, "", false, 1, "violation"},
+		{"wrong binding", strings.Replace(quantified, "Move(who)", "Move(1)", 1), "", false, 0, "pass"},
+		{"different domain", strings.Replace(quantified, "who \\in Actors", "who \\in {1}", 1), "", false, 0, "pass"},
+		{"guarded domain", strings.Replace(quantified, "SF_x(Move(i))", "i=1 => SF_x(Move(i))", 1), "", false, 1, "violation"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := stage(t, binary)
+			c.write("Probe.tla", "---- MODULE Probe ----\n"+tc.body+"\n====\n")
+			c.write("Probe.cfg", "SPECIFICATION Spec\nPROPERTY Goal\n"+tc.cfg+"\n")
+			code := compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg"))
+			plan, err := optimize.Analyze(t.Context(), code)
+			if err != nil {
+				t.Fatal(err)
+			}
+			w := eval.NewPlanned(plan)
+			expanded, err := w.PrepareTemporal(code)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := w.Generated(expanded.Temporal) != nil; got != tc.planned {
+				t.Fatalf("reuse = %v, want %v", got, tc.planned)
+			}
+			args := []string{"check", "Probe.tla", "--json"}
+			var limit uint32
+			if tc.exit == 2 {
+				args = append(args, "--max-states", "1")
+				limit = 1
+			}
+			cmd := exec.CommandContext(t.Context(), binary, args...)
+			cmd.Dir = c.dir
+			out, err := cmd.Output()
+			var r observation
+			if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != tc.exit || json.Unmarshal(out, &r) != nil || r.Outcome != tc.want {
+				t.Fatalf("%v: %s", err, out)
+			}
+			switch tc.exit {
+			case 1:
+				if r.Kind != "temporal" || r.Property != "Goal" || r.Trace == nil || r.Trace.Loop == 0 {
+					t.Fatal(string(out))
+				}
+			case 2:
+				if r.Cause != "state-limit" || !slices.Contains(r.Pending, "Goal") {
+					t.Fatal(string(out))
+				}
+			case 3:
+				if !strings.Contains(r.Message, "incompatible equality operands") || r.Trace != nil {
+					t.Fatal(string(out))
+				}
+			}
+			compareWorkers(t, code, limit, string(out))
+			code.Generators = nil
+			compareWorkers(t, code, limit, string(out))
+		})
+	}
+}

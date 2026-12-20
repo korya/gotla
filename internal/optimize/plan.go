@@ -18,6 +18,7 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 	a := analysis{ctx: ctx, original: code, plan: plan, budget: 16 * len(code.Code)}
 	if !code.Composite && code.Locals == 0 {
 		a.scalarActions()
+		a.generation()
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -37,6 +38,7 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 	a.threadJumps()
 	a.invariantMemo()
 	a.invariants()
+	a.generation()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -252,4 +254,14 @@ func (a *analysis) threadJumps() {
 		}
 		flow[pc].A = target.A
 	}
+}
+
+// Generation relies on exhaustive, concrete enumeration of every binding.
+// A dispatched or pruned alternative could bypass an assignment site.
+func (a *analysis) generation() {
+	c := a.plan.Program
+	a.plan.Generation = len(c.Generators) != 0 && !c.Effects && !c.PostArgs &&
+		len(c.View) == 0 && c.ComputedView == nil && len(c.Symmetry) == 0 &&
+		len(c.Constraints) == 0 && len(c.ActionConstraints) == 0 &&
+		len(a.plan.Actions) == 0 && len(a.plan.SubsetGuards) == 0
 }
