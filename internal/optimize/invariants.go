@@ -25,8 +25,12 @@ func (a *analysis) invariants() {
 			if a.budget <= 0 || len(clauses) >= maxSites || a.ctx.Err() != nil {
 				return
 			}
+			// Use the size threshold to decide whether to track changes at
+			// all. Once tracking, even a short membership test may scan
+			// a large set, so retain every proven dependency.
+			before := a.budget
 			clause := a.invariantClause(rule, id)
-			useful = useful || clause.Reads != 0
+			useful = useful || (clause.Reads != 0 && before-a.budget >= 7)
 			clauses = append(clauses, clause)
 		}
 	}
@@ -40,10 +44,8 @@ func (a *analysis) invariantClause(rule p.Rule, id int) p.InvariantClause {
 	limit := min(512, a.budget)
 	d := dependencies{plan: a.plan, left: limit, object: true, invariant: true}
 	ok := d.visit(id, nil)
-	cost := limit - d.left
-	a.budget -= cost
-	// A few scalar instructions cost less to evaluate than to track.
-	if !ok || cost < 7 {
+	a.budget -= limit - d.left
+	if !ok {
 		return clause
 	}
 	var reads uint64
