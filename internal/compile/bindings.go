@@ -128,10 +128,18 @@ func (c *compiler) resolve(n node, depth int) node {
 			n = node{x.Module, x.ID, x.Context}
 			continue
 		}
-		// Enabledness binds primed variables in the defining module.
-		if c.enabling && x.Kind == s.Variable {
-			if _, ok := c.slots[x]; ok {
-				return n
+		// Only a projected fairness clause already runs in the defining
+		// module's frame. A qualified action inside a caller's clause
+		// still needs its substitutions, even for shared EXTENDS symbols.
+		if c.projection != nil && x.Kind == s.Variable {
+			frame := env
+			for frame != nil && frame.Arguments {
+				frame = frame.Parent
+			}
+			if frame == c.projection {
+				if _, ok := c.slots[x]; ok {
+					return n
+				}
 			}
 		}
 		if env != nil {
