@@ -16,6 +16,9 @@ func TestCompact(t *testing.T) {
 		const limit = packThreshold + 4
 		var pool value.Pool
 		s := WithPacking(WithPool(New(ctx, 5, limit), &pool))
+		// Force nonzero tags in both stores. A prefix hit must return the
+		// original ID even when the suffix is full.
+		s.base.hash = func(row []value.Word) uint64 { return value.Hash(row) | 1<<63 }
 		row := func(i int) state.View {
 			return state.View{value.Int(i), value.Bool(i%2 == 0), value.String(uint32(i % 19)), nested(&pool, i%7), value.Int(-12)}
 		}

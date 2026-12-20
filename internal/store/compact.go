@@ -140,11 +140,11 @@ func (c *Compact) insert(row state.View) (state.ID, bool, error) {
 	// A fitting row may already exist on either side of the boundary.
 	// A non-fitting row cannot equal any prefix key.
 	if fits {
-		at, err := prefix.find(prefix.slots, c.key[:])
+		_, id, err := prefix.find(c.key[:], prefix.hash(c.key[:]))
 		if err != nil {
 			return 0, false, err
 		}
-		if id := prefix.slots[at]; id != 0 {
+		if id != 0 {
 			return id, false, nil
 		}
 	}
