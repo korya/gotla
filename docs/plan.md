@@ -129,6 +129,8 @@ The [trace table](milestones/hybrid-blocks.md) stores parent links in batches of
 
 The [compact table](milestones/compact-tables.md) now handles block growth for retained value metadata and the temporal graph. Trace parents keep stable addresses in their own table. See the [comparison](../experiments/milestone-6.5/retention/compact-tables/production.md).
 
+The [compact store](milestones/compact-rows.md) packs eligible composite states into one word. See the [additional model comparisons](../experiments/milestone-6.5/compact-rows/validation.md) for memory savings and regressions.
+
 The [powerset optimization](milestones/powerset-actions.md) skips impossible subsets when a successor action starts with an independent subset guard. The [measurements](../experiments/milestone-6.5/cpu-gap/production.md) cover `bosco` and the release workloads.
 
 ### 7. Support Linux, formatting, and PlusCal translation

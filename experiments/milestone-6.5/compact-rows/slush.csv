@@ -1,0 +1,16 @@
+config,build,trial,distinct,cpu_s,wall_s,peak_rss_mib,host_idle_pct,limit,outcome_or_cause
+SlushLarge.cfg,master,1,,1.779455,1.78808,37.641,68.12,500000,state-limit
+SlushLarge.cfg,master,2,,1.764415,1.765078,37.25,71.82,500000,state-limit
+SlushLarge.cfg,master,3,,1.790597,1.790448,38.547,70.35,500000,state-limit
+SlushLarge.cfg,master,4,,1.794948,1.798737,38.531,67.86,500000,state-limit
+SlushLarge.cfg,master,5,,1.854096,1.929427,38.703,54.75,500000,state-limit
+SlushLarge.cfg,compact,1,,1.821556,1.824212,38.375,72.42,500000,state-limit
+SlushLarge.cfg,compact,2,,1.835472,1.835988,38.297,72.82,500000,state-limit
+SlushLarge.cfg,compact,3,,1.883023,1.89618,38.281,66.75,500000,state-limit
+SlushLarge.cfg,compact,4,,1.887634,1.889253,38.234,67.3,500000,state-limit
+SlushLarge.cfg,compact,5,,1.89055,1.891815,38.422,66.79,500000,state-limit
+SlushLarge.cfg,expand,1,,1.807844,1.817187,37.797,70.1,500000,state-limit
+SlushLarge.cfg,expand,2,,1.786558,1.787091,37.781,71.68,500000,state-limit
+SlushLarge.cfg,expand,3,,1.775699,1.775741,37.688,71.82,500000,state-limit
+SlushLarge.cfg,expand,4,,1.829795,1.830204,37.891,65.69,500000,state-limit
+SlushLarge.cfg,expand,5,,1.83895,1.839027,37.844,63.69,500000,state-limit
