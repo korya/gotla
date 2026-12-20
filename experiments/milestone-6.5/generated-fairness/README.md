@@ -2,7 +2,7 @@
 
 The checker found all three target models without model-specific rules. It used 53.2% less CPU on Elevator Large, 46.5% less on ReadersWriters and 56.0% less on SingleLaneBridge than master. Each exceeded the [20% target](../../../docs/milestones/fairness-reuse.md) and used less CPU than Manyan. Manyan used less peak memory on all three. Against master, Bridge used 0.27 MiB more and the other two used less.
 
-[Earlier experiments](https://github.com/korya/gotla/pull/65) selected actions by hand. Here the compiler matches whole branches of Next. For overlapping branches the graph combines all matching actions for each pair of states. This lets the checker skip both enabledness probes and repeated action tests while retaining the original trace.
+[Earlier experiments](../fairness-reuse/README.md) selected actions by hand. Here the compiler matches whole branches of Next. For overlapping branches the graph combines all matching actions for each pair of states. This lets the checker skip both enabledness probes and repeated action tests while retaining the original trace.
 
 ## Whole processes
 
