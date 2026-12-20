@@ -1,0 +1,6 @@
+model,total_cpu_samples_ms,compact_intern_ms,store_find_ms,slices_equal_words_ms,store_grow_ms
+Dijkstra,105020,37610,20460,15660,1140
+Substring,2070,460,170,70,40
+Elevator,1510,30,0,0,0
+YoYo,600,80,10,30,0
+bosco,64280,6340,1970,1970,50
