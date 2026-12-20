@@ -90,7 +90,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | Inputs and references | [1. Reference verdicts and benchmarks](docs/milestones/milestone-1.md) · [2. Parsing and resolution](docs/milestones/milestone-2.md) |
 | Safety | [3. Search and counterexamples](docs/milestones/milestone-3.md) · [4. Actions, values and output](docs/milestones/milestone-4.md) |
 | Performance | [4.5. Interpreter optimization](docs/milestones/milestone-4.5.md) |
-| Temporal checks | [5. Liveness and fairness](docs/milestones/milestone-5.md) · [Quantified fairness](docs/milestones/quantified-fairness.md) · [Why failed guards cannot replace edge checks](docs/milestones/fairness-guards.md) · [Cache repeated edge checks](docs/milestones/edge-cache.md) |
+| Temporal checks | [5. Liveness and fairness](docs/milestones/milestone-5.md) · [Quantified fairness](docs/milestones/quantified-fairness.md) · [Why failed guards cannot replace edge checks](docs/milestones/fairness-guards.md) · [Cache repeated edge checks](docs/milestones/edge-cache.md) · [Reuse generated fairness facts](docs/milestones/fairness-reuse.md) |
 | Predicate cache | [When to clear answers between source states](docs/milestones/deferred-predicate-clearing.md) |
 | Trace storage | [Batched pages for safety trace parents](docs/milestones/hybrid-blocks.md) |
 | Visited states | [How to reject hash collisions before reading rows](docs/milestones/visited-index.md) |

@@ -101,6 +101,8 @@ Check temporal properties over reachable behaviors, including transitions back t
 
 Use prepared graphs to test and benchmark temporal analysis without running the parser or generating states.
 
+The [fairness reuse blueprint](milestones/fairness-reuse.md) describes when generated transitions can replace repeated action checks.
+
 **Done when** all six service scenarios in TLA-013 agree with TLC and each failing trace satisfies TLA-015. Check the saved PlusCal translation from TLA-017 without regenerating it. Verify its three properties independently, including the violation where the initial state repeats forever.
 
 ### 6. Meet the performance limits and release on macOS

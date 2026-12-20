@@ -437,6 +437,10 @@ Fairness concerns a step satisfying `A` that changes the specified variables. Ev
 
 For fairness on the exact resolved next action, the compiler can mark `FullNext` when the subscript contains every variable exactly once. This requires a concrete graph, no quantified or instance binding and consistent assignment kinds across the generator. A changing generated edge then proves occurrence and enabledness. If the first generated edge stutters or the row has no generated edge, run the ordinary enabledness search. Constraints can hide changing successors. Synthetic stutters and concrete self-loops never witness a changing step. Keep the original evaluator instructions for every fallback.
 
+For [matching branches of Next](milestones/fairness-reuse.md), the compiler identifies complete alternatives by resolved declaration, domain and binding. The optimizer excludes filtered or projected searches and plans that can skip branches. The worker maps each emitted assignment to a bit per matching fairness action while its argument is live. The graph records the mask separately from the action ID used for replay.
+
+After exhaustive search, combine masks for all edges with the same source and destination. For example, if A and B both take state 1 to state 2, both edges satisfy both actions. A changing edge also proves enabledness at its source. Self-loops contribute no bits. Keep ordinary predicate evaluation. If a binding is missing, a variable changes type tag or the extra tables exceed their budget, discard the masks and evaluate the entire graph normally.
+
 | Assumption | A repeating behavior that never takes the required step is allowed when… |
 | --- | --- |
 | Weak fairness | The step is disabled in at least one state of the loop. |
