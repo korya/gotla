@@ -1,8 +1,8 @@
 # Reducing repeated work in gotla
 
-We tested three independent interpreter changes and then combined them with a cache for single-key function updates. The target was at least 20% less whole-process CPU than [master at 58bc526](https://github.com/korya/gotla/commit/58bc5268e1e08b402d2eb983a9e3d964a1e6687c) on Elevator, Substring, YoYo and DijkstraMutex. We included bosco as a regression check. These are experimental builds. The shipped checker is unchanged.
+We tested three independent interpreter changes and then combined them with a cache for single-key function updates. The target was at least 20% less whole-process CPU than [master at 58bc526](https://github.com/korya/gotla/commit/58bc5268e1e08b402d2eb983a9e3d964a1e6687c) on Elevator, Substring, YoYo and DijkstraMutex. We included bosco as a regression check. This page covers the prototypes. See the [integrated results](integrated.md) for the implementation and its separate five-round comparison.
 
-**The combined prototype cleared the target on all four workloads.** It used less CPU than master in all 25 paired runs, including bosco. Manyan still uses less CPU on Elevator. The best next step is to ship the invariant and dispatch changes in small, independently tested stages, then add temporal reuse after centralizing read tracking.
+**The combined prototype cleared the target on all four workloads.** It used less CPU than master in all 25 paired runs, including bosco. Manyan still uses less CPU on Elevator. These measurements informed the staged implementation.
 
 ## Combined results
 
@@ -125,7 +125,7 @@ The private configurations stayed outside this repository. This study compares C
 - An instrumented build exported state and enabledness labels, edge labels and stuttering labels on Elevator. All 7,439,988 bytes matched master. The SHA-256 was `8ea2506dd1c684e2c93a698078e602cde4221dfd4e8fc2839c2531d5ea022faa`.
 - We also compared 41 staged public configurations at a 10,000-state cap. All outputs and exit codes matched master. There were 34 state limits, five unsupported outcomes, one violation and one pass. CarTalkPuzzle required a longer timeout and printed the expected solution. These comparisons used master as their reference. They add no independent TLC verdicts.
 
-## Recommended production sequence
+## Original production proposal
 
 1. Introduce bounded, pure invariant dependencies and scalar action dispatch separately. Keep the optimized safety checks in the safety and evaluator packages. The experimental CLI wiring is temporary.
 2. Add the single-input bitset and dispatch shortcuts. Prefer the bitset over pairwise changes when either applies. Check pool replacement, rollback, missing keys, unknown labels, cancellation and action traces.
