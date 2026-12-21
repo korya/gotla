@@ -252,6 +252,7 @@ Recursive frames take values eagerly. To preserve evaluation order, the compiler
 It can also forward a sequence already inspected by the guard, pass literals and omit unused arguments.
 When it cannot prove that evaluating an argument is safe, it reports `lazy recursive argument`.
 
+### Sequences and functions
 
 For tuples and functions indexed by `1..n`, concatenate with `\circ` or `\o`. Both spellings can appear in one chain. `SubSeq(q, i, j)` extracts the inclusive range and renumbers the result from 1. It returns `<<>>` when `i > j` and reports an evaluation error for a nonempty range outside the sequence.
 
