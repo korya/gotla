@@ -14,11 +14,13 @@ The first command should print nothing. The last command runs uncached tests and
 
 ### Test the formatter
 
-The [formatter](milestones/milestone-7.2.md) uses reviewed pairs in [testdata/format](../testdata/format/). Review both sides of every pair. Keep independent examples for whitespace-sensitive lists and embedded translations.
+The [formatter](milestones/milestone-7.2.md) uses reviewed pairs in [testdata/format](../testdata/format/). Multiple inputs can share one expected output. Review both sides of every pair. Keep independent examples for whitespace-sensitive lists and embedded translations.
 
 ```sh
 go test -race ./internal/format ./internal/verify ./internal/layout ./internal/app/formatfile ./internal/files
 go test -run TestCommands/formatting ./cmd/gotla
+go test -run TestFormattedModels ./cmd/reference
+go test -cover ./internal/format ./internal/verify ./internal/layout ./internal/app/formatfile
 go test ./internal/format -fuzz '^FuzzRender$' -fuzztime 30s
 go test ./internal/format -fuzz '^FuzzExpressions$' -fuzztime 30s
 ```

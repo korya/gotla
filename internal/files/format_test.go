@@ -71,3 +71,36 @@ func TestReplacement(t *testing.T) {
 		})
 	}
 }
+
+func TestFormatAuthority(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "M.tla")
+	if _, save, e := OpenFormat(t.Context(), path, true); e == nil || e.Kind != "missing" || save != nil {
+		t.Fatal("missing", e)
+	}
+	if _, save, e := OpenFormat(t.Context(), dir, true); e == nil || e.Kind != "execution-error" || save != nil {
+		t.Fatal("directory", e)
+	}
+	if err := os.WriteFile(path, []byte{0xff}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, save, e := OpenFormat(t.Context(), path, true); e == nil || save != nil {
+		t.Fatal("invalid encoding", e)
+	}
+	if err := os.WriteFile(path, []byte("source"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if f, save, e := OpenFormat(t.Context(), path, false); e != nil || save != nil || f.Text != "source" {
+		t.Fatal("read-only", e)
+	}
+	_, save, e := OpenFormat(t.Context(), path, true)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := save(t.Context(), []byte("new")); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+}

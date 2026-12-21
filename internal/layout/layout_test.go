@@ -35,3 +35,51 @@ func BenchmarkLayout(b *testing.B) {
 		Render(ctx, d, 80, "\n")
 	}
 }
+
+// Cancel between measuring and emitting a document without a timing race.
+type cancelAfterMeasure struct {
+	context.Context
+	remaining int
+}
+
+func (c *cancelAfterMeasure) Err() error {
+	c.remaining--
+	if c.remaining < 0 {
+		return context.Canceled
+	}
+	return c.Context.Err()
+}
+
+func TestParagraphs(t *testing.T) {
+	head := Piece{Text: "A", Paragraph: true, Boundary: true}
+	next := Piece{Text: "B", Gap: Gap{Lines: 1}, Paragraph: true, Boundary: true}
+	doc := []Piece{head, next, {Gap: Gap{Lines: 1, Indent: 4}, Text: "one"}, {Gap: Gap{Space: true}, Text: "two"}, next}
+	got, err := Render(t.Context(), doc, 80, "\n")
+	if err != nil || string(got) != "A\n\nB\n    one two\n\nB" {
+		t.Fatalf("%q %v", got, err)
+	}
+	if got, err := Render(&cancelAfterMeasure{t.Context(), len(doc)}, doc, 80, "\n"); err != context.Canceled || got != nil {
+		t.Fatal(got, err)
+	}
+}
+
+func TestGroupLookahead(t *testing.T) {
+	for _, tc := range []struct {
+		suffix Piece
+		want   string
+	}{
+		{Piece{Gap: Gap{Lines: 1}, Text: "long suffix"}, "a b\nlong suffix"},
+		{Piece{Text: "\r\nx"}, "a\nb\r\nx"},
+		{Piece{Text: "!"}, "a\nb!"},
+	} {
+		doc := []Piece{{Text: "a"}, {Gap: Gap{Space: true, Lines: 1, Group: 1}, Text: "b"}, tc.suffix}
+		got, err := Render(t.Context(), doc, 3, "\n")
+		if err != nil || string(got) != tc.want {
+			t.Fatal(string(got), err)
+		}
+	}
+	doc := []Piece{{Text: "a"}, {Gap: Gap{Lines: 1, Group: 1, Through: 2}, Text: "b"}, {Gap: Gap{Lines: 1}, Text: "c"}}
+	if got, err := Render(t.Context(), doc, 80, "\n"); err != nil || string(got) != "a\nb\nc" {
+		t.Fatal(string(got), err)
+	}
+}

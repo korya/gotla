@@ -66,3 +66,37 @@ func BenchmarkCompare(b *testing.B) {
 		}
 	}
 }
+
+func TestDamagedCandidate(t *testing.T) {
+	const src = "---- MODULE M ----\nA==1\n===="
+	const companion = "\n---- MODULE N ----\nB==2\n===="
+	for _, pair := range [][2]string{
+		{src, strings.Replace(src, "1", "1+1", 1)},
+		{src, strings.Replace(src, "1", "1 (* added *)", 1)},
+		{src, strings.Replace(src, "\n", "\r\n", 1)},
+		{src, strings.Replace(src, "A", "\\* BEGIN TRANSLATION\nA", 1)},
+		{strings.Replace(src, "A", "\\* END TRANSLATION\nA", 1), src},
+	} {
+		if Compare(parse(t, pair[0]), parse(t, pair[1])) == nil {
+			t.Errorf("accepted %q", pair)
+		}
+	}
+	for name, damage := range map[string]func(*syntax.Tree){
+		"missing children":    func(b *syntax.Tree) { b.Nodes[b.Root].Child = 0 },
+		"companion structure": func(b *syntax.Tree) { b.Nodes[b.Companions[0]].Kind = syntax.Definition },
+		"crossing boundary":   func(b *syntax.Tree) { b.Protected = []source.Range{{Start: 1, End: b.PrimaryEnd() + 1}} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			a, b := parse(t, src+companion), parse(t, src+companion)
+			damage(b)
+			if Compare(a, b) == nil {
+				t.Fatal("accepted damaged tree")
+			}
+		})
+	}
+	markers := "\\* BEGIN TRANSLATION\nA==1\n\\* END TRANSLATION\n\\* BEGIN TRANSLATION\nB==2\n\\* END TRANSLATION"
+	tree := parse(t, strings.Replace(src, "A==1", markers, 1))
+	if err := Compare(tree, tree); err != nil {
+		t.Fatal(err)
+	}
+}

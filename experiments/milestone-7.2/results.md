@@ -41,3 +41,11 @@ go test -count=5 -run '^$' -bench '^Benchmark(Layout|Render|Compare|Guard|Varian
   -benchtime=200ms -benchmem -p 1 ./internal/layout ./internal/format ./internal/verify \
   ./internal/app/formatfile ./internal/conformance/formatting ./cmd/gotla
 ```
+
+## Expanded formatter tests
+
+On 2026-12-20 the [reviewed corpus](../../testdata/format/) grew to 143 inputs with 79 expected layouts. All passed in the engine and CLI. The inputs exercise all 48 syntax kinds reachable in the current parser's node vocabulary. The offline model test passed 33 configurations after formatting and confirmed the expected syntax rejection on the remaining case. Two 30-second fuzz runs completed 4,624,773 source mutations and 993,480 expression trials without a failure.
+
+The renderer, layout, verification and formatting application packages each reached 100% Go statement coverage. The CLI formatting function also reached 100%. The filesystem snapshot and replacement functions reached 81.2% and 88.0% respectively. Six error returns remain uncovered, including a concurrent change during open, operating system failures and cancellation immediately before rename. Syntax kinds and statements measure different things. Neither enumerates all combinations of syntax and source layout.
+
+After fixing the gap between a standalone comment and its declaration, the public survey on a local build based on `3ba33e1` (SHA256 `dc8d8b8233f9a579b658d3bbb2a3751416c82e63ca9512be533c4e30d5debafc`) reproduced the catalog, variant, SANY and TLC counts above. The separate write exercise belongs to the earlier build.

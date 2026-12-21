@@ -3,14 +3,13 @@ package format
 import (
 	"bytes"
 	"context"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/korya/gotla/internal/parser"
 	"github.com/korya/gotla/internal/source"
 	"github.com/korya/gotla/internal/syntax"
+	"github.com/korya/gotla/internal/testbinary"
 	"github.com/korya/gotla/internal/verify"
 )
 
@@ -45,23 +44,32 @@ func rendered(t testing.TB, input string) string {
 	return string(b)
 }
 
-func TestGolden(t *testing.T) {
-	paths, err := filepath.Glob("../../testdata/format/*.input.tla")
-	if err != nil || len(paths) < 3 {
-		t.Fatal(err)
+func TestSyntaxCoverage(t *testing.T) {
+	var seen [syntax.KindCount]bool
+	for _, tc := range testbinary.FormatCases(t, "../../testdata/format") {
+		tree := parsed(t, tc.Input)
+		var visit func(syntax.ID)
+		visit = func(id syntax.ID) {
+			n := tree.Nodes[id]
+			seen[n.Kind] = true
+			for child := n.Child; child != 0; child = tree.Nodes[child].Next {
+				visit(child)
+			}
+		}
+		visit(tree.Root)
 	}
-	for _, p := range paths {
-		t.Run(filepath.Base(p), func(t *testing.T) {
-			input, err := os.ReadFile(p)
-			if err != nil {
-				t.Fatal(err)
-			}
-			want, err := os.ReadFile(strings.Replace(p, ".input.", ".expected.", 1))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := rendered(t, string(input)); got != string(want) {
-				t.Fatalf("got\n%s\nwant\n%s", got, want)
+	for k, ok := range seen {
+		if !ok {
+			t.Errorf("no example for syntax kind %d", k)
+		}
+	}
+}
+
+func TestGolden(t *testing.T) {
+	for _, tc := range testbinary.FormatCases(t, "../../testdata/format") {
+		t.Run(tc.Name, func(t *testing.T) {
+			if got := rendered(t, tc.Input); got != tc.Expected {
+				t.Fatalf("got\n%s\nwant\n%s", got, tc.Expected)
 			}
 		})
 	}
@@ -161,5 +169,14 @@ func TestNestedAndTrailingRules(t *testing.T) {
 	want := "---- MODULE M ----\n---- MODULE N ----\nK == 1\n====\nZ == 2\n----\n====\nA==3\n"
 	if got := rendered(t, input); got != want {
 		t.Fatalf("nested module %q", got)
+	}
+}
+
+func TestCancelledRender(t *testing.T) {
+	tree := parsed(t, "---- MODULE M ----\nA==1\n====")
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if out, err := Render(ctx, tree); err != context.Canceled || out != nil {
+		t.Fatalf("got %q, %v", out, err)
 	}
 }

@@ -78,3 +78,43 @@ func BenchmarkGuard(b *testing.B) {
 		}
 	}
 }
+
+func TestFailureStages(t *testing.T) {
+	for _, tc := range []struct{ stage, kind string }{
+		{"mode", "arguments"}, {"open", "input-error"}, {"parse", "syntax-error"}, {"preflight", "unsupported"},
+		{"first render", "execution-error"}, {"invalid bytes", "execution-error"}, {"second render", "execution-error"},
+	} {
+		t.Run(tc.stage, func(t *testing.T) {
+			op := stub(func(context.Context, []byte) error { t.Fatal("saved after failure"); return nil })
+			mode := authoring.Write
+			switch tc.stage {
+			case "mode":
+				mode++
+			case "open":
+				op.Open = func(context.Context, string, bool) (*source.File, func(context.Context, []byte) error, *source.Error) {
+					return nil, nil, &source.Error{Kind: "input-error"}
+				}
+			case "parse":
+				op.Parse = func(context.Context, *source.File) (*syntax.Tree, *source.Error) {
+					return nil, &source.Error{Kind: "syntax-error"}
+				}
+			case "preflight":
+				op.Preflight = func(*syntax.Tree) error { return errors.New("ambiguous") }
+			default:
+				op.Render = func(_ context.Context, tree *syntax.Tree) ([]byte, error) {
+					if tc.stage == "invalid bytes" {
+						return []byte{0xff}, nil
+					}
+					if tc.stage == "second render" && tree.File.Text == "original" {
+						return []byte("changed"), nil
+					}
+					return nil, errors.New("render failed")
+				}
+			}
+			result, e := op.Run(t.Context(), authoring.Request{Mode: mode})
+			if e == nil || e.Kind != tc.kind || result.Changed || len(result.Preview) > 0 {
+				t.Fatal(result, e)
+			}
+		})
+	}
+}

@@ -1,18 +1,18 @@
 {
   "internal/layout": {
-    "Tests": ["TestLayout"],
+    "Tests": ["TestLayout", "TestParagraphs", "TestGroupLookahead"],
     "Benchmarks": {"BenchmarkLayout":"A tuple with a fixed suffix just over the width target"}
   },
   "internal/format": {
-    "Tests": ["TestGolden", "TestPreserve", "TestParallel", "TestOperators"],
+    "Tests": ["TestGolden", "TestSyntaxCoverage", "TestCancelledRender", "TestPreserve", "TestParallel", "TestOperators"],
     "Benchmarks": {"BenchmarkRender":"Render a prepared conditional with two records"}
   },
   "internal/verify": {
-    "Tests": ["TestCompare"],
+    "Tests": ["TestCompare", "TestDamagedCandidate"],
     "Benchmarks": {"BenchmarkCompare":"Compare prepared trees including a trailing comment"}
   },
   "internal/app/formatfile": {
-    "Tests": ["TestGuard"],
+    "Tests": ["TestGuard", "TestFailureStages"],
     "Benchmarks": {"BenchmarkGuard":"Run the two-pass application protocol with injected operations"}
   },
   "internal/conformance/formatting": {
@@ -23,6 +23,7 @@
     "Tests": [
       "TestCLI",
       "TestFormatGate",
+      "TestFormattedModels",
       "TestProofModels",
       "TestActorCLI",
       "TestSurveyContract",

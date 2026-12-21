@@ -60,6 +60,7 @@ const (
 	Label
 	ProofDef
 	Subexpression
+	KindCount // Number of distinct syntax kinds.
 )
 
 type Node struct {
