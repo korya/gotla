@@ -283,3 +283,7 @@ The [publisher](https://github.com/korya/gotla/actions/runs/50675497485) rebuilt
 | `gotla_0.4.0_darwin_arm64.zip` | `24b009a55c001ec1860177f8e4b5848a40f9fe05a2d193c9afd18c6ef10eb902` |
 | `gotla` | `5353535f7529468da51ac525b6a67b4fa8c503fbfc284bd3e962191dd9b74b2b` |
 | [`SHA256SUMS-archives`](https://github.com/korya/gotla/releases/download/v0.4.0/SHA256SUMS-archives) | `56cfc04d37e2c99543ebc2e981f76f948d037986040b1d95ea2451ce687ecaf4` |
+
+## v0.5.0
+
+The candidate supports validation, finite model checking, TLA+ formatting and PlusCal translation. See the [PlusCal comparison](../milestone-7.3/qualification.md) for coverage and limits. Release qualification is pending.

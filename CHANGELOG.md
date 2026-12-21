@@ -2,12 +2,30 @@
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-21
+
+gotla v0.5.0 adds TLA+ formatting and native PlusCal translation. Both commands preview changes by default and run without Java or Docker.
+
+Check existing projects with `gotla validate` and `gotla check`. The checker evaluates saved TLA+. Run `gotla translate Model.tla --check` in CI to detect changes that checksums can miss.
+
+Both checkers agreed on all 30 conclusive PlusCal configurations. Five more reached resource limits. See the [PlusCal comparison](https://github.com/korya/gotla/blob/v0.5.0/experiments/milestone-7.3/qualification.md), [release checks](https://github.com/korya/gotla/blob/master/experiments/milestone-6/results.md#v050) and [TLC compatibility limits](https://github.com/korya/gotla/blob/v0.5.0/docs/development.md#compatibility-limits).
+
 ### Added
 
 - Translate an embedded PlusCal algorithm with `gotla translate Model.tla`. Preview by default, detect drift with `--check` or insert a missing translation with `--write`. Review changes before replacing an existing body with `--write --replace`. Configuration files stay unchanged.
 - `gotla check` now reports PlusCal checksum discrepancies while evaluating the saved TLA+. A missing translation in a required module exits 3. Preview it with `gotla translate Model.tla` and insert it with `--write` before checking again.
 - Format one TLA+ module with `gotla fmt Spec.tla`. Preview the result by default, use `--check` for CI or save verified changes with `--write`. Standalone comments stay with the declarations they describe. Existing checker commands leave source files untouched.
 - Preserve generated PlusCal translations when their markers use repeated asterisks, tabs or unusual spacing.
+
+### Installation
+
+Choose `darwin_arm64` for Apple Silicon. Linux and Windows builds are experimental. Choose `amd64` for x86-64 or `arm64` for 64-bit ARM. Verify the ZIP against `SHA256SUMS-archives` before extracting it.
+
+The macOS binary has an ad hoc signature without Developer ID signing or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+
+### Release checks
+
+The dedicated clean Mac runner was unavailable for first-launch testing. The publisher checks its rebuild against its own manifest before uploading. We compare all seven public files with the rehearsal after publication.
 
 ## [0.4.0] - 2026-12-20
 
