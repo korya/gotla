@@ -2,7 +2,7 @@
 
 gotla checks finite TLA+ models locally and in CI with one native Go executable. Engineers can keep their existing `.tla` modules and TLC `.cfg` files. The CLI needs neither Java nor Docker.
 
-The goal is to replace the Java TLA+ command-line workflows while preserving project inputs. [TLC compatibility](docs/development.md#compatibility-limits) remains partial. Formatting and PlusCal translation are [planned](docs/plan.md#subsequent-releases).
+The goal is to replace the Java TLA+ command-line workflows while preserving project inputs. [TLC compatibility](docs/development.md#compatibility-limits) remains partial. Use [`gotla fmt`](README.md#format-a-module) for formatting. PlusCal translation is [planned](docs/plan.md#subsequent-releases).
 
 `validate` loads modules and resolves names. `check` explores states and reports safety violations, deadlocks and liveness failures under fairness assumptions. Counterexamples show the path to a failure and, for liveness, the repeating loop.
 
@@ -23,16 +23,18 @@ Expect three distinct states. Switch to `BelowTwo.cfg` to reproduce a violation 
 [cmd/gotla](cmd/gotla/main.go) wires the implementations together. The application packages in [internal/app/](internal/app/) coordinate the stages below.
 
 ```text
-Both commands   .tla → parser → resolve
+All commands    .tla → parser
+Format only     render → reparse → compare → render again → preview, check or save
+Validate/check  syntax → resolve
 Check only      resolved project + .cfg → config → bind → compile → optimize
                 eval + search → safety checks and optional temporal analysis
-Both commands   result → report (text or JSON) → cli (exit status)
+Validate/check  result → report (text or JSON) → cli (exit status)
 ```
 
 - Keep flags, file access, output and exit codes outside the engines. Inject operations through small interfaces or functions at the consumer.
 - Keep mutable caches and scratch values local to a worker or run. Preserve the behavior of interchangeable implementations with shared contract tests.
 - Check action properties even on transitions to known states. Only temporal checks need the admitted graph to find fair loops.
-- Preserve input files on every outcome. Never silently drop a property, constraint or fairness assumption. A partial search cannot establish a pass.
+- Preserve inputs unless the user explicitly requests verified formatting with `fmt --write`. Never silently drop a property, constraint or fairness assumption. A partial search cannot establish a pass.
 
 ## Where to work
 
@@ -104,6 +106,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | Finite sets | [Stream initial records, check filtered membership and prune ordered functions](docs/milestones/finite-spaces.md) |
 | Distribution | [6. macOS qualification](docs/milestones/milestone-6.md) · [Release automation](docs/milestones/release-automation.md) |
 | Compatibility | [6.5. TLC survey and verification](docs/milestones/milestone-6.5.md) · [Review bindings and replay counterexamples](docs/milestones/independent-verification.md) |
+| Authoring | [7.2. Deterministic TLA+ formatting](docs/milestones/milestone-7.2.md) |
 
 ## Changelog for every pull request
 

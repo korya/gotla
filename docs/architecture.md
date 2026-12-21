@@ -1,6 +1,6 @@
 # gotla architecture
 
-gotla validates existing TLA+ projects and checks safety and liveness with one native Go executable. The current implementation covers Milestones 1 through 5. The [plan](plan.md#milestone-status) schedules the macOS release for Milestone 6 and authoring tools for Milestone 7.
+gotla formats TLA+ modules, validates projects and checks safety and liveness with one native Go executable. See the [milestone status](plan.md#milestone-status) for coverage.
 
 The [product requirements](product.md) define the contract and the [implementation plan](plan.md) sets release order. This design revises the parser recommendation in the [illustrated discussion](../go-tla-architecture.pdf).
 
@@ -8,12 +8,13 @@ The [product requirements](product.md) define the contract and the [implementati
 
 ## Approach
 
-The [CLI entry point](../cmd/gotla/main.go) wires two operations. Both load the original module files and resolve their names. A check also binds the configuration and compiles the model before exploration.
+The [CLI entry point](../cmd/gotla/main.go) wires three operations. Formatting parses one snapshot. Validation and checking load imports and resolve names. A check also binds the configuration and compiles the model before exploration.
 
 ### Implemented execution pipeline
 
 | Stage | Responsibility |
 | --- | --- |
+| Format | `app/formatfile` coordinates `format`, `layout` and `verify` through injected operations. Only a verified write request can replace the source. |
 | Load and validate | `app/load` reads immutable file snapshots through an adapter. `parser` retains source ranges and `resolve` checks names and module dependencies. |
 | Bind and compile | `app/project` combines the resolved project and parsed configuration. `bind` selects obligations and `compile` lowers supported ones into a program. |
 | Prepare execution | `optimize` selects reusable expressions and specialized paths. `eval` creates a worker with its own scratch values and caches. |
@@ -31,7 +32,7 @@ The [compiler](../internal/compile/temporal.go) separates fairness assumptions f
 
 ### Planned extensions
 
-Milestone 7 reuses the parser and source snapshots for formatting and PlusCal translation. The diagrams below include these planned paths.
+PlusCal translation will reuse the parser and source snapshots used by the formatter.
 
 Owning the parser costs more work on language compatibility. It gives us control over source fidelity and memory use. The full Go SANY loader exceeded our measured memory budget.
 
@@ -71,11 +72,11 @@ Within the data group, allow one-way imports such as `syntax → source`, `model
 - **Engines.** Depend only on the data and operations a stage consumes. No engine imports the CLI, application, reporters, filesystem adapters, reference tools, or test harness. Keep mutable state local to a run or worker.
 - **Effects.** Inject module reads, output sinks, and file replacement at the application boundary. An engine returns values and diagnostics or emits model events through a supplied callback. It never writes a file, prints a message, or exits the process on its own.
 
-The planned formatting command illustrates this boundary. A CLI test substitutes a recording function and verifies the request. The application receives parser, renderer, verifier, reader, and writer functions when the executable starts.
+The formatting command illustrates this boundary. A CLI test substitutes a recording function and verifies the request. The application receives parser, renderer, verifier and file operations at startup. The file adapter returns a replacement closure only in write mode.
 
 ```go
 // Package cli. The request carries an operation and path, never raw flags.
-type FormatFile func(context.Context, authoring.Request) (authoring.Result, error)
+type FormatFile func(context.Context, authoring.Request) (authoring.Result, *source.Error)
 ```
 
 The composition root adapts concrete functions to consumer signatures. For example, it can supply a closure that constructs an evaluator and store, then calls `search.Explore`. The application sees the operation and its result without importing those implementations.
@@ -120,8 +121,8 @@ In the [compatibility survey](development.md#survey-tlc-compatibility), `cmd/ref
 ```mermaid
 flowchart TD
     Files["Original module bytes"] --> Syntax["Syntax tree and byte ranges"]
-    Syntax -.-> Fmt["Formatter · planned"]
-    Fmt --> Verify["Reparse and compare"]
+    Syntax --> Fmt["Formatter"]
+    Fmt --> Verify["Reparse, compare structure and render again"]
     Verify --> Output["Preview, check or write"]
     Syntax --> Sem["Resolve names and imports"]
     Sem --> Bind["Bind model"]
@@ -140,7 +141,7 @@ flowchart TD
 
 The application coordinates both paths. Only the outer adapters interpret flags, print diagnostics, and set the process status. A safety failure can end a run early. A safety pass alone cannot complete a run with pending temporal checks.
 
-The current check uses the calls below. The final two rows describe planned formatting interfaces.
+The application uses the following operations.
 
 | Caller | Go call | Contract |
 | --- | --- | --- |
@@ -153,8 +154,8 @@ The current check uses the calls below. The final two rows describe planned form
 | Check | `eval.NewPlanned(plan)` | Create an independent worker. Keep `eval.New(code)` as the control. |
 | Check | `search.Explore(ctx, program, steps, visited, checks)` | Explore through supplied operations and invoke completion after safety exhaustion. |
 | Check | `temporal.Check(ctx, graph, monitor)` | Analyze a completed graph and return a fair witness or a completed obligation. |
-| Format · planned | `format.Render(tree)` | Return candidate bytes without reading or writing files. |
-| Format · planned | `verify.Compare(before, after)` | Compare syntax trees and their source snapshots. Report any drift. |
+| Format | `format.Render(ctx, tree)` | Return candidate bytes without reading or writing files. |
+| Format | `verify.Compare(before, after)` | Compare syntax trees and their source snapshots. Report any drift. |
 
 ### 2. Preserve the source and resolve the model
 
@@ -490,7 +491,7 @@ Profile parsing, binding, compilation, successor generation, state storage, and 
 
 ### 7. Format source and translate PlusCal
 
-In the Milestone 7 design, `internal/app/formatfile` parses a snapshot, calls `internal/format`, reparses the candidate, and asks `internal/verify` to compare the trees. Only a verified candidate can reach a caller or a file writer. The layout engine can run from a prepared tree without loading the parser, resolver, or evaluator.
+`internal/app/formatfile` parses a snapshot, calls `internal/format`, reparses the candidate, and asks `internal/verify` to compare the trees. Only a verified candidate can reach a caller or a file writer. The layout engine can run from a prepared tree without loading the parser, resolver, or evaluator.
 
 The CLI maps preview, check, and write modes onto the same operation. A check compares verified bytes with the original. A write delegates replacement to the file adapter. `internal/pluscal` owns algorithm parsing, translation, source mappings, and checksum handling. Only the translation operation may regenerate a translation.
 
@@ -499,7 +500,10 @@ flowchart TD
     A["Parse and protect source regions"] --> B["Choose layout and render"]
     B --> D["Reparse candidate"]
     D --> E{"Structure and protected bytes match?"}
-    E -->|Yes| F["Return candidate"]
+    E -->|Yes| H["Render the reparsed candidate"]
+    H --> I{"Byte-identical to the first render?"}
+    I -->|Yes| F["Return verified candidate"]
+    I -->|No| G
     E -->|No| G["Diagnostic, leave file untouched"]
 ```
 
@@ -517,12 +521,20 @@ P == \/ /\ FALSE
      \/ TRUE
 ```
 
-Use a small layout representation with text, conditional breaks, groups, and indentation. Use four spaces per indentation level and a soft 80-column target. Align the bullets of each list as a group. A line can exceed the target to preserve parsing, comments, proof structure, or an indivisible token.
+For [TLA-020](product.md#tla-020-deterministic-and-safe-formatting), make rendering a pure transformation from an immutable tree and its source snapshot to bytes. The formatter builds a document of text, conditional breaks, groups, indentation, alignment and verbatim spans. The layout engine renders that document independently of TLA+ syntax. Traverse in source order, use invocation-local scratch space and measure columns with fixed rules. Choose a flat group when it fits and has no mandatory breaks. Otherwise use its prescribed breaks. Never use map order, timing, terminal settings or incidental editable whitespace to break ties.
+
+Use four spaces per indentation level and a soft 80-column target. Align the bullets of each list as a group. A line can exceed the target to preserve parsing, comments, proof structure, or an indivisible token.
 
 1. Preserve comment text, annotations, and their token anchors. Protect embedded PlusCal, translation markers, generated TLA+, and checksums as byte ranges. Preserve the preamble and everything after the module terminator byte for byte.
 2. Render from syntax, retaining original operator spellings and parentheses. Copy protected ranges verbatim. Refuse ambiguous or overlapping boundaries.
 3. Reparse the candidate. Compare node kinds, token spellings, grouping, proof structure, comment anchors, and protected bytes while ignoring layout offsets. Reject any unexpected difference.
-4. Verify idempotence in tests by formatting the result again. Compare original and formatted models independently with SANY and TLC on the reference corpus.
+4. In every mode, render the reparsed candidate tree again and compare the two byte slices exactly. Reject a mismatch even for unchanged input. Only after both checks pass may the operation emit source, report drift or authorize a write. Never iterate until the output stabilizes.
+
+**Permanent formatting harness.** Build it alongside the structural verifier before implementing layout rules. Test the verifier with intentionally altered grouping, comments and protected spans. Inject an oscillating renderer to test second-pass rejection in every mode. Keep reviewed golden outputs independent of the implementation.
+
+Generate whitespace variants and retain only those with equivalent syntax, comment placement, protected content and file conventions for canonicalization checks. Compare bytes across independent processes and scheduler settings. Fuzz malformed bytes and structured inputs, retain minimized regressions and run concurrent tests under the race detector. Benchmark rendering and verification separately.
+
+A shared parser defect can escape runtime checks. Independently parse both sources with SANY and compare TLC behavior under identical configurations for eligible deterministic models. Account for moved source locations and alternative valid witnesses. Keep Java in the development harness. Report corpus size, parse successes, formatting successes, refusals, failures and independent comparison outcomes separately.
 
 | Proposed invocation | File behavior |
 | --- | --- |
@@ -667,7 +679,7 @@ Keep independent expected outcomes for hand-built examples. Differential tests a
 | TLA-001, TLA-008, TLA-018 | 2, 6 | Unmodified files, correct configuration selection, located diagnostics |
 | TLA-002, TLA-010, TLA-011, TLA-012, TLA-014 | 1, 3, 4 | Matching verdicts, model output, and valid safety traces |
 | TLA-003, TLA-004, TLA-009, TLA-016 | 3, 6 | Native local and CI runs with all five outcomes |
-| TLA-005, TLA-019 | 2, 7 | Idempotent formatting, protected regions, equivalent translations, and read-only previews |
+| TLA-005, TLA-019, TLA-020 | 2, 7 | Deterministic and idempotent formatting, protected regions, equivalent translations, and read-only previews |
 | TLA-006 | 1, 3, 6 | Both medians within budget for every configuration |
 | TLA-007 | 8–10 | Consumer-verified workflow inventory |
 | TLA-013, TLA-015, TLA-017 | 2, 5, 7 | Fair cycles and stuttering on saved translations before translation ships |

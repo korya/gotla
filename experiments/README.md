@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [formatter qualification](milestone-7.2/results.md) covers source preservation, independent references and component benchmarks.
+
 The [quantified action experiments](milestone-6.5/quantified-actions/README.md) test which bindings affect a successor.
 
 The [fairness prototypes](milestone-6.5/fairness-reuse/README.md) tested hand-selected actions on Elevator and six other models. The [automatic fairness comparison](milestone-6.5/generated-fairness/README.md) measures the implementation on liveness checks and safety controls.

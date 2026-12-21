@@ -42,6 +42,22 @@ Pass: 3 distinct states
 Completed: Bounded, deadlock
 ```
 
+### Format a module
+
+Use a [source build](#build-from-source) for the formatter. The v0.4.0 downloads predate this command.
+
+```sh
+bin/gotla fmt MyModel.tla
+bin/gotla fmt MyModel.tla --check
+bin/gotla fmt MyModel.tla --write
+```
+
+The first command prints a preview. The second exits 0 for a clean file and 1 for a formatting difference. Only the third saves changes. Use one path and one mode per invocation. Formatting works without a configuration or imported modules.
+
+gotla indents by four spaces and aims for 80 columns. It preserves comments, embedded PlusCal, saved translations and everything after the primary module. Every mode reparses the result, compares structure and requires a second formatting pass to reproduce exactly the same bytes.
+
+Use preview when another editor may save concurrently. See [formatting status codes and write safeguards](docs/acceptance.md#formatting) for limitations.
+
 ### Read a counterexample
 
 Keep the module and switch to [BelowTwo](testdata/models/BelowTwo.cfg). This configuration requires `n < 2`.
@@ -159,7 +175,7 @@ gotla can run many existing TLC models unchanged. It supports a subset of TLA+ a
 
 **Added in v0.4.0.** The checker handles [large filtered sets](experiments/milestone-6.5/finite-spaces/results.md) without constructing every candidate up front in supported cases. It completes both large CoffeeCan configurations and CarTalkPuzzle Model_3 unchanged.
 
-Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. It can check existing PlusCal translations. PlusCal translation, source formatting and proof verification remain outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
+Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. It can check existing PlusCal translations. PlusCal translation and proof verification remain outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
 
 ### Compatibility results
 
@@ -209,7 +225,7 @@ Manyan used less CPU on [seven other models that both checkers passed](experimen
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
 | [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.4.0 release checks](experiments/milestone-6/results.md#v040). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results](experiments/milestone-6.5/results.md) and [remaining gaps](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). |
-| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | In progress | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. TLA+ formatting and PlusCal translation are next. |
+| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | In progress | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. [Formatting](#format-a-module) is available from source. PlusCal translation is next. |
 
 ## Run the package checks
 

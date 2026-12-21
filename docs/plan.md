@@ -19,7 +19,8 @@ Milestones 1 through 5 are complete for the [supported fragment](development.md#
 | [6. macOS release](milestones/milestone-6.md) | In progress | Complete qualification of the [v0.1.0 prerelease](../experiments/milestone-6/results.md). |
 | [6.5. TLC compatibility](milestones/milestone-6.5.md) | Complete | [Extended survey](../experiments/milestone-6.5/extended/README.md) records 111/111 matching verdicts, 110 independently verified. [Separate retries](../experiments/milestone-6.5/recheck-33/refresh.md) match 46/47 by default and 47/47 with the projected VIEW check. Another 30 pairs lack a conclusive comparison. |
 | [7.1. Manual Linux checks](development.md#manual-linux-checks) | Complete | Tested the v0.4.0 Linux AMD64 and ARM64 binaries in Docker on macOS. |
-| [7.2–10. Further workflows](#subsequent-releases) | Planned | Add formatting, PlusCal translation and the remaining Java CLI workflows. |
+| [7.2. TLA+ formatting](milestones/milestone-7.2.md) | Implemented | [Qualification and limits](../experiments/milestone-7.2/results.md) |
+| [7.3–10. Further workflows](#subsequent-releases) | Planned | Add PlusCal translation and the remaining Java CLI workflows. |
 
 ## Completion criteria for every milestone
 
@@ -143,12 +144,12 @@ The [quantified action optimizer](milestones/quantified-actions.md) skips duplic
 ### 7. Support Linux, formatting, and PlusCal translation
 
 1. **7.1 Manual Linux checks.** Repeat the [manual checks](development.md#manual-linux-checks) as needed. Revisit dedicated Linux CI if users request it.
-2. **7.2 Formatting.** Add formatting and a CI formatting check. Preserve comments, annotations, embedded algorithms and generated translations.
+2. **[7.2 Formatting](milestones/milestone-7.2.md).** Build the [structural verifier and permanent formatting harness](architecture.md#7-format-source-and-translate-pluscal) first. Then implement the document renderer, formatting rules and CLI. Verify structure and second-pass byte equality on every preview, CI check and write. Preserve comments, annotations, embedded algorithms and generated translations.
 3. **7.3 PlusCal.** Translate both PlusCal syntaxes and detect missing or stale translations.
 
 Test CLI flags with a substitute formatting operation. Benchmark layout from a prepared tree and verify candidates independently of file access.
 
-**Done when** the manual Linux results are recorded and the authoring workflows satisfy TLA-005 and TLA-019. Verify that formatting and translation preview by default and write only on explicit request. A second formatting pass produces identical bytes. Compare the behavior of models translated by Go and Java.
+**Done when** the manual Linux results are recorded and the authoring workflows satisfy TLA-005, TLA-019 and [TLA-020](product.md#tla-020-deterministic-and-safe-formatting). Verify that formatting and translation preview by default and write only on explicit request. A second formatting pass produces identical bytes. Compare the behavior of models translated by Go and Java.
 
 ### 8. Support long and repeatable runs
 
