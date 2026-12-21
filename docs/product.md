@@ -45,7 +45,7 @@ Checking a project leaves its inputs unchanged, including on failure or cancella
 
 **Prefix** TLA
 
-The first release requires TLA-001 through TLA-004, TLA-006, and TLA-008 through TLA-018. TLA-005, TLA-007, and TLA-019 describe the longer-term toolchain.
+The first release requires TLA-001 through TLA-004, TLA-006, and TLA-008 through TLA-018. TLA-005, TLA-007, TLA-019 and TLA-020 describe the longer-term toolchain.
 
 ### TLA-001 Existing project inputs
 
@@ -178,4 +178,18 @@ Put the passing configuration from TLA-017 beside the root module with the same 
 
 Run `gotla fmt` on a module with nested expressions and an embedded PlusCal algorithm. The preview uses four spaces per indentation level and targets 80 columns. It may exceed that width to preserve meaning, comments, protected text, or indivisible tokens.
 
+Accept one explicit path. Keep short definitions inline and separate adjacent multiline definitions with a blank line. Start nested lists on a new line, break at branches and space record fields without padding. Reflow supported proofs while retaining step labels and references.
+
+Use `--check` to report clean files with status 0 and drift with status 1. Use 2 for unsupported or cancelled runs, 3 for input or argument errors and 4 for execution or verification failures. Reject conflicting modes.
+
 Run `gotla translate` on the original module. Both commands print their results and leave the input unchanged by default. With an explicit write request, each command saves the same bytes it previewed for the same input.
+
+### TLA-020 Deterministic and safe formatting
+
+For a given gotla version, formatting the same supported file produces identical bytes across runs, worker schedules and supported environments. Files that differ only in editable whitespace converge to the same output when syntax, token spelling, comment attachment, protected content and file conventions are identical.
+
+Every preview, formatting check and write verifies that the candidate preserves syntax structure, token order and spelling, comment text and attachment, annotations and protected bytes. Formatting the candidate again must reproduce it byte for byte. A failed verification reports a diagnostic, emits no candidate and leaves the original unchanged.
+
+Keep comments on their original side of adjacent tokens and comments. Preserve the preamble and the entire suffix after the primary module, including companions. Use the first editable line ending or LF when none exists. Preserve the final newline state.
+
+Demonstrate both guarantees on reviewed fixtures and real modules. Report unsupported files, verification failures and inconclusive independent checks separately from successful comparisons.

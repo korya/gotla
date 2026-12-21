@@ -93,6 +93,21 @@ The [manifest](../testdata/suites/public.json) identifies each input and the [re
 
 Formatting, translation and other authoring workflows have later milestones. The suite covers the listed scenarios. Add a small regression case for each new semantic distinction or bug.
 
+## Formatting
+
+Run `go test -count=1 -run TestCommands/formatting ./cmd/gotla` to exercise the executable with no Java on PATH. These scenarios run separately from the 82 local checker trials. See [TLA-019](product.md#tla-019-formatting-style-and-source-previews) and [TLA-020](product.md#tla-020-deterministic-and-safe-formatting).
+
+| Invocation or condition | Exit | Output and file behavior |
+| --- | ---: | --- |
+| `gotla fmt M.tla` | 0 | Print the complete verified module to stdout. |
+| `gotla fmt M.tla --check` | 0 or 1 | Stay silent for clean input. Report drift on stderr with exit 1. |
+| `gotla fmt M.tla --write` | 0 | Save preview bytes. Leave unchanged files in place. |
+| Unsupported boundaries or cancellation | 2 | Stop without publishing a candidate. |
+| Invalid syntax, missing input or incorrect arguments | 3 | Report the input or usage error on stderr. |
+| Verification, I/O or replacement failure | 4 | Report the failure on stderr. A failing output stream may have accepted part of a verified preview. |
+
+Write mode refuses links and nonregular targets. It stages a sibling file with the original permission bits and checks identity, mode and content before rename. A cooperating writer holds `M.tla.gotla.lock` during this check and rename. After a crash, confirm no writer is active before removing a stale lock. Another editor can still save between the final comparison and rename.
+
 ## Provisional CLI contract
 
 The acceptance driver invokes `gotla check Root.tla --config Model.cfg --json --workers 1` and adds `--no-deadlock` for a command-line override. The plain invocation prints a line beginning with `Pass` or identifies a violated property. The [adapter](../internal/conformance/adapter/native.go) owns the provisional JSON protocol. Product packages must remain independent of this test code.

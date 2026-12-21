@@ -12,6 +12,28 @@ go run ./cmd/checkci
 
 The first command should print nothing. The last command runs uncached tests and one iteration of each benchmark. It checks Go's JSON events for missing or skipped tests and actual benchmark measurements. These checks run without reference executables, external models, Java or Docker.
 
+### Test the formatter
+
+The [formatter](milestones/milestone-7.2.md) uses reviewed pairs in [testdata/format](../testdata/format/). Review both sides of every pair. Keep independent examples for whitespace-sensitive lists and embedded translations.
+
+```sh
+go test -race ./internal/format ./internal/verify ./internal/layout ./internal/app/formatfile ./internal/files
+go test -run TestCommands/formatting ./cmd/gotla
+go test ./internal/format -fuzz '^FuzzRender$' -fuzztime 30s
+go test ./internal/format -fuzz '^FuzzExpressions$' -fuzztime 30s
+```
+
+For independent qualification on Apple Silicon, complete the [public setup](#run-public-references) and [Examples checkout](#survey-tlc-compatibility). Use the default checkout under the cache directory.
+
+```sh
+go build -o bin/gotla ./cmd/gotla
+go run ./cmd/reference format -candidate "$PWD/bin/gotla"
+```
+
+Read `results.json` in the printed directory. The driver runs independent processes with different scheduler settings, checks accepted whitespace variants and verifies the preview again. It stages one changed root at a time. SANY checks catalog modules with their project dependencies and pinned libraries. An inconclusive original stays separate from paired successes. A newly rejected output fails qualification.
+
+The driver also checks both versions of each public suite case with parseable source against SANY, TLC, reviewed expectations and witness replay. The intentional syntax error stays in negative CLI tests. Model counts and catalog file counts have different denominators.
+
 ### Manual Linux checks
 
 On 2026-12-20 we manually tested the [v0.4.0 Linux binaries](https://github.com/korya/gotla/releases/tag/v0.4.0) in Docker on Apple Silicon. ARM64 ran in the Linux VM and AMD64 ran under Rosetta. Each published binary passed all 82 offline acceptance trials.
