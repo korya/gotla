@@ -4,6 +4,8 @@
 
 ### Added
 
+- Translate an embedded PlusCal algorithm with `gotla translate Model.tla`. Preview by default, detect drift with `--check` or insert a missing translation with `--write`. Review changes before replacing an existing body with `--write --replace`. Configuration files stay unchanged.
+- `gotla check` now reports PlusCal checksum discrepancies while evaluating the saved TLA+. A missing translation in a required module exits 3. Preview it with `gotla translate Model.tla` and insert it with `--write` before checking again.
 - Format one TLA+ module with `gotla fmt Spec.tla`. Preview the result by default, use `--check` for CI or save verified changes with `--write`. Standalone comments stay with the declarations they describe. Existing checker commands leave source files untouched.
 - Preserve generated PlusCal translations when their markers use repeated asterisks, tabs or unusual spacing.
 

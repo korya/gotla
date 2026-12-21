@@ -15,6 +15,7 @@ import (
 // NativeResult is a provisional wire contract used only by the acceptance
 // driver. A future product package must not import this type.
 type NativeResult struct {
+	Translations       []record.Translation
 	Version            int
 	Outcome            string
 	Exhaustive         bool
@@ -40,6 +41,11 @@ func Native(c record.Case, raw record.Capture) (record.Observation, error) {
 	}
 	if decoder.Decode(new(any)) != io.EOF || result.Version != 1 {
 		return o, errors.New("expected one version 1 JSON result")
+	}
+	for _, n := range result.Translations {
+		if !n.Valid() {
+			return o, errors.New("invalid translation evidence")
+		}
 	}
 	code, ok := map[string]int{"pass": 0, "violation": 1, "incomplete": 2, "input-error": 3, "execution-error": 4}[result.Outcome]
 	if !ok || raw.Exit != code {

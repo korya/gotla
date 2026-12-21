@@ -1,6 +1,10 @@
 package syntax
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/korya/gotla/internal/source"
+)
 
 type TranslationMarker uint8
 
@@ -31,4 +35,12 @@ func Marker(comment string) TranslationMarker {
 		return NoMarker
 	}
 	return marker
+}
+
+// SavedTranslation is a temporary observation on one immutable input.
+// Module is the token index of the enclosing module's name.
+type SavedTranslation struct {
+	At              source.Span
+	Module          uint32
+	Algorithm, Body string
 }

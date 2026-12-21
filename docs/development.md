@@ -14,6 +14,8 @@ The first command should print nothing. The last command runs uncached tests and
 
 ### Test the formatter
 
+The public survey checks saved translation bytes independently of the scanner. Include [legacy markers](../experiments/milestone-7.3/README.md#marker-regression) when changing source protection.
+
 The [formatter](milestones/milestone-7.2.md) uses reviewed pairs in [testdata/format](../testdata/format/). Multiple inputs can share one expected output. Review both sides of every pair. Keep independent examples for whitespace-sensitive lists and embedded translations.
 
 ```sh
@@ -35,6 +37,32 @@ go run ./cmd/reference format -candidate "$PWD/bin/gotla"
 Read `results.json` in the printed directory. The driver runs independent processes with different scheduler settings, checks accepted whitespace variants and verifies the preview again. It stages one changed root at a time. SANY checks catalog modules with their project dependencies and pinned libraries. An inconclusive original stays separate from paired successes. A newly rejected output fails qualification.
 
 The driver also checks both versions of each public suite case with parseable source against SANY, TLC, reviewed expectations and witness replay. The intentional syntax error stays in negative CLI tests. Model counts and catalog file counts have different denominators.
+
+### Test PlusCal reference data
+
+For the full [paired qualification](../experiments/milestone-7.3/qualification.md#reproduce-the-survey), compare both translators in each checker. Report complete catalog results separately from reduced models, limits and unsupported references.
+
+Run the offline tests without Java or a network connection.
+
+```sh
+go test ./internal/conformance/translation ./internal/pluscal ./internal/translation ./internal/app/translate
+go test -count=1 -run 'TestCommands/(translat|saved_translation)' ./cmd/gotla
+go test -run '^TestFragments$' ./internal/parser
+go test -run '^TestCommands$/^translated_models$' ./cmd/gotla
+go test -run '^Test(TranslationSurvey|PlusCalFrontend)$' ./cmd/reference
+```
+
+For the real survey on Apple Silicon, complete the [public setup](#run-public-references) and [Examples checkout](#survey-tlc-compatibility). Then run from the repository root.
+
+```sh
+go run ./cmd/reference translate
+```
+
+Run `go test -count=1 ./cmd/gotla -run TestCommands/saved_translation` to exercise notices and missing blocks across imports, companion modules and nested modules. Benchmark the observer with `go test ./internal/pluscal -run '^$' -bench '^BenchmarkInspect' -benchmem`. The survey requires both checksum fields to match on each fresh Java translation.
+
+This development command checks Java against [reviewed reference data](../testdata/pluscal/README.md). It then compares the Go parser and binder with Java on algorithm names, label order, label renaming and process fairness. Rejections must agree on the reason and source line. For positive inputs the survey also compiles the algorithm in Go, writes `native-body.tla` in the case directory and compares the algorithm checksum, declarations and order of `vars` against Java. SANY checks each generated fixture module. Follow the [compiler experiments](../experiments/milestone-7.3/README.md#native-compiler) to check the public dependencies and compare fixture graphs with TLC.
+
+The command prints the external directory containing `results.json`, generated files, raw trees and per-process logs. Each case uses disposable copies. Keep the captures outside the checkout. See the [stage experiment](../experiments/milestone-7.3/README.md#trace-the-tree-that-java-checksums) for differences between parsed and final trees.
 
 ### Manual Linux checks
 
@@ -111,7 +139,7 @@ Inspect [Milestone 2](milestones/milestone-2.md) for module boundaries and the [
 
 ### Compatibility limits
 
-The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences, TLC, Bags and Randomization. The checker evaluates `EmptyBag` and `SetToBag`. Other Bags and Randomization operators have name and arity checks only. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. It does not verify proofs, translate algorithms or format source.
+The current grammar, level checks and configuration handling target the pinned corpus. Project modules load from the root directory. Native signatures cover Naturals, Integers, FiniteSets, Sequences, TLC, Bags and Randomization. The checker evaluates `EmptyBag` and `SetToBag`. Other Bags and Randomization operators have name and arity checks only. Other dependencies need local source files. The front end preserves proof syntax from the fixtures and existing PlusCal translations. Proof verification remains outside the CLI. The separate `translate` and `fmt` commands operate on one module. Use [the authoring tests](#test-pluscal-reference-data) when changing PlusCal support.
 
 A companion module can follow the main module in the same file when only whitespace separates its header from the terminator. Nested unnamed `INSTANCE` imports preserve substitutions. Higher-order definitions can accept built-in numeric infix operators.
 

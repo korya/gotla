@@ -14,7 +14,7 @@ func TestSpecialFiles(t *testing.T) {
 	if err := syscall.Mkfifo(path, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, e := OpenFormat(t.Context(), path, true); e == nil {
+	if _, _, e := OpenSource(t.Context(), path, true); e == nil {
 		t.Fatal("accepted FIFO")
 	}
 	if err := os.Symlink(path, path+".link"); err != nil {
@@ -33,7 +33,7 @@ func TestSwappedTarget(t *testing.T) {
 			if err := os.WriteFile(path, []byte("old"), 0600); err != nil {
 				t.Fatal(err)
 			}
-			_, save, e := OpenFormat(t.Context(), path, true)
+			_, save, e := OpenSource(t.Context(), path, true)
 			if e != nil {
 				t.Fatal(e)
 			}

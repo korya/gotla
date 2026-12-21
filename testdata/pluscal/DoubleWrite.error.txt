@@ -1,0 +1,3 @@
+Unrecoverable error:
+ -- Missing label at the following location:
+     line 6, column 9.

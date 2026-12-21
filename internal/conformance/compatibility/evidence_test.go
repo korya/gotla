@@ -8,6 +8,15 @@ import (
 )
 
 func TestEvidence(t *testing.T) {
+	const saved = `{"version":1,"outcome":"pass","pending":[],"completed":[],"translations":[{"file":"M.tla","line":7,"column":1,"algorithm":"mismatch","body":"match","source":"saved-tla","hint":"check translation"}]}`
+	if _, ok := decode(record.Capture{Stdout: saved}, true); !ok {
+		t.Fatal(saved)
+	}
+	for _, bad := range []string{strings.Replace(saved, "mismatch", "current", 1), strings.Replace(saved, "hint", "other", 1), strings.Replace(saved, "pass", "validated", 1)} {
+		if _, ok := decode(record.Capture{Stdout: bad}, true); ok {
+			t.Fatal(bad)
+		}
+	}
 	const valid = `{"version":1,"outcome":"validated","file":"M.tla","pending":[],"completed":[]}`
 	for _, s := range []string{valid + valid, strings.Replace(valid, "validated", "pass", 1), strings.Replace(valid, "[]", "null", 1), strings.Replace(valid, "{", `{"Version":1,`, 1), strings.Replace(valid, "{", `{"unexpected":1,`, 1)} {
 		if Validation(record.Capture{Stdout: s}, "M.tla").Gap != malformed {

@@ -3,7 +3,10 @@
   "internal/layout": {"Critical":true},
   "internal/format": {"Critical":true,"Allow":["internal/layout","internal/source","internal/syntax"],"TestAllow":["internal/testbinary","internal/parser","internal/scan","internal/verify"]},
   "internal/verify": {"Critical":true,"Allow":["internal/source","internal/syntax"],"TestAllow":["internal/parser","internal/scan"]},
+  "internal/translation": {"Critical":true,"Allow":["internal/source","internal/syntax"],"TestAllow":["internal/parser","internal/scan"]},
+  "internal/app/translate": {"Critical":true,"Allow":["internal/authoring","internal/source","internal/syntax","internal/translation"],"TestAllow":["internal/parser","internal/scan"]},
   "internal/app/formatfile": {"Critical":true,"Allow":["internal/authoring","internal/source","internal/syntax"]},
+  "internal/conformance/translation": {"Critical":true},
   "internal/conformance/formatting": {"Critical":true,"Allow":["internal/source","internal/syntax"]},
   "cmd/checkci": {"Allow":["internal/testcheck"]},
   "cmd/reference": {
@@ -12,6 +15,7 @@
     "Allow": [
       "internal/conformance/compatibility",
       "internal/conformance/formatting",
+      "internal/conformance/translation",
       "internal/verify",
       "internal/app/load",
       "internal/app/project",
@@ -27,6 +31,8 @@
       "internal/conformance/sany",
       "internal/files",
       "internal/model",
+      "internal/translation",
+      "internal/pluscal",
       "internal/parser",
       "internal/resolve",
       "internal/resolved",
@@ -49,6 +55,7 @@
   "internal/source": {"Critical":true},
   "internal/syntax": {"Allow":["internal/source"]},
   "internal/scan": {"Allow":["internal/source","internal/syntax"],"Critical":true},
+  "internal/pluscal": {"Allow":["internal/translation","internal/parser","internal/scan","internal/source","internal/syntax"],"Critical":true},
   "internal/parser": {"Allow":["internal/scan","internal/source","internal/syntax"],"Critical":true},
   "internal/settings": {"Allow":["internal/source"]},
   "internal/config": {"Allow":["internal/scan","internal/settings","internal/source","internal/syntax"],"Critical":true},
@@ -118,6 +125,9 @@
   "cmd/gotla": {
     "TestAllow": ["internal/testbinary"],
     "Allow": [
+      "internal/app/translate",
+      "internal/translation",
+      "internal/pluscal",
       "internal/app/formatfile",
       "internal/authoring",
       "internal/format",

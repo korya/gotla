@@ -19,11 +19,12 @@ type Request struct {
 }
 
 type Operations struct {
-	Load        func(context.Context, string) (*syntax.Graph, *source.Error)
-	Resolve     func(context.Context, *syntax.Graph) (*resolved.Project, *source.Error)
-	Read        func(context.Context, string) (*source.File, *source.Error)
-	ParseConfig func(context.Context, *source.File) (*settings.Config, *source.Error)
-	Bind        func(context.Context, *resolved.Project, *settings.Config, bool) (*model.Model, *source.Error)
+	LoadForCheck func(context.Context, string) (*syntax.Graph, []syntax.SavedTranslation, *source.Error)
+	Load         func(context.Context, string) (*syntax.Graph, *source.Error)
+	Resolve      func(context.Context, *syntax.Graph) (*resolved.Project, *source.Error)
+	Read         func(context.Context, string) (*source.File, *source.Error)
+	ParseConfig  func(context.Context, *source.File) (*settings.Config, *source.Error)
+	Bind         func(context.Context, *resolved.Project, *settings.Config, bool) (*model.Model, *source.Error)
 }
 
 func (o Operations) Validate(ctx context.Context, path string) (*resolved.Project, *source.Error) {
@@ -35,10 +36,11 @@ func (o Operations) Validate(ctx context.Context, path string) (*resolved.Projec
 }
 
 func (o Operations) Check(ctx context.Context, req Request) (*model.Model, *source.Error) {
-	p, e := o.Validate(ctx, req.Root)
-	if e != nil {
-		return nil, e
-	}
+	out, e := o.Prepare(ctx, req)
+	return out.Model, e
+}
+
+func (o Operations) configure(ctx context.Context, req Request, p *resolved.Project) (*model.Model, *source.Error) {
 	path := req.Config
 	if path == "" {
 		path = strings.TrimSuffix(req.Root, filepath.Ext(req.Root)) + ".cfg"

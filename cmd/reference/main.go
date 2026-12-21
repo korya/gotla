@@ -77,7 +77,7 @@ func external(path string) error {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: reference format | fetch | verify | frontend | accept | probe | measure | report")
+		return errors.New("usage: reference translate | format | fetch | verify | frontend | accept | probe | measure | report")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -102,8 +102,8 @@ func run(ctx context.Context, args []string) error {
 	if *facts != "" && (!front || *suite != "full") {
 		return errors.New("-facts requires frontend -suite full")
 	}
-	if args[0] == "format" && *suite != "public" {
-		return errors.New("format requires the public suite")
+	if (args[0] == "format" || args[0] == "translate") && *suite != "public" {
+		return fmt.Errorf("%s requires the public suite", args[0])
 	}
 	probe := args[0] == "probe"
 	if probe {
@@ -116,8 +116,8 @@ func run(ctx context.Context, args []string) error {
 	if args[0] == "report" && flags.NArg() == 1 {
 		return regenerate(flags.Arg(0))
 	}
-	if flags.NArg() != 0 || !slices.Contains([]string{"format", "fetch", "verify", "probe", "measure", "accept", "frontend"}, args[0]) {
-		return errors.New("expected format, fetch, verify, frontend, accept, probe, measure or report DIR")
+	if flags.NArg() != 0 || !slices.Contains([]string{"translate", "format", "fetch", "verify", "probe", "measure", "accept", "frontend"}, args[0]) {
+		return errors.New("expected translate, format, fetch, verify, frontend, accept, probe, measure or report DIR")
 	}
 	if !(front && *suite == "local") && args[0] != "accept" && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64") {
 		return errors.New("reference pins require macOS arm64")
@@ -148,6 +148,9 @@ func run(ctx context.Context, args []string) error {
 	plan.run.Mode, plan.run.Suite = args[0], *suite
 	if err := plan.selectCases(pub, *private); err != nil {
 		return err
+	}
+	if args[0] == "translate" {
+		return plan.translationSurvey(ctx, pins)
 	}
 	if args[0] == "format" {
 		return plan.formatSurvey(ctx, *candidate, pins)

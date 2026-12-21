@@ -1,0 +1,3 @@
+Unrecoverable error:
+ -- Expected "}" but found "*"
+    line 5, column 3.

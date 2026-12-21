@@ -37,7 +37,9 @@ Next == x' = (x+1) % 3
 func compareWorkers(t *testing.T, code *program.Program, limit uint32, out string) {
 	t.Helper()
 	op := check.Operations{
-		Bind:  func(context.Context, project.Request) (*model.Model, *source.Error) { return &model.Model{}, nil },
+		Bind: func(context.Context, project.Request) (project.Prepared, *source.Error) {
+			return project.Prepared{Model: &model.Model{}}, nil
+		},
 		Lower: func(context.Context, *model.Model) (*program.Program, error) { return code, nil },
 	}
 	for _, run := range []func(context.Context, *program.Program, uint32) (result.Result, error){

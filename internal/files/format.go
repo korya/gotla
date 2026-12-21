@@ -11,9 +11,9 @@ import (
 	"github.com/korya/gotla/internal/source"
 )
 
-// OpenFormat binds replacement authority to a single snapshot. Check and
+// OpenSource binds replacement authority to a single snapshot. Check and
 // preview never receive a writer. The existing Create contract is unchanged.
-func OpenFormat(ctx context.Context, path string, write bool) (*source.File, func(context.Context, []byte) error, *source.Error) {
+func OpenSource(ctx context.Context, path string, write bool) (*source.File, func(context.Context, []byte) error, *source.Error) {
 	if !write {
 		f, e := Read(ctx, path)
 		return f, nil, e
@@ -63,7 +63,7 @@ func replace(ctx context.Context, path string, original os.FileInfo, text string
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".gotla-format-*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".gotla-source-*")
 	if err != nil {
 		return err
 	}
@@ -78,7 +78,7 @@ func replace(ctx context.Context, path string, original os.FileInfo, text string
 	lock := path + ".gotla.lock"
 	guard, err := os.OpenFile(lock, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
-		return fmt.Errorf("acquire formatting lock: %w", err)
+		return fmt.Errorf("acquire source lock: %w", err)
 	}
 	defer os.Remove(lock)
 	if err = guard.Close(); err != nil {
@@ -89,7 +89,7 @@ func replace(ctx context.Context, path string, original os.FileInfo, text string
 		return err
 	}
 	if !os.SameFile(original, st) || st.Mode() != original.Mode() || text != now {
-		return errors.New("source changed since formatting started")
+		return errors.New("source changed since opening")
 	}
 	if err := ctx.Err(); err != nil {
 		return err

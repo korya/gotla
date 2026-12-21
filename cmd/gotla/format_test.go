@@ -177,7 +177,7 @@ func testFormatting(t *testing.T, p *projectCLI) {
 
 func BenchmarkFormatFile(b *testing.B) {
 	op := formatfile.Operations{
-		Open: files.OpenFormat, Parse: parser.Parse, Preflight: verify.Preflight,
+		Open: files.OpenSource, Parse: parser.Parse, Preflight: verify.Preflight,
 		Render: format.Render, Compare: verify.Compare,
 	}
 	for _, name := range []string{"Counter", "Switch", "Values"} {
@@ -210,7 +210,7 @@ func TestFormatGuardIntegration(t *testing.T) {
 		if err := os.WriteFile(path, []byte(original), 0600); err != nil {
 			t.Fatal(err)
 		}
-		op := formatfile.Operations{Open: files.OpenFormat, Parse: parser.Parse, Preflight: verify.Preflight, Compare: verify.Compare,
+		op := formatfile.Operations{Open: files.OpenSource, Parse: parser.Parse, Preflight: verify.Preflight, Compare: verify.Compare,
 			Render: func(context.Context, *syntax.Tree) ([]byte, error) { return []byte(wrap(pair[1])), nil }}
 		for _, mode := range []authoring.Mode{authoring.Preview, authoring.Check, authoring.Write} {
 			r, e := op.Run(t.Context(), authoring.Request{Path: path, Mode: mode})

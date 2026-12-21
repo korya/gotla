@@ -69,3 +69,35 @@ func BenchmarkDiscovery(b *testing.B) {
 		}
 	}
 }
+
+func TestObservedLoad(t *testing.T) {
+	l, _ := diamond()
+	seen := map[*source.File]int{}
+	l.Inspect = func(_ context.Context, f *source.File) ([]s.SavedTranslation, *source.Error) {
+		seen[f]++
+		return []s.SavedTranslation{{At: f.At(0, 1)}}, nil
+	}
+	parse := l.Parse
+	l.Parse = func(ctx context.Context, f *source.File) (*s.Tree, *source.Error) {
+		if seen[f] != 1 {
+			t.Fatalf("not observed before parse: %q", f.Path)
+		}
+		if f.Path == "C.tla" {
+			return nil, f.At(0, 1).Error("syntax-error", "broken")
+		}
+		return parse(ctx, f)
+	}
+	g, found, e := l.ForCheck(t.Context(), "A.tla")
+	if g != nil || e == nil || e.Kind != "syntax-error" || len(found) != 4 || found[3].At.File != e.At.File {
+		t.Fatal(g, found, e)
+	}
+	l.Parse = parse
+	if _, e = l.Load(t.Context(), "A.tla"); e != nil {
+		t.Fatal(e)
+	}
+	for _, n := range seen {
+		if n != 1 {
+			t.Fatal("validation used observer")
+		}
+	}
+}

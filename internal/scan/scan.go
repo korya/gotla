@@ -100,9 +100,19 @@ func header(s string) int {
 }
 
 func Scan(ctx context.Context, f *source.File, module bool) (syntax.Tokens, *source.Error) {
-	t := syntax.Tokens{File: f, Items: make([]source.Range, 0, len(f.Text)/6)}
-	s := f.Text
-	i, depth := 0, 0
+	return scan(ctx, f, 0, len(f.Text), module, false)
+}
+
+// Algorithm scans inside a block comment using original file coordinates.
+// PlusCal's := must win over =< when followed by a tuple, as in x:=<<1>>.
+func Algorithm(ctx context.Context, body source.Span) (syntax.Tokens, *source.Error) {
+	return scan(ctx, body.File, int(body.Start), int(body.End), false, true)
+}
+
+func scan(ctx context.Context, f *source.File, i, end int, module, algorithm bool) (syntax.Tokens, *source.Error) {
+	t := syntax.Tokens{File: f, Items: make([]source.Range, 0, (end-i)/6)}
+	s := f.Text[:end]
+	depth := 0
 	if module {
 		i = header(s)
 		if i > 0 {
@@ -186,7 +196,9 @@ func Scan(ctx context.Context, f *source.File, module bool) (syntax.Tokens, *sou
 			}
 			i++
 		default:
-			if module && len(t.Items) > 0 && (s[i] == '_') && (t.Text(uint32(len(t.Items)-1)) == "]" || t.Text(uint32(len(t.Items)-1)) == ">>") {
+			if algorithm && strings.HasPrefix(s[i:], ":=") {
+				i += 2
+			} else if (module || algorithm) && len(t.Items) > 0 && (s[i] == '_') && (t.Text(uint32(len(t.Items)-1)) == "]" || t.Text(uint32(len(t.Items)-1)) == ">>") {
 				i++
 			} else {
 				i += width(s[i:])

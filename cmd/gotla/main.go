@@ -1,4 +1,4 @@
-// Command gotla formats, validates and checks existing TLA+ projects.
+// Command gotla translates, formats, validates and checks existing TLA+ projects.
 package main
 
 import (
@@ -12,6 +12,7 @@ import (
 	"github.com/korya/gotla/internal/app/formatfile"
 	"github.com/korya/gotla/internal/app/load"
 	"github.com/korya/gotla/internal/app/project"
+	"github.com/korya/gotla/internal/app/translate"
 	"github.com/korya/gotla/internal/bind"
 	"github.com/korya/gotla/internal/cli"
 	"github.com/korya/gotla/internal/compile"
@@ -21,6 +22,7 @@ import (
 	"github.com/korya/gotla/internal/format"
 	"github.com/korya/gotla/internal/optimize"
 	"github.com/korya/gotla/internal/parser"
+	"github.com/korya/gotla/internal/pluscal"
 	"github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/report"
 	"github.com/korya/gotla/internal/resolve"
@@ -38,13 +40,14 @@ import (
 func run() int {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	loader := load.Loader{Read: files.Read, Parse: parser.Parse, Standard: resolve.Standard}
-	op := project.Operations{Load: loader.Load, Read: files.Read, Resolve: resolve.Project, ParseConfig: config.Parse, Bind: bind.Model}
-	c := cli.CLI{Validate: op.Validate, Check: check.Operations{Bind: op.Check, Lower: compile.Lower, Explore: explore}.Run, Create: files.Create, Write: report.Write, WriteEvents: report.WriteEvents}
+	loader := load.Loader{Inspect: pluscal.Inspect, Read: files.Read, Parse: parser.Parse, Standard: resolve.Standard}
+	op := project.Operations{LoadForCheck: loader.ForCheck, Load: loader.Load, Read: files.Read, Resolve: resolve.Project, ParseConfig: config.Parse, Bind: bind.Model}
+	c := cli.CLI{Validate: op.Validate, Check: check.Operations{Bind: op.Prepare, Lower: compile.Lower, Explore: explore}.Run, Create: files.Create, Write: report.Write, WriteEvents: report.WriteEvents}
 	c.Format = formatfile.Operations{
-		Open: files.OpenFormat, Parse: parser.Parse, Preflight: verify.Preflight,
+		Open: files.OpenSource, Parse: parser.Parse, Preflight: verify.Preflight,
 		Render: format.Render, Compare: verify.Compare,
 	}.Run
+	c.Translate = translate.Operations{Open: files.OpenSource, Parse: parser.Parse, Preflight: verify.Preflight, Generate: pluscal.Generate}.Run
 	return c.Run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 }
 

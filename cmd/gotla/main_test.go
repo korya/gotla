@@ -40,6 +40,12 @@ func TestCommands(t *testing.T) {
 	}{
 		{"limits and output", testLimits},
 		{"formatting", testFormatting},
+		{"translated models", testTranslatedModels},
+		{"translation workflow", testTranslation},
+		{"translation rejection", testTranslationRejections},
+		{"translation lifecycle", testTranslationLifecycle},
+		{"translation traces", testTranslationTraces},
+		{"saved translation", testSavedTranslation},
 		{"trace metadata", testSteps},
 		{"predicate roles", testRoles},
 		{"action semantics", testActions},
@@ -56,6 +62,7 @@ type projectCLI struct {
 	path              func(string) string
 	check             func(int, string, ...string) result.Result
 	orig              map[string]string
+	snapshot          func() map[string]string
 }
 
 func stage(t *testing.T, binary string) *projectCLI {
@@ -105,7 +112,7 @@ func stage(t *testing.T, binary string) *projectCLI {
 		return run(code, append([]string{"check", path("Counter.tla"), "--config", path(cfg)}, extra...)...)
 	}
 
-	return &projectCLI{root: root, dir: dir, binary: binary, write: write, run: run, path: path, check: check, orig: orig}
+	return &projectCLI{snapshot: snap, root: root, dir: dir, binary: binary, write: write, run: run, path: path, check: check, orig: orig}
 }
 
 func testLimits(t *testing.T, c *projectCLI) {
@@ -322,7 +329,7 @@ func TestInterrupt(t *testing.T) {
 			return nil, &source.Error{Kind: "cancelled"}
 		}, Parse: parser.Parse}
 		o := project.Operations{Load: l.Load}
-		c := cli.CLI{Check: check.Operations{Bind: o.Check}.Run, Write: report.Write}
+		c := cli.CLI{Check: check.Operations{Bind: o.Prepare}.Run, Write: report.Write}
 		os.Exit(c.Run(ctx, []string{"check", "A.tla", "--json"}, os.Stdout, os.Stderr))
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)

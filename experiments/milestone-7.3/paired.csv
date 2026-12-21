@@ -1,0 +1,36 @@
+configuration,translated,TLC both,gotla both,gotla completed checks
+Bakery-Boulangerie/MCBakery.cfg,Bakery,655200,655200,Inv MutualExclusion TypeOK
+Bakery-Boulangerie/MCBoulanger.cfg,Boulanger,7866982,7866982,Inv MutualExclusion TypeOK deadlock
+DiningPhilosophers/DiningPhilosophersPCal.cfg,DiningPhilosophersPCal,67,67,ExclusiveAccess NobodyStarves TypeOK deadlock
+KeyValueStore/MCKVsnap.cfg,KVsnap,32293,32293,SnapshotIsolation Termination TypeOK deadlock
+LearnProofs/MCFindHighest.cfg,FindHighest,742,742,Correctness DoneIndexValue InductiveInvariant TypeOK deadlock
+LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg,LeastCircularSubstring,1007232,1007232,Correctness TypeInvariant deadlock
+LeastCircularSubstring/MCLeastCircularSubstringSmall.cfg,LeastCircularSubstring,8554,8554,Correctness TypeInvariant deadlock
+LoopInvariance/MCBinarySearch.cfg,BinarySearch,27953,27953,Inv Termination TypeOK deadlock resultCorrect
+LoopInvariance/MCQuicksort.cfg,Quicksort,4548,4548,Inv PCorrect Termination TypeOK deadlock
+MisraReachability/MCParReach.cfg,ParReach Reachable,393,393,Inv Refines deadlock
+MisraReachability/MCReachable.cfg,Reachable,8,8,Inv1 Inv2 Inv3 PartialCorrectness Termination TypeOK deadlock
+MultiPaxos-SMR/MultiPaxos_MC.cfg,MultiPaxos,timeout,timeout,
+MultiPaxos-SMR/MultiPaxos_MC_small.cfg,MultiPaxos,343796,343796,Linearizability TypeOK deadlock
+N-Queens/QueensPluscal.toolbox/FourQueens/MC.cfg,QueensPluscal,NoSolutions,NoSolutions,NoSolutions
+SlushProtocol/SlushLarge.cfg,Slush,timeout,state-limit,
+SlushProtocol/SlushMedium.cfg,Slush,9886336,9886336,TypeInvariant deadlock
+SlushProtocol/SlushSmall.cfg,Slush,274678,274678,TypeInvariant deadlock
+TeachingConcurrency/Simple.cfg,Simple,723,723,Inv PCorrect TypeOK deadlock
+TeachingConcurrency/SimpleRegular.cfg,SimpleRegular,277726,277726,Inv PCorrect TypeOK deadlock
+barriers/Barriers.cfg,Barriers,29279,29279,BSpec FlushInv Inv LockInv TypeOK deadlock
+byzpaxos/BPConProof.cfg,BPConProof Consensus PConProof VoteProof,timeout,state-limit,
+byzpaxos/Consensus.cfg,Consensus,4,4,Inv Success TypeOK
+byzpaxos/PConProof.cfg,Consensus PConProof VoteProof,timeout,timeout,
+byzpaxos/VoteProof.cfg,Consensus VoteProof,6962,6962,Refines TypeOK VInv1 VInv2 VInv3 VInv4
+chang_roberts/MCChangRoberts.cfg,ChangRoberts,137,137,Correctness Liveness TypeOK
+dag-consensus/TLCSailfish1.cfg,Sailfish,109604,109604,Agreement Liveness TypeOK deadlock
+dag-consensus/TLCSailfish2.cfg,Sailfish,timeout,timeout,
+dijkstra-mutex/DijkstraMutex.toolbox/LSpec-model/MC.cfg,DijkstraMutex,90882,90882,deadlock inv_1293897152959430000 prop_1293897152974431000
+dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,DijkstraMutex,33288512,33288512,deadlock inv_1293897508027437000
+echo/MCEcho.cfg,Echo,75,75,AncestorProperties TypeOK deadlock
+ewd998/EWD998PCal.cfg,EWD998PCal,321370,321370,EWD998Spec deadlock
+locks_auxiliary_vars/Lock.cfg,Lock,12,12,LockInv TypeOK deadlock
+locks_auxiliary_vars/LockHS.cfg,Lock Peterson,28,28,InvHS LockInv PSpec Spec TypeOKHS deadlock
+locks_auxiliary_vars/Peterson.cfg,Lock Peterson,42,42,Inv LSpec TypeOK deadlock
+transaction_commit/2PCwithBTM.cfg,2PCwithBTM,1245,1245,Consistency TypeOK deadlock
