@@ -41,10 +41,10 @@ Inv==Sum(Add,16)=136+16*x`},
 		{"nested", sum + `Outer(i)==LET Add(j)==i+j+x IN Sum(Add,2)
 Inv==Sum(Outer,3)=21+6*x`},
 		{"multiple", `RECURSIVE Sum(_,_,_)
-Sum(F(_),n,G(_,_))==IF n=0 THEN 0 ELSE F(n)+G(n,x)+Sum(F,n-1,G)
+Sum(F(_),G(_,_),n)==IF n=0 THEN 0 ELSE F(n)+G(n,x)+Sum(F,G,n-1)
 Id(i)==i
 Add(i,j)==i+j
-Inv==Sum(Id,16,Add)=272+16*x`},
+Inv==Sum(Id,Add,16)=272+16*x`},
 		{"ordinary", `RECURSIVE Inner(_,_), Total(_)
 Inner(i,n)==IF n=0 THEN 0 ELSE i+n+x+Inner(i,n-1)
 Total(n)==IF n=0 THEN 0 ELSE Inner(n,2)+Total(n-1)

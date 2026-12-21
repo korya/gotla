@@ -171,7 +171,7 @@ Verify that validation skips translation inspection.
 
 Use TLC and hand calculations for expected values. Compare failing models as well as passes.
 Run the pinned compatibility survey against the same capture and retain every verified result.
-Privately validate both affected modules and exercise all seven configurations through the next independent blocker.
+Privately validate affected modules and exercise each configuration through the next independent blocker.
 
 ### Performance decision
 
@@ -212,7 +212,7 @@ Keep invalid or incomplete comparisons separate. Never time an input rejection a
 Steps 2 through 5 cover verdicts, limits, diagnostics, output and traces under TLA-002, TLA-003 and TLA-008 through TLA-016.
 
 Step 6 checks TLA-006 and regressions. Step 7 documents the supported subset.
-The prototype misses the proposed Manyan time target. Implementation still needs to demonstrate performance and the full scenario matrix.
+The [comparison report](../../experiments/milestone-6.5/recursive-operators/README.md) records the implemented behavior, remaining differences and benchmark results.
 
 ## Decision
 
