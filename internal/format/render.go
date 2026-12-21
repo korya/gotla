@@ -322,6 +322,9 @@ func (b *builder) document() []layout.Piece {
 			} else {
 				q.Lines = 1
 				q.Indent = p.Indent
+				// A standalone comment between declarations does not extend
+				// the preceding definition into a multiline paragraph.
+				q.Boundary = p.Boundary
 			}
 			doc = append(doc, q)
 			prev = end

@@ -15,10 +15,11 @@ import (
 	"github.com/korya/gotla/internal/format"
 	"github.com/korya/gotla/internal/parser"
 	"github.com/korya/gotla/internal/syntax"
+	"github.com/korya/gotla/internal/testbinary"
 	"github.com/korya/gotla/internal/verify"
 )
 
-func testFormatting(t *testing.T, p *projectCLI) {
+func formatHelpers(t *testing.T, p *projectCLI) (func(int, string, ...string) string, func(string, string) os.FileInfo) {
 	run := func(code int, wantErr string, args ...string) string {
 		t.Helper()
 		cmd := exec.CommandContext(t.Context(), p.binary, append([]string{"fmt"}, args...)...)
@@ -45,6 +46,76 @@ func testFormatting(t *testing.T, p *projectCLI) {
 		}
 		return st
 	}
+	return run, assertFile
+}
+
+func testFormatting(t *testing.T, p *projectCLI) {
+	for _, tc := range testbinary.FormatCases(t, "../../testdata/format") {
+		t.Run(tc.Name, func(t *testing.T) {
+			run, assertFile := formatHelpers(t, p)
+			stem, _, _ := strings.Cut(tc.Name, ".")
+			name := "fixture-" + stem + ".tla"
+			if err := os.WriteFile(p.path(name), []byte(tc.Input), 0600); err != nil {
+				t.Fatal(err)
+			}
+			defer os.Remove(p.path(name))
+			before := assertFile(name, tc.Input)
+			if got := run(0, "", name); got != tc.Expected {
+				t.Fatalf("preview: %q", got)
+			}
+			if tc.Input != tc.Expected {
+				run(1, "needs formatting", "--check", name)
+			} else {
+				run(0, "", "--check", name)
+			}
+			if !os.SameFile(before, assertFile(name, tc.Input)) {
+				t.Fatal("read-only command replaced source")
+			}
+			if run(0, "", "--write", name) != "" {
+				t.Fatal("write produced output")
+			}
+			saved := assertFile(name, tc.Expected)
+			run(0, "", "--check", name)
+			run(0, "", "--write", name)
+			if !os.SameFile(saved, assertFile(name, tc.Expected)) {
+				t.Fatal("clean write replaced source")
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name, body string
+		code       int
+	}{
+		{"empty", "", 3}, {"encoding", "\xff", 3}, {"missing header", "A==1\n====", 3},
+		{"truncated", "---- MODULE Bad ----\nA==1", 3},
+		{"string", "---- MODULE Bad ----\nA==\"oops\n====", 3},
+		{"comment", "---- MODULE Bad ----\n(* (* nested *)\n====", 3},
+		{"incomplete", "---- MODULE Bad ----\nA==IF x THEN y\n====", 3},
+		{"unmatched", "---- MODULE Bad ----\nA==[1,2}\n====", 3},
+		{"dangling end", "---- MODULE Bad ----\n\\* END TRANSLATION\n====", 2},
+		{"nested markers", "---- MODULE Bad ----\n\\* BEGIN TRANSLATION\n\\* BEGIN TRANSLATION\n\\* END TRANSLATION\n====", 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			run, assertFile := formatHelpers(t, p)
+			const name = "Bad.tla"
+			if err := os.WriteFile(p.path(name), []byte(tc.body), 0600); err != nil {
+				t.Fatal(err)
+			}
+			defer os.Remove(p.path(name))
+			before := assertFile(name, tc.body)
+			for _, args := range [][]string{{name}, {name, "--check"}, {name, "--write"}} {
+				diagnostic := name
+				if tc.code == 2 {
+					diagnostic = "translation"
+				}
+				run(tc.code, diagnostic, args...)
+				if !os.SameFile(before, assertFile(name, tc.body)) {
+					t.Fatal("failed command replaced source")
+				}
+			}
+		})
+	}
+	run, assertFile := formatHelpers(t, p)
 	const file = "Sample.tla"
 	const raw = "---- MODULE Sample ----\r\nEXTENDS Absent\r\nA==1\r\n===="
 	p.write(file, raw)

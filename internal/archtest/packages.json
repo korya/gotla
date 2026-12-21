@@ -1,7 +1,7 @@
 {
   "internal/authoring": {},
   "internal/layout": {"Critical":true},
-  "internal/format": {"Critical":true,"Allow":["internal/layout","internal/source","internal/syntax"],"TestAllow":["internal/parser","internal/scan","internal/verify"]},
+  "internal/format": {"Critical":true,"Allow":["internal/layout","internal/source","internal/syntax"],"TestAllow":["internal/testbinary","internal/parser","internal/scan","internal/verify"]},
   "internal/verify": {"Critical":true,"Allow":["internal/source","internal/syntax"],"TestAllow":["internal/parser","internal/scan"]},
   "internal/app/formatfile": {"Critical":true,"Allow":["internal/authoring","internal/source","internal/syntax"]},
   "internal/conformance/formatting": {"Critical":true,"Allow":["internal/source","internal/syntax"]},
