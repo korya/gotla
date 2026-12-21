@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Format one TLA+ module with `gotla fmt Spec.tla`. Preview the result by default, use `--check` for CI or save verified changes with `--write`. Existing checker commands leave source files untouched.
+
 ## [0.4.0] - 2026-12-20
 
 gotla v0.4.0 fixes a fairness check that could miss liveness violations. If you swap variables through `INSTANCE`, rerun your liveness checks. Existing models and commands need no changes.

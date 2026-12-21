@@ -11,12 +11,14 @@ import (
 	"strings"
 
 	"github.com/korya/gotla/internal/app/check"
+	"github.com/korya/gotla/internal/authoring"
 	"github.com/korya/gotla/internal/resolved"
 	"github.com/korya/gotla/internal/result"
 	"github.com/korya/gotla/internal/source"
 )
 
 type CLI struct {
+	Format      func(context.Context, authoring.Request) (authoring.Result, *source.Error)
 	WriteEvents func(io.Writer, *result.Events) error
 	Validate    func(context.Context, string) (*resolved.Project, *source.Error)
 	Check       func(context.Context, check.Request) result.Result
@@ -87,8 +89,11 @@ func parse(args []string) (req options, err string) {
 
 func (c CLI) Run(ctx context.Context, args []string, out, stderr io.Writer) int {
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "help") {
-		fmt.Fprintln(out, usage)
+		fmt.Fprintln(out, usage+"\n       "+fmtUsage)
 		return 0
+	}
+	if len(args) > 0 && args[0] == "fmt" {
+		return c.format(ctx, args[1:], out, stderr)
 	}
 	machine := slices.Contains(args, "--json")
 	req, msg := parse(args)

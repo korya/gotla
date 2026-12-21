@@ -77,7 +77,7 @@ func external(path string) error {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: reference fetch | verify | frontend | accept | probe | measure | report")
+		return errors.New("usage: reference format | fetch | verify | frontend | accept | probe | measure | report")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -91,7 +91,7 @@ func run(ctx context.Context, args []string) error {
 		defaultSuite = "local"
 	}
 	suite := flags.String("suite", defaultSuite, "local (accept or frontend), public or full")
-	candidate := flags.String("candidate", "", "native executable for accept, frontend, probe or measure")
+	candidate := flags.String("candidate", "", "native executable for format, accept, frontend, probe or measure")
 	facts := flags.String("facts", "", "external front-end facts for the full suite")
 	filter := flags.String("case", "", "run one acceptance case or probe Counter-Bounded")
 	private := flags.String("private", "", "external manifest for full suite")
@@ -102,19 +102,22 @@ func run(ctx context.Context, args []string) error {
 	if *facts != "" && (!front || *suite != "full") {
 		return errors.New("-facts requires frontend -suite full")
 	}
+	if args[0] == "format" && *suite != "public" {
+		return errors.New("format requires the public suite")
+	}
 	probe := args[0] == "probe"
 	if probe {
 		if *filter != "Counter-Bounded" || *suite != "public" || *private != "" || *candidate == "" {
 			return errors.New("probe requires -case Counter-Bounded -candidate PATH and the public suite")
 		}
-	} else if *filter != "" && args[0] != "accept" || *candidate != "" && !front && args[0] != "accept" && args[0] != "measure" {
-		return errors.New("use -case with accept and -candidate with accept or measure")
+	} else if *filter != "" && args[0] != "accept" || *candidate != "" && !front && args[0] != "format" && args[0] != "accept" && args[0] != "measure" {
+		return errors.New("use -case with accept and -candidate with format, frontend, accept, probe or measure")
 	}
 	if args[0] == "report" && flags.NArg() == 1 {
 		return regenerate(flags.Arg(0))
 	}
-	if flags.NArg() != 0 || !slices.Contains([]string{"fetch", "verify", "probe", "measure", "accept", "frontend"}, args[0]) {
-		return errors.New("expected fetch, verify, frontend, accept, probe, measure or report DIR")
+	if flags.NArg() != 0 || !slices.Contains([]string{"format", "fetch", "verify", "probe", "measure", "accept", "frontend"}, args[0]) {
+		return errors.New("expected format, fetch, verify, frontend, accept, probe, measure or report DIR")
 	}
 	if !(front && *suite == "local") && args[0] != "accept" && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64") {
 		return errors.New("reference pins require macOS arm64")
@@ -145,6 +148,9 @@ func run(ctx context.Context, args []string) error {
 	plan.run.Mode, plan.run.Suite = args[0], *suite
 	if err := plan.selectCases(pub, *private); err != nil {
 		return err
+	}
+	if args[0] == "format" {
+		return plan.formatSurvey(ctx, *candidate, pins)
 	}
 	if front {
 		return plan.frontend(ctx, *candidate, *facts, pins)

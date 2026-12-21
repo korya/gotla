@@ -39,6 +39,7 @@ func TestCommands(t *testing.T) {
 		test func(*testing.T, *projectCLI)
 	}{
 		{"limits and output", testLimits},
+		{"formatting", testFormatting},
 		{"trace metadata", testSteps},
 		{"predicate roles", testRoles},
 		{"action semantics", testActions},

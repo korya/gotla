@@ -1,4 +1,4 @@
-// Command gotla validates and checks existing TLA+ projects.
+// Command gotla formats, validates and checks existing TLA+ projects.
 package main
 
 import (
@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/korya/gotla/internal/app/check"
+	"github.com/korya/gotla/internal/app/formatfile"
 	"github.com/korya/gotla/internal/app/load"
 	"github.com/korya/gotla/internal/app/project"
 	"github.com/korya/gotla/internal/bind"
@@ -17,6 +18,7 @@ import (
 	"github.com/korya/gotla/internal/config"
 	"github.com/korya/gotla/internal/eval"
 	"github.com/korya/gotla/internal/files"
+	"github.com/korya/gotla/internal/format"
 	"github.com/korya/gotla/internal/optimize"
 	"github.com/korya/gotla/internal/parser"
 	"github.com/korya/gotla/internal/program"
@@ -30,6 +32,7 @@ import (
 	"github.com/korya/gotla/internal/temporal"
 	"github.com/korya/gotla/internal/trace"
 	"github.com/korya/gotla/internal/value"
+	"github.com/korya/gotla/internal/verify"
 )
 
 func run() int {
@@ -38,6 +41,10 @@ func run() int {
 	loader := load.Loader{Read: files.Read, Parse: parser.Parse, Standard: resolve.Standard}
 	op := project.Operations{Load: loader.Load, Read: files.Read, Resolve: resolve.Project, ParseConfig: config.Parse, Bind: bind.Model}
 	c := cli.CLI{Validate: op.Validate, Check: check.Operations{Bind: op.Check, Lower: compile.Lower, Explore: explore}.Run, Create: files.Create, Write: report.Write, WriteEvents: report.WriteEvents}
+	c.Format = formatfile.Operations{
+		Open: files.OpenFormat, Parse: parser.Parse, Preflight: verify.Preflight,
+		Render: format.Render, Compare: verify.Compare,
+	}.Run
 	return c.Run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 }
 
