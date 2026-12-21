@@ -24,17 +24,22 @@ func Preflight(t *syntax.Tree) error {
 	p := 0
 	for _, c := range t.Comments {
 		text := t.File.Text[c.Start:c.End]
-		if !strings.HasPrefix(text, `\*`) {
-			continue
-		}
-		fields := strings.Fields(text[2:])
-		if len(fields) < 2 || fields[1] != "TRANSLATION" || fields[0] != "BEGIN" && fields[0] != "END" {
+		marker := syntax.Marker(text)
+		if marker == syntax.NoMarker {
+			// Unusual whitespace can disguise a marker. Refuse it even
+			// when the scanner cannot establish an exact boundary.
+			if strings.HasPrefix(text, "\\*") {
+				fields := strings.Fields(strings.TrimLeft(text[2:], "*"))
+				if len(fields) >= 2 && fields[1] == "TRANSLATION" && (fields[0] == "BEGIN" || fields[0] == "END") {
+					return fmt.Errorf("uncertain translation boundary on line %d", t.File.Line(c.Start))
+				}
+			}
 			continue
 		}
 		for p < len(t.Protected) && t.Protected[p].End <= c.Start {
 			p++
 		}
-		if p == len(t.Protected) || fields[0] == "BEGIN" && t.Protected[p].Start != c.Start || fields[0] == "END" && t.Protected[p].End != c.End {
+		if p == len(t.Protected) || marker == syntax.BeginTranslation && t.Protected[p].Start != c.Start || marker == syntax.EndTranslation && t.Protected[p].End != c.End {
 			return fmt.Errorf("uncertain translation boundary on line %d", t.File.Line(c.Start))
 		}
 	}

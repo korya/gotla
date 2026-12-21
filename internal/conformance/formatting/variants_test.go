@@ -1,6 +1,7 @@
 package formatting
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/korya/gotla/internal/source"
@@ -29,5 +30,19 @@ func BenchmarkVariants(b *testing.B) {
 	tree := fixture()
 	for b.Loop() {
 		Variants(tree, func(string) {})
+	}
+}
+
+func TestSavedTranslations(t *testing.T) {
+	first := "\\** BEGIN TRANSLATION\r\nX==1\r\n\\** END TRANSLATION"
+	second := "\\*****\tBEGIN TRANSLATION (metadata)\nY==2\n\\***** END TRANSLATION"
+	both := first + "\n" + second
+	if !SameTranslations("A==1\n"+both, "A == 1\n"+both) {
+		t.Fatal("outside edit")
+	}
+	for _, change := range []string{first, second, second + "\n" + first, strings.Replace(both, "X==1", "X == 1", 1), strings.Replace(both, "metadata", "edited", 1), strings.Replace(both, "Y==2", "Y == 2", 1)} {
+		if SameTranslations(both, change) {
+			t.Errorf("missed edit: %q", change)
+		}
 	}
 }

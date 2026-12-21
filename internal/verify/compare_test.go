@@ -51,7 +51,7 @@ func TestCompare(t *testing.T) {
 			t.Error("accepted", pair)
 		}
 	}
-	for _, bad := range []string{"\\* BEGIN TRANSLATION", "\\* END TRANSLATION", "\\*  BEGIN TRANSLATION\nA==1\n\\*  END TRANSLATION", "\\*\tBEGIN TRANSLATION"} {
+	for _, bad := range []string{"\\* BEGIN TRANSLATION", "\\* END TRANSLATION", "\\**\u00a0BEGIN TRANSLATION\nA==1\n\\**\u00a0END TRANSLATION", "\\*\tBEGIN TRANSLATION"} {
 		if Preflight(parse(t, module(bad))) == nil {
 			t.Error(bad)
 		}
@@ -98,5 +98,28 @@ func TestDamagedCandidate(t *testing.T) {
 	tree := parse(t, strings.Replace(src, "A==1", markers, 1))
 	if err := Compare(tree, tree); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestLegacyTranslation(t *testing.T) {
+	const module = "---- MODULE M ----\n\\** BEGIN TRANSLATION\nA==1\n\\** END TRANSLATION\n===="
+	changed := strings.Replace(module, "A==1", "A == 1", 1)
+	if err := Compare(parse(t, module), parse(t, changed)); err == nil {
+		t.Fatal("accepted generated edit")
+	}
+	tree := parse(t, module)
+	tree.Protected = nil
+	if err := Preflight(tree); err == nil {
+		t.Fatal("accepted missing protection")
+	}
+	for _, body := range []string{
+		"\\** BEGIN TRANSLATION\nA==1",
+		"\\***** END TRANSLATION",
+		"\\** BEGIN TRANSLATION\n\\***** BEGIN TRANSLATION\nA==1\n\\* END TRANSLATION",
+		"\\** BEGIN TRANSLATION\nA==1\n====\n---- MODULE N ----\n\\** END TRANSLATION",
+	} {
+		if err := Preflight(parse(t, "---- MODULE M ----\n"+body+"\n====")); err == nil {
+			t.Errorf("accepted ambiguous region %q", body)
+		}
 	}
 }

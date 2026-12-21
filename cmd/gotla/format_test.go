@@ -92,6 +92,8 @@ func testFormatting(t *testing.T, p *projectCLI) {
 		{"comment", "---- MODULE Bad ----\n(* (* nested *)\n====", 3},
 		{"incomplete", "---- MODULE Bad ----\nA==IF x THEN y\n====", 3},
 		{"unmatched", "---- MODULE Bad ----\nA==[1,2}\n====", 3},
+		{"legacy orphan", "---- MODULE Bad ----\n\\***** END TRANSLATION\n====", 2},
+		{"legacy nested", "---- MODULE Bad ----\n\\** BEGIN TRANSLATION\n\\* BEGIN TRANSLATION\n\\** END TRANSLATION\n====", 2},
 		{"dangling end", "---- MODULE Bad ----\n\\* END TRANSLATION\n====", 2},
 		{"nested markers", "---- MODULE Bad ----\n\\* BEGIN TRANSLATION\n\\* BEGIN TRANSLATION\n\\* END TRANSLATION\n====", 2},
 	} {

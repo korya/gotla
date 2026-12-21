@@ -114,6 +114,10 @@ func (p formatProbe) example(ctx context.Context, path string, files map[string]
 		r.Detail = err.Error()
 		return
 	}
+	if !formatting.SameTranslations(original, candidate) {
+		r.Detail = "saved translation bytes changed"
+		return
+	}
 	cf, ce := source.New(name, candidate)
 	if ce != nil {
 		r.Detail = ce.Error()
