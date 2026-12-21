@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Validate and check recursive operators that pass callbacks unchanged, including nested calls and locally captured values. Checks stop as incomplete when a recursive call changes callbacks or needs unsupported lazy argument evaluation.
+
 ## [0.5.0] - 2026-12-21
 
 gotla v0.5.0 adds TLA+ formatting and native PlusCal translation. Both commands preview changes by default and run without Java or Docker.

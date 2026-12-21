@@ -144,3 +144,53 @@ func BenchmarkInstanceArguments(b *testing.B) {
 		}
 	}
 }
+
+// RECURSIVE R(_, _)
+// R(F(_), n) == R(F, n)
+func recursiveGraph() *s.Graph {
+	tree := &s.Tree{Root: 1}
+	tree.File, _ = source.New("M.tla", "M R ( _ , _ ) F ( _ ) n")
+	for i := uint32(0); i < 24; i += 2 {
+		tree.Items = append(tree.Items, source.Range{Start: i, End: i + 1})
+	}
+	tree.Nodes = []s.Node{{},
+		{Kind: s.Module, Child: 2},
+		{Kind: s.Recursive, Head: 1, First: 1, End: 7, Next: 3},
+		{Kind: s.Definition, Head: 1, Child: 4},
+		{Kind: s.Parameter, First: 7, Head: 7, End: 11, Next: 5},
+		{Kind: s.Parameter, First: 11, Head: 11, End: 12, Next: 6},
+		{Kind: s.Call, Child: 7},
+		{Kind: s.Ref, Head: 1, Next: 8},
+		{Kind: s.Ref, Head: 7, Next: 9},
+		{Kind: s.Ref, Head: 11},
+	}
+	return &s.Graph{Root: &s.Unit{Root: 1, Tree: tree}}
+}
+
+func TestRecursiveSignature(t *testing.T) {
+	g := recursiveGraph()
+	project, err := Project(t.Context(), g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := project.Root
+	x := m.Exports["R"]
+	if !x.Recursive || m.Refs[7].Target != x || x.Parameters[0] != 1 || x.Parameters[1] != 0 || m.Refs[8].Target != x.Formals[0] {
+		t.Fatal(x)
+	}
+	g.Root.Tree.Nodes[8].Head = 11
+	if _, err := Project(t.Context(), g); err == nil || err.Message != "expected operator of arity 1" {
+		t.Fatal(err)
+	}
+}
+
+func BenchmarkRecursiveSignature(b *testing.B) {
+	g := recursiveGraph()
+	ctx := b.Context()
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := Project(ctx, g); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

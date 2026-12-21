@@ -26,7 +26,8 @@ type compiler struct {
 	definitions  map[*r.Symbol]int
 	effects      int
 	fixed        map[*r.Symbol]int
-	active       map[*r.Symbol]int
+	active       map[key]recursiveFrame
+	callbacks    int
 	functions    map[indexKey]indexFrame
 	fixedDomains map[key]int
 	tables       map[key]int

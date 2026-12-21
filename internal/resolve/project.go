@@ -50,9 +50,11 @@ type graph struct {
 type walker struct {
 	*graph
 	*s.Tree
-	mod    *r.Module
-	depth  int
-	update int
+	mod      *r.Module
+	depth    int
+	update   int
+	pending  map[*r.Symbol][]s.ID
+	revision int
 }
 
 func Project(ctx context.Context, g *s.Graph) (project *r.Project, err *source.Error) {
@@ -208,6 +210,9 @@ func (w *walker) declare(q *scope, i s.ID) *r.Symbol {
 		x.Level = r.State
 	case s.Constant, s.Recursive:
 		x = w.param(i)
+		if x.Kind == s.Recursive {
+			w.recursiveSignature(x)
+		}
 	case s.Assume, s.Theorem:
 		body := w.First(i)
 		// The statement and its NEW declarations are available in the proof.
@@ -247,6 +252,13 @@ func (w *walker) declare(q *scope, i s.ID) *r.Symbol {
 			x.Formals = append(x.Formals, p)
 			x.Arity++
 		}
+		rec := q.names[x.Name]
+		if rec != nil && rec.Kind == s.Recursive {
+			if rec.Arity != x.Arity {
+				w.fail(i, "inconsistent recursive declaration %s", x.Name)
+			}
+			rec.Parameters = x.Parameters
+		}
 		if x.Kind == s.Function {
 			inner.add(x, w.At(i))
 		}
@@ -255,12 +267,10 @@ func (w *walker) declare(q *scope, i s.ID) *r.Symbol {
 		} else {
 			x.Level = max(x.Level, w.visit(inner, last))
 		}
-		if rec := q.names[x.Name]; rec != nil && rec.Kind == s.Recursive {
-			if rec.Arity != x.Arity {
-				w.fail(i, "inconsistent recursive declaration %s", x.Name)
-			}
+		if rec != nil && rec.Kind == s.Recursive {
 			x.Recursive = true
 			*rec = *x
+			w.finishRecursive(rec)
 			x = rec
 		}
 	default:
@@ -424,7 +434,12 @@ func (w *walker) bound(domain, q *scope, i s.ID) r.Level {
 // Propagate an operator's argument ceiling to the formal parameters that
 // contribute to that argument. ENABLED has an independent result level.
 func (w *walker) limit(i s.ID, maxLevel r.Level) {
-	w.contributors(i, func(x *r.Symbol) { x.MaxLevel = min(x.MaxLevel, maxLevel) })
+	w.contributors(i, func(x *r.Symbol) {
+		if maxLevel < x.MaxLevel {
+			x.MaxLevel = maxLevel
+			w.revision++
+		}
+	})
 }
 
 func (w *walker) contributors(i s.ID, visit func(*r.Symbol)) {
@@ -499,7 +514,12 @@ func (w *walker) visit(q *scope, i s.ID) (level r.Level) {
 		if argc != x.Arity {
 			panic(w.Span(w.Nodes[a].End).Error("semantic-error", "%s requires %d arguments, got %d", name, x.Arity, argc))
 		}
-		if hasOperator && len(x.Formals) == argc {
+		if hasOperator && x.Kind == s.Recursive {
+			if w.pending == nil {
+				w.pending = make(map[*r.Symbol][]s.ID)
+			}
+			w.pending[x] = append(w.pending[x], i)
+		} else if hasOperator && len(x.Formals) == argc {
 			w.checkOperators(i, x)
 		}
 		return level
