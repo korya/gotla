@@ -74,6 +74,7 @@ const (
 	IsFiniteSeq // IsFiniteSet(Seq(S)) evaluates S without constructing Seq(S).
 	Probe       // A is the action entry for ENABLED, B selects the source state.
 	InDomain    // A evaluates the candidate, B indexes DomainTests.
+	InString    // Symbolic STRING domain. Never enumerate the set.
 	InSequence  // A evaluates the candidate, B indexes SequenceTests.
 	Length
 	Append

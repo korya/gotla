@@ -109,6 +109,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | Distribution | [6. macOS qualification](docs/milestones/milestone-6.md) · [Release automation](docs/milestones/release-automation.md) |
 | Compatibility | [6.5. TLC survey and verification](docs/milestones/milestone-6.5.md) · [Review bindings and replay counterexamples](docs/milestones/independent-verification.md) |
 | Recursive operators | [Forward operator parameters through recursion](docs/milestones/recursive-operators.md) |
+| String sequences | [Build and filter strings in finite models](docs/milestones/string-sequences.md) |
 | Authoring | [7.2. Deterministic TLA+ formatting](docs/milestones/milestone-7.2.md) · [7.3. PlusCal translation and compatibility](docs/milestones/milestone-7.3.md) |
 
 ## Changelog for every pull request

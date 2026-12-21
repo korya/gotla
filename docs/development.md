@@ -256,7 +256,32 @@ When it cannot prove that evaluating an argument is safe, it reports `lazy recur
 
 For tuples and functions indexed by `1..n`, concatenate with `\circ` or `\o`. Both spellings can appear in one chain. `SubSeq(q, i, j)` extracts the inclusive range and renumbers the result from 1. It returns `<<>>` when `i > j` and reports an evaluation error for a nonempty range outside the sequence.
 
-`SelectSeq(q, LAMBDA item: item /= 0)` keeps matching elements in order, including duplicates. You can also supply a named unary predicate or forward an operator parameter. For a standard operator such as `IsFiniteSet`, use `LAMBDA s: IsFiniteSet(s)`. TLC 2.19 rejects a bare standard operator when it has to call it. String inputs to `SubSeq` or `SelectSeq` and evaluation of `SortSeq` remain unsupported.
+`SelectSeq(q, LAMBDA item: item /= 0)` keeps matching elements in order, including duplicates. You can also supply a named unary predicate or forward an operator parameter. For a standard operator such as `IsFiniteSet`, use `LAMBDA s: IsFiniteSet(s)`. TLC 2.19 rejects a bare standard operator when it has to call it. `SortSeq` remains unsupported.
+
+String operations preserve spaces, escape sequences and Unicode code points without normalization.
+For example, `Len("éa")` is 2 and `Tail("éa")` is `"a"`.
+Supplementary characters count as one code point in gotla. TLC 2.19 rejects some such inputs during parsing.
+
+| Expression | Result |
+| --- | --- |
+| `"a" \o "bc"`, `"a" \circ "bc"` or `Append("a","bc")` | `"abc"` |
+| `<<1>> \o "ab"` | `<<1,"a","b">>` |
+| `Append(<<1>>,"ab")` | `<<1,"ab">>` |
+| `SubSeq("abc",2,3)` | `"bc"` |
+| `SubSeq("abc",6,2)` | `""` |
+| `SelectSeq("aba",LAMBDA c: c # "b")` | `<<"a","a">>` |
+| `"abc" \in STRING` | `TRUE` |
+
+Concatenating or appending to a string requires a string suffix.
+An empty string has length zero. Calling `Head` or `Tail` on it raises an evaluation error.
+A reversed range returns empty text. Other ranges must stay within the string and start at index one or higher.
+A filter invokes its predicate once per character in order. The tuple size limit applies to the matches.
+Testing membership in `STRING` does not enable enumeration, indexing a string or taking its domain.
+
+Direct left-associated chains store only the completed text in the worker's string pool.
+Separate calls and right-hand subexpressions can still create durable strings.
+The worker stops incomplete if a chain exceeds 64 MiB or the result exceeds the remaining generated text budget.
+A result that already exists in the pool consumes no additional storage.
 
 A `CASE` in an initial or next-state action can bind variables in the selected arm. The checker tries conditions in order and selects `OTHER` only if none hold. If no arm matches and there is no `OTHER`, evaluation fails.
 

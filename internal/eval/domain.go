@@ -72,6 +72,9 @@ func (w *domainProbe) domainMember(id int, x value.Word, d *p.DomainTest, from s
 		}
 		element := w.sequences[d]
 		return element.sequence(w.Worker, x, w.code.SequenceTests[d.Expr].Depth)
+	case p.InString:
+		element := elementDomain{id: id, element: p.DomainString}
+		return element.contains(w.Worker, x)
 	case p.InInt, p.InNat:
 		return w.integerMember(id, x, d.Op)
 	case p.Contains:

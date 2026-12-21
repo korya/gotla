@@ -43,6 +43,10 @@ func (c *compiler) domainShape(n node, depth int) domainShape {
 	}
 	a := n.first()
 	switch n.kind() {
+	case s.Literal:
+		if c.infiniteDomain(n) {
+			d.op, d.symbolic = p.InString, true
+		}
 	case s.Call:
 		if c.sequenceCall(n) {
 			d.op, d.symbolic = p.InSequence, true

@@ -182,6 +182,9 @@ See the [CLI contract](docs/acceptance.md#provisional-cli-contract) for result f
 
 gotla can run many existing TLC models unchanged. It supports a subset of TLA+ and uses its own command line. Check your model with both tools before replacing TLC in CI.
 
+The development build supports [string operations](docs/development.md#sequences-and-functions) in models, including `"id" \o ToString(x)`.
+Try `bin/gotla check testdata/models/TextCycle.tla` to see three states built from strings.
+
 ### Supported features
 
 | Area | v0.2.0 | Added in v0.3.0 |

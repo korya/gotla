@@ -550,3 +550,39 @@ func TestFullNext(t *testing.T) {
 		})
 	}
 }
+
+// Reuse the variable and transition from fixture. Add x \in STRING as a
+// separate invariant to test lowering without a parser or filesystem.
+func stringDomainModel() *model.Model {
+	m := fixture()
+	mod := m.Project.Root
+	tree := mod.Unit.Tree
+	tree.Tokens.File, _ = source.New("Unit.tla", "x = 0\nx' = 1\nx \\in STRING")
+	tree.Tokens.Items = append(tree.Tokens.Items, source.Range{Start: 15, End: 18}, source.Range{Start: 19, End: 25})
+	tree.Nodes = append(tree.Nodes, s.Node{Kind: s.Binary, Head: 7, Child: 10}, s.Node{Kind: s.Ref, Next: 11}, s.Node{Kind: s.Literal, Head: 8})
+	mod.Refs[10] = mod.Refs[3]
+	mod.Levels = append(mod.Levels, r.State, r.State, 0)
+	m.Obligations = []model.Obligation{{Kind: "invariant", Request: settings.Entry{Name: "OK"}, Expr: r.Expr{Module: mod, ID: 9}}}
+	return m
+}
+
+func TestStringDomain(t *testing.T) {
+	code, err := Lower(t.Context(), stringDomainModel())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ins := code.Code[code.Invariants[0].Expr]
+	if ins.Op != p.InDomain || code.DomainTests[ins.B].Op != p.InString || code.Code[ins.A].Op != p.Current {
+		t.Fatal(ins)
+	}
+}
+
+func BenchmarkStringDomain(b *testing.B) {
+	m := stringDomainModel()
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := Lower(b.Context(), m); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

@@ -227,7 +227,7 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 				}
 				if shape := c.domainShape(rhs, d+1); shape.symbolic {
 					// Scalar aliases resolve directly, including in IsFiniteSet.
-					if shape.op != p.InNat && shape.op != p.InInt {
+					if shape.op != p.InNat && shape.op != p.InInt && shape.op != p.InString {
 						before := c.effects
 						test := c.domain(shape, phase, d+1, true)
 						bind(def.key(), -1)

@@ -2851,14 +2851,7 @@ Next == CASE x=1 -> UNCHANGED x`, ""), 3)
 			t.Fatal(got)
 		}
 	})
-	for _, expr := range []string{`SubSeq("abc",1,2)`, `SelectSeq("abc",LAMBDA a: TRUE)`} {
-		t.Run("sequence unsupported "+expr, func(t *testing.T) {
-			got := check(t, project(t, cycle+"OK == "+expr+" = <<>>", "INVARIANT OK"), 2)
-			if got.Cause != "unsupported:string sequence operation" || got.Trace != nil {
-				t.Fatal(got)
-			}
-		})
-	}
+	testStringSequences(t, project, run, check)
 	t.Run("sequence field violation", func(t *testing.T) {
 		got := check(t, project(t, cycle+`OK == [log |-> <<x>>] \in [log:Seq({0,1})]`, "INVARIANT OK"), 1)
 		if got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 3 || got.Trace.States[2]["x"] != "2" {
