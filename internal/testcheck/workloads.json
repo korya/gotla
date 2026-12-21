@@ -1,7 +1,28 @@
 {
+  "internal/layout": {
+    "Tests": ["TestLayout"],
+    "Benchmarks": {"BenchmarkLayout":"A tuple with a fixed suffix just over the width target"}
+  },
+  "internal/format": {
+    "Tests": ["TestGolden", "TestPreserve", "TestParallel", "TestOperators"],
+    "Benchmarks": {"BenchmarkRender":"Render a prepared conditional with two records"}
+  },
+  "internal/verify": {
+    "Tests": ["TestCompare"],
+    "Benchmarks": {"BenchmarkCompare":"Compare prepared trees including a trailing comment"}
+  },
+  "internal/app/formatfile": {
+    "Tests": ["TestGuard"],
+    "Benchmarks": {"BenchmarkGuard":"Run the two-pass application protocol with injected operations"}
+  },
+  "internal/conformance/formatting": {
+    "Tests": ["TestVariants"],
+    "Benchmarks": {"BenchmarkVariants":"Perturb both spaces in a short definition"}
+  },
   "cmd/reference": {
     "Tests": [
       "TestCLI",
+      "TestFormatGate",
       "TestProofModels",
       "TestActorCLI",
       "TestSurveyContract",
