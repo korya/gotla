@@ -93,6 +93,16 @@ The [manifest](../testdata/suites/public.json) identifies each input and the [re
 
 Formatting and translation have separate executable tests. The suite covers the listed scenarios. Add a small regression case for each new semantic distinction or bug.
 
+## Recursive operator parameters
+
+Run `go test -count=1 ./cmd/gotla -run 'Test(Commands|FiniteCLI)/recursive'`.
+The offline scenarios check the same definitions before and after formatting.
+They cover valid calls, invalid arities, unsupported recursion, model output, action violations and fair loops.
+The PlusCal workflow verifies that a stale translation keeps its original verdict until explicit replacement.
+
+The [nested sum](../testdata/models/Fold.tla) visits five states. For each outer index i, the inner sum is `2*i + 3 + 2*x`.
+Adding the three rows gives `21 + 6*x`. An exhaustive check must complete both `Inv` and deadlock detection.
+
 ## Formatting
 
 Run `go test -count=1 -run TestCommands/formatting ./cmd/gotla` to exercise the executable with no Java on PATH. These scenarios run separately from the 82 local checker trials. See [TLA-019](product.md#tla-019-formatting-style-and-source-previews) and [TLA-020](product.md#tla-020-deterministic-and-safe-formatting).

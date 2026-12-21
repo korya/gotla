@@ -121,8 +121,8 @@
     "Benchmarks": {"BenchmarkDiscovery":"Four modules sharing one dependency through a fake reader"}
   },
   "internal/resolve": {
-    "Tests": ["TestResolve","TestLocalInstanceIdentity","TestLambdaScope","TestInstanceArguments"],
-    "Benchmarks": {"BenchmarkInstanceArguments":"Resolve two uses of a parameterized module instance","BenchmarkResolve":"Resolve two uses of a state variable in a prepared action"}
+    "Tests": ["TestResolve","TestRecursiveSignature","TestLocalInstanceIdentity","TestLambdaScope","TestInstanceArguments"],
+    "Benchmarks": {"BenchmarkRecursiveSignature":"Resolve a recursive call with an operator parameter","BenchmarkInstanceArguments":"Resolve two uses of a parameterized module instance","BenchmarkResolve":"Resolve two uses of a state variable in a prepared action"}
   },
   "internal/bind": {
     "Tests": ["TestFairBinding","TestBindings","TestReplacementOrder"],
@@ -150,11 +150,12 @@
       "BenchmarkRetainSets":"Intern 4096 distinct sets with shared members","BenchmarkUnion":"Merge two sorted sets of 24 integers with eight common elements","BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestAssignmentTails","TestFiniteProof","TestFunctionProof","TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestSequenceLower","TestFairTemplates","TestResponseLower","TestTemporalLower","TestFullNext","TestSubstitutions","TestInstructionGrowth"],
+    "Tests": ["TestAssignmentTails","TestFiniteProof","TestFunctionProof","TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestRecursiveLower","TestSequenceLower","TestFairTemplates","TestResponseLower","TestTemporalLower","TestFullNext","TestSubstitutions","TestInstructionGrowth"],
     "Benchmarks": {"BenchmarkAssignmentTails":"Check assignment coverage after 128 guards","BenchmarkFiniteProof":"Recognize a two-field sum through closed aliases",
       "BenchmarkActionArgument":"Lower a wrapped assignment as a successor action",
       "BenchmarkSequenceLower":"Lower SelectSeq with a unary lambda predicate",
       "BenchmarkConditionalSymmetry":"Lower a conditional permutation helper with a formal argument",
+      "BenchmarkRecursiveLower":"Lower a recursive callback with one value argument",
       "BenchmarkLambdaLower":"Lower a captured predicate passed to a higher-order operator",
       "BenchmarkFairLower/1":"Lower two clauses over 1 participants",
       "BenchmarkFairLower/8":"Lower two clauses over 8 participants",

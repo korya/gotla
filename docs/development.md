@@ -228,7 +228,30 @@ Find(S, P(_)) == CHOOSE v \in S : P(v)
 Selected == Find(1..3, LAMBDA n : n = x)
 ```
 
-The parameter `n` belongs to the lambda. It can read the state variable `x` at each call. Declare a two-argument parameter as `P(_, _)` and pass `LAMBDA a, b : a = b`. An operator argument may also be a named definition or a forwarded parameter. A lambda cannot serve as a standalone value or use a bounded parameter list. Recursive calls that pass operator arguments remain unsupported.
+The parameter `n` belongs to the lambda. It can read the state variable `x` at each call. Declare a two-argument parameter as `P(_, _)` and pass `LAMBDA a, b : a = b`. An operator argument may also be a named definition or a forwarded parameter. A lambda cannot serve as a standalone value or use a bounded parameter list.
+
+### Recursive operators with operator parameters
+
+A recursive definition can pass the same operator parameters to itself in their original positions.
+The compiler binds them at the call site. Nested calls can supply different named operators, local definitions or lambdas.
+Each invocation keeps its own captured variables.
+
+```tla
+RECURSIVE Sum(_, _)
+Sum(F(_), n) == IF n = 0 THEN 0 ELSE F(n) + Sum(F, n - 1)
+Sq(i) == i * i
+Example == Sum(Sq, 3) = 14
+```
+
+Run `bin/gotla check testdata/models/Fold.tla --config testdata/models/Fold.cfg` to check a nested sum over five states.
+The [implementation plan](milestones/recursive-operators.md) explains the frame layout and tests.
+
+Validation checks names, parameter arities and supported level constraints.
+Checking can still return incomplete for changing or swapped callbacks, mutual higher-order recursion, recursive actions and calls across evaluation contexts.
+Recursive frames take values eagerly. To preserve evaluation order, the compiler accepts a changing counter read first by an IF guard.
+It can also forward a sequence already inspected by the guard, pass literals and omit unused arguments.
+When it cannot prove that evaluating an argument is safe, it reports `lazy recursive argument`.
+
 
 For tuples and functions indexed by `1..n`, concatenate with `\circ` or `\o`. Both spellings can appear in one chain. `SubSeq(q, i, j)` extracts the inclusive range and renumbers the result from 1. It returns `<<>>` when `i > j` and reports an evaluation error for a nonempty range outside the sequence.
 

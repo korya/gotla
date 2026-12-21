@@ -39,6 +39,9 @@ func TestCommands(t *testing.T) {
 		test func(*testing.T, *projectCLI)
 	}{
 		{"limits and output", testLimits},
+		{"recursive checks", testRecursiveChecks},
+		{"recursive operators", testRecursiveOperators},
+		{"recursive translation", testRecursiveTranslation},
 		{"formatting", testFormatting},
 		{"translated models", testTranslatedModels},
 		{"translation workflow", testTranslation},

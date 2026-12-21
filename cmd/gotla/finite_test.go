@@ -116,6 +116,31 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	for _, tc := range []struct {
+		name, src string
+		values    []string
+	}{
+		{"unused argument", `RECURSIVE R(_,_,_)
+R(F(_),n,u)==IF n=0 THEN TRUE ELSE R(F,n-1,F(n))
+OK==R(PrintT,2,TRUE)`, nil},
+		{"demanded effect", `RECURSIVE R(_,_)
+R(F(_),n)==IF n=0 THEN TRUE ELSE F(n) /\ R(F,n-1)
+OK==R(PrintT,x)`, []string{"1", "2", "1"}},
+		{"effect after return", `RECURSIVE R(_,_)
+R(F(_),n)==IF n=0 THEN TRUE ELSE R(F,n-1) /\ F(n)
+OK==R(PrintT,x)`, []string{"1", "1", "2"}},
+		{"nested effects", `RECURSIVE R(_,_)
+R(F(_),n)==IF n=0 THEN TRUE ELSE F(n) /\ R(F,n-1)
+Row(i)==R(LAMBDA j:PrintT(i*10+j),2)
+OK==R(Row,x)`, []string{"12", "11", "22", "21", "12", "11"}},
+	} {
+		t.Run("recursive "+tc.name, func(t *testing.T) {
+			got := check(t, project(t, cycle+tc.src, "INVARIANT OK"), 0)
+			if got.Count != 3 || !slices.Equal(got.Values, tc.values) {
+				t.Fatal(got.Values)
+			}
+		})
+	}
 	t.Run("scalar dispatch preserves labels and fallbacks", func(t *testing.T) {
 		const src = `VARIABLE pc
 Init == pc = "start"

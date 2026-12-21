@@ -199,6 +199,8 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 		c.bindings[k] = binding{slot: c.local(), expr: id, phase: phase, target: -1}
 	}
 	body := n.last()
+	var previous recursiveFrame
+	var nested bool
 	var call *r.Symbol
 	var args []int
 	var functions map[int]node
@@ -299,49 +301,66 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 		if len(args) != len(x.Formals) {
 			n.unsupported("operator arity")
 		}
-		if frame, ok := c.active[x]; ok && x.Recursive {
-			if operators != nil {
-				n.unsupported("recursive operator argument")
-			}
-			if functions != nil || result != nil {
-				n.unsupported("recursive operator with function argument or specialized result")
-			}
-			if action || c.out.Frames[frame].First < 0 {
-				n.unsupported("recursive action")
-			}
-			return c.list(n, p.Recur, append([]int{frame}, args...))
-		}
 		call = x
 		if x.Recursive {
-			if c.active == nil {
-				c.active = make(map[*r.Symbol]int)
+			k := key{x.Module, x.ID}
+			previous, nested = c.active[k]
+			if nested && (operators == nil || c.callbacks == previous.callbacks) {
+				if functions != nil || result != nil {
+					n.unsupported("recursive operator with function argument or specialized result")
+				}
+				if action || c.out.Frames[previous.id].First < 0 {
+					n.unsupported("recursive action")
+				}
+				if operators != nil {
+					return c.recur(n, firstArg, x, previous, phase, env, args)
+				}
+				return c.list(n, p.Recur, append([]int{previous.id}, args...))
 			}
-			c.active[call] = len(c.out.Frames)
+			if c.active == nil {
+				c.active = make(map[key]recursiveFrame)
+			}
 			first := c.out.Locals
 			if action {
 				first = -1
 			}
+			c.active[k] = recursiveFrame{len(c.out.Frames), c.callbacks, phase, env}
 			c.out.Frames = append(c.out.Frames, p.Frame{First: first})
 		}
 		// A delayed function argument may still reference the caller's
 		// slots. Captured bindings take precedence on nested invocations.
 		if target.captured != nil {
+			c.callbacks++
 			caller = c.bindings
 			c.bindings = maps.Clone(caller)
 			maps.Copy(c.bindings, target.captured)
 		}
+		// Recur copies the value arguments into consecutive slots. Reserve
+		// those first and assign the operator placeholders after them.
+		valueSlot, operatorSlot := c.out.Locals, c.out.Locals+len(args)-len(operators)
 		for i, f := range x.Formals {
 			k := key{f.Module, f.ID}
 			bind(k, args[i])
+			if operators != nil {
+				b := c.bindings[k]
+				b.operator = operators[i]
+				if x.Recursive {
+					if b.operator == nil {
+						b.slot = valueSlot
+						valueSlot++
+					} else {
+						b.slot = operatorSlot
+						operatorSlot++
+					}
+				}
+				c.bindings[k] = b
+				if b.operator != nil {
+					continue
+				}
+			}
 			if arg := actions[i]; arg != nil {
 				b := c.bindings[k]
 				b.action = arg
-				c.bindings[k] = b
-				continue
-			}
-			if actual := operators[i]; actual != nil {
-				b := c.bindings[k]
-				b.operator = actual
 				c.bindings[k] = b
 				continue
 			}
@@ -350,7 +369,7 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 				continue
 			}
 			arg := c.out.Code[args[i]]
-			if arg.Op == p.Current || arg.Op == p.Candidate {
+			if !(x.Recursive && operators != nil) && (arg.Op == p.Current || arg.Op == p.Candidate) {
 				b := c.bindings[k]
 				b.target = arg.A
 				c.bindings[k] = b
@@ -395,12 +414,17 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 		}
 	}
 	if call != nil && call.Recursive {
-		f := &c.out.Frames[c.active[call]]
+		k := key{call.Module, call.ID}
+		f := &c.out.Frames[c.active[k].id]
 		f.End, f.Body = c.out.Locals, id
 		if !action && start < end {
 			f.Body = int(c.out.Code[id].Value)
 		}
-		delete(c.active, call)
+		if nested {
+			c.active[k] = previous
+		} else {
+			delete(c.active, k)
+		}
 	}
 	for i, k := range keys {
 		if old[i].slot < 0 {
@@ -411,6 +435,7 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 	}
 	c.specialized = outer
 	if caller != nil {
+		c.callbacks--
 		c.bindings = caller
 	}
 	return id
