@@ -4,15 +4,15 @@ gotla is a TLA+ model checker written in Go. It runs as a single executable with
 
 When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it identifies where the loop starts. If you opt into [checking a projected model](#check-liveness-with-view), the loop may repeat only in that view.
 
-[Download v0.4.0](https://github.com/korya/gotla/releases/tag/v0.4.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
+[Download v0.5.0](https://github.com/korya/gotla/releases/tag/v0.5.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
 
 ## Try it
 
-[Version 0.4.0](CHANGELOG.md#040---2026-12-20) fixes a fairness bug that could hide liveness violations. If you swap variables through `INSTANCE`, rerun your liveness checks. Existing commands and input files still work.
+[Version 0.5.0](CHANGELOG.md#050---2026-12-21) adds [TLA+ formatting](#format-a-module) and [PlusCal translation](#translate-pluscal). Both commands preview changes by default. Use `--write` to save them.
 
 ### Check your own model
 
-Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.4.0/SHA256SUMS-archives) before extracting it.
+Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.5.0/SHA256SUMS-archives) before extracting it.
 
 Run these commands from the directory containing the executable. Replace the example paths with yours. On Windows, use `.\gotla.exe` in place of `./gotla`.
 
@@ -44,7 +44,7 @@ Completed: Bounded, deadlock
 
 ### Format a module
 
-Use a [source build](#build-from-source) for the formatter. The v0.4.0 downloads predate this command.
+Format one module with `gotla fmt`. The examples use a [source build](#build-from-source). For the downloaded executable, replace `bin/gotla` with `./gotla`.
 
 ```sh
 bin/gotla fmt MyModel.tla
@@ -60,7 +60,7 @@ Use preview when another editor may save concurrently. See [formatting status co
 
 ### Translate PlusCal
 
-Use a [source build](#build-from-source) to translate one embedded algorithm in either PlusCal syntax. The v0.4.0 downloads predate this command.
+Translate one embedded algorithm in either PlusCal syntax with `gotla translate`. The examples use a [source build](#build-from-source). For the downloaded executable, replace `bin/gotla` with `./gotla`.
 
 ```sh
 bin/gotla translate MyModel.tla
@@ -197,7 +197,7 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. A [build of the v0.4.0 revision](experiments/milestone-6/results.md#v040-qualification) matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
+The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. A [build of the v0.5.0 revision](experiments/milestone-6/results.md#v050-qualification) matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
 
 | Group | Pairs | What we found |
 | --- | ---: | --- |
@@ -215,20 +215,20 @@ The [latest recheck](experiments/milestone-6.5/recheck-33/refresh.md#repeatable-
 
 ### Release benchmarks
 
-The [v0.4.0 Mac binary](experiments/milestone-6/results.md#v040) met both limits on all four safety workloads. See the [comparison with v0.3.0](experiments/milestone-6/results.md#comparison-with-v030) for the changes in CPU time, elapsed time and memory.
+The [v0.5.0 Mac binary](experiments/milestone-6/results.md#v050) passed all four memory limits and three of four elapsed time limits. EWD840 took 9.185 ms against an 8.691 ms limit on the repeat run shown below. The maintainer approved an exception for v0.5.0 only.
 
 Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0. These runs do not measure the cost of liveness checks or `--temporal-view`.
 
 | Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| EWD840 | 7.449 | 6.215 | 8.350 | 7.623 | 6.766 | 4.406 |
-| MCPaxosTiny | 149.299 | 161.458 | 149.943 | 165.034 | 10.219 | 7.203 |
-| Private 1 | 4,527.048 | 8,249.904 | 4,538.370 | 8,308.992 | 14.656 | 6.297 |
-| Private 2 | 3,624.982 | 5,053.399 | 3,656.187 | 5,080.366 | 14.781 | 6.156 |
+| EWD840 | 8.194 | 5.446 | 9.185 | 6.953 | 7.188 | 4.391 |
+| MCPaxosTiny | 146.820 | 161.102 | 147.871 | 163.570 | 10.844 | 7.188 |
+| Private 1 | 4,514.609 | 8,208.875 | 4,519.545 | 8,278.878 | 15.156 | 6.266 |
+| Private 2 | 3,607.475 | 5,036.879 | 3,629.057 | 5,055.692 | 15.109 | 6.125 |
 
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 
-The [v0.4.0 comparison](experiments/milestone-6/results.md#v040) also includes TLC and everystate.
+The [v0.5.0 comparison](experiments/milestone-6/results.md#v050) also includes TLC and everystate.
 
 ### Development builds
 
@@ -241,9 +241,9 @@ Manyan used less CPU on [seven other models that both checkers passed](experimen
 | Milestone | Status | Scope |
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
-| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.4.0 release checks](experiments/milestone-6/results.md#v040). |
+| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.5.0 release checks](experiments/milestone-6/results.md#v050). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results](experiments/milestone-6.5/results.md) and [remaining gaps](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). |
-| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | In progress | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. [Formatting](#format-a-module) and [PlusCal translation](#translate-pluscal) are available from source. |
+| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Implemented | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. [Formatting](#format-a-module) and [PlusCal translation](#translate-pluscal) are available in v0.5.0. |
 
 ## Run the package checks
 

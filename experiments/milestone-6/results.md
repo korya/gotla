@@ -1,6 +1,6 @@
 # gotla release checks
 
-See [v0.4.0](#v040) for the current release results.
+See [v0.5.0](#v050) for the current release results.
 
 ## v0.1.0 prerelease
 
@@ -286,4 +286,61 @@ The [publisher](https://github.com/korya/gotla/actions/runs/50675497485) rebuilt
 
 ## v0.5.0
 
-The candidate supports validation, finite model checking, TLA+ formatting and PlusCal translation. See the [PlusCal comparison](../milestone-7.3/qualification.md) for coverage and limits. Release qualification is pending.
+[gotla v0.5.0](https://github.com/korya/gotla/releases/tag/v0.5.0) adds TLA+ formatting and PlusCal translation to validation and finite model checking. Both commands preview changes by default. Review the [translation workflow](../../README.md#translate-pluscal) before replacing saved TLA+.
+
+### v0.5.0 qualification
+
+[CI](https://github.com/korya/gotla/actions/runs/50820334963) and the [release rehearsal](https://github.com/korya/gotla/actions/runs/50820987274) passed on [ab93206](https://github.com/korya/gotla/commit/ab9320676373db9edf2e67df73361cfe0bfdf94d). Ubuntu built five archives. Each platform passed the native smoke checks. Linux AMD64 and Apple Silicon also passed the offline suite.
+
+| Apple Silicon check | Result |
+| --- | --- |
+| Front end | 88 trials with zero gaps |
+| Reference correctness | 228 trials with zero gaps |
+| Acceptance | 82/82 offline and 90/90 full, with overlapping cases |
+| Performance | Two runs of 80 valid trials. Seven of eight limits passed on each replay. |
+
+A clean build of this revision matched all 111 conclusive verdicts from the [frozen survey](../milestone-6.5/extended/summary.md). Independent verification covers 110. The original random graph inputs were unavailable. The deterministic control passed separately.
+
+The [PlusCal qualification](../milestone-7.3/qualification.md) covered 35 public configurations. All 30 conclusive cases agreed on both translations. Five reached resource limits. The offline CLI suite passed 108 PlusCal cases. The packaged Mac executable passed all 78 translation scenarios.
+
+### v0.5.0 performance
+
+**[TLA-006](../../docs/product.md#tla-006-performance) failed on EWD840 elapsed time in both runs.** The maintainer approved an exception for v0.5.0 only. The thresholds remain unchanged. All four peak memory checks passed. The packaged Apple Silicon executable finished faster than Manyan on the other three workloads.
+
+| EWD840 run | gotla (ms) | Manyan (ms) | Limit (ms) | Over limit (ms) | Median host CPU idle |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First | 9.296 | 7.074 | 8.843 | 0.453 | 61.6% |
+| Repeat | 9.185 | 6.953 | 8.691 | 0.494 | 59.6% |
+
+The comparison below uses the complete repeat run. Each figure is the median of five trials on an Apple M4 Max. We used one worker for gotla and Manyan. Elapsed time includes startup. CPU time combines user and system time. We evaluated limits before rounding.
+
+| Workload | Tool | CPU (ms) | Elapsed (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| EWD840 | gotla | 8.194 | 9.185 | 7.188 |
+| EWD840 | Manyan | 5.446 | 6.953 | 4.391 |
+| EWD840 | everystate | 7.226 | 9.108 | 12.469 |
+| EWD840 | TLC | 1,105.713 | 725.461 | 268.484 |
+| MCPaxosTiny | gotla | 146.820 | 147.871 | 10.844 |
+| MCPaxosTiny | Manyan | 161.102 | 163.570 | 7.188 |
+| MCPaxosTiny | everystate | 347.194 | 349.538 | 14.750 |
+| MCPaxosTiny | TLC | 2,943.991 | 1,702.268 | 904.781 |
+| Private 1 | gotla | 4,514.609 | 4,519.545 | 15.156 |
+| Private 1 | Manyan | 8,208.875 | 8,278.878 | 6.266 |
+| Private 1 | everystate | 29,649.490 | 29,899.827 | 17.172 |
+| Private 1 | TLC | 65,121.468 | 66,258.216 | 10,159.375 |
+| Private 2 | gotla | 3,607.475 | 3,629.057 | 15.109 |
+| Private 2 | Manyan | 5,036.879 | 5,055.692 | 6.125 |
+| Private 2 | everystate | 16,811.649 | 16,877.157 | 17.156 |
+| Private 2 | TLC | 27,083.780 | 27,835.790 | 10,244.047 |
+
+### v0.5.0 downloads
+
+All seven [published files](https://github.com/korya/gotla/actions/runs/50829349975) matched the rehearsal byte for byte. We verified the release notes, five targets, embedded revisions and Apple Silicon signature. The downloaded Mac executable passed the README examples, including preview, drift detection, verified writes and exit codes 0 through 4.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `gotla_0.5.0_darwin_arm64.zip` | `259c9ecabfaa87f3a95e8b9b427c959da6ff2d71e4cf4ee04a3c5eceef80905c` |
+| `gotla` | `dcae4d7351e4e34ddbe460fb37b4afd16735a0c91d38daa11f38f483c32dda0f` |
+| [`SHA256SUMS-archives`](https://github.com/korya/gotla/releases/download/v0.5.0/SHA256SUMS-archives) | `b7721ea14096ad998acf7f1f3d294b6e373b1b5aa71775c6b9e88ea8b3a31912` |
+
+The Mac binary has an ad hoc signature without Developer ID signing or notarization. A dedicated clean Mac was unavailable for browser download and first launch. The publisher verifies its own rebuild before upload. We compared it with the rehearsal after publication. Linux and Windows builds remain experimental.
