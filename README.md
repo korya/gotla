@@ -209,7 +209,7 @@ Manyan used less CPU on [seven other models that both checkers passed](experimen
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
 | [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.4.0 release checks](experiments/milestone-6/results.md#v040). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results](experiments/milestone-6.5/results.md) and [remaining gaps](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). |
-| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Planned | Qualify Linux support and add TLA+ formatting and PlusCal translation. |
+| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | In progress | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. TLA+ formatting and PlusCal translation are next. |
 
 ## Run the package checks
 

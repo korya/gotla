@@ -100,7 +100,7 @@ For example, reject `format → helper → cli` and `search → store`. Check te
 
 ## Out of scope
 
-The first release targets macOS and requires safety, liveness, weak fairness, and strong fairness. Milestone 2 established the source representation and round-trip tests. Milestone 7 delivers formatting and PlusCal translation alongside Linux support.
+The first release targets macOS and requires safety, liveness, weak fairness, and strong fairness. Milestone 2 established the source representation and round-trip tests. Milestone 7 delivers formatting and PlusCal translation alongside manual Linux testing.
 
 - The checker reads existing PlusCal translations. It never translates or reformats files implicitly.
 - Java and other reference tools run in the comparison suite only. Custom Java operators and Java checkpoint imports have no first-release requirement.
@@ -643,7 +643,7 @@ Record time, allocated bytes, and allocations per operation alongside workload s
 | Temporal | Isolated root with legal stuttering, alternating enabledness, fair subcycles, self-loops and independent enumeration on tiny graphs | Missing witness, unfair loop, or false violation |
 | Authoring | Validate broken imports, translate both syntaxes, check missing translations and mismatched metadata | Incorrect diagnostics, unidentified checked source, or behavior differing from the reference translation |
 | Formatting | Preambles, trailing text, comments, annotations, proofs, PlusCal, invalid sources, repeated formatting, symbolic links, competing edits and write failures | Changed grouping, bytes in protected regions, second-pass drift, or damaged file |
-| End to end | Original projects on clean macOS, human and CI results, five-run comparisons, then Linux in milestone 7 | Changed inputs, missing verdicts, invalid witnesses, or a missed resource limit |
+| End to end | Original projects on clean macOS, human and CI results, five-run comparisons, manual Linux checks in milestone 7 | Changed inputs, missing verdicts, invalid witnesses, or a missed resource limit |
 | Manual | Inspect a failing transition and loop against source, then review formatter diffs for a proof-heavy module | A reader cannot locate the failure or explain an edit |
 
 Keep independent expected outcomes for hand-built examples. Differential tests alone could allow two implementations to agree on the same mistake. A replay check must evaluate each step and property independently of the stored action label.

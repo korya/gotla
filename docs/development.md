@@ -12,6 +12,23 @@ go run ./cmd/checkci
 
 The first command should print nothing. The last command runs uncached tests and one iteration of each benchmark. It checks Go's JSON events for missing or skipped tests and actual benchmark measurements. These checks run without reference executables, external models, Java or Docker.
 
+### Manual Linux checks
+
+On 2026-12-20 we manually tested the [v0.4.0 Linux binaries](https://github.com/korya/gotla/releases/tag/v0.4.0) in Docker on Apple Silicon. ARM64 ran in the Linux VM and AMD64 ran under Rosetta. Each published binary passed all 82 offline acceptance trials.
+
+Separate source builds passed 90 full acceptance trials and 88 front-end trials on each architecture. Exit codes and output matched macOS across all 90 acceptance trials after normalizing the temporary filename in the write-error case.
+
+Linux builds remain experimental. Repeat a check when investigating a Linux issue. For a quick smoke test, verify and extract the matching release ZIP. Set `cli` to the absolute path of the directory containing `gotla`. Run the following command from the repository root.
+
+```sh
+arch=arm64  # Use amd64 for the x86-64 ZIP.
+docker run --rm --network none --platform "linux/$arch" \
+  -v "$cli:/cli:ro" -v "$PWD/testdata/models:/models:ro" \
+  golang:1.27.5-bookworm /cli/gotla check /models/Counter.tla --config /models/Bounded.cfg
+```
+
+Expect three distinct states and completed checks for `Bounded` and deadlock.
+
 ### Add a package
 
 1. Give the package a rule in [packages.json](../internal/archtest/packages.json). List every local package it may reach, including indirect dependencies. Reserve `TestAllow` for extra test dependencies.
