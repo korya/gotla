@@ -10,6 +10,7 @@ import (
 	"github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/result"
 	"github.com/korya/gotla/internal/source"
+	"github.com/korya/gotla/internal/syntax"
 )
 
 func TestOperations(t *testing.T) {
@@ -17,8 +18,8 @@ func TestOperations(t *testing.T) {
 	var fail error
 	calls := 0
 	o := Operations{
-		Bind: func(context.Context, project.Request) (*model.Model, *source.Error) {
-			return &model.Model{Checks: checks}, nil
+		Bind: func(context.Context, project.Request) (project.Prepared, *source.Error) {
+			return project.Prepared{Model: &model.Model{Checks: checks}}, nil
 		},
 		Lower: func(_ context.Context, m *model.Model) (*program.Program, error) {
 			return &program.Program{Checks: m.Checks}, fail
@@ -69,5 +70,42 @@ func TestCompletion(t *testing.T) {
 	_, err = Complete(t.Context(), p, 5, func(program.Goal) (*result.Trace, error) { return nil, result.ErrOutput })
 	if err != result.ErrOutput {
 		t.Fatal(err)
+	}
+}
+
+func TestTranslationEvidence(t *testing.T) {
+	f, _ := source.New("M.tla", "algorithm")
+	for _, stage := range []string{"bind", "lower", "search", "pass", "incomplete"} {
+		t.Run(stage, func(t *testing.T) {
+			o := Operations{
+				Bind: func(context.Context, project.Request) (project.Prepared, *source.Error) {
+					p := project.Prepared{Model: &model.Model{}, Translations: []syntax.SavedTranslation{{At: f.At(0, 1), Algorithm: "mismatch", Body: "match"}}}
+					if stage == "bind" {
+						return p, f.At(0, 1).Error("config-error", "invalid")
+					}
+					return p, nil
+				},
+				Lower: func(context.Context, *model.Model) (*program.Program, error) {
+					if stage == "lower" {
+						return nil, errors.New("lower")
+					}
+					return &program.Program{}, nil
+				},
+				Explore: func(context.Context, *program.Program, uint32) (result.Result, error) {
+					if stage == "search" {
+						return result.Result{}, errors.New("search")
+					}
+					return result.Result{Outcome: stage}, nil
+				},
+			}
+			got := o.Run(t.Context(), Request{})
+			want := "saved-tla"
+			if stage == "lower" || stage == "bind" {
+				want = "not-run"
+			}
+			if len(got.Translations) != 1 || got.Translations[0].Source != want || got.Translations[0].Algorithm != "mismatch" {
+				t.Fatal(got)
+			}
+		})
 	}
 }

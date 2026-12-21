@@ -99,6 +99,7 @@ func Reference(raw record.Capture) Verdict {
 }
 
 type Output struct {
+	Translations                                  []record.Translation
 	Scope                                         string
 	Version, Line, Column                         int
 	Outcome, Kind, Property, File, Cause, Message string
@@ -123,6 +124,11 @@ func decode(raw record.Capture, review bool) (Output, bool) {
 		err = StrictJSON(data, &o)
 	} else {
 		err = json.Unmarshal(data, &o)
+	}
+	for _, n := range o.Translations {
+		if !n.Valid() || o.Outcome == "validated" {
+			return o, false
+		}
 	}
 	return o, err == nil && strings.TrimSpace(raw.Stderr) == "" && o.Version == 1 && o.Completed != nil && o.Pending != nil
 }

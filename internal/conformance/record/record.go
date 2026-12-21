@@ -119,3 +119,15 @@ type Receipt struct {
 type Streams struct {
 	Trial, Stdout, Stderr string
 }
+
+// Translation is the optional saved-source evidence in a check result.
+type Translation struct {
+	File, Source, Algorithm, Body, Hint string
+	Line, Column                        int
+}
+
+func (n Translation) Valid() bool {
+	status := func(s string) bool { return s == "match" || s == "mismatch" || s == "unverifiable" }
+	return n.File != "" && n.Line > 0 && n.Column > 0 && n.Hint != "" && (n.Source == "saved-tla" || n.Source == "not-run") &&
+		status(n.Algorithm) && (status(n.Body) || n.Body == "missing" && n.Source == "not-run")
+}

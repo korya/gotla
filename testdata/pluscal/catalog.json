@@ -1,0 +1,212 @@
+{
+  "specifications/Bakery-Boulangerie/Bakery.tla": {
+    "Algorithm": "83ebd786",
+    "BodySHA256": "7a0f07b5759202ca36fae6a72b9ab7a6ecb038b9826eebc1e0b334ef58285dd0",
+    "RawTree": "ef7daafd",
+    "Translation": "aa90eac5"
+  },
+  "specifications/Bakery-Boulangerie/Boulanger.tla": {
+    "Algorithm": "498b4bd6",
+    "BodySHA256": "e92befb3f682426125ecf467d79d6f8b8f81c5c59b7eb7cf09d2d0083a01a69a",
+    "RawTree": "d95bcbc2",
+    "Translation": "e00a6f5d"
+  },
+  "specifications/DiningPhilosophers/DiningPhilosophersPCal.tla": {
+    "Algorithm": "8d8268d4",
+    "BodySHA256": "b26f5879486e6c90de54ae47818820d39ba6ff22f5a0b6509c3a7621fec18f8d",
+    "RawTree": "d0e714cc",
+    "Translation": "16352822"
+  },
+  "specifications/KeyValueStore/KVsnap.tla": {
+    "Algorithm": "be9e3fd6",
+    "BodySHA256": "308dbde136248c74ab356971c7f869bee8ed633d3ee0a97c5a54882be0eed12b",
+    "RawTree": "be9e3fd6",
+    "Translation": "d93ee94d"
+  },
+  "specifications/LearnProofs/AddTwo.tla": {
+    "Algorithm": "b4b07666",
+    "BodySHA256": "0e1973bb0cbfa91b63ecf1c7dee153d5457c53b2c7d2aed85cd6ace537b73f25",
+    "RawTree": "b4b07666",
+    "Translation": "8adfa002"
+  },
+  "specifications/LearnProofs/FindHighest.tla": {
+    "Algorithm": "31f24270",
+    "BodySHA256": "4513954cd900bc2411ba1280f73515085f9a3712a3089e863ca238843e16c85f",
+    "RawTree": "31f24270",
+    "Translation": "819802c6"
+  },
+  "specifications/LeastCircularSubstring/LeastCircularSubstring.tla": {
+    "Algorithm": "c984bdc7",
+    "BodySHA256": "e429c0c593a486543d744b568bdd6fe4f04f31145e138f8b813a4ed4035386ec",
+    "RawTree": "c984bdc7",
+    "Translation": "81694c33"
+  },
+  "specifications/LoopInvariance/BinarySearch.tla": {
+    "Algorithm": "8ff3cc1b",
+    "BodySHA256": "6b54100de22d2c98b20af5c115fd717baf81b7636fa9c505fbe4e1a886f321db",
+    "RawTree": "8ff3cc1b",
+    "Translation": "c2a70cd2"
+  },
+  "specifications/LoopInvariance/Quicksort.tla": {
+    "Algorithm": "24151c52",
+    "BodySHA256": "9b32e2aac6517aefa250cbee86d50dd1db883baa337a238901bb72db5ee5ad68",
+    "RawTree": "24151c52",
+    "Translation": "778ea03e"
+  },
+  "specifications/LoopInvariance/SumSequence.tla": {
+    "Algorithm": "fe425d9b",
+    "BodySHA256": "fdef09f9ae1e10c94e6a551ada7b87014b44c055ac10f4675e1652aba826b78a",
+    "RawTree": "fe425d9b",
+    "Translation": "ef688b37"
+  },
+  "specifications/MisraReachability/ParReach.tla": {
+    "Algorithm": "cb604a63",
+    "BodySHA256": "24001bb8771fc5f404b8b19d40e571f6ca45fa6055317e090baea801cd9ed023",
+    "RawTree": "79cf51ac",
+    "Translation": "8745d05d"
+  },
+  "specifications/MisraReachability/Reachable.tla": {
+    "Algorithm": "6a4e03f7",
+    "BodySHA256": "2fae1df97510fb86ca57219c7ad9c73c46a0cfaee3693bcfc7d4ba977b8f641f",
+    "RawTree": "6a4e03f7",
+    "Translation": "5ff553be"
+  },
+  "specifications/MultiPaxos-SMR/MultiPaxos.tla": {
+    "Algorithm": "d7327cb9",
+    "BodySHA256": "b6d384560ebe8a60b207fd42178ca399df03b07985287ea5f7153d348e643df4",
+    "RawTree": "d7327cb9",
+    "Translation": "bfbfd945"
+  },
+  "specifications/N-Queens/QueensPluscal.tla": {
+    "Algorithm": "2407e69d",
+    "BodySHA256": "f13f867961e02f5c96a3635416ce9b071e1af99fae074223a3ac23940b649286",
+    "RawTree": "2407e69d",
+    "Translation": "48745974"
+  },
+  "specifications/N-Queens/QueensPluscal.toolbox/FourQueens/QueensPluscal.tla": {
+    "Algorithm": "2407e69d",
+    "BodySHA256": "f13f867961e02f5c96a3635416ce9b071e1af99fae074223a3ac23940b649286",
+    "RawTree": "2407e69d",
+    "Translation": "48745974"
+  },
+  "specifications/SlushProtocol/Slush.tla": {
+    "Algorithm": "e1984d73",
+    "BodySHA256": "6d08250294b5480ce616df6f90d58ddf44b70e83d4c696921e24ff165749c478",
+    "RawTree": "48db4ca0",
+    "Translation": "9a9dd3db"
+  },
+  "specifications/TLC/TLCMC.tla": {
+    "Algorithm": "e619b9e1",
+    "BodySHA256": "64a3cb2995deed53909447acb593a6798494fb5dc0fc46edaed15960ccfddb76",
+    "RawTree": "2799890e",
+    "Translation": "2a39e26b"
+  },
+  "specifications/TeachingConcurrency/Simple.tla": {
+    "Algorithm": "c7125e23",
+    "BodySHA256": "275bdcb9b6c52eb58af1fd81ce135e4de33a040f8bce78c4196c2a6d6d952e41",
+    "RawTree": "c7125e23",
+    "Translation": "515798b4"
+  },
+  "specifications/TeachingConcurrency/SimpleRegular.tla": {
+    "Algorithm": "99f7f529",
+    "BodySHA256": "0ceab0b271163dbab8504f2016dd988ea86183fc90d6737f8853bb7f392e5c8b",
+    "RawTree": "99f7f529",
+    "Translation": "fd535299"
+  },
+  "specifications/barriers/Barriers.tla": {
+    "Algorithm": "7a2331f4",
+    "BodySHA256": "f7cace27ffe5e7576a8cac186abaa180b4023af99cac71c184d940d695edf3a1",
+    "RawTree": "7a2331f4",
+    "Translation": "dc0f66ca"
+  },
+  "specifications/byzpaxos/BPConProof.tla": {
+    "Algorithm": "e374d68c",
+    "BodySHA256": "dee129723663f912bf3d8580168690cc15801269f63723971d5e1a55d4d6ad96",
+    "RawTree": "e374d68c",
+    "Translation": "f7e7fd1"
+  },
+  "specifications/byzpaxos/Consensus.tla": {
+    "Algorithm": "43eed672",
+    "BodySHA256": "5f827a665e462eaf5c0fc75cad15e1694a75be68bb45be4a6de5342288240d67",
+    "RawTree": "43eed672",
+    "Translation": "f26ec6d4"
+  },
+  "specifications/byzpaxos/PConProof.tla": {
+    "Algorithm": "eb871757",
+    "BodySHA256": "52a7803aeddf0fe33a75925b5e813e5a5fe0b3cf7cfbe1f839b6eca89b7479c0",
+    "RawTree": "eb871757",
+    "Translation": "6439b82b"
+  },
+  "specifications/byzpaxos/VoteProof.tla": {
+    "Algorithm": "3570bc05",
+    "BodySHA256": "455d504ec92ffbf2dfde39daaaf6acfe6544b2a73beee658705e3759a0bf0590",
+    "RawTree": "3570bc05",
+    "Translation": "6b92d7f1"
+  },
+  "specifications/chang_roberts/ChangRoberts.tla": {
+    "Algorithm": "65c8d352",
+    "BodySHA256": "209ae997ea89a680684344cefebc5a7b2e7be17dc9759652dac6d4c7aa4d07db",
+    "RawTree": "65c8d352",
+    "Translation": "33951c89"
+  },
+  "specifications/dag-consensus/Sailfish.tla": {
+    "Algorithm": "fb5a9f9e",
+    "BodySHA256": "c100e3edef06c78aff88ad0135d12bd7a198ebd257a3004b6d07d33c808d77f1",
+    "RawTree": "94efb405",
+    "Translation": "734d137a"
+  },
+  "specifications/dijkstra-mutex/DijkstraMutex.tla": {
+    "Algorithm": "1f0618f0",
+    "BodySHA256": "2c589f028e78fa8f4f5bb40ff4d604317303fc27bebc19cbe8f1ee8c6182b855",
+    "RawTree": "f1f2c3e0",
+    "Translation": "9d53dfc7"
+  },
+  "specifications/dijkstra-mutex/DijkstraMutex.toolbox/LSpec-model/DijkstraMutex.tla": {
+    "Algorithm": "1f0618f0",
+    "BodySHA256": "2c589f028e78fa8f4f5bb40ff4d604317303fc27bebc19cbe8f1ee8c6182b855",
+    "RawTree": "f1f2c3e0",
+    "Translation": "9d53dfc7"
+  },
+  "specifications/dijkstra-mutex/DijkstraMutex.toolbox/Safety-4-processors/DijkstraMutex.tla": {
+    "Algorithm": "1f0618f0",
+    "BodySHA256": "2c589f028e78fa8f4f5bb40ff4d604317303fc27bebc19cbe8f1ee8c6182b855",
+    "RawTree": "f1f2c3e0",
+    "Translation": "9d53dfc7"
+  },
+  "specifications/echo/Echo.tla": {
+    "Algorithm": "8cf4d2de",
+    "BodySHA256": "383e020a89dc5ccad49b28a81dea0ace0a449ad11b938fd8f23a08b4a9d4af14",
+    "RawTree": "8cf4d2de",
+    "Translation": "c4eaa73"
+  },
+  "specifications/ewd687a/EWD687aPlusCal.tla": {
+    "Algorithm": "2130f031",
+    "BodySHA256": "7b9c5e42ecc7edb2393004793f12d7221c4514355cf6dced77f66d028fc094d6",
+    "RawTree": "2130f031",
+    "Translation": "7d13cf45"
+  },
+  "specifications/ewd998/EWD998PCal.tla": {
+    "Algorithm": "4b5cf289",
+    "BodySHA256": "857f213511009a108a841175699d0e0701df6539f550934d70581f6095593820",
+    "RawTree": "4b5cf289",
+    "Translation": "530581e3"
+  },
+  "specifications/locks_auxiliary_vars/Lock.tla": {
+    "Algorithm": "f820ffbb",
+    "BodySHA256": "4ff83e54e98fc27514ca05512d754a9d7d55ca87f1d0e9cf38309bee2c61126b",
+    "RawTree": "f820ffbb",
+    "Translation": "319e33fe"
+  },
+  "specifications/locks_auxiliary_vars/Peterson.tla": {
+    "Algorithm": "51b0d542",
+    "BodySHA256": "7e21435e469eca369058f2a86ab4b7a18182b7dded4c8796a55c81555161e929",
+    "RawTree": "51b0d542",
+    "Translation": "d25bf506"
+  },
+  "specifications/transaction_commit/2PCwithBTM.tla": {
+    "Algorithm": "c23016e4",
+    "BodySHA256": "6ce269e4b57d31f457fba215715bcde59078a1244a54c8cdd798229622429b8b",
+    "RawTree": "7e68c0d",
+    "Translation": "6b0402d2"
+  }
+}

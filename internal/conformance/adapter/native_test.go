@@ -20,6 +20,10 @@ func TestNative(t *testing.T) {
 			t.Fatal(raw)
 		}
 	}
+	withNotice := nativePass[:len(nativePass)-1] + `,"translations":[{"file":"M.tla","line":7,"column":1,"algorithm":"mismatch","body":"match","source":"saved-tla","hint":"check translation"}]}`
+	if _, err := Decode(counter, "gotla", record.Capture{Stdout: withNotice}); err != nil {
+		t.Fatal(err)
+	}
 	pass := NativeResult{Version: 1, Outcome: "pass", Count: 3, Exhaustive: true, Completed: counter.Checks}
 	for name, edit := range map[string]func(*NativeResult){
 		"version":    func(a *NativeResult) { a.Version = 0 },

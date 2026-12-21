@@ -13,6 +13,7 @@ import (
 type Reader func(context.Context, string) (*source.File, *source.Error)
 type Parser func(context.Context, *source.File) (*s.Tree, *source.Error)
 type Loader struct {
+	Inspect  func(context.Context, *source.File) ([]s.SavedTranslation, *source.Error)
 	Read     Reader
 	Parse    Parser
 	Standard func(string) bool
@@ -137,4 +138,27 @@ func (d *discovery) discover(u *s.Unit) *source.Error {
 		}
 	}
 	return nil
+}
+
+// ForCheck observes each exact snapshot before the parser can reject it.
+// The copied loader and evidence slice belong to this invocation only.
+func (l Loader) ForCheck(ctx context.Context, path string) (*s.Graph, []s.SavedTranslation, *source.Error) {
+	var evidence []s.SavedTranslation
+	if l.Inspect != nil {
+		read := l.Read
+		l.Read = func(ctx context.Context, path string) (*source.File, *source.Error) {
+			f, e := read(ctx, path)
+			if e != nil {
+				return nil, e
+			}
+			found, e := l.Inspect(ctx, f)
+			if e != nil {
+				return nil, e
+			}
+			evidence = append(evidence, found...)
+			return f, nil
+		}
+	}
+	g, e := l.Load(ctx, path)
+	return g, evidence, e
 }

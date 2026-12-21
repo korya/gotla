@@ -91,7 +91,7 @@ The [manifest](../testdata/suites/public.json) identifies each input and the [re
 | TLA-017 | Use the original Switch algorithm and saved translation for an invariant pass, a violation and a stuttering counterexample. |
 | TLA-018 | `implicit` and `implicit-violation` change only the adjacent configuration. `explicit` selects a failing configuration alongside a passing default. |
 
-Formatting, translation and other authoring workflows have later milestones. The suite covers the listed scenarios. Add a small regression case for each new semantic distinction or bug.
+Formatting and translation have separate executable tests. The suite covers the listed scenarios. Add a small regression case for each new semantic distinction or bug.
 
 ## Formatting
 
@@ -107,6 +107,39 @@ Run `go test -count=1 -run TestCommands/formatting ./cmd/gotla` to exercise the 
 | Verification, I/O or replacement failure | 4 | Report the failure on stderr. A failing output stream may have accepted part of a verified preview. |
 
 Write mode refuses links and nonregular targets. It stages a sibling file with the original permission bits and checks identity, mode and content before rename. A cooperating writer holds `M.tla.gotla.lock` during this check and rename. After a crash, confirm no writer is active before removing a stale lock. Another editor can still save between the final comparison and rename.
+
+## PlusCal translation
+
+For [TLA-005](product.md#tla-005-authoring-workflows), `check` evaluates the saved TLA+ even when its metadata disagrees. The optional JSON `translations` array gives `file`, `line`, `column`, `algorithm`, `body`, `source` and a `hint` per observation.
+
+- Each checksum reports `match`, `mismatch` or `unverifiable`. Matching checksums can miss fairness changes and newline edits. Use `translate --check` to compare the complete preview.
+- A required algorithm without a translation reports `body: "missing"`, `kind: "missing-translation"` and exit 3. Unused nested and companion modules do not require translations.
+- `source` is `saved-tla` when search starts or `not-run` when preparation fails. A failed load preserves the original diagnostic and any identifiable discrepancies. `validate` skips inspection.
+
+Run `go test -count=1 -run 'TestCommands/(translat|saved_translation)' ./cmd/gotla` without a Java dependency. The [reference experiments](../experiments/milestone-7.3/README.md#translation-workflow) compare the native implementation with pinned Java outputs for [TLA-005](product.md#tla-005-authoring-workflows).
+
+The offline executable suite covers the following scenarios. Each native behavioral case saves the preview through the CLI and verifies a second translation before running the checker.
+
+| Test group | What to preserve |
+| --- | --- |
+| [Translated models](../cmd/gotla/pluscal_test.go) | Use both syntaxes. Check Java fixtures and native output against the same expectations for state counts, procedure stacks, renamed locals, concurrent updates and termination. Exercise continuous and intermittent service under no, weak and strong fairness. |
+| [Rejections](../cmd/gotla/translation_cases_test.go) | Try malformed input, binding errors, unsafe marker boundaries and name collisions in preview, drift check and both write modes. Require the diagnostic, exit code, empty stdout and unchanged project files. |
+| [Lifecycle](../cmd/gotla/translation_cases_test.go) | Round-trip legacy and partially enabled checksums through translation and formatting. Exercise option drift, dependency validation, assertions and printed values. |
+| [Traces](../cmd/gotla/translation_cases_test.go) | Force a violation on completion. Compare every program counter, action and selected value after assignments, macros, branches, loops and jumps. Check blocked guards with deadlock checking enabled and disabled. |
+| [Write safeguards](../cmd/gotla/translate_test.go) | Check insertion, refusal, explicit replacement, unchanged file identity, line endings, symlinks, locks, flag conflicts and tail calls. |
+| [Saved translations](../cmd/gotla/saved_test.go) | Distinguish source edits from body edits. Check metadata, verdicts, trace preservation, failed loads and required versus unused imports. |
+
+| Invocation or condition | Exit | Result |
+| --- | ---: | --- |
+| `gotla translate M.tla` | 0 | Print the verified module on stdout. |
+| `--check` | 0 or 1 | Report missing or changed translation bytes on stderr with exit 1. |
+| `--write` | 0 | Insert a translation, refresh enabled metadata or leave an unchanged file in place. |
+| `--write --replace` | 0 | Also allow a changed body after all verification checks pass. |
+| Changed body without replacement consent in write mode, unsupported input, unsafe boundaries or cancellation | 2 | Stop without saving. |
+| Missing input or algorithm, malformed metadata, conflicting declarations, syntax or usage errors | 3 | Report the problem on stderr. |
+| Verification, I/O or replacement failure | 4 | Report the failure on stderr. |
+
+The same [file safeguards](#formatting) apply to both authoring commands. Existing marker spelling and disabled or absent checksum fields survive regeneration. New blocks receive both checksums. Even a change in whitespace inside the body requires explicit replacement consent. The translator checks local declarations and does not load imports, create backups or update configuration files.
 
 ## Provisional CLI contract
 

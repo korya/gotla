@@ -69,7 +69,7 @@ Run the same passing and failing checks locally and in CI on macOS without Java 
 
 Validate and format a module with comments, annotations, and an embedded PlusCal algorithm. The formatted module preserves model behavior, comments, annotations, and embedded and generated PlusCal content. Translating the algorithm produces TLA+ with the same behavior as the source algorithm.
 
-A check identifies a required PlusCal translation that is missing. When saved translation metadata indicates a mismatch, the CLI reports the mismatch and identifies the source it checked.
+A missing required PlusCal translation is an input error. When a saved translation exists, check that TLA+ without regenerating it. Report mismatched or unverifiable metadata in text and JSON and identify the saved source. Preserve the verdict and exit status for that source. A matching checksum alone does not establish freshness.
 
 ### TLA-006 Performance
 
@@ -182,7 +182,9 @@ Accept one explicit path. Keep short definitions inline and separate adjacent mu
 
 Use `--check` to report clean files with status 0 and drift with status 1. Use 2 for unsupported or cancelled runs, 3 for input or argument errors and 4 for execution or verification failures. Reject conflicting modes.
 
-Run `gotla translate` on the original module. Both commands print their results and leave the input unchanged by default. With an explicit write request, each command saves the same bytes it previewed for the same input.
+Run `gotla translate` on the original module. Both commands print their results and leave the input unchanged by default. An authorized write saves the same bytes as the preview for the same input.
+
+For translation, `--check` returns 0 for identical output and 1 for any drift, including missing output, metadata or whitespace changes. Allow `--write` to insert a missing translation or update metadata. Require `--write --replace` to change an existing body, even when its checksum matches. Refuse an unauthorized replacement with status 2. Reject `--replace` without `--write` as an argument error. Replacement consent never bypasses verification or file safety.
 
 ### TLA-020 Deterministic and safe formatting
 

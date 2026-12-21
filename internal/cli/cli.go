@@ -18,6 +18,7 @@ import (
 )
 
 type CLI struct {
+	Translate   func(context.Context, authoring.TranslationRequest) (authoring.Result, *source.Error)
 	Format      func(context.Context, authoring.Request) (authoring.Result, *source.Error)
 	WriteEvents func(io.Writer, *result.Events) error
 	Validate    func(context.Context, string) (*resolved.Project, *source.Error)
@@ -89,11 +90,11 @@ func parse(args []string) (req options, err string) {
 
 func (c CLI) Run(ctx context.Context, args []string, out, stderr io.Writer) int {
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "help") {
-		fmt.Fprintln(out, usage+"\n       "+fmtUsage)
+		fmt.Fprintln(out, usage+"\n       "+fmtUsage+"\n       "+translateUsage)
 		return 0
 	}
-	if len(args) > 0 && args[0] == "fmt" {
-		return c.format(ctx, args[1:], out, stderr)
+	if len(args) > 0 && (args[0] == "fmt" || args[0] == "translate") {
+		return c.author(ctx, args[0], args[1:], out, stderr)
 	}
 	machine := slices.Contains(args, "--json")
 	req, msg := parse(args)
@@ -117,7 +118,7 @@ func (c CLI) Run(ctx context.Context, args []string, out, stderr io.Writer) int 
 		if err == nil {
 			return status
 		}
-		r = result.Result{Version: 1, Outcome: "execution-error", Cause: "write", Message: fmt.Sprintf("write %s: %v", req.output, err)}
+		r = result.Result{Version: 1, Outcome: "execution-error", Translations: r.Translations, Cause: "write", Message: fmt.Sprintf("write %s: %v", req.output, err)}
 		status = 4
 	}
 	if !machine && status >= 3 {

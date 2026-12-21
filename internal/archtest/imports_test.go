@@ -164,7 +164,7 @@ func TestProductIsolation(t *testing.T) {
 	if err = json.Unmarshal(data, &rules); err != nil {
 		t.Fatal(err)
 	}
-	for _, engine := range []string{"internal/parser", "internal/config", "internal/resolve", "internal/bind", "cmd/gotla"} {
+	for _, engine := range []string{"internal/pluscal", "internal/parser", "internal/config", "internal/resolve", "internal/bind", "cmd/gotla"} {
 		const bridge = "internal/conformance/frontend"
 		g := graph{engine: {owner: engine, imports: []string{bridge}}, bridge: {owner: bridge}}
 		if len(violations(g, rules)) == 0 {

@@ -19,7 +19,7 @@ func TestReplacement(t *testing.T) {
 				}
 			}
 			write(path, "old")
-			_, save, e := OpenFormat(t.Context(), path, true)
+			_, save, e := OpenSource(t.Context(), path, true)
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -75,25 +75,25 @@ func TestReplacement(t *testing.T) {
 func TestFormatAuthority(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "M.tla")
-	if _, save, e := OpenFormat(t.Context(), path, true); e == nil || e.Kind != "missing" || save != nil {
+	if _, save, e := OpenSource(t.Context(), path, true); e == nil || e.Kind != "missing" || save != nil {
 		t.Fatal("missing", e)
 	}
-	if _, save, e := OpenFormat(t.Context(), dir, true); e == nil || e.Kind != "execution-error" || save != nil {
+	if _, save, e := OpenSource(t.Context(), dir, true); e == nil || e.Kind != "execution-error" || save != nil {
 		t.Fatal("directory", e)
 	}
 	if err := os.WriteFile(path, []byte{0xff}, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, save, e := OpenFormat(t.Context(), path, true); e == nil || save != nil {
+	if _, save, e := OpenSource(t.Context(), path, true); e == nil || save != nil {
 		t.Fatal("invalid encoding", e)
 	}
 	if err := os.WriteFile(path, []byte("source"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if f, save, e := OpenFormat(t.Context(), path, false); e != nil || save != nil || f.Text != "source" {
+	if f, save, e := OpenSource(t.Context(), path, false); e != nil || save != nil || f.Text != "source" {
 		t.Fatal("read-only", e)
 	}
-	_, save, e := OpenFormat(t.Context(), path, true)
+	_, save, e := OpenSource(t.Context(), path, true)
 	if e != nil {
 		t.Fatal(e)
 	}

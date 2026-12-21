@@ -1,23 +1,34 @@
 // Package result owns output data, independent of CLI flags and rendering.
 package result
 
+type Translation struct {
+	Hint      string `json:"hint"`
+	File      string `json:"file"`
+	Line      int    `json:"line"`
+	Column    int    `json:"column"`
+	Algorithm string `json:"algorithm"`
+	Body      string `json:"body"`
+	Source    string `json:"source"`
+}
+
 type Result struct {
-	Scope      string   `json:"scope,omitempty"`
-	Events     *Events  `json:"-"`
-	Exhaustive bool     `json:"exhaustive"`
-	Count      int      `json:"count"`
-	Trace      *Trace   `json:"trace,omitempty"`
-	Version    int      `json:"version"`
-	Outcome    string   `json:"outcome"`
-	Kind       string   `json:"kind,omitempty"`
-	Cause      string   `json:"cause,omitempty"`
-	Message    string   `json:"message,omitempty"`
-	Property   string   `json:"property,omitempty"`
-	File       string   `json:"file,omitempty"`
-	Line       int      `json:"line,omitempty"`
-	Column     int      `json:"column,omitempty"`
-	Pending    []string `json:"pending"`
-	Completed  []string `json:"completed"`
+	Translations []Translation `json:"translations,omitempty"`
+	Scope        string        `json:"scope,omitempty"`
+	Events       *Events       `json:"-"`
+	Exhaustive   bool          `json:"exhaustive"`
+	Count        int           `json:"count"`
+	Trace        *Trace        `json:"trace,omitempty"`
+	Version      int           `json:"version"`
+	Outcome      string        `json:"outcome"`
+	Kind         string        `json:"kind,omitempty"`
+	Cause        string        `json:"cause,omitempty"`
+	Message      string        `json:"message,omitempty"`
+	Property     string        `json:"property,omitempty"`
+	File         string        `json:"file,omitempty"`
+	Line         int           `json:"line,omitempty"`
+	Column       int           `json:"column,omitempty"`
+	Pending      []string      `json:"pending"`
+	Completed    []string      `json:"completed"`
 }
 
 type Step struct {

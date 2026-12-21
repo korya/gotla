@@ -58,6 +58,24 @@ gotla indents by four spaces and aims for 80 columns. It preserves comments, emb
 
 Use preview when another editor may save concurrently. See [formatting status codes and write safeguards](docs/acceptance.md#formatting) for limitations.
 
+### Translate PlusCal
+
+Use a [source build](#build-from-source) to translate one embedded algorithm in either PlusCal syntax. The v0.4.0 downloads predate this command.
+
+```sh
+bin/gotla translate MyModel.tla
+bin/gotla translate MyModel.tla --check
+bin/gotla translate MyModel.tla --write
+```
+
+Preview prints the entire module. In CI, `--check` exits 1 if the translation is missing or would change. Use `--write` to insert a missing translation or refresh enabled checksums. A saved body may contain manual edits. Review the preview before allowing replacement with `bin/gotla translate MyModel.tla --write --replace`.
+
+The translator leaves configurations untouched. A generated `CONSTANT defaultInitValue` needs a value in the model configuration. Run `validate` and `check` on the saved module to check dependencies and model behavior. Neither command regenerates a translation. See the [write safeguards and exit codes](docs/acceptance.md#pluscal-translation).
+
+**Which model did I check?** `gotla check` evaluates the saved TLA+. If you edit only the algorithm, the old verdict can still be correct for the saved model. The checker reports the algorithm and body checksums separately in text and in the optional JSON [`translations` array](docs/acceptance.md#pluscal-translation). A missing translation in a required module stops the check with exit 3.
+
+Run `gotla translate MyModel.tla --check` before checking the model in CI. A fairness change or a removed newline can leave both Java checksums unchanged.
+
 ### Read a counterexample
 
 Keep the module and switch to [BelowTwo](testdata/models/BelowTwo.cfg). This configuration requires `n < 2`.
@@ -175,7 +193,7 @@ gotla can run many existing TLC models unchanged. It supports a subset of TLA+ a
 
 **Added in v0.4.0.** The checker handles [large filtered sets](experiments/milestone-6.5/finite-spaces/results.md) without constructing every candidate up front in supported cases. It completes both large CoffeeCan configurations and CarTalkPuzzle Model_3 unchanged.
 
-Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. It can check existing PlusCal translations. PlusCal translation and proof verification remain outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
+Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. It can check existing PlusCal translations. Source builds can [translate PlusCal](#translate-pluscal). Proof verification remains outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
 
 ### Compatibility results
 
@@ -225,7 +243,7 @@ Manyan used less CPU on [seven other models that both checkers passed](experimen
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
 | [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.4.0 release checks](experiments/milestone-6/results.md#v040). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results](experiments/milestone-6.5/results.md) and [remaining gaps](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). |
-| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | In progress | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. [Formatting](#format-a-module) is available from source. PlusCal translation is next. |
+| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | In progress | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. [Formatting](#format-a-module) and [PlusCal translation](#translate-pluscal) are available from source. |
 
 ## Run the package checks
 

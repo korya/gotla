@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [PlusCal qualification](milestone-7.3/qualification.md) compares native and Java translations with TLC and gotla. The [baseline](milestone-7.3/README.md) records the formatter fix for legacy markers.
+
 The [formatter qualification](milestone-7.2/results.md) covers source preservation, independent references and component benchmarks.
 
 The [quantified action experiments](milestone-6.5/quantified-actions/README.md) test which bindings affect a successor.

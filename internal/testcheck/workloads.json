@@ -8,21 +8,35 @@
     "Benchmarks": {"BenchmarkRender":"Render a prepared conditional with two records"}
   },
   "internal/verify": {
-    "Tests": ["TestCompare", "TestDamagedCandidate","TestLegacyTranslation"],
+    "Tests": ["TestCompare", "TestDamagedCandidate", "TestLegacyTranslation"],
     "Benchmarks": {"BenchmarkCompare":"Compare prepared trees including a trailing comment"}
+  },
+  "internal/app/translate": {
+    "Tests": ["TestVerification"],
+    "Benchmarks": {"BenchmarkTranslate":"Verify two passes with injected generation and the TLA+ parser"}
+  },
+  "internal/translation": {
+    "Tests": ["TestMetadata","TestUnsafeRegions"],
+    "Benchmarks": {"BenchmarkLocate":"Locate a saved translation with both checksums"}
   },
   "internal/app/formatfile": {
     "Tests": ["TestGuard", "TestFailureStages"],
     "Benchmarks": {"BenchmarkGuard":"Run the two-pass application protocol with injected operations"}
   },
+  "internal/conformance/translation": {
+    "Tests": ["TestReferenceBlocks","TestRawTree"],
+    "Benchmarks": {"BenchmarkExtract":"Read both Java checksums and verify a saved PlusCal body"}
+  },
   "internal/conformance/formatting": {
-    "Tests": ["TestVariants","TestSavedTranslations"],
+    "Tests": ["TestVariants", "TestSavedTranslations"],
     "Benchmarks": {"BenchmarkVariants":"Perturb both spaces in a short definition"}
   },
   "cmd/reference": {
     "Tests": [
       "TestCLI",
       "TestFormatGate",
+      "TestTranslationSurvey",
+      "TestPlusCalFrontend",
       "TestFormattedModels",
       "TestProofModels",
       "TestActorCLI",
@@ -90,8 +104,12 @@
     "Benchmarks": {"BenchmarkIndex":"Index 128 lines with tabs, supplementary Unicode and CRLF"}
   },
   "internal/scan": {"Tests":["TestScan","TestTranslationMarkers","TestMarkerLookalikes"],"Benchmarks":{"BenchmarkScan":"Tokenize 100 expressions with nested comments"}},
+  "internal/pluscal": {
+    "Tests": ["TestInspect","TestJavaTrees","TestAlgorithmChecksum","TestCompile","TestEmission","TestTranslationOptions","TestActionSelectors","TestParallelCompilation","TestPositiveFixtures","TestNegativeFixtures","TestGrammar","TestOptions","TestParseFailures","TestConcurrentBinding","TestEmbeddedLayout","TestLabels","TestSemanticErrors","TestMacroFrames","TestLexicalReferences"],
+    "Benchmarks": {"BenchmarkInspectPlain":"Skip PlusCal on a plain four kilobyte module","BenchmarkInspectSaved":"Inspect both checksums of a recursive procedure","BenchmarkChecksum":"Serialize and checksum a recursive PlusCal procedure","BenchmarkCompile":"Compile a bound recursive procedure into TLA+ actions","BenchmarkParse":"Parse a recursive PlusCal procedure from an immutable module","BenchmarkBind":"Bind a prepared PlusCal tree with a recursive call"}
+  },
   "internal/parser": {
-    "Tests": ["TestRoundTrip","TestQualifiedFairness","TestLambdaSyntax","TestAssociativeAliases","TestLayout","TestProof","TestStructuredProof"],
+    "Tests": ["TestFragments","TestRoundTrip","TestQualifiedFairness","TestLambdaSyntax","TestAssociativeAliases","TestLayout","TestProof","TestStructuredProof"],
     "Benchmarks": {"BenchmarkStructuredProof":"Parse six labeled and unlabeled proof steps","BenchmarkParse":"Parse prepared tokens from the Switch translation"}
   },
   "internal/config": {
@@ -99,7 +117,7 @@
     "Benchmarks": {"BenchmarkConfig":"Nine settings including ALIAS, sets and scoped overrides"}
   },
   "internal/app/load": {
-    "Tests": ["TestDiscovery"],
+    "Tests": ["TestDiscovery","TestObservedLoad"],
     "Benchmarks": {"BenchmarkDiscovery":"Four modules sharing one dependency through a fake reader"}
   },
   "internal/resolve": {

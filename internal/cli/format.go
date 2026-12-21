@@ -7,14 +7,25 @@ import (
 	"strings"
 
 	"github.com/korya/gotla/internal/authoring"
+	"github.com/korya/gotla/internal/source"
 )
 
 const fmtUsage = "gotla fmt MODULE.tla [--check | --write]"
 
-func (c CLI) format(ctx context.Context, args []string, out, stderr io.Writer) int {
+const translateUsage = "gotla translate MODULE.tla [--check | --write [--replace]]"
+
+func (c CLI) author(ctx context.Context, command string, args []string, out, stderr io.Writer) int {
 	var r authoring.Request
+	translate := command == "translate"
+	usage, needs := fmtUsage, "needs formatting"
+	if translate {
+		usage, needs = translateUsage, "needs translation"
+	}
+	replace := false
 	for _, arg := range args {
 		switch {
+		case arg == "--replace" && translate && !replace:
+			replace = true
 		case arg == "--check" && r.Mode == authoring.Preview:
 			r.Mode = authoring.Check
 		case arg == "--write" && r.Mode == authoring.Preview:
@@ -22,15 +33,21 @@ func (c CLI) format(ctx context.Context, args []string, out, stderr io.Writer) i
 		case arg != "" && !strings.HasPrefix(arg, "-") && r.Path == "":
 			r.Path = arg
 		default:
-			fmt.Fprintln(stderr, "usage:", fmtUsage)
+			fmt.Fprintln(stderr, "usage:", usage)
 			return 3
 		}
 	}
-	if r.Path == "" {
-		fmt.Fprintln(stderr, "usage:", fmtUsage)
+	if r.Path == "" || replace && r.Mode != authoring.Write {
+		fmt.Fprintln(stderr, "usage:", usage)
 		return 3
 	}
-	result, e := c.Format(ctx, r)
+	var result authoring.Result
+	var e *source.Error
+	if translate {
+		result, e = c.Translate(ctx, authoring.TranslationRequest{Request: r, Replace: replace})
+	} else {
+		result, e = c.Format(ctx, r)
+	}
 	if e != nil {
 		if e.At.File != nil {
 			fmt.Fprintln(stderr, e)
@@ -40,14 +57,14 @@ func (c CLI) format(ctx context.Context, args []string, out, stderr io.Writer) i
 		switch e.Kind {
 		case "unsupported", "cancelled":
 			return 2
-		case "syntax-error", "missing", "arguments":
+		case "semantic-error", "syntax-error", "missing", "arguments":
 			return 3
 		default:
 			return 4
 		}
 	}
 	if r.Mode == authoring.Check && result.Changed {
-		fmt.Fprintln(stderr, r.Path+": needs formatting")
+		fmt.Fprintln(stderr, r.Path+": "+needs)
 		return 1
 	}
 	if r.Mode == authoring.Preview {

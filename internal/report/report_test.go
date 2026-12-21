@@ -45,6 +45,7 @@ func BenchmarkRender(b *testing.B) {
 
 func TestJSONContract(t *testing.T) {
 	r := result.Result{Version: 1, Outcome: "input-error", Kind: "config-error", File: "a😀.cfg", Line: 5, Column: 1, Message: "\"escape\" \n\u0001", Property: "Missing", Cause: "cause", Pending: []string{"A", "B"}, Completed: []string{"x"}}
+	r.Translations = []result.Translation{{File: "M.tla", Line: 3, Column: 5, Algorithm: "mismatch", Body: "match", Source: "not-run", Hint: "Use gotla translate --check."}}
 	var got result.Result
 	if err := json.Unmarshal(encode(r), &got); err != nil || !reflect.DeepEqual(got, r) {
 		t.Fatal(err, got)

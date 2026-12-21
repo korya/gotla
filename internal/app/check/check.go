@@ -20,22 +20,38 @@ type Request struct {
 }
 
 type Operations struct {
-	Bind    func(context.Context, project.Request) (*model.Model, *source.Error)
+	Bind    func(context.Context, project.Request) (project.Prepared, *source.Error)
 	Lower   func(context.Context, *model.Model) (*program.Program, error)
 	Explore func(context.Context, *program.Program, uint32) (result.Result, error)
 }
 
 // prepare keeps the parse graph out of the search stack frame.
 func (o Operations) prepare(ctx context.Context, req Request) (*program.Program, result.Result) {
-	m, e := o.Bind(ctx, req.Request)
+	prepared, e := o.Bind(ctx, req.Request)
+	var p *program.Program
+	var r result.Result
 	if e != nil {
-		return nil, Diagnostic(e, nil)
+		r = Diagnostic(e, nil)
+	} else {
+		var err error
+		p, err = o.Lower(ctx, prepared.Model)
+		if err != nil {
+			p = nil
+			r = Diagnostic(err, prepared.Model.Checks)
+		}
 	}
-	p, err := o.Lower(ctx, m)
-	if err != nil {
-		return nil, Diagnostic(err, m.Checks)
+	for _, n := range prepared.Translations {
+		loc := n.At.Location()
+		hint := "Use gotla translate --check to detect changes in options or fairness."
+		if n.Body == "missing" {
+			hint = "Use gotla translate to preview the missing translation."
+		}
+		r.Translations = append(r.Translations, result.Translation{
+			File: loc.File, Line: loc.Line, Column: loc.Column, Algorithm: n.Algorithm,
+			Body: n.Body, Source: "not-run", Hint: hint,
+		})
 	}
-	return p, result.Result{}
+	return p, r
 }
 
 func (o Operations) Run(ctx context.Context, req Request) result.Result {
@@ -53,8 +69,12 @@ func (o Operations) Run(ctx context.Context, req Request) result.Result {
 	if err != nil {
 		diag := Diagnostic(err, p.Checks)
 		diag.Events = out.Events
-		return diag
+		out = diag
 	}
+	for i := range r.Translations {
+		r.Translations[i].Source = "saved-tla"
+	}
+	out.Translations = r.Translations
 	return out
 }
 

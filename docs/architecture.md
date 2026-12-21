@@ -32,7 +32,7 @@ The [compiler](../internal/compile/temporal.go) separates fairness assumptions f
 
 ### Planned extensions
 
-PlusCal translation will reuse the parser and source snapshots used by the formatter.
+The PlusCal compiler reuses the TLA+ expression parser and immutable source snapshots.
 
 Owning the parser costs more work on language compatibility. It gives us control over source fidelity and memory use. The full Go SANY loader exceeded our measured memory budget.
 
@@ -493,7 +493,11 @@ Profile parsing, binding, compilation, successor generation, state storage, and 
 
 `internal/app/formatfile` parses a snapshot, calls `internal/format`, reparses the candidate, and asks `internal/verify` to compare the trees. Only a verified candidate can reach a caller or a file writer. The layout engine can run from a prepared tree without loading the parser, resolver, or evaluator.
 
-The CLI maps preview, check, and write modes onto the same operation. A check compares verified bytes with the original. A write delegates replacement to the file adapter. `internal/pluscal` owns algorithm parsing, translation, source mappings, and checksum handling. Only the translation operation may regenerate a translation.
+The CLI maps preview, check, and write modes onto the same operation. A check compares verified bytes with the original. A write delegates replacement to the file adapter. `internal/pluscal` owns algorithm parsing, compilation, source mappings and Java tree serialization. `internal/translation` holds the generated result, marker ranges and body checksum logic. Only `internal/app/translate` assembles a replacement. The formatter and translator share the snapshot and replacement adapter in `internal/files`.
+
+The internal PlusCal engine has three entry points. `Parse` reads either syntax and retains source spans. `Bind` resolves names and macro invocations into labeled steps. `Compile` returns a generated body and byte ranges relative to that body. Each call owns its mutable data. `Generate` pairs the result with the algorithm checksum. File access, translation markers and user consent stay outside the compiler. The application compares the standalone definitions to the reparsed module, checks each planned action's name and arity, checks for collisions in the primary scope and requires byte equality on a second pass.
+
+The compiler splits a routine at labels. Each block records where execution resumes. Right-hand sides in one simultaneous assignment share a snapshot. Later statements in that action read primed values for variables already written. At a branch join, each path preserves variables written only by its siblings. These rules let the checker explore one transition per atomic action. The emitter keeps conjunctions as ordered lists so positional proof selectors can address individual clauses.
 
 ```mermaid
 flowchart TD
@@ -542,7 +546,9 @@ A shared parser defect can escape runtime checks. Independently parse both sourc
 | `gotla check Spec.tla --config Large.cfg` | Use the selected configuration without changing either file. |
 | `gotla validate Spec.tla` | Parse and resolve the project, report diagnostics, and leave source untouched. |
 | `gotla translate Spec.tla` | Preview the translated module without writing it. |
-| `gotla translate Spec.tla --write` | Update the verified translation and its metadata in the requested file. |
+| `gotla translate Spec.tla --check` | Compare the entire verified preview with the saved bytes. |
+| `gotla translate Spec.tla --write` | Insert a missing translation or update metadata without changing an existing body. |
+| `gotla translate Spec.tla --write --replace` | Allow replacement of the generated body after verification. |
 | `gotla fmt Spec.tla` | Print verified source to standard output. |
 | `gotla fmt Spec.tla --check` | Report formatting drift for CI and distinguish it from invalid input. |
 | `gotla fmt Spec.tla --write` | Replace only the requested file after verification. |
@@ -551,7 +557,9 @@ The file adapter performs writes only when the application authorizes them. In w
 
 A rename prevents readers from seeing a partial file. An unrelated writer could still edit the file between the final comparison and rename. Coordinate cooperating writers with a per-file lock and recommend preview mode when another editor may save concurrently.
 
-Translation supports both PlusCal syntaxes. Check generated definitions and markers against the reference translator and compare model behavior after translation. Report a missing required translation or a checksum mismatch and identify which source the checker evaluated. Formatting never repairs stale translations.
+For `check`, `load.ForCheck` observes each source snapshot before parsing. The injected PlusCal inspector skips plain modules and records checksum evidence by file and module token. After discovery, `project.Prepare` follows imports from the root to select required modules. If discovery fails, it preserves the original error and any identifiable discrepancies. The check operation copies locations and statuses into the result before search. Neither the search engine nor `validate` depends on PlusCal.
+
+Translation supports both PlusCal syntaxes. Check generated definitions and markers against the reference translator and compare model behavior after translation. Reject missing required translations. Report mismatched or unverifiable metadata in text and JSON and identify the saved TLA+ the checker evaluated. Formatting never repairs stale translations.
 
 ### 8–10. Extend the same boundaries
 
@@ -629,7 +637,7 @@ Every critical package ships with independently runnable correctness tests and G
 | Temporal analysis | Hand-built graphs with fair and unfair subcycles | Build a monitor and search a prepared product graph separately. Vary graph density. |
 | Trace and reporting | Known parent chains, loops, source spans and all five outcomes | Reconstruct a trace, then render prepared results in separate benchmarks. |
 | Layout and verification | Prepared trees, protected regions and candidates with changed grouping | Render a tree. Compare two prepared trees separately. Measure bytes per second. |
-| PlusCal | Both syntaxes, checksums, generated definitions and mappings | Parse an algorithm and translate a prepared algorithm separately. |
+| PlusCal | Both syntaxes, checksums, generated definitions and mappings | Parse, bind and compile a prepared recursive algorithm independently. |
 
 CI runs package tests and checks that each critical package exposes a runnable benchmark. Record the expected tests, benchmarks, and workloads per package in the test harness. Fail on missing entries, skipped checks, or a benchmark filter that matches nothing.
 

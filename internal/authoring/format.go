@@ -18,3 +18,9 @@ type Result struct {
 	Preview []byte
 	Changed bool
 }
+
+// TranslationRequest limits replacement consent to explicit translation writes.
+type TranslationRequest struct {
+	Request
+	Replace bool
+}

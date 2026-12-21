@@ -83,6 +83,17 @@ func Write(w io.Writer, r result.Result, machine bool) error {
 	default:
 		text = r.Outcome + ": " + r.Message
 	}
+	if len(r.Translations) > 0 {
+		var notes strings.Builder
+		for _, n := range r.Translations {
+			status := "Checked saved TLA+"
+			if n.Source == "not-run" {
+				status = "No model ran"
+			}
+			fmt.Fprintf(&notes, "\nPlusCal %s:%d:%d. %s. Algorithm checksum %s. Translation checksum %s. %s", n.File, n.Line, n.Column, status, n.Algorithm, n.Body, n.Hint)
+		}
+		text += notes.String()
+	}
 	data := text + "\n"
 	n, err := io.WriteString(w, data)
 	if n != len(data) && err == nil {
@@ -115,6 +126,25 @@ func encode(r result.Result) []byte {
 	add(`,"message":`, r.Message)
 	add(`,"property":`, r.Property)
 	add(`,"file":`, r.File)
+	if len(r.Translations) > 0 {
+		b = append(b, `,"translations":[`...)
+		for i, n := range r.Translations {
+			if i > 0 {
+				b = append(b, ',')
+			}
+			b = append(b, `{"line":`...)
+			b = strconv.AppendInt(b, int64(n.Line), 10)
+			b = append(b, `,"column":`...)
+			b = strconv.AppendInt(b, int64(n.Column), 10)
+			add(`,"file":`, n.File)
+			add(`,"source":`, n.Source)
+			add(`,"algorithm":`, n.Algorithm)
+			add(`,"body":`, n.Body)
+			add(`,"hint":`, n.Hint)
+			b = append(b, '}')
+		}
+		b = append(b, ']')
+	}
 	if r.Line != 0 {
 		b = append(b, `,"line":`...)
 		b = strconv.AppendInt(b, int64(r.Line), 10)
