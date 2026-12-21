@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [string sequence comparison](milestone-6.5/string-sequences/README.md) measures short and long joins, filters, recursive output and tuple controls.
+
 The [recursive operator comparisons](milestone-6.5/recursive-operators/README.md) measure named callbacks, nested captures and multiple operator parameters against TLC and Manyan.
 
 The [PlusCal qualification](milestone-7.3/qualification.md) compares native and Java translations with TLC and gotla. The [baseline](milestone-7.3/README.md) records the formatter fix for legacy markers.

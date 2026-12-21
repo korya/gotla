@@ -210,16 +210,42 @@ func (d *elementDomain) character(w *Worker, char string) bool {
 	return false
 }
 
-func (w *Worker) sequenceItems(id int, v value.Word) []value.Word {
-	if value.KindOf(v) == value.Text {
-		w.unsupported(id, "string sequence operation")
+// A tail or slice starts at index one, regardless of the original keys.
+func (w *Worker) copySequence(pairs []value.Word) value.Word {
+	v, out := w.Pool.Alloc(value.Mapping, len(pairs))
+	for j := 0; j < len(out); j += 2 {
+		w.poll()
+		out[j], out[j+1] = value.Int(j/2+1), pairs[j+1]
 	}
-	return w.seq(id, v)
+	return v
+}
+
+func (w *Worker) concatTuple(id int, a []value.Word, from state.View) value.Word {
+	rhs := w.get(w.code.Code[id].B, from)
+	if value.KindOf(rhs) == value.Text {
+		return w.appendCharacters(id, a, w.Pool.Strings[rhs>>2])
+	}
+	b := w.seq(id, rhs)
+	if len(a)+len(b) > 2*maxElements {
+		w.unsupported(id, "sequence size")
+	}
+	x, out := w.Pool.Alloc(value.Mapping, len(a)+len(b))
+	copy(out, a)
+	for j := 0; j < len(b); j += 2 {
+		k := len(a) + j
+		out[k], out[k+1] = value.Int(k/2+1), b[j+1]
+	}
+	return x
 }
 
 func (w *Worker) subSeq(id int, args []int, from state.View) value.Word {
 	seq := w.get(args[0], from)
-	pairs := w.sequenceItems(id, seq)
+	if value.KindOf(seq) == value.Text {
+		lo := w.integer(id, w.get(args[1], from))
+		hi := w.integer(id, w.get(args[2], from))
+		return w.subText(id, seq, lo, hi)
+	}
+	pairs := w.seq(id, seq)
 	lo := w.integer(id, w.get(args[1], from))
 	hi := w.integer(id, w.get(args[2], from))
 	// TLC accepts reversed ranges even when the endpoints lie outside DOMAIN.
@@ -232,18 +258,15 @@ func (w *Worker) subSeq(id int, args []int, from state.View) value.Word {
 	if lo == 1 && hi == int64(len(pairs)/2) {
 		return seq
 	}
-	v, result := w.Pool.Alloc(value.Mapping, 2*int(hi-lo+1))
-	for j := 0; j < len(result); j += 2 {
-		w.poll()
-		result[j] = value.Int(j/2 + 1)
-		result[j+1] = pairs[2*int(lo-1)+j+1]
-	}
-	return v
+	return w.copySequence(pairs[2*(lo-1) : 2*hi])
 }
 
 func (w *Worker) selectSeq(id int, i p.Instr, from state.View) value.Word {
 	seq := w.get(i.A, from)
-	pairs := w.sequenceItems(id, seq)
+	if value.KindOf(seq) == value.Text {
+		return w.selectText(id, i, w.Pool.Strings[seq>>2], from)
+	}
+	pairs := w.seq(id, seq)
 	if len(pairs) == 0 {
 		return seq
 	}

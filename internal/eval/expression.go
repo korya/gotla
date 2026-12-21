@@ -213,37 +213,40 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.SelectSeq:
 		return w.selectSeq(id, i, from)
 	case p.Head, p.Tail, p.Length, p.Append, p.Concat:
-		a := w.seq(id, w.get(i.A, from))
-		if i.Op == p.Length {
-			return value.Int(len(a) / 2)
+		if i.Op == p.Concat {
+			// A tuple literal cannot start a text chain. Skip collecting
+			// operands for the common three-tuple expression.
+			if left := w.code.Code[i.A]; left.Op == p.Concat && w.code.Code[left.A].Op != p.Tuple {
+				return w.concatChain(id, from)
+			}
 		}
-		if i.Op == p.Head || i.Op == p.Tail {
+		first := w.get(i.A, from)
+		if value.KindOf(first) == value.Text {
+			return w.textSequence(id, i, first, from)
+		}
+		a := w.seq(id, first)
+		switch i.Op {
+		case p.Length:
+			return value.Int(len(a) / 2)
+		case p.Head, p.Tail:
 			if len(a) == 0 {
 				w.bad(id, "empty sequence")
 			}
 			if i.Op == p.Head {
 				return a[1]
 			}
-			a = a[2:]
+			return w.copySequence(a[2:])
+		case p.Append:
+			right := w.get(i.B, from)
+			if len(a) >= 2*maxElements {
+				w.unsupported(id, "sequence size")
+			}
+			v, out := pool.Alloc(value.Mapping, len(a)+2)
+			copy(out, a)
+			out[len(a)], out[len(a)+1] = value.Int(len(a)/2+1), right
+			return v
 		}
-		n := len(a)
-		var b []value.Word
-		if i.Op == p.Append {
-			b = []value.Word{0, w.get(i.B, from)}
-		}
-		if i.Op == p.Concat {
-			b = w.seq(id, w.get(i.B, from))
-		}
-		if n+len(b) > 2*maxElements {
-			w.unsupported(id, "sequence size")
-		}
-		x, out := pool.Alloc(value.Mapping, n+len(b))
-		copy(out, a)
-		copy(out[n:], b)
-		for j := 0; j < len(out); j += 2 {
-			out[j] = value.Int(j/2 + 1)
-		}
-		return x
+		return w.concatTuple(id, a, from)
 	}
 	if i.Op == p.Product && w.exec != nil && w.exec.constants != nil && w.exec.constants[id] != 0 {
 		x := w.exec.constants[id]

@@ -487,6 +487,9 @@ func identifier(s string) bool {
 	return true
 }
 
+// MaxTextBytes bounds generated text per worker.
+const MaxTextBytes = 64 << 20
+
 // InternText keeps generated strings valid across scratch resets and shares
 // IDs with literals. Never append into the immutable program's backing array.
 func (p *Pool) InternText(s string) (Word, bool) {
@@ -500,7 +503,7 @@ func (p *Pool) InternText(s string) (Word, bool) {
 	if x, ok := p.textIDs[s]; ok {
 		return x, true
 	}
-	if len(p.Strings) >= 1<<20 || len(s) > 64<<20-p.textBytes {
+	if len(p.Strings) >= 1<<20 || len(s) > MaxTextBytes-p.textBytes {
 		return 0, false
 	}
 	x := String(uint32(len(p.Strings)))

@@ -247,3 +247,14 @@ func BenchmarkUnion(b *testing.B) {
 		p.Reset(0)
 	}
 }
+
+func BenchmarkInternText(b *testing.B) {
+	var p Pool
+	p.InternText("generated")
+	b.ReportAllocs()
+	for b.Loop() {
+		if v, ok := p.InternText("generated"); !ok || v != String(0) {
+			b.Fatal(v, ok)
+		}
+	}
+}
