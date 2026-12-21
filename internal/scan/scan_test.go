@@ -45,3 +45,31 @@ func BenchmarkScan(b *testing.B) {
 		}
 	}
 }
+
+func TestTranslationMarkers(t *testing.T) {
+	for _, prefix := range []string{"\\* ", "\\** ", "\\***** ", "\\*  ", "\\**\t", "\\***"} {
+		for _, sep := range []string{" ", "  ", "\t", ""} {
+			region := prefix + "BEGIN" + sep + "TRANSLATION (legacy)\r\nGenerated==  2\r\n" + prefix + "END" + sep + "TRANSLATION"
+			text := "---- MODULE M ----\nA==1\n" + region + "\nB==3\n===="
+			f, _ := source.New("M", text)
+			tok, e := Scan(t.Context(), f, true)
+			if e != nil || tok.Ambiguous || len(tok.Protected) != 1 {
+				t.Errorf("marker %q %q: %v %v", prefix, sep, tok.Protected, e)
+				continue
+			}
+			r := tok.Protected[0]
+			if text[r.Start:r.End] != region {
+				t.Errorf("wrong region %q", text[r.Start:r.End])
+			}
+		}
+	}
+}
+
+func TestMarkerLookalikes(t *testing.T) {
+	text := "---- MODULE M ----\n(* nested (* \\** BEGIN TRANSLATION *) *)\nS == \"\\\\***** END TRANSLATION\"\n\\** BEGIN TEXT\n===="
+	f, _ := source.New("M", text)
+	tok, e := Scan(t.Context(), f, true)
+	if e != nil || tok.Ambiguous || len(tok.Protected) != 0 {
+		t.Fatal(e, tok.Protected)
+	}
+}

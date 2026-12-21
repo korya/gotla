@@ -5,6 +5,7 @@
 ### Added
 
 - Format one TLA+ module with `gotla fmt Spec.tla`. Preview the result by default, use `--check` for CI or save verified changes with `--write`. Standalone comments stay with the declarations they describe. Existing checker commands leave source files untouched.
+- Preserve generated PlusCal translations when their markers use repeated asterisks, tabs or unusual spacing.
 
 ## [0.4.0] - 2026-12-20
 

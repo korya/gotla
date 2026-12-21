@@ -146,16 +146,14 @@ func Scan(ctx context.Context, f *source.File, module bool) (syntax.Tokens, *sou
 			r := source.Range{Start: uint32(a), End: uint32(i)}
 			t.Comments = append(t.Comments, syntax.Comment{Range: r, Before: uint32(len(t.Items))})
 			comment := s[a:i]
-			switch {
-			case strings.Contains(comment, "--algorithm") || strings.Contains(comment, "--fair algorithm"):
-				t.Protected = append(t.Protected, r)
-			case strings.HasPrefix(comment, "\\* BEGIN TRANSLATION"):
+			switch syntax.Marker(comment) {
+			case syntax.BeginTranslation:
 				if translation < 0 {
 					translation = a
 				} else {
 					t.Ambiguous = true
 				}
-			case strings.HasPrefix(comment, "\\* END TRANSLATION"):
+			case syntax.EndTranslation:
 				if translation >= 0 {
 					r.Start = uint32(translation)
 					translation = -1
@@ -163,6 +161,10 @@ func Scan(ctx context.Context, f *source.File, module bool) (syntax.Tokens, *sou
 					t.Ambiguous = true
 				}
 				t.Protected = append(t.Protected, r)
+			default:
+				if strings.Contains(comment, "--algorithm") || strings.Contains(comment, "--fair algorithm") {
+					t.Protected = append(t.Protected, r)
+				}
 			}
 			continue
 		case s[i] == '"':

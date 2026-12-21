@@ -8,7 +8,7 @@
     "Benchmarks": {"BenchmarkRender":"Render a prepared conditional with two records"}
   },
   "internal/verify": {
-    "Tests": ["TestCompare", "TestDamagedCandidate"],
+    "Tests": ["TestCompare", "TestDamagedCandidate","TestLegacyTranslation"],
     "Benchmarks": {"BenchmarkCompare":"Compare prepared trees including a trailing comment"}
   },
   "internal/app/formatfile": {
@@ -16,7 +16,7 @@
     "Benchmarks": {"BenchmarkGuard":"Run the two-pass application protocol with injected operations"}
   },
   "internal/conformance/formatting": {
-    "Tests": ["TestVariants"],
+    "Tests": ["TestVariants","TestSavedTranslations"],
     "Benchmarks": {"BenchmarkVariants":"Perturb both spaces in a short definition"}
   },
   "cmd/reference": {
@@ -89,7 +89,7 @@
     "Tests": ["TestPosition"],
     "Benchmarks": {"BenchmarkIndex":"Index 128 lines with tabs, supplementary Unicode and CRLF"}
   },
-  "internal/scan": {"Tests":["TestScan"],"Benchmarks":{"BenchmarkScan":"Tokenize 100 expressions with nested comments"}},
+  "internal/scan": {"Tests":["TestScan","TestTranslationMarkers","TestMarkerLookalikes"],"Benchmarks":{"BenchmarkScan":"Tokenize 100 expressions with nested comments"}},
   "internal/parser": {
     "Tests": ["TestRoundTrip","TestQualifiedFairness","TestLambdaSyntax","TestAssociativeAliases","TestLayout","TestProof","TestStructuredProof"],
     "Benchmarks": {"BenchmarkStructuredProof":"Parse six labeled and unlabeled proof steps","BenchmarkParse":"Parse prepared tokens from the Switch translation"}
