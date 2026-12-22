@@ -96,6 +96,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | Performance | [4.5. Interpreter optimization](docs/milestones/milestone-4.5.md) |
 | Temporal checks | [5. Liveness and fairness](docs/milestones/milestone-5.md) · [Quantified fairness](docs/milestones/quantified-fairness.md) · [Why failed guards cannot replace edge checks](docs/milestones/fairness-guards.md) · [Cache repeated edge checks](docs/milestones/edge-cache.md) · [Reuse generated fairness facts](docs/milestones/fairness-reuse.md) |
 | Predicate cache | [When to clear answers between source states](docs/milestones/deferred-predicate-clearing.md) |
+| Constant operators | [When workers can reuse indexed and nested calls](docs/milestones/constant-calls.md) |
 | Filter and invariant reuse | [Dependency checks and regression tests](docs/milestones/projection-reuse.md) |
 | Quantified actions | [Review when duplicate successors can be skipped](docs/milestones/quantified-actions.md) |
 | Trace storage | [Batched pages for safety trace parents](docs/milestones/hybrid-blocks.md) |

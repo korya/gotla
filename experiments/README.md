@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [constant operator measurements](milestone-6.5/constant-calls/README.md) separate indexed lookups from nested calls on Echo and a recursive sum.
+
 The [string sequence comparison](milestone-6.5/string-sequences/README.md) measures short and long joins, filters, recursive output and tuple controls.
 
 The [recursive operator comparisons](milestone-6.5/recursive-operators/README.md) measure named callbacks, nested captures and multiple operator parameters against TLC and Manyan.
