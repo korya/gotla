@@ -2,10 +2,32 @@
 
 ## Unreleased
 
-- Speed up repeated constant operator calls that look up fixed functions or use results of nested calls. Existing models need no changes.
+## [0.6.0] - 2026-12-21
+
+gotla v0.6.0 adds string operations and support for recursive operators that pass callbacks unchanged. The checker also reuses more results from constant calls.
+
+Keep your existing TLA+ modules and TLC configurations. Use `gotla validate` and `gotla check` for model checks, `gotla fmt` for formatting and `gotla translate` for PlusCal translation.
+
+See the [release checks](https://github.com/korya/gotla/blob/master/experiments/milestone-6/results.md#v060) and [TLC compatibility limits](https://github.com/korya/gotla/blob/v0.6.0/docs/development.md#compatibility-limits).
+
+### Added
 
 - Check models that build strings with `\o`, `\circ` or `Append`. Use `Len`, `Head`, `Tail`, `SubSeq` and `SelectSeq` on strings and test membership in `STRING`. As in TLC, filtering a string produces a tuple of characters.
 - Validate and check recursive operators that pass callbacks unchanged, including nested calls and locally captured values. Checks stop as incomplete when a recursive call changes callbacks or needs unsupported lazy argument evaluation.
+
+### Changed
+
+- Speed up repeated constant operator calls that look up fixed functions or use results of nested calls. Existing models need no changes.
+
+### Installation
+
+Choose `darwin_arm64` for Apple Silicon. Linux and Windows builds are experimental. Choose `amd64` for x86-64 or `arm64` for 64-bit ARM. Verify the ZIP against `SHA256SUMS-archives` before extracting it.
+
+The macOS binary has an ad hoc signature without Developer ID signing or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+
+### Release checks
+
+The dedicated clean Mac runner was unavailable for first-launch testing. The publisher checks its rebuild against its own manifest before uploading. We compare all seven public files with the rehearsal after publication.
 
 ## [0.5.0] - 2026-12-21
 
