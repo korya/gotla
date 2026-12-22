@@ -2852,6 +2852,7 @@ Next == CASE x=1 -> UNCHANGED x`, ""), 3)
 		}
 	})
 	testStringSequences(t, project, run, check)
+	testConstantCalls(t, project, run, check)
 	t.Run("sequence field violation", func(t *testing.T) {
 		got := check(t, project(t, cycle+`OK == [log |-> <<x>>] \in [log:Seq({0,1})]`, "INVARIANT OK"), 1)
 		if got.Property != "OK" || got.Trace == nil || len(got.Trace.States) != 3 || got.Trace.States[2]["x"] != "2" {
