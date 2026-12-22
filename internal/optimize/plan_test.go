@@ -200,21 +200,22 @@ func TestCallDependencies(t *testing.T) {
 		Calls: []p.Call{{Site: 3, Start: 1, Args: []int{0}}},
 		Code:  []p.Instr{{Op: p.Literal}, {Op: p.Recur, B: 2}, {Op: p.Not, A: 1}, {Op: p.Scope, A: 1, B: 2, Value: 2}}}
 	call := c.Calls[0]
-	if !closedLoop(c, call, 1) {
+	scan := analysis{original: c}
+	if !scan.closedLoop(call, 1) {
 		t.Fatal("closed recursive call")
 	}
 	c.Frames[0].First = 0
-	if closedLoop(c, call, 1) {
+	if scan.closedLoop(call, 1) {
 		t.Fatal("enclosing recursive frame")
 	}
 	c.Frames[0].First = 1
 	c.Code[0].Effect = true
-	if closedLoop(c, call, 1) {
+	if scan.closedLoop(call, 1) {
 		t.Fatal("effectful argument")
 	}
 	c.Code[0].Effect = false
 	c.Code[2].Op = p.Op(255)
-	if closedLoop(c, call, 1) {
+	if scan.closedLoop(call, 1) {
 		t.Fatal("unrecognized operation")
 	}
 	c.Code[2].Op = p.Not
