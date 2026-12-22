@@ -261,6 +261,10 @@ The [projection planner](../internal/optimize/projections.go) walks all branches
 
 The [worker](../internal/eval/projections.go) charges both new tables against a separate cumulative promotion budget of 65,536 words. A temporary state input may cost up to 96 words and a completed set up to 512. Eviction never refunds this budget. A change of pool or revision invalidates both tables before lookup. The powerset cache keeps its own allowance.
 
+The [constant operator cache](milestones/constant-calls.md) admits indexed lookups when the enclosing operator covers the key, all domains and the body. The resolver checks each domain in the outer scope. Only the body sees the function binders. Recursive functions, local function slots and prepared tables still prevent this optimization.
+
+When building a unary key, the worker can read a matching result from another shared unary site. It checks the full argument and definition ID within the existing probe depth. Missing entries and collisions leave evaluation to the original call. The relation filter never follows cached calls.
+
 A cache key must never force an unused argument. A hash selects a bucket and the complete key decides equality. Only successful evaluations can populate slots. Closed literal sets can use bit masks. Membership with dynamic elements preserves errors and events in source order. Direct constructors can fill canonical scratch storage without sorting again when the domain already establishes that order.
 
 Workers read cancellation on the first inner poll of an evaluation and every 32 polls thereafter. Action instructions, recursive entry and output keep immediate checks. This bounds the number of skipped poll sites. Time between sites depends on the operation.

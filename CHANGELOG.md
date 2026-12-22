@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Speed up repeated constant operator calls that look up fixed functions or use results of nested calls. Existing models need no changes.
+
 - Check models that build strings with `\o`, `\circ` or `Append`. Use `Len`, `Head`, `Tail`, `SubSeq` and `SelectSeq` on strings and test membership in `STRING`. As in TLC, filtering a string produces a tuple of characters.
 - Validate and check recursive operators that pass callbacks unchanged, including nested calls and locally captured values. Checks stop as incomplete when a recursive call changes callbacks or needs unsupported lazy argument evaluation.
 
