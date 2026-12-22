@@ -59,7 +59,7 @@ func (w *Worker) collect(id int, op p.Op, b p.Bound, body int, from state.View) 
 	// argument or a borrowed endpoint leaves the normal scan in charge.
 	if op == p.Filter && w.code.Code[id].Path == p.FilterRelation && len(items) > 0 && !w.post && w.depth == 0 {
 		test := w.code.Code[body]
-		if set, ok := w.peek(test.B, from, 16); ok {
+		if set, ok := w.peek(test.B, from, 16, false); ok {
 			left := w.code.Code[w.code.Args[w.code.Code[test.A].A]]
 			if xs, ok := w.Pool.FilterRelation(set, w.locals[left.A], items, out); ok {
 				w.poll()

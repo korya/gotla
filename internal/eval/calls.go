@@ -69,19 +69,26 @@ func (w *Worker) available(id int) (value.Word, bool) {
 	return 0, false
 }
 
+// A collision only changes the lookup path. Both the definition and
+// the complete tagged argument must match before reusing a result.
+func (e *execution) unarySlot(def int, x value.Word) (*memoEntry, bool) {
+	j := ((uint64(x)*0x9e3779b97f4a7c15)>>55 + uint64(def)*37) & 511
+	slot := &e.fast[j]
+	return slot, slot.def == def && slot.arg == x
+}
+
 func (w *Worker) call(id int, i p.Instr, from state.View) value.Word {
 	if w.post || w.depth != 0 {
 		return w.scope(i, from)
 	}
 	e := w.exec
 	if site, ok := e.unary[id]; ok {
-		x, ready := w.peek(site.arg, from, 16)
+		x, ready := w.peek(site.arg, from, 16, true)
 		if !ready || value.KindOf(x) >= value.Set {
 			return w.scope(i, from)
 		}
-		j := ((uint64(x)*0x9e3779b97f4a7c15)>>55 + uint64(site.def)*37) & 511
-		slot := &e.fast[j]
-		if slot.def == site.def && slot.arg == x {
+		slot, hit := e.unarySlot(site.def, x)
+		if hit {
 			w.poll()
 			return slot.out
 		}
@@ -141,7 +148,7 @@ func (w *Worker) scope(i p.Instr, from state.View) value.Word {
 
 // Only read materialized values. An unavailable argument or missing key
 // falls through to ordinary demand-driven evaluation.
-func (w *Worker) peek(id int, from state.View, left int) (value.Word, bool) {
+func (w *Worker) peek(id int, from state.View, left int, calls bool) (value.Word, bool) {
 	for ; left > 0; left-- {
 		i := w.code.Code[id]
 		if i.Effect {
@@ -169,14 +176,33 @@ func (w *Worker) peek(id int, from state.View, left int) (value.Word, bool) {
 				return w.locals[i.A], true
 			}
 			id = i.B
-		case p.Field:
-			return w.Pool.Lookup(w.locals[i.A], i.Value)
-		case p.Apply:
-			v, ok := w.peek(i.A, from, left-1)
+		case p.CachedCall:
+			// Only call arguments may follow a warm unary entry. Never
+			// evaluate a miss: the outer body may ignore this argument.
+			if !calls {
+				return 0, false
+			}
+			site, ok := w.exec.unary[id]
 			if !ok {
 				return 0, false
 			}
-			k, ok := w.peek(i.B, from, left-1)
+			x, ready := w.peek(site.arg, from, left-1, calls)
+			if !ready || value.KindOf(x) >= value.Set {
+				return 0, false
+			}
+			slot, hit := w.exec.unarySlot(site.def, x)
+			if !hit {
+				return 0, false
+			}
+			return slot.out, true
+		case p.Field:
+			return w.Pool.Lookup(w.locals[i.A], i.Value)
+		case p.Apply:
+			v, ok := w.peek(i.A, from, left-1, calls)
+			if !ok {
+				return 0, false
+			}
+			k, ok := w.peek(i.B, from, left-1, calls)
 			if !ok {
 				return 0, false
 			}
