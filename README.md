@@ -4,7 +4,7 @@ gotla is a TLA+ model checker written in Go. It runs as a single executable with
 
 When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it identifies where the loop starts. If you opt into [checking a projected model](#check-liveness-with-view), the loop may repeat only in that view.
 
-[Download v0.5.0](https://github.com/korya/gotla/releases/tag/v0.5.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
+[Download v0.6.0](https://github.com/korya/gotla/releases/tag/v0.6.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
 
 ## Try it
 
@@ -12,7 +12,7 @@ When a check fails, gotla shows the steps that led to the violation. For a liven
 
 ### Check your own model
 
-Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.5.0/SHA256SUMS-archives) before extracting it.
+Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.6.0/SHA256SUMS-archives) before extracting it.
 
 Run these commands from the directory containing the executable. Replace the example paths with yours. On Windows, use `.\gotla.exe` in place of `./gotla`.
 
@@ -200,7 +200,7 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. A [build of the v0.5.0 revision](experiments/milestone-6/results.md#v050-qualification) matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
+The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. A [build of the v0.6.0 revision](experiments/milestone-6/results.md#v060-qualification) matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
 
 | Group | Pairs | What we found |
 | --- | ---: | --- |
@@ -218,20 +218,20 @@ The [latest recheck](experiments/milestone-6.5/recheck-33/refresh.md#repeatable-
 
 ### Release benchmarks
 
-The [v0.5.0 Mac binary](experiments/milestone-6/results.md#v050) passed all four memory limits and three of four elapsed time limits. EWD840 took 9.185 ms against an 8.691 ms limit on the repeat run shown below. The maintainer approved an exception for v0.5.0 only.
+The [v0.6.0 Mac binary](experiments/milestone-6/results.md#v060) met all four elapsed time limits and all four memory limits. Its median elapsed time was lower than Manyan’s on each workload.
 
 Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0. These runs do not measure the cost of liveness checks or `--temporal-view`.
 
 | Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| EWD840 | 8.194 | 5.446 | 9.185 | 6.953 | 7.188 | 4.391 |
-| MCPaxosTiny | 146.820 | 161.102 | 147.871 | 163.570 | 10.844 | 7.188 |
-| Private 1 | 4,514.609 | 8,208.875 | 4,519.545 | 8,278.878 | 15.156 | 6.266 |
-| Private 2 | 3,607.475 | 5,036.879 | 3,629.057 | 5,055.692 | 15.109 | 6.125 |
+| EWD840 | 7.626 | 7.642 | 8.463 | 9.399 | 7.219 | 4.406 |
+| MCPaxosTiny | 143.734 | 162.237 | 144.478 | 164.830 | 10.812 | 7.188 |
+| Private 1 | 3,916.729 | 8,116.616 | 3,917.245 | 8,137.362 | 15.156 | 6.266 |
+| Private 2 | 3,398.572 | 4,966.569 | 3,398.831 | 4,978.547 | 14.922 | 6.125 |
 
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 
-The [v0.5.0 comparison](experiments/milestone-6/results.md#v050) also includes TLC and everystate.
+The [v0.6.0 comparison](experiments/milestone-6/results.md#v060) also includes TLC and everystate.
 
 ### Development builds
 
@@ -244,9 +244,9 @@ Manyan used less CPU on [seven other models that both checkers passed](experimen
 | Milestone | Status | Scope |
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
-| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.5.0 release checks](experiments/milestone-6/results.md#v050). |
+| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.6.0 release checks](experiments/milestone-6/results.md#v060). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results](experiments/milestone-6.5/results.md) and [remaining gaps](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). |
-| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Implemented | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. [Formatting](#format-a-module) and [PlusCal translation](#translate-pluscal) are available in v0.5.0. |
+| [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Implemented | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. [Formatting](#format-a-module) and [PlusCal translation](#translate-pluscal) have been available since v0.5.0. |
 
 ## Run the package checks
 
