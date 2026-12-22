@@ -185,7 +185,7 @@ func (a *analysis) calls() {
 			continue
 		}
 		a.budget -= call.Site - call.Start
-		if !closedLoop(c, call, i.A) {
+		if !a.closedLoop(call, i.A) {
 			continue
 		}
 		if a.plan.Calls == nil {
@@ -197,7 +197,44 @@ func (a *analysis) calls() {
 	}
 }
 
-func closedLoop(c *p.Program, call p.Call, first int) bool {
+// The resolver binds every function domain in the enclosing scope. Only
+// the body sees the function binders. The compiler emits an ordinary
+// lookup inline, so closedLoop checks those reads in the same tape scan.
+// Shared fixed constants can precede the call. Other external operands,
+// prepared tables and functions carrying their own environment cannot.
+func (a *analysis) closedLookup(call p.Call, first int, x p.Instr) bool {
+	c := a.original
+	f := &c.Indexed[x.A]
+	if f.Recursive || f.Local != 0 || f.Table != 0 || f.First < first ||
+		f.Body < call.Start || f.Body >= call.Site || len(f.Groups) > a.budget {
+		return false
+	}
+	a.budget -= len(f.Groups)
+	covered := func(id int) bool {
+		if id >= call.Start && id < call.Site {
+			return true
+		}
+		i := c.Code[id]
+		return i.Op == p.Fixed && !i.Effect
+	}
+	if !covered(x.B) {
+		return false
+	}
+	for _, g := range f.Groups {
+		d := c.Bounds[g].Domain
+		switch d {
+		case p.DomainInt, p.DomainNat, p.DomainString:
+		default:
+			if d < 0 || !covered(d) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func (a *analysis) closedLoop(call p.Call, first int) bool {
+	c := a.original
 	for _, id := range call.Args {
 		if c.Code[id].Effect {
 			return false
@@ -209,6 +246,10 @@ func closedLoop(c *p.Program, call p.Call, first int) bool {
 			return false
 		}
 		switch x.Op {
+		case p.IndexCall:
+			if !a.closedLookup(call, first, x) {
+				return false
+			}
 		case p.Recur:
 			if c.Frames[c.Args[x.A]].First < first {
 				return false
