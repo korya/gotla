@@ -60,7 +60,7 @@ The compiler, parser, search, formatter and CLI keep their existing interfaces.
    | Known unary site with a shared definition | Inspect its argument within the existing depth limit. Decrease the remaining depth on each descent. |
    | Exact hit in the worker’s direct table | Return the retained result to the probe. Only a scalar can become a call key. |
    | Missing entry, collision, unknown argument, effect or exhausted depth | Return unavailable. Let the ordinary path decide whether to demand the argument. |
-   | Post-state or recursive evaluation | Preserve the existing bypass before inspection. |
+   | Post-state or recursive evaluation | Skip nested probes. The [recursive helper cache](recursive-constant-calls.md) handles eligible unary calls separately. |
 
    Never populate a cache during inspection. Preserve cancellation polling and record every required state read through `internal/eval/labels.go:25`.
    Probes may record extra reads when an operator ignores its argument. Allow a conservative miss.

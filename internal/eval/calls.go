@@ -8,6 +8,8 @@ import (
 
 type unarySite struct{ def, arg int }
 
+type memoTable [512]memoEntry
+
 type memoEntry struct {
 	def      int
 	arg, out value.Word
@@ -69,17 +71,64 @@ func (w *Worker) available(id int) (value.Word, bool) {
 	return 0, false
 }
 
-// A collision only changes the lookup path. Both the definition and
+// A collision only changes the lookup path. Both the identity and
 // the complete tagged argument must match before reusing a result.
-func (e *execution) unarySlot(def int, x value.Word) (*memoEntry, bool) {
+func (table *memoTable) slot(def int, x value.Word) (*memoEntry, bool) {
 	j := ((uint64(x)*0x9e3779b97f4a7c15)>>55 + uint64(def)*37) & 511
-	slot := &e.fast[j]
+	slot := &table[j]
 	return slot, slot.def == def && slot.arg == x
 }
 
-func (w *Worker) call(id int, i p.Instr, from state.View) value.Word {
-	if w.post || w.depth != 0 {
+func (e *execution) unarySlot(def int, x value.Word) (*memoEntry, bool) {
+	return e.fast.slot(def, x)
+}
+
+// A completed, closed helper depends on its argument, not the caller's
+// depth. Keep recursive keys out of the ordinary fallback map. A walk
+// over many distinct arguments could otherwise exhaust its capacity.
+func (w *Worker) recursiveCall(id int, i p.Instr, from state.View) value.Word {
+	e := w.exec
+	args := e.plan.Calls[id]
+	if len(args) != 1 {
 		return w.scope(i, from)
+	}
+	x, ready := w.peek(args[0], from, 16, false)
+	if !ready || value.KindOf(x) >= value.Set {
+		return w.scope(i, from)
+	}
+	if e.recursive == nil {
+		e.recursive = new(memoTable)
+	}
+	site := id + 1 // Zero marks a vacant slot.
+	slot, hit := e.recursive.slot(site, x)
+	if hit {
+		w.poll()
+		return slot.out
+	}
+	if slot.def != 0 {
+		return w.scope(i, from)
+	}
+	return w.fillCall(slot, site, x, i, from)
+}
+
+func (w *Worker) fillCall(slot *memoEntry, identity int, x value.Word, i p.Instr, from state.View) value.Word {
+	y := w.scope(i, from)
+	// An inner call may have filled the slot while evaluating the body.
+	if slot.def == 0 && w.cacheable(y) {
+		if value.KindOf(y) >= value.Set {
+			y = w.Pool.Keep(y)
+		}
+		*slot = memoEntry{identity, x, y}
+	}
+	return y
+}
+
+func (w *Worker) call(id int, i p.Instr, from state.View) value.Word {
+	if w.post {
+		return w.scope(i, from)
+	}
+	if w.depth != 0 {
+		return w.recursiveCall(id, i, from)
 	}
 	e := w.exec
 	if site, ok := e.unary[id]; ok {
@@ -93,14 +142,7 @@ func (w *Worker) call(id int, i p.Instr, from state.View) value.Word {
 			return slot.out
 		}
 		if slot.def == 0 {
-			y := w.scope(i, from)
-			if w.cacheable(y) {
-				if value.KindOf(y) >= value.Set {
-					y = w.Pool.Keep(y)
-				}
-				*slot = memoEntry{site.def, x, y}
-			}
-			return y
+			return w.fillCall(slot, site.def, x, i, from)
 		}
 		return w.remember(callKey{site: -site.def, args: [4]value.Word{x}}, i, from)
 	}

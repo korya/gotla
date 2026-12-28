@@ -290,12 +290,22 @@ func TestCacheBypass(t *testing.T) {
 	w := NewPlanned(&p.Plan{Program: c, Calls: map[int][]int{2: {0}}})
 	w.locals[0] = value.True
 	w.post = true
-	if w.get(2, nil) != value.True {
+	if w.get(2, nil) != value.True || w.exec.recursive != nil {
 		t.Fatal("post")
 	}
 	w.post = false
 	w.depth = 1
-	if w.get(2, nil) != value.True {
+	for _, args := range [][]int{nil, {0, 0}, {0}} {
+		w.exec.plan.Calls[2] = args
+		if len(args) == 1 {
+			w.locals[0] = w.Pool.Tuple([]value.Word{value.True})
+		}
+		if w.get(2, nil) != w.locals[0] || w.exec.recursive != nil {
+			t.Fatal("ineligible recursive lookup", args)
+		}
+	}
+	w.locals[0] = value.True
+	if w.get(2, nil) != value.True || w.exec.recursive == nil {
 		t.Fatal("recursive")
 	}
 	w.depth = 0
@@ -330,5 +340,54 @@ func BenchmarkForwardedArgument(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+func TestRecursiveStorage(t *testing.T) {
+	c := &p.Program{Composite: true, Locals: 2, Args: []int{0}, Locations: make([]source.Location, 3),
+		Code: []p.Instr{{Op: p.Local}, {Op: p.Set, B: 1}, {Op: p.CachedCall, A: 1, B: 2, Value: 1}}}
+	plan := &p.Plan{Program: c, Calls: map[int][]int{2: {0}}}
+	w := NewPlanned(plan)
+	w.depth = 1
+	w.locals[0] = value.Int(5)
+	x := w.get(2, nil)
+	w.Pool.Reset(0)
+	w.Pool.Set([]value.Word{value.Int(99)})
+	if y := w.get(2, nil); y != x || !slices.Equal(w.Pool.Items(y), []value.Word{value.Int(5)}) {
+		t.Fatal("borrowed result")
+	}
+	for _, size := range []int{12, 13} {
+		c.Args = make([]int, size)
+		for i := range c.Args {
+			c.Args[i] = i + 3
+		}
+		c.Code = c.Code[:3]
+		for i := range size {
+			c.Code = append(c.Code, p.Instr{Op: p.Literal, Value: value.Int(i)})
+		}
+		c.Code[1].B = size
+		w.locals[0] = value.Int(size)
+		w.get(2, nil)
+		if _, hit := w.exec.recursive.slot(3, w.locals[0]); hit != (size == 12) {
+			t.Fatal(size, hit)
+		}
+	}
+	w.locals[0] = value.Int(17)
+	c.Code[1] = p.Instr{Op: p.Div, A: 0, B: 3}
+	err := func() (err error) { defer catch(&err); w.get(2, nil); return }()
+	if _, hit := w.exec.recursive.slot(3, w.locals[0]); hit || err == nil {
+		t.Fatal("failed result retained", err)
+	}
+	w = NewPlanned(nestedPlan())
+	w.depth = 1
+	row := state.View{value.True}
+	w.get(2, row)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	w.Context = ctx
+	w.untilPoll = 0
+	err = func() (err error) { defer catch(&err); w.get(2, row); return }()
+	if !errors.Is(err, context.Canceled) {
+		t.Fatal("warm lookup missed cancellation", err)
 	}
 }

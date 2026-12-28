@@ -267,3 +267,34 @@ func TestLabelOptimizedReads(t *testing.T) {
 		}
 	}
 }
+
+func TestRecursiveLabelReads(t *testing.T) {
+	plan := nestedPlan()
+	plan.Program.Variables = []string{"x", "y"}
+	w := NewPlanned(plan)
+	w.depth = 2
+	row := state.View{value.True, value.True}
+	w.get(2, row)
+	clear(w.saved)
+	w.reads = 0
+	if w.get(2, row) != value.True || w.saved[0] || w.reads != 1 {
+		t.Fatal("warm lookup lost source dependency")
+	}
+	disabled := 2
+	action := p.FairAction{Disabled: &disabled, Occurs: 2}
+	b := NewEdgeBatch(w)
+	if !b.PrepareLabels(&p.Temporal{Predicates: []p.StatePredicate{{Expr: 2}}, Actions: []p.FairAction{action, action}}, 256) {
+		t.Fatal("expected label reuse")
+	}
+	var truth [1]bool
+	var enabled [2]bool
+	for _, x := range []value.Word{value.True, value.False, value.True} {
+		row[0] = x
+		if err := b.LabelState(row, truth[:], enabled[:]); err != nil || truth[0] != (x == value.True) || enabled[0] == truth[0] || enabled[1] == truth[0] {
+			t.Fatal(x, truth, enabled, err)
+		}
+		if b.labels.masks[0] != 1 || b.labels.masks[enabledBase] != 1 {
+			t.Fatal("lost source dependency")
+		}
+	}
+}

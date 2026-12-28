@@ -244,6 +244,8 @@ Example == Sum(Sq, 3) = 14
 ```
 
 Run `bin/gotla check testdata/models/Fold.tla --config testdata/models/Fold.cfg` to check a nested sum over five states.
+Inside recursion, gotla can [reuse a completed helper result](milestones/recursive-constant-calls.md) at the same call site with the same scalar argument. The optimizer must prove that the helper depends only on its argument and fixed inputs. Reuse can let a check finish that previously reached the 256-frame limit. A cache miss still evaluates the helper normally. When another call reaches the limit, the diagnostic points to that call.
+
 The [implementation plan](milestones/recursive-operators.md) explains the frame layout and tests.
 
 Validation checks names, parameter arities and supported level constraints.
