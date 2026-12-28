@@ -1,0 +1,13 @@
+---- MODULE Probe ----
+EXTENDS Integers, TLC, Sequences, FiniteSets
+VARIABLE x
+Init == x=0
+Next == x'=(x+1)%8000
+RECURSIVE Cost(_)
+Cost(z) == IF z=0 THEN 0 ELSE 1+Cost(z-1)
+
+F(v)=={i \in v..(v+1): TRUE}
+RECURSIVE Walk(_)
+Walk(k) == IF k=0 THEN TRUE ELSE (F(x)={x,x+1}) /\ Walk(k-1)
+Check == Walk(5)
+====

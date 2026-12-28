@@ -144,3 +144,105 @@ func BenchmarkNestedCall(b *testing.B) {
 		})
 	}
 }
+
+func TestRecursiveCall(t *testing.T) {
+	plan := nestedPlan()
+	row := state.View{value.Int(7)}
+	for range 2 {
+		w := NewPlanned(plan)
+		if w.get(2, row) != row[0] || w.exec.recursive != nil {
+			t.Fatal("ordinary call allocated recursive table")
+		}
+		w.depth = 1
+		clear(w.saved)
+		if w.get(2, row) != row[0] || !w.saved[0] {
+			t.Fatal("shared ordinary result")
+		}
+		w.depth = 255
+		clear(w.saved)
+		if w.get(2, row) != row[0] || w.saved[0] {
+			t.Fatal("missed across depths")
+		}
+		slot, hit := w.exec.recursive.slot(3, row[0])
+		if !hit {
+			t.Fatal("missing entry")
+		}
+		for _, other := range []memoEntry{{4, row[0], value.False}, {3, value.True, value.False}} {
+			*slot = other
+			if w.get(2, row) != row[0] || *slot != other {
+				t.Fatal("collision", *slot)
+			}
+		}
+		for i := range maxCalls + 52 {
+			x := value.Int(i)
+			if w.get(2, state.View{x}) != x {
+				t.Fatal(i)
+			}
+		}
+		if w.exec.calls != nil {
+			t.Fatal("recursive use of ordinary map")
+		}
+		w.depth = 0
+		slot, _ = w.exec.unarySlot(1, row[0])
+		*slot = memoEntry{2, row[0], value.False}
+		if w.get(2, row) != row[0] || len(w.exec.calls) != 1 {
+			t.Fatal("ordinary fallback unavailable")
+		}
+	}
+}
+
+func TestRecursivePublication(t *testing.T) {
+	// Arrange a real collision between the outer call and its inner helper.
+	plan := nestedPlan()
+	plan.Program.Code[1] = p.Instr{Op: p.Literal, Value: value.True}
+	plan.Program.Code[3] = p.Instr{Op: p.Not, A: 2}
+	plan.Program.Code[4].Value = 3
+	plan.Calls[4] = []int{0}
+	w := NewPlanned(plan)
+	w.depth = 1
+	// Supply the inner call with a distinct scalar key, keeping its Boolean body.
+	plan.Program.Code = append(plan.Program.Code, p.Instr{Op: p.Literal})
+	plan.Calls[2] = []int{5}
+	var table memoTable
+	outer, _ := table.slot(5, value.True)
+	for i := range 4096 {
+		x := value.Int(i)
+		if inner, _ := table.slot(3, x); inner == outer {
+			plan.Program.Code[5].Value = x
+			if w.get(4, state.View{value.True}) != value.False {
+				t.Fatal("outer result")
+			}
+			if slot, ok := w.exec.recursive.slot(3, x); !ok || slot.out != value.True {
+				t.Fatal("inner entry overwritten")
+			}
+			return
+		}
+	}
+	t.Fatal("no collision")
+}
+
+func BenchmarkRecursiveCall(b *testing.B) {
+	for _, mode := range []string{"hit", "collision", "crowding"} {
+		b.Run(mode, func(b *testing.B) {
+			w := NewPlanned(nestedPlan())
+			w.depth = 1
+			row := state.View{value.Int(1)}
+			w.get(2, row)
+			if mode == "collision" {
+				slot, _ := w.exec.recursive.slot(3, row[0])
+				*slot = memoEntry{4, row[0], value.False}
+			}
+			i := 0
+			b.ReportAllocs()
+			for b.Loop() {
+				if mode == "crowding" {
+					row[0] = value.Int(i % 2100)
+					i++
+				}
+				if w.get(2, row) != row[0] {
+					b.Fatal("wrong result")
+				}
+			}
+		})
+	}
+}

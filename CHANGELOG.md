@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Speed up recursive checks that repeatedly call the same pure helper with one scalar argument. Some checks can now finish within the existing recursion limit.
+
 - Speed up checks that repeatedly filter sets in models using `Print` or `PrintT`. The checker reuses pure filter results while preserving output order and duplicates.
 
 ## [0.6.0] - 2026-12-21

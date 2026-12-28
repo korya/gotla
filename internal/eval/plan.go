@@ -19,8 +19,8 @@ type execution struct {
 	constants    []value.Word
 	positions    map[int][]uint8
 
-	unary map[int]unarySite
-	fast  *[512]memoEntry
+	unary           map[int]unarySite
+	fast, recursive *memoTable
 
 	results      *[256]answer
 	source       *value.Word
@@ -58,7 +58,7 @@ func NewPlanned(plan *p.Plan) *Worker {
 			}
 			if w.exec.unary == nil {
 				w.exec.unary = make(map[int]unarySite)
-				w.exec.fast = new([512]memoEntry)
+				w.exec.fast = new(memoTable)
 			}
 			w.exec.unary[c.Site] = unarySite{c.Definition, c.Args[0]}
 		}

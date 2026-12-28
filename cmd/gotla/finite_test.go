@@ -116,6 +116,106 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	// Avoid compareWorkers only at the depth boundary. The plain worker
+	// exhausts its frames computing Cost again, even on the passing model.
+	t.Run("recursive limit", func(t *testing.T) {
+		data, err := os.ReadFile("../../testdata/models/RecursiveCalls.tla")
+		if err != nil {
+			t.Fatal(err)
+		}
+		body := strings.Replace(string(data), "MODULE RecursiveCalls", "MODULE Probe", 1)
+		for _, tc := range []struct {
+			name, base, guard string
+			code              int
+			cause             string
+		}{
+			{"warm violation", "x < 2", "Cost(4) = 4", 1, ""},
+			{"warm pass", "TRUE", "Cost(4) = 4", 0, ""},
+			{"warm error", `1 \div 0 = 1`, "Cost(4) = 4", 3, ""},
+			{"first use too late", "TRUE", `(k # 1 \/ Cost(4) = 4)`, 2, "unsupported:recursion depth"},
+			{"state cap", "TRUE", "Cost(4) = 4", 2, "state-limit"},
+			{"never returns", "TRUE", "Cost(4) = 4", 2, "unsupported:recursion depth"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				src := strings.NewReplacer("x < 2", tc.base, "Cost(4) = 4", tc.guard).Replace(body)
+				if tc.name == "never returns" {
+					src = strings.Replace(src, "Walk(255)", "Walk(-1)", 1)
+				}
+				c := stage(t, binary)
+				c.write("Probe.tla", src)
+				code := compileModel(t, c.path("Probe.tla"), c.path("RecursiveCalls.cfg"))
+				_, plainErr := execute(t.Context(), code, 0, eval.New(code), nil)
+				if plainErr == nil || !strings.Contains(plainErr.Error(), "recursion depth") {
+					t.Fatalf("expected the plain evaluator to exhaust its frames, got %v", plainErr)
+				}
+				args := []string{"--json", "--config", "RecursiveCalls.cfg"}
+				if tc.cause == "state-limit" {
+					args = append(args, "--max-states", "2")
+				}
+				out, diag := run(t, c, tc.code, args...)
+				var got observation
+				if json.Unmarshal([]byte(out), &got) != nil || diag != "" || got.Cause != tc.cause || got.Exhaustive != (tc.code == 0) {
+					t.Fatal(out, diag)
+				}
+				switch tc.code {
+				case 0:
+					if got.Outcome != "pass" || got.Count != 4 {
+						t.Fatal(out)
+					}
+				case 1:
+					if got.Outcome != "violation" || got.Property != "Check" || got.Trace == nil || len(got.Trace.States) != 3 {
+						t.Fatal(out)
+					}
+					for i, s := range got.Trace.States {
+						if s["x"] != strconv.Itoa(i) {
+							t.Fatal(out)
+						}
+					}
+				case 2:
+					if got.Outcome != "incomplete" || got.Trace != nil {
+						t.Fatal(out)
+					}
+				case 3:
+					if got.Outcome != "input-error" || got.Kind != "evaluation" || !strings.Contains(got.Message, "positive divisor") || got.Line != 10 || got.File != "Probe.tla" {
+						t.Fatal(out)
+					}
+				}
+			})
+		}
+	})
+	for _, tc := range []struct {
+		name, guard string
+		values      []string
+	}{
+		{"changing scalar", "Cost(x) = x", nil},
+		{"frame argument", "Cost(k) = k", nil},
+		{"unused failure", `Skip(1 \div 0)`, nil},
+		{"outer binding", `LET L(u) == {i \in 0..10 : i=k+u} IN L(1)={k+1}`, nil},
+		{"state read", `LET L(u) == {i \in 0..10 : i=x+u} IN L(1)={x+1}`, nil},
+		{"membership", `x \in SetOf(x)`, nil},
+		{"call in domain", `Cost(x) \in 0..2`, nil},
+		{"lazy event", `Skip(PrintT(k))`, nil},
+		{"callback", `Fold(Cost,k)=k`, nil},
+		{"two arguments", "Pair(x,2)=x+2", nil},
+		{"nested", "Cost(Cost(x))=x", nil},
+		{"ordered output", `Cost(x)=x /\ PrintT(k) /\ PrintT(x)`, []string{"3", "0", "2", "0", "1", "0", "3", "1", "2", "1", "1", "1", "3", "2", "2", "2", "1", "2"}},
+	} {
+		t.Run("recursive helper "+tc.name, func(t *testing.T) {
+			src := cycle + `RECURSIVE Cost(_), Walk(_)
+Cost(z) == IF z=0 THEN 0 ELSE 1+Cost(z-1)
+RECURSIVE Fold(_,_)
+Fold(F(_),n) == IF n=0 THEN 0 ELSE F(1)+Fold(F,n-1)
+Skip(u) == \A i \in {1} : TRUE
+SetOf(u) == {i \in 0..3 : i=u}
+Pair(u,v) == (CHOOSE i \in {u} : TRUE) + v
+Walk(k) == IF k=0 THEN TRUE ELSE (` + tc.guard + `) /\ Walk(k-1)
+Check == Walk(3)`
+			got := check(t, project(t, src, "INVARIANT Check"), 0)
+			if got.Count != 3 || !slices.Equal(got.Values, tc.values) {
+				t.Fatal(got)
+			}
+		})
+	}
 	for _, tc := range []struct {
 		name, src string
 		values    []string
