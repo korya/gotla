@@ -20,7 +20,9 @@ func (a *analysis) projection(id, limit int) (p.Projection, bool) {
 
 func (a *analysis) filters() {
 	c := a.plan.Program
-	if !c.Composite || c.Effects {
+	// Output elsewhere does not affect a pure set. The projection walk
+	// rejects effects in the filter, its domain and every predicate branch.
+	if !c.Composite {
 		return
 	}
 	for id, i := range c.Code {
