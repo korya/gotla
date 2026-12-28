@@ -98,3 +98,30 @@ func BenchmarkProjectionPlanning(b *testing.B) {
 		}
 	}
 }
+
+func TestFilterEffectsAreLocal(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		effect int
+		want   bool
+	}{
+		{"unrelated output", 13, true},
+		{"filter", 12, false},
+		{"predicate branch", 9, false},
+		{"domain", 1, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := projectionProgram(p.Filter)
+			c.Effects = true
+			c.Code = append(c.Code, p.Instr{Op: p.PrintValue, A: 12, Effect: true})
+			c.Code[tc.effect].Effect = true
+			plan, err := Analyze(t.Context(), c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, ok := plan.FilterInputs[12]; ok != tc.want {
+				t.Fatalf("filter planned = %v, want %v", ok, tc.want)
+			}
+		})
+	}
+}

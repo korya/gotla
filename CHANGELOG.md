@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Speed up checks that repeatedly filter sets in models using `Print` or `PrintT`. The checker reuses pure filter results while preserving output order and duplicates.
+
 ## [0.6.0] - 2026-12-21
 
 gotla v0.6.0 adds string operations and support for recursive operators that pass callbacks unchanged. The checker also reuses more results from constant calls.

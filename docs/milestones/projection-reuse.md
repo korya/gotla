@@ -45,6 +45,10 @@ No new product requirement or dependency is necessary.
 3. **Reuse ordinary filters.** Extend `internal/eval/objects.go` and `internal/eval/plan.go` with a separate optional table.
    Dispatch eligible sites by expression ID in `internal/eval/eval.go:133-137` before ordinary filter evaluation.
    Select pure single-binder filters with substantial predicate work.
+   Models that emit output can reuse a filter when its entire dependency walk succeeds.
+   Reject effects in the domain, predicate and indirect arguments, including untaken branches.
+   Evaluate surrounding output operations on every demand to preserve event order and duplicates (TLA-010).
+   Keep the model-wide output restriction for invariant reuse.
    Start with the existing object threshold and require at least one external input.
    Use the expression ID and ordered input values as the key.
    Keep local, source and destination inputs distinct.
