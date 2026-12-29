@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Rerun models comparing tuples with strings, including membership and subset checks. Earlier versions could miss violations, report spurious failures or reject valid comparisons. Gotla now reports an incomplete check when it cannot establish the required comparison order. Existing files need no edits. See [#93](https://github.com/korya/gotla/issues/93).
 - Rerun models that use `INSTANCE` overrides. Earlier versions could ignore a configured replacement or apply it to the wrong instance, missing safety and liveness violations or reporting spurious failures. Existing modules and configurations need no edits. See [#91](https://github.com/korya/gotla/issues/91).
 
 ## [0.7.0] - 2026-12-28

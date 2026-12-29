@@ -274,6 +274,14 @@ Recursive frames take values eagerly. To preserve evaluation order, the compiler
 It can also forward a sequence already inspected by the guard, pass literals and omit unused arguments.
 When it cannot prove that evaluating an argument is safe, it reports `lazy recursive argument`.
 
+### Comparing tuples and strings
+
+`<<"a", "b">> = "ab"` and `"ab" \in {<<"a", "b">>}` are true. A tuple on the left compares length first, then characters in order. This also applies inside proven nested tuples. A function indexed by `1..n` can have the same entries as a tuple while behaving differently against text.
+
+The direction matters. A fresh enumeration or image compares the stored item first. A normalized singleton, such as a set read from state, compares the probe first. With `s = {"ab"}`, `<<"a", "b">> \in s` succeeds. Inlining `{"ab"}` changes the order and can cause a TLC error.
+
+Gotla stops with exit 2 when it encounters the reverse comparison, an unproven tuple origin or an ambiguous mixed lookup in a larger normalized set. Shared local definitions can also lose the original order. The same rules apply to finite subset tests, membership in a powerset and the supported set operations. Storage still distinguishes text from a tuple. General set equality, nested record equality and Cartesian products remain outside this [comparison work](milestones/tuple-comparisons.md).
+
 ### Sequences and functions
 
 For tuples and functions indexed by `1..n`, concatenate with `\circ` or `\o`. Both spellings can appear in one chain. `SubSeq(q, i, j)` extracts the inclusive range and renumbers the result from 1. It returns `<<>>` when `i > j` and reports an evaluation error for a nonempty range outside the sequence.
