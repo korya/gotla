@@ -124,7 +124,9 @@ Use the [Milestone 6.5 blueprint](milestones/milestone-6.5.md) to compare unmodi
 
 **Done when** each exhaustive pair has a recorded outcome and a reviewed compatibility report ranks the gaps. Fix at least one confirmed blocker with regression tests. Preserve verified matches and resolve every observed false pass.
 
-The [checker PR checklist](compatibility.md#compare-a-checker-pr) tracks targeted TLC agreement separately from the completed survey. The [score blueprint](milestones/compatibility-score.md) describes automated comparisons and the [expanded matrix](compatibility.md#expanded-matrix). The [audit findings](compatibility.md#what-the-score-measures) remain open.
+The [INSTANCE override implementation](milestones/instance-overrides.md) corrects safety and liveness verdicts for configured exports. The [comparison](../experiments/milestone-6.5/instance-overrides.md#implementation-results) records recovered cases and remaining limits.
+
+The [checker PR checklist](compatibility.md#compare-a-checker-pr) tracks targeted TLC agreement separately from the completed survey. The [score blueprint](milestones/compatibility-score.md) describes automated comparisons and the [expanded matrix](compatibility.md#expanded-matrix). The [remaining audit findings](compatibility.md#what-the-score-measures) concern constraints, membership and rendering.
 
 The [latest recheck](../experiments/milestone-6.5/recheck-33/refresh.md) confirmed CoffeeCan1000Beans, MCLeastCircularSubstringMedium and `bosco`. The [finite-space follow-up](milestones/finite-spaces.md) also completes CoffeeCan3000Beans and CarTalkPuzzle unchanged. Both still lack repeatable TLC verdicts.
 

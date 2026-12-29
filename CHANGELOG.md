@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Rerun models that use `INSTANCE` overrides. Earlier versions could ignore a configured replacement or apply it to the wrong instance, missing safety and liveness violations or reporting spurious failures. Existing modules and configurations need no edits. See [#91](https://github.com/korya/gotla/issues/91).
+
 ## [0.7.0] - 2026-12-28
 
 gotla v0.7.0 reduces repeated work in recursive models and set filters. Existing modules and configurations need no changes.

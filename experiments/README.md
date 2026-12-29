@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [INSTANCE investigation](milestone-6.5/instance-overrides.md) compares direct and internal calls under scoped configuration overrides.
+
 The [score-v1 comparison](milestone-6.5/compatibility-score.md) shows why checker PRs report newly missed violations alongside the percentage.
 
 The [recursive helper checks](milestone-6.5/recursive-constant-calls/README.md) exercise the recursion limit, repeated calls and cache pressure.
