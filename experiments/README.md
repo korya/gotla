@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [configured predicate experiments](milestone-6.5/configured-predicates.md) distinguish false passes, initial violations and configuration errors.
+
 The [string and tuple experiments](milestone-6.5/tuple-comparisons.md) trace missed violations through set operations and repeated assignments.
 
 The [INSTANCE investigation](milestone-6.5/instance-overrides.md) compares direct and internal calls under scoped configuration overrides.
