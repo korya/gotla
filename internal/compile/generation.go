@@ -19,15 +19,18 @@ type generationAnalysis struct {
 type generatorKey struct{ symbol, domain *r.Symbol }
 
 func newGeneration(c *compiler) *generationAnalysis {
-	for x, a := range c.assignments {
-		y := a.Replacement
+	for _, a := range c.assignments.Assignments() {
+		x, y := a.From.Target, a.To.Target
+		if x.Kind != s.Constant || a.From.Path != nil {
+			return nil
+		}
 		if y == nil {
 			continue
 		}
-		if x.Kind != s.Constant || y.Module == nil || y.Kind != s.Definition || y.Arity != 0 || y.Context != nil || c.assignments[y].Replacement != nil {
+		if a.To.Path != nil || y.Module == nil || y.Kind != s.Definition || y.Arity != 0 || y.Context != nil || c.assignments.Has(y) {
 			return nil
 		}
-		n := node{y.Module, y.ID, nil}.last()
+		n := node{y.Module, y.ID, nil, nil}.last()
 		if n.kind() == s.Set {
 			for _, v := range children(n) {
 				if v.kind() != s.Literal {

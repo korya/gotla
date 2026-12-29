@@ -61,7 +61,7 @@
   "internal/config": {"Allow":["internal/scan","internal/settings","internal/source","internal/syntax"],"Critical":true},
   "internal/resolved": {"Allow":["internal/source","internal/syntax"]},
   "internal/resolve": {"Allow":["internal/resolved","internal/source","internal/syntax"],"Critical":true},
-  "internal/model": {"Allow":["internal/resolved","internal/settings","internal/source","internal/syntax"]},
+  "internal/model": {"Critical":true,"Allow":["internal/resolved","internal/settings","internal/source","internal/syntax"]},
   "internal/bind": {
     "Allow": ["internal/model","internal/resolved","internal/settings","internal/source","internal/syntax"],
     "Critical": true

@@ -35,12 +35,20 @@ func symbol(x *r.Symbol) string {
 	return module(x.Module) + "." + x.Name
 }
 
+func configured(ref r.Reference) string {
+	name := symbol(ref.Target)
+	for path := ref.Path; path != nil; path = path.Outer {
+		name = symbol(path.Namespace) + "!" + name
+	}
+	return name
+}
+
 func bindingFacts(m *model.Model) []string {
 	var facts []string
 	for _, a := range m.Assignments {
-		target := symbol(a.Target)
-		if a.Replacement != nil {
-			target += "<-" + symbol(a.Replacement)
+		target := configured(a.From)
+		if a.To.Target != nil {
+			target += "<-" + configured(a.To)
 		}
 		facts = append(facts, target)
 	}

@@ -189,14 +189,14 @@ func TestBindReuse(t *testing.T) {
 			t.Fatal(e)
 		}
 		a := m.Assignments[0]
-		if a.Target != p.Root.Exports["Bound"] {
+		if a.From.Target != p.Root.Exports["Bound"] {
 			t.Fatal("wrong declaration")
 		}
 		if name == "Override.cfg" {
-			if a.Replacement != p.Root.Exports["Ceiling"] {
+			if a.To.Target != p.Root.Exports["Ceiling"] {
 				t.Fatal("override lost")
 			}
-		} else if a.Replacement != nil || a.Setting.Value != "2" {
+		} else if a.To.Target != nil || a.Setting.Value != "2" {
 			t.Fatal("leaked binding")
 		}
 	}
@@ -295,5 +295,44 @@ Limit == x = 0
 		if CheckSurvey(t.Context(), d, c, bad) == nil {
 			t.Fatal("accepted different policy", bad)
 		}
+	}
+}
+
+func TestOverrideEvidence(t *testing.T) {
+	op := memory(map[string]string{
+		"Probe.tla":   "---- MODULE Probe ----\nI == INSTANCE Support\nJ == INSTANCE Support\n====",
+		"Support.tla": "---- MODULE Support ----\nF == FALSE\nG == TRUE\n====",
+		"Probe.cfg":   "CONSTANT I!F <- J!G\nJ!F = TRUE\nG = [Support] FALSE\nUnused = 1",
+	})
+	m, err := op.Check(t.Context(), project.Request{Root: "Probe.tla"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	directives := []string{"CONSTANT I!F<-J!G", "CONSTANT J!F=TRUE", "CONSTANT G=[Support]FALSE", "CONSTANT Unused=1"}
+	verify := func() error { return checkSettings(m, nil, directives, []string{"Unused"}) }
+	if e := verify(); e != nil {
+		t.Fatal(e)
+	}
+	if got := strings.Join(bindingFacts(m), " "); got != "Probe.I!Support.F<-Probe.J!Support.G Probe.J!Support.F Support.G" {
+		t.Fatal(got)
+	}
+	a, b := &m.Assignments[0], &m.Assignments[1]
+	orig := *a
+	a.From.Path = b.From.Path
+	if verify() == nil {
+		t.Fatal("accepted swapped target")
+	}
+	*a = orig
+	a.To.Path = a.From.Path
+	if verify() == nil {
+		t.Fatal("accepted swapped replacement")
+	}
+	*a = orig
+	m.Assignments[2].Scope = m.Project.Root
+	if verify() == nil {
+		t.Fatal("accepted wrong scope")
+	}
+	if !hasExport(m.Project.Root, "I!F") || hasExport(m.Project.Root, "I!Missing") || hasExport(m.Project.Root, "I!G!F") {
+		t.Fatal("incorrect surplus classification")
 	}
 }

@@ -19,7 +19,7 @@ func (c *compiler) recur(n, first node, x *r.Symbol, frame recursiveFrame, phase
 	if phase != frame.phase || env != frame.env {
 		n.unsupported("recursive operator across contexts")
 	}
-	body := node{x.Module, x.Module.Unit.Tree.Last(x.ID), env}
+	body := node{x.Module, x.Module.Unit.Tree.Last(x.ID), env, nil}
 	site, definition := n.tree().Nodes[n.i], body.tree().Nodes[body.i]
 	if n.m != body.m || site.First < definition.First || site.End > definition.End {
 		n.unsupported("mutually recursive operator arguments")
@@ -94,7 +94,7 @@ func (c *compiler) demanded(body node, f *r.Symbol, actual node) bool {
 func (c *compiler) readsFirst(n node, f *r.Symbol) bool {
 	if n.kind() == s.Call {
 		op := n.first().ref().Target
-		if op == nil || op.Module != nil || op.Name != "Len" || c.assignments[op].Replacement != nil {
+		if op == nil || op.Module != nil || op.Name != "Len" || c.assignments.Has(op) {
 			return false
 		}
 		n = n.first().next()

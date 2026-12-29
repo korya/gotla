@@ -308,7 +308,7 @@ func (c *compiler) fairness(t *p.Temporal, n node, domain *p.TemporalDomain) p.F
 		slots := make(map[*r.Symbol]int, len(vars))
 		for _, x := range vars {
 			slots[x] = len(slots)
-			act.Projection = append(act.Projection, c.expr(node{x.Module, x.ID, n.env}, predicate, 0))
+			act.Projection = append(act.Projection, c.expr(node{x.Module, x.ID, n.env, nil}, predicate, 0))
 		}
 		if len(slots) == 0 {
 			n.unsupported("fairness projection")

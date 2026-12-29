@@ -10,7 +10,7 @@ func (c *compiler) sequenceCall(n node) bool {
 		return false
 	}
 	op := n.first().ref().Target
-	return op != nil && op.Module == nil && op.Name == "Seq" && c.assignments[op].Replacement == nil
+	return op != nil && op.Module == nil && op.Name == "Seq" && !c.assignments.Has(op)
 }
 
 // Only lower Seq in predicate position. A bound variable still needs an

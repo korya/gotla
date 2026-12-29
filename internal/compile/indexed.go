@@ -137,7 +137,7 @@ func (c *compiler) apply(n node, key int, phase mode, depth int) int {
 			}
 		}
 		x := f.first().ref().Target
-		if x != nil && x.Module != nil && x.Kind == s.Definition && !x.Recursive && c.assignments[x].Replacement == nil {
+		if x != nil && x.Module != nil && x.Kind == s.Definition && !x.Recursive && !c.assignments.Has(x) {
 			t := x.Module.Unit.Tree
 			if t.Nodes[t.Last(x.ID)].Kind == s.Function {
 				return c.scoped(f.node, phase, depth+1, false, func(body node, d int) int {

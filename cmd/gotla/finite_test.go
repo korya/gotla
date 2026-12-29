@@ -165,6 +165,52 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("scoped overrides", func(t *testing.T) {
+		for _, tc := range []struct {
+			name, src, setting string
+			code               int
+		}{
+			{"return edge", "NoWrap == [][I!F \\/ x'>=x]_x", "PROPERTY NoWrap", 1},
+			{"invariant", "Safe == I!F \\/ x<=1", "INVARIANT Safe", 1},
+			{"always", "Safe == [](I!F \\/ x<=1)", "PROPERTY Safe", 1},
+			{"constraint", "Limit == I!F \\/ x<2", "CONSTRAINT Limit\nCHECK_DEADLOCK FALSE", 0},
+			{"action constraint", "Limit == I!F \\/ x'<2", "ACTION_CONSTRAINT Limit\nCHECK_DEADLOCK FALSE", 0},
+			{"index", "Safe == I!Row[x] = x /\\ J!Row[x] = 0\nIdentity == [k \\in 0..2 |-> k]", "INVARIANT Safe\nCONSTANT I!Row <- Identity", 0},
+			{"events", "Log(v) == PrintT(v)\nSafe == I!Emit(x)", "INVARIANT Safe\nCONSTANT I!Emit <- Log", 0},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				c := project(t, cycle+"I == INSTANCE Support\nJ == INSTANCE Support\n"+tc.src, tc.setting+"\nCONSTANT I!F = FALSE")
+				c.write("Support.tla", "---- MODULE Support ----\nEXTENDS Integers\nF == TRUE\nEmit(v) == TRUE\nRow == [k \\in 0..2 |-> 0]\n====")
+				got := check(t, c, tc.code)
+				switch tc.name {
+				case "return edge":
+					if got.Kind != "action" || got.Property != "NoWrap" || got.Trace == nil || len(got.Trace.States) != 4 || got.Trace.States[2]["x"] != "2" || got.Trace.States[3]["x"] != "0" {
+						t.Fatal(got)
+					}
+				case "invariant", "always":
+					if got.Kind != "invariant" || got.Property != "Safe" || got.Trace == nil || len(got.Trace.States) != 3 || got.Trace.States[2]["x"] != "2" {
+						t.Fatal(got)
+					}
+					out, diag := run(t, c, 1)
+					if !strings.Contains(out+diag, "Safe") || !strings.Contains(out+diag, "x = 2") {
+						t.Fatal(out, diag)
+					}
+				case "events":
+					if got.Count != 3 || !slices.Equal(got.Values, []string{"0", "1", "2"}) {
+						t.Fatal(got)
+					}
+				case "index":
+					if got.Count != 3 {
+						t.Fatal(got)
+					}
+				default:
+					if got.Count != 2 {
+						t.Fatal(got)
+					}
+				}
+			})
+		}
+	})
 	t.Run("recursive collisions", func(t *testing.T) {
 		for _, tc := range []struct{ name, condition string }{
 			{"preserve primary", "k=4"}, {"reuse overflow", "k=256"},

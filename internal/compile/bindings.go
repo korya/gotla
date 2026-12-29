@@ -4,6 +4,7 @@ import (
 	"maps"
 	"strings"
 
+	"github.com/korya/gotla/internal/model"
 	p "github.com/korya/gotla/internal/program"
 	r "github.com/korya/gotla/internal/resolved"
 	s "github.com/korya/gotla/internal/syntax"
@@ -61,10 +62,15 @@ func (c *compiler) expandAction(arg *actionArgument, phase mode, depth int, gene
 	return id
 }
 
-func (n node) key() key         { return key{n.m, n.i} }
-func (n node) ref() r.Reference { return n.m.Refs[n.i] }
-func (n node) last() node       { return node{n.m, n.tree().Last(n.i), n.env} }
-func (c *compiler) local() int  { c.out.Locals++; return c.out.Locals - 1 }
+func (n node) key() key { return key{n.m, n.i} }
+func (n node) ref() r.Reference {
+	if n.supplied != nil {
+		return *n.supplied
+	}
+	return n.m.Refs[n.i]
+}
+func (n node) last() node      { return node{n.m, n.tree().Last(n.i), n.env, nil} }
+func (c *compiler) local() int { c.out.Locals++; return c.out.Locals - 1 }
 func (c *compiler) symbol(n node) *r.Symbol {
 	// A binary expression references the infix operator, not its result.
 	if n.kind() == s.Binary {
@@ -89,11 +95,23 @@ func (c *compiler) variable(n node) (int, bool) {
 	return slot, ok
 }
 
-// A root override replaces the unqualified name. An instance can still
-// call the original definition, unless the override names its module.
-func (c *compiler) originalDefinition(n node, x *r.Symbol) bool {
-	return n.kind() == s.Qualified && n.ref().Target == x && (x.Kind == s.Definition || x.Kind == s.Function) &&
-		c.assignments[x].Setting.Module == ""
+func (c *compiler) assignment(n node, x *r.Symbol) *model.Assignment {
+	if c.assignments == nil {
+		return nil
+	}
+	ref := n.ref()
+	ref.Target = x
+	if ref.Path != nil {
+		c.budget -= ref.Path.Depth
+		if c.budget < 0 {
+			n.unsupported("expression expansion limit")
+		}
+	}
+	a := c.assignments.Lookup(ref)
+	if a != nil && a.To.Target != nil && ref.Path.Arguments() != a.From.Path.Arguments() {
+		n.unsupported("extra instance arguments to module override")
+	}
+	return a
 }
 
 func (c *compiler) resolve(n node, depth int) node {
@@ -110,7 +128,7 @@ func (c *compiler) resolve(n node, depth int) node {
 			continue
 		}
 		x := c.symbol(n)
-		if x == nil || x.Module == nil && c.assignments[x].Replacement == nil {
+		if x == nil || x.Module == nil && !c.assignments.Has(x) {
 			return n
 		}
 		if _, ok := c.bindings[key{x.Module, x.ID}]; ok {
@@ -120,15 +138,15 @@ func (c *compiler) resolve(n node, depth int) node {
 		if env != nil && c.generation != nil {
 			c.generation = nil
 		}
-		if a, ok := c.assignments[x]; ok && !c.originalDefinition(n, x) {
-			if a.Replacement == nil {
+		if a := c.assignment(n, x); a != nil {
+			if a.To.Target == nil || a.From.Path.Arguments() != 0 {
 				return n
 			}
-			x = a.Replacement
+			x = a.To.Target
 			if x.Module == nil {
 				n.unsupported("standard replacement")
 			}
-			n = node{x.Module, x.ID, x.Context}
+			n = node{x.Module, x.ID, nil, &a.To}
 			continue
 		}
 		// Only a projected fairness clause already runs in the defining
@@ -152,16 +170,16 @@ func (c *compiler) resolve(n node, depth int) node {
 			}
 		}
 		if x.Kind == s.Theorem || x.Kind == s.Assume {
-			n = node{x.Module, x.Module.Unit.Tree.First(x.ID), env}
+			n = node{x.Module, x.Module.Unit.Tree.First(x.ID), env, nil}
 			continue
 		}
 		if x.Kind == s.Function {
-			return node{x.Module, x.ID, env}
+			return node{x.Module, x.ID, env, nil}
 		}
 		if x.Kind != s.Definition {
 			return n
 		}
-		n = node{x.Module, x.Module.Unit.Tree.Last(x.ID), env}
+		n = node{x.Module, x.Module.Unit.Tree.Last(x.ID), env, nil}
 	}
 }
 
@@ -247,25 +265,49 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 		case predicate != nil:
 			target = predicate.target
 			args = []int{predicate.argument}
+		case n.kind() == s.Qualified:
+			target = c.operator(n)
 		case n.kind() == s.Binary:
 			target, firstArg = c.operator(n), n.first()
 		default:
 			target, firstArg = c.operator(n.first()), n.first().next()
 		}
+		if target.literal != nil {
+			id := c.literal(n, *target.literal)
+			if action {
+				c.emit(p.Instr{Op: p.Guard, B: id})
+			}
+			return id
+		}
 		x, env := target.symbol, target.env
 		if x.Module == nil {
+			if len(target.prefix) > 0 {
+				n.unsupported("configured standard operator with instance arguments")
+			}
 			id := c.builtin(n, x, phase, d)
 			if action {
 				c.emit(p.Instr{Op: p.Guard, B: id})
 			}
 			return id
 		}
-		for a := firstArg; a.i != 0; a = a.next() {
+		// Prefix arguments come from the qualified call in its caller's scope.
+		// Ordinary calls keep the existing allocation-free sibling walk.
+		prefix, rest := target.prefix, firstArg
+		for len(prefix) > 0 || rest.i != 0 {
+			var a node
+			if len(prefix) > 0 {
+				a, prefix = prefix[0], prefix[1:]
+			} else {
+				a, rest = rest, rest.next()
+			}
 			if j := len(args); j < len(x.Formals) && x.Formals[j].Arity > 0 {
 				if operators == nil {
 					operators = make(map[int]*operator)
 				}
 				actual := c.operator(a)
+				if len(actual.prefix) > 0 || actual.literal != nil && a.ref().Path.Arguments() != 0 {
+					a.unsupported("partially applied configured operator")
+				}
 				if actual.captured == nil {
 					actual.captured = maps.Clone(c.bindings)
 				}
@@ -375,7 +417,7 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 				c.bindings[k] = b
 			}
 		}
-		body = node{x.Module, x.Module.Unit.Tree.Last(x.ID), env}
+		body = node{x.Module, x.Module.Unit.Tree.Last(x.ID), env, nil}
 	}
 	outer := c.specialized
 	c.specialized = outer || operators != nil || caller != nil

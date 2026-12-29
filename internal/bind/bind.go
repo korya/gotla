@@ -3,7 +3,6 @@ package bind
 
 import (
 	"context"
-	"strings"
 
 	"github.com/korya/gotla/internal/model"
 	r "github.com/korya/gotla/internal/resolved"
@@ -18,62 +17,26 @@ func problem(e settings.Entry, msg string) *source.Error {
 	return err
 }
 
-// Qualified settings select the same declaration under a specific instance.
-// Keep that environment when handing the expression to later stages.
-func find(m *r.Module, n string) *r.Symbol {
-	var env *r.Instance
-	for {
-		name, tail, more := strings.Cut(n, "!")
-		x := m.Exports[name]
-		if !more {
-			if x != nil && env != nil {
-				copy := *x
-				copy.Context = r.Compose(x.Context, env)
-				return &copy
-			}
-			return x
-		}
-		if x == nil || x.Instance == nil {
-			return nil
-		}
-		env = r.Compose(x.Instance, env)
-		m = x.Instance.Module
-		n = tail
-	}
-}
-
-// TLC permits a configured action to implement an operator constant.
-// The compiler checks the body in the calling context, including primes.
-func compatibleLevel(x, y *r.Symbol) bool {
-	return y.Level <= x.Level || x.Kind == s.Constant && x.Arity > 0 && y.Level == r.Action
-}
-
 func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadlock bool) (*model.Model, *source.Error) {
 	m := &model.Model{Project: p, Settings: c, Deadlock: true, Assumptions: p.Root.Assumptions}
 	seen := map[string]bool{}
-	assigned := map[*r.Symbol]bool{}
-	// Install all replacements before selecting or splitting a behavior.
-	replace := map[*r.Symbol]*r.Symbol{}
-	entries := make([]settings.Entry, 0, len(c.Entries))
+	if err := bindAssignments(ctx, m); err != nil {
+		if err.Kind != "unsupported" {
+			return nil, err
+		}
+		m.Deferred = err
+	}
 	for _, e := range c.Entries {
 		if e.Directive == "CONSTANT" {
-			entries = append(entries, e)
+			continue
 		}
-	}
-	for _, e := range c.Entries {
-		if e.Directive != "CONSTANT" {
-			entries = append(entries, e)
-		}
-	}
-	for _, e := range entries {
 		if ctx.Err() != nil {
 			return nil, e.At.Error("cancelled", "binding cancelled")
 		}
 		key := e.Directive
 		switch key {
-		case "CONSTANT":
-			key += ":" + e.Module + ":" + e.Name
 		case "INVARIANT", "PROPERTY", "POSTCONDITION":
+			m.Checks = append(m.Checks, e.Name)
 			key = "check:" + e.Name
 		case "CONSTRAINT", "ACTION_CONSTRAINT":
 			key += ":" + e.Name
@@ -86,74 +49,23 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 			m.Deadlock = e.Name == "TRUE"
 			continue
 		}
-		mod := p.Root
-		if e.Module != "" {
-			mod = nil
-			for u, other := range p.Modules {
-				if u.Tree.Name(u.Root) == e.Module {
-					if mod != nil {
-						return nil, problem(e, "ambiguous module "+e.Module)
-					}
-					mod = other
-				}
-			}
-			if mod == nil {
-				return nil, problem(e, "unknown module "+e.Module)
-			}
-		}
-		x := find(mod, e.Name)
-		if x == nil && e.Module != "" && e.Directive == "CONSTANT" {
-			x = mod.LocalStandard[e.Name]
-		}
-		if x == nil && e.Directive == "CONSTANT" && e.Module == "" {
-			// Standard operators may only be imported inside an INSTANCE.
-			// They share one symbol across the resolved project.
-			for _, imported := range p.Modules {
-				if op := imported.Exports[e.Name]; op != nil && op.Module == nil {
-					x = op
-					break
-				}
-			}
-			if x == nil && e.Literal != nil {
-				// TLC ignores surplus literal assignments. Overrides must bind.
-				continue
-			}
-		}
-		if x == nil {
-			return nil, problem(e, "unknown operator")
-		}
-		if e.Directive == "CONSTANT" {
-			if x.Kind != s.Constant && x.Kind != s.Definition && x.Kind != s.Function {
-				return nil, problem(e, "invalid constant target")
-			}
-			a := model.Assignment{Setting: e, Target: x}
-			if e.Override {
-				y := find(p.Root, e.Value)
-				if y == nil || y.Instance != nil || x.Arity != y.Arity || !compatibleLevel(x, y) || x == y {
-					return nil, e.ValueAt.Error("config-error", "incompatible replacement %s", e.Value)
-				}
-				a.Replacement = y
-				for z := y; z != nil; z = replace[z] {
-					if z == x {
-						return nil, problem(e, "cyclic override")
-					}
-				}
-				replace[x] = y
-			} else if x.Arity != 0 || x.Level != r.Constant {
-				return nil, problem(e, "expected constant target")
-			}
-			assigned[x] = true
-			m.Assignments = append(m.Assignments, a)
+		if m.Deferred != nil && m.Overrides == nil {
 			continue
 		}
-		for replace[x] != nil {
-			x = replace[x]
+		ref := find(p.Root, e.Name)
+		if ref.Target == nil {
+			return nil, problem(e, "unknown operator")
 		}
+		if ref.Path.Arguments() != 0 {
+			return nil, problem(e, "missing instance arguments")
+		}
+		ref = replacement(m.Overrides, ref)
+		x := ref.Target
 		if x.Arity != 0 || x.Module == nil || x.Instance != nil || x.Kind != s.Definition {
 			return nil, problem(e, "expected a parameterless definition")
 		}
 		t := x.Module.Unit.Tree
-		expr := r.Expr{Module: x.Module, ID: t.Last(x.ID), Env: x.Context}
+		expr := r.Expr{Module: x.Module, ID: t.Last(x.ID), Env: ref.Env}
 		ob := model.Obligation{Request: e, Expr: expr, Kind: e.Directive}
 		switch e.Directive {
 		case "POSTCONDITION":
@@ -161,7 +73,6 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 				return nil, problem(e, "postcondition cannot reference state variables")
 			}
 			m.Postconditions = append(m.Postconditions, ob)
-			m.Checks = append(m.Checks, e.Name)
 		case "ALIAS":
 			if x.Level > r.Action {
 				return nil, problem(e, "alias must be a state or action expression")
@@ -194,7 +105,7 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 			if seen["INIT"] || seen["NEXT"] {
 				return nil, problem(e, "cannot combine SPECIFICATION with INIT or NEXT")
 			}
-			if err := split(replace, &m.Behavior, expr, e, true, 0); err != nil {
+			if err := split(m, &m.Behavior, expr, e, true, 0); err != nil {
 				return nil, err
 			}
 		case "CONSTRAINT", "ACTION_CONSTRAINT":
@@ -208,12 +119,10 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 			}
 			ob.Kind = "invariant"
 			m.Obligations = append(m.Obligations, ob)
-			m.Checks = append(m.Checks, e.Name)
 		case "PROPERTY":
-			if err := split(replace, &m.Obligations, expr, e, false, 0); err != nil {
+			if err := split(m, &m.Obligations, expr, e, false, 0); err != nil {
 				return nil, err
 			}
-			m.Checks = append(m.Checks, e.Name)
 		}
 	}
 	if !seen["SPECIFICATION"] && (!seen["INIT"] || !seen["NEXT"]) {
@@ -223,7 +132,7 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		m.Deadlock = false
 		m.ConstantsOnly = true
 	}
-	if seen["SPECIFICATION"] {
+	if seen["SPECIFICATION"] && m.Deferred == nil {
 		init, next := false, false
 		for _, b := range m.Behavior {
 			init = init || b.Kind == "initial"
@@ -234,7 +143,7 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		}
 	}
 	for _, x := range p.Root.Exports {
-		if x.Kind == s.Constant && !assigned[x] {
+		if x.Kind == s.Constant && m.Deferred == nil && m.Overrides.Lookup(r.Reference{Target: x}) == nil {
 			return nil, x.At().Error("config-error", "missing assignment for %s", x.Name)
 		}
 	}
@@ -322,7 +231,7 @@ func suffixAction(t *s.Tree, i s.ID) bool {
 	}
 }
 
-func split(replace map[*r.Symbol]*r.Symbol, out *[]model.Obligation, x r.Expr, e settings.Entry, behavior bool, depth int) *source.Error {
+func split(m *model.Model, out *[]model.Obligation, x r.Expr, e settings.Entry, behavior bool, depth int) *source.Error {
 	if depth >= 256 || len(*out) > 65535 {
 		return e.At.Error("unsupported", "specification expansion limit")
 	}
@@ -333,24 +242,33 @@ func split(replace map[*r.Symbol]*r.Symbol, out *[]model.Obligation, x r.Expr, e
 	name := t.Name(i)
 	if n.Kind == s.Group {
 		x.ID = a
-		return split(replace, out, x, e, behavior, depth+1)
+		return split(m, out, x, e, behavior, depth+1)
 	}
 	if (n.Kind == s.Ref || n.Kind == s.Qualified) && x.Module.Levels[i] == r.Temporal {
 		ref := x.Module.Refs[i]
-		v := ref.Target
-		for replace[v] != nil {
-			v = replace[v]
+		ref.Env = r.Compose(ref.Env, x.Env)
+		if a := m.Overrides.Lookup(ref); a != nil {
+			needsArguments := ref.Path.Arguments() != 0
+			ref = replacement(m.Overrides, ref)
+			if needsArguments || m.Overrides.Lookup(ref) != nil {
+				if m.Deferred == nil {
+					m.Deferred = e.At.Error("unsupported", "unsupported:temporal override body")
+					m.Deferred.Property = e.Name
+				}
+				return nil
+			}
 		}
+		v := ref.Target
 		if v != nil && v.Kind == s.Definition && v.Module != nil {
-			y := r.Expr{Module: v.Module, ID: v.Module.Unit.Tree.Last(v.ID), Env: r.Compose(ref.Env, x.Env)}
-			return split(replace, out, y, e, behavior, depth+1)
+			y := r.Expr{Module: v.Module, ID: v.Module.Unit.Tree.Last(v.ID), Env: ref.Env}
+			return split(m, out, y, e, behavior, depth+1)
 		}
 	}
 	if (n.Kind == s.Binary || n.Kind == s.List) && name == "/\\" && x.Module.Levels[i] == r.Temporal {
 		for j := a; j != 0; j = t.Next(j) {
 			y := x
 			y.ID = j
-			if err := split(replace, out, y, e, behavior, depth+1); err != nil {
+			if err := split(m, out, y, e, behavior, depth+1); err != nil {
 				return err
 			}
 		}
