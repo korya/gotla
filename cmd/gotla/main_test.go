@@ -73,9 +73,20 @@ type projectCLI struct {
 
 func stage(t *testing.T, binary string) *projectCLI {
 	t.Helper()
+	c := emptyStage(t, binary)
+	if e := os.CopyFS(c.dir, os.DirFS("../../testdata/models")); e != nil {
+		t.Fatal(e)
+	}
+	c.orig = c.snapshot()
+	return c
+}
+
+// Self-contained scenarios need only their own input files.
+func emptyStage(t *testing.T, binary string) *projectCLI {
+	t.Helper()
 	root := t.TempDir()
 	dir := filepath.Join(root, "project with spaces")
-	if e := os.CopyFS(dir, os.DirFS("../../testdata/models")); e != nil {
+	if e := os.Mkdir(dir, 0700); e != nil {
 		t.Fatal(e)
 	}
 	snap := func() map[string]string {
@@ -113,12 +124,11 @@ func stage(t *testing.T, binary string) *projectCLI {
 		return r
 	}
 	path := func(file string) string { return filepath.Join(dir, file) }
-	orig := snap()
 	check := func(code int, cfg string, extra ...string) result.Result {
 		return run(code, append([]string{"check", path("Counter.tla"), "--config", path(cfg)}, extra...)...)
 	}
 
-	return &projectCLI{snapshot: snap, root: root, dir: dir, binary: binary, write: write, run: run, path: path, check: check, orig: orig}
+	return &projectCLI{snapshot: snap, root: root, dir: dir, binary: binary, write: write, run: run, path: path, check: check, orig: map[string]string{}}
 }
 
 func testLimits(t *testing.T, c *projectCLI) {

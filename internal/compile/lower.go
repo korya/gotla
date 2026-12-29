@@ -513,6 +513,9 @@ func (c *compiler) build(m *model.Model) {
 		c.symmetry(root(*m.Symmetry), 0)
 	}
 	for _, ob := range m.Constraints {
+		if ob.Origin == model.Satisfied {
+			continue
+		}
 		n := root(ob.Expr)
 		switch ob.Kind {
 		case "CONSTRAINT":
@@ -553,6 +556,9 @@ func (c *compiler) build(m *model.Model) {
 	if m.ConstantsOnly {
 		c.out.ConstantsOnly = true
 		for _, ob := range m.Obligations {
+			if ob.Origin == model.Satisfied {
+				continue
+			}
 			n := root(ob.Expr)
 			if ob.Kind != "initial" && ob.Kind != "invariant" || n.m.Levels[n.i] != r.Constant {
 				n.unsupported("constant-only property")
@@ -594,6 +600,9 @@ func (c *compiler) build(m *model.Model) {
 		panic(root(init.Expr).at().Error("constant-init", "initial predicate cannot be constant"))
 	}
 	for _, ob := range m.Obligations {
+		if ob.Origin == model.Satisfied {
+			continue
+		}
 		n := root(ob.Expr)
 		if ob.Kind == "fairness" || ob.Kind == "quantified fairness" || ob.Kind == "temporal" {
 			continue
@@ -618,6 +627,10 @@ func (c *compiler) build(m *model.Model) {
 		switch {
 		case ob.Kind == "initial":
 			c.out.Initial = append(c.out.Initial, rule)
+		// A replacement operator is still a state check, even if its
+		// implementation is a constant such as Deny == FALSE.
+		case ob.Origin == model.Replaced && ob.Request.Directive == "INVARIANT":
+			c.out.Invariants = append(c.out.Invariants, rule)
 		case n.m.Levels[n.i] == r.Constant:
 			c.out.Constants = append(c.out.Constants, rule)
 		default:

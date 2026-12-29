@@ -336,3 +336,22 @@ func TestOverrideEvidence(t *testing.T) {
 		t.Fatal("incorrect surplus classification")
 	}
 }
+
+func TestConfiguredPredicateEvidence(t *testing.T) {
+	op := memory(map[string]string{
+		"Probe.tla": "---- MODULE Probe ----\nVARIABLE x\nInit == x=0\nNext == x'=x\nFilter == FALSE\nCONSTANT Flag\n====",
+		"Probe.cfg": "INIT Init\nNEXT Next\nCONSTRAINT Filter\nCONSTANT Flag = TRUE\nPROPERTY Flag\nACTION_CONSTRAINT Filter\nCONSTANT Filter = TRUE",
+	})
+	m, err := op.Check(t.Context(), project.Request{Root: "Probe.tla"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	directives := []string{"INIT Init", "NEXT Next", "CONSTRAINT Filter", "CONSTANT Flag=TRUE", "PROPERTY Flag", "ACTION_CONSTRAINT Filter", "CONSTANT Filter=TRUE"}
+	if err := checkSettings(m, []string{"Flag", "deadlock"}, directives, nil); err != nil {
+		t.Fatal(err)
+	}
+	facts := strings.Join(bindingFacts(m), " ")
+	if !strings.Contains(facts, "Flag initial Probe:6:10") || strings.Count(facts, "Filter constraint Probe:5:1") != 2 {
+		t.Fatal(facts)
+	}
+}

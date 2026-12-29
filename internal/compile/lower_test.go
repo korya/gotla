@@ -622,3 +622,39 @@ func BenchmarkLowerInstances(b *testing.B) {
 		}
 	}
 }
+
+func TestConfiguredPredicateLowering(t *testing.T) {
+	m := fixture()
+	mod := m.Project.Root
+	request := settings.Entry{Directive: "INVARIANT", Name: "Satisfied"}
+	// A declaration has no expression instructions. Lowering the shadowed
+	// body, even speculatively, would try to evaluate a variable declaration.
+	satisfied := model.Obligation{Request: request, Kind: "invariant", Origin: model.Satisfied, Expr: r.Expr{Module: mod, ID: 1}}
+	m.Checks = []string{"Satisfied", "Replaced", "Direct"}
+	m.Obligations = []model.Obligation{satisfied}
+	filter := satisfied
+	filter.Kind = "CONSTRAINT"
+	filter.Request.Directive = filter.Kind
+	m.Constraints = []model.Obligation{filter}
+	for _, tc := range []struct {
+		name   string
+		origin model.Origin
+	}{{"Replaced", model.Replaced}, {"Direct", model.Original}} {
+		ob := model.Obligation{Request: settings.Entry{Directive: "INVARIANT", Name: tc.name}, Kind: "invariant", Origin: tc.origin, Expr: r.Expr{Module: mod, ID: 4}}
+		m.Obligations = append(m.Obligations, ob)
+	}
+	code, err := Lower(t.Context(), m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(code.Checks) != 3 || code.Checks[0] != "Satisfied" || len(code.Constraints) != 0 || len(code.Constants) != 1 || code.Constants[0].Name != "Direct" || len(code.Invariants) != 1 || code.Invariants[0].Name != "Replaced" {
+		t.Fatal(code)
+	}
+	m.ConstantsOnly = true
+	m.Behavior = nil
+	delete(mod.Exports, "x")
+	code, err = Lower(t.Context(), m)
+	if err != nil || !code.ConstantsOnly || len(code.Checks) != 3 || len(code.Constants) != 2 || len(code.Invariants) != 0 {
+		t.Fatal(code, err)
+	}
+}

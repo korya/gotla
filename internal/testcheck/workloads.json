@@ -129,8 +129,8 @@
     "Benchmarks": {"BenchmarkOverrideLookup":"Select root and module settings through 128 sibling paths of depth 17"}
   },
   "internal/bind": {
-    "Tests": ["TestFairBinding","TestBindings","TestReplacementOrder","TestScopedBinding","TestTemporalOverrideBody"],
-    "Benchmarks": {"BenchmarkBindInstances":"Bind a nested property with 128 sibling overrides","BenchmarkBind":"Bind two behavior operators, an invariant and a constant"}
+    "Tests": ["TestConfiguredPredicateBinding","TestPredicateInspection","TestFairBinding","TestBindings","TestReplacementOrder","TestScopedBinding","TestTemporalOverrideBody"],
+    "Benchmarks": {"BenchmarkBindPredicates":"Bind 128 named predicates sharing one body with 64 literal overrides","BenchmarkBindInstances":"Bind a nested property with 128 sibling overrides","BenchmarkBind":"Bind two behavior operators, an invariant and a constant"}
   },
   "internal/result": {
     "Tests": ["TestBudget"],
@@ -154,7 +154,7 @@
       "BenchmarkRetainSets":"Intern 4096 distinct sets with shared members","BenchmarkUnion":"Merge two sorted sets of 24 integers with eight common elements","BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestComparisonAnalysis","TestComparisonFallback","TestAssignmentTails","TestFiniteProof","TestFunctionProof","TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestRecursiveLower","TestSequenceLower","TestStringDomain","TestFairTemplates","TestResponseLower","TestTemporalLower","TestFullNext","TestSubstitutions","TestDeferredOverride","TestInstructionGrowth"],
+    "Tests": ["TestConfiguredPredicateLowering","TestComparisonAnalysis","TestComparisonFallback","TestAssignmentTails","TestFiniteProof","TestFunctionProof","TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestRecursiveLower","TestSequenceLower","TestStringDomain","TestFairTemplates","TestResponseLower","TestTemporalLower","TestFullNext","TestSubstitutions","TestDeferredOverride","TestInstructionGrowth"],
     "Benchmarks": {"BenchmarkComparisonAnalysis":"Join tuple, union and lazy binding producers","BenchmarkAssignmentTails":"Check assignment coverage after 128 guards","BenchmarkFiniteProof":"Recognize a two-field sum through closed aliases",
       "BenchmarkActionArgument":"Lower a wrapped assignment as a successor action",
       "BenchmarkStringDomain":"Lower membership in STRING","BenchmarkSequenceLower":"Lower SelectSeq with a unary lambda predicate",

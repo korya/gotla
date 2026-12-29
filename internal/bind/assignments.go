@@ -83,6 +83,7 @@ func compatibleSignature(ref r.Reference, y *r.Symbol) bool {
 // Bind constants in file order, before selecting any behavior or property.
 func bindAssignments(ctx context.Context, m *model.Model) *source.Error {
 	p := m.Project
+	var roots map[*r.Symbol]bool
 	seen := map[[2]string]bool{}
 	for _, e := range m.Settings.Entries {
 		if ctx.Err() != nil {
@@ -148,7 +149,14 @@ func bindAssignments(ctx context.Context, m *model.Model) *source.Error {
 				return e.ValueAt.Error("config-error", "incompatible replacement %s", e.Value)
 			}
 		} else if x.Level != r.Constant || x.Arity != 0 && (x.Kind != s.Definition || x.Module == nil || ref.Path == nil && e.Module == "") {
-			return problem(e, "expected constant target")
+			if roots == nil {
+				roots = predicateRoots(m)
+			}
+			if !roots[x] || ref.Path != nil || a.Scope != nil || e.Literal == nil || (e.Literal.Text != "TRUE" && e.Literal.Text != "FALSE") {
+				return problem(e, "expected constant target")
+			}
+			// Keep a parameterized root in the index for validation. Its
+			// request will defer execution until we support that signature.
 		}
 
 		m.Assignments = append(m.Assignments, a)

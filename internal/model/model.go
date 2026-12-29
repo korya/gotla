@@ -7,7 +7,18 @@ import (
 	"github.com/korya/gotla/internal/source"
 )
 
+// Origin distinguishes a configured value from an executable replacement.
+// Even a satisfied check retains its name and declaration for binding evidence.
+type Origin uint8
+
+const (
+	Original Origin = iota
+	Replaced
+	Satisfied
+)
+
 type Obligation struct {
+	Origin  Origin
 	Kind    string
 	Request settings.Entry
 	Expr    r.Expr
