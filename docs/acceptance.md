@@ -177,7 +177,7 @@ The acceptance driver invokes `gotla check Root.tla --config Model.cfg --json --
 For example, the counter pass produces one JSON object on stdout.
 
 ```json
-{"version":1,"outcome":"pass","exhaustive":true,"count":3,"completed":["Bounded","deadlock"]}
+{"version":1,"outcome":"pass","pending":[],"completed":["Bounded","deadlock"],"exhaustive":true,"count":3}
 ```
 
 With `Report.cfg` the version 1 result includes the model output.
