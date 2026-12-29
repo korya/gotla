@@ -2,9 +2,28 @@
 
 ## Unreleased
 
-- Speed up recursive checks that repeatedly call the same pure helper with one scalar argument. The checker also keeps a small set of additional results when arguments compete for the same cache slot. Some checks can now finish within the existing recursion limit.
+## [0.7.0] - 2026-12-28
 
+gotla v0.7.0 reduces repeated work in recursive models and set filters. Existing modules and configurations need no changes.
+
+Use `gotla validate` and `gotla check` for model checks, `gotla fmt` for formatting and `gotla translate` for PlusCal translation.
+
+See the [release checks](https://github.com/korya/gotla/blob/master/experiments/milestone-6/results.md#v070) and [TLC compatibility limits](https://github.com/korya/gotla/blob/v0.7.0/docs/development.md#compatibility-limits).
+
+### Changed
+
+- Speed up recursive checks that repeatedly call the same pure helper with one scalar argument. The checker also keeps a small set of additional results when arguments compete for the same cache slot. Some checks can now finish within the existing recursion limit.
 - Speed up checks that repeatedly filter sets in models using `Print` or `PrintT`. The checker reuses pure filter results while preserving output order and duplicates.
+
+### Installation
+
+Choose `darwin_arm64` for Apple Silicon. Linux and Windows builds are experimental. Choose `amd64` for x86-64 or `arm64` for 64-bit ARM. Verify the ZIP against `SHA256SUMS-archives` before extracting it.
+
+The macOS binary has an ad hoc signature without Developer ID signing or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+
+### Release checks
+
+The dedicated clean Mac runner was unavailable for first-launch testing. The publisher checks its rebuild against its own manifest before uploading. We compare all seven public files with the rehearsal after publication.
 
 ## [0.6.0] - 2026-12-21
 
