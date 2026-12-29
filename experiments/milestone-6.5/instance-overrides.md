@@ -236,6 +236,8 @@ The candidate uses the [shared index](../../internal/model/overrides.go) for set
 
 The comparison used the [frozen suites](../../docs/compatibility.md#compare-a-checker-pr) without changing inputs or expectations. The SHA-256 prefixes were `8855e6980a10` for the base and `b5be47e40f35` for the development build.
 
+A clean build of `0a82085` reproduced every case result on both suites. Its SHA-256 prefix was `330ac8fc7fdb`. The performance table uses the original development build.
+
 | Suite | Agreement before → after | Missed violations | Extra violations | No gotla verdict | No TLC verdict |
 | --- | --- | --- | --- | --- | --- |
 | Default | 292/353 → 307/353 (86.97%) | 30 → 17 | 11 → 9 | 20 | 93 |
