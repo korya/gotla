@@ -116,6 +116,12 @@ The [PlusCal example](../testdata/pluscal/workflows/BuildText.tla) consumes char
 Changing its suffix leaves the saved verdict intact until regeneration reveals the violation.
 Run `go test -count=1 ./cmd/gotla -run 'TestCommands/formatting/Text'` to check formatting previews, drift, writes and idempotence.
 
+### Tuple comparison checks
+
+Run `go test -count=1 ./cmd/gotla -run 'TestTuple|TestCommands/(tuple_comparisons|text_translation)'`. The [CLI scenarios](../cmd/gotla/tuple_comparisons_test.go) read pinned TLC outcomes from the [trial table](../experiments/milestone-6.5/tuple-comparisons.tsv). Exercise each supported conclusive case in ordinary and planned execution. Compare JSON, the named invariant, trace values, action labels and output events. Keep TLC errors outside the verdict count.
+
+Require the same verdict after formatting and when checking a saved translation. An unsupported display expression must preserve the violation and fall back to the concrete row with `_ALIASEvalError`. An uncertain comparison in the property itself must leave it pending and report the source location with exit 2. Keep distinct state counts separate from language equality, especially in `UNCHANGED` and `ENABLED`.
+
 ## Formatting
 
 Run `go test -count=1 -run TestCommands/formatting ./cmd/gotla` to exercise the executable with no Java on PATH. These scenarios run separately from the 82 local checker trials. See [TLA-019](product.md#tla-019-formatting-style-and-source-previews) and [TLA-020](product.md#tla-020-deterministic-and-safe-formatting).

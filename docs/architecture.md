@@ -314,6 +314,10 @@ Numeric `TLCSet` and `TLCGet` calls compile only inside assumptions. Both are ef
 
 #### Values and state identity
 
+The compiler records [comparison facts](milestones/tuple-comparisons.md) before expansion discards the difference between a named constant and its inline body. After lowering, it joins possible assignments per variable, preserves tuple positions and keeps tentative writes out of the state proof. Expression and action indices use separate tables. Unknown origins stay unknown.
+
+The evaluator uses these facts for directional equality, lookup, repeated assignments and change tests. A fresh set retains evaluation order for a membership probe. A stored singleton compares the probe first. Workers keep their own tentative assignments and reuse a closed call's set for text probes only after proving the result contains only text. Fairness falls back to checking actual pairs when nested equality could differ from exact identity. Hashes, visited states and trace keys always use exact values.
+
 Use compact tagged values in `internal/value`. Store small scalars directly and refer to immutable composite values by handles. New candidates can borrow scratch values from one worker. Promote only the data needed by retained states, witnesses, emitted output or bounded worker-local caches before resetting that scratch space.
 
 Before evaluating a predicate, the worker records the scratch position and the number of arguments it has saved. An argument read for the first time inside the predicate can keep a temporary value alive. If the count changes, check the outer slots for both current and successor values before resetting scratch. Nested `ENABLED` probes share the counter with the enclosing bindings. Derived functions and recursive results need separate lifetime checks on every reset. See the [scratch reuse measurements](../experiments/milestone-6.5/scratch/README.md).

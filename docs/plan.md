@@ -126,6 +126,8 @@ Use the [Milestone 6.5 blueprint](milestones/milestone-6.5.md) to compare unmodi
 
 The [INSTANCE override implementation](milestones/instance-overrides.md) corrects safety and liveness verdicts for configured exports. The [comparison](../experiments/milestone-6.5/instance-overrides.md#implementation-results) records recovered cases and remaining limits.
 
+The [string and tuple implementation](milestones/tuple-comparisons.md) recovers the eight missed violations in [#93](https://github.com/korya/gotla/issues/93). The [results](../experiments/milestone-6.5/tuple-comparisons.md#implementation-results) cover assignment order, set construction and the remaining limits.
+
 The [checker PR checklist](compatibility.md#compare-a-checker-pr) tracks targeted TLC agreement separately from the completed survey. The [score blueprint](milestones/compatibility-score.md) describes automated comparisons and the [expanded matrix](compatibility.md#expanded-matrix). The [remaining audit findings](compatibility.md#what-the-score-measures) concern constraints, membership and rendering.
 
 The [latest recheck](../experiments/milestone-6.5/recheck-33/refresh.md) confirmed CoffeeCan1000Beans, MCLeastCircularSubstringMedium and `bosco`. The [finite-space follow-up](milestones/finite-spaces.md) also completes CoffeeCan3000Beans and CarTalkPuzzle unchanged. Both still lack repeatable TLC verdicts.

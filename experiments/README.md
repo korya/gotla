@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [string and tuple experiments](milestone-6.5/tuple-comparisons.md) trace missed violations through set operations and repeated assignments.
+
 The [INSTANCE investigation](milestone-6.5/instance-overrides.md) compares direct and internal calls under scoped configuration overrides.
 
 The [score-v1 comparison](milestone-6.5/compatibility-score.md) shows why checker PRs report newly missed violations alongside the percentage.
