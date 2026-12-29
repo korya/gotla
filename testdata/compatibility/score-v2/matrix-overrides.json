@@ -1,0 +1,118 @@
+[
+  {
+    "name": "matrix-overrides-positive-direct-guard",
+    "Support.tla": "---- MODULE Support ----\nAllow == FALSE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF I!Allow /\\ x = 0 THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-overrides-positive-direct-invariant",
+    "Support.tla": "---- MODULE Support ----\nAllow == FALSE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == I!Allow /\\ x = 0\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-overrides-positive-helper-guard",
+    "Support.tla": "---- MODULE Support ----\nAllow == FALSE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nEligible == I!Allow /\\ x = 0\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-overrides-positive-helper-invariant",
+    "Support.tla": "---- MODULE Support ----\nAllow == FALSE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nEligible == I!Allow /\\ x = 0\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-overrides-negative-direct-guard",
+    "Support.tla": "---- MODULE Support ----\nAllow == TRUE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF I!Allow /\\ x = 0 THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow = FALSE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-overrides-negative-direct-invariant",
+    "Support.tla": "---- MODULE Support ----\nAllow == TRUE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == I!Allow /\\ x = 0\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow = FALSE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-overrides-negative-helper-guard",
+    "Support.tla": "---- MODULE Support ----\nAllow == TRUE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nEligible == I!Allow /\\ x = 0\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow = FALSE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-overrides-negative-helper-invariant",
+    "Support.tla": "---- MODULE Support ----\nAllow == TRUE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nEligible == I!Allow /\\ x = 0\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow = FALSE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-overrides-boundary-direct-guard",
+    "Support.tla": "---- MODULE Support ----\nAllow == FALSE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF (I!Allow # J!Allow) /\\ x = 0 THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow <- On\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-overrides-boundary-direct-invariant",
+    "Support.tla": "---- MODULE Support ----\nAllow == FALSE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == (I!Allow # J!Allow) /\\ x = 0\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow <- On\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-overrides-boundary-helper-guard",
+    "Support.tla": "---- MODULE Support ----\nAllow == FALSE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nEligible == (I!Allow # J!Allow) /\\ x = 0\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow <- On\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-overrides-boundary-helper-invariant",
+    "Support.tla": "---- MODULE Support ----\nAllow == FALSE\n====\n",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nOn == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nEligible == (I!Allow # J!Allow) /\\ x = 0\nInit == x = 0 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!Allow <- On\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  }
+]

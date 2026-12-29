@@ -1,0 +1,106 @@
+[
+  {
+    "name": "matrix-arithmetic-positive-direct-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 4 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF x \\div 2 = 2 THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-arithmetic-positive-direct-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 4 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == x \\div 2 = 2\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-arithmetic-positive-helper-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == x \\div 2 = 2\nInit == x = 4 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-arithmetic-positive-helper-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == x \\div 2 = 2\nInit == x = 4 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-arithmetic-negative-direct-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = -3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF x \\div 2 = -1 THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-arithmetic-negative-direct-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = -3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == x \\div 2 = -1\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-arithmetic-negative-helper-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == x \\div 2 = -1\nInit == x = -3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-arithmetic-negative-helper-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == x \\div 2 = -1\nInit == x = -3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-arithmetic-boundary-direct-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 2147483647 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF x + 1 > x THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 255
+    }
+  },
+  {
+    "name": "matrix-arithmetic-boundary-direct-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 2147483647 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == x + 1 > x\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "matrix-arithmetic-boundary-helper-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == x + 1 > x\nInit == x = 2147483647 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 255
+    }
+  },
+  {
+    "name": "matrix-arithmetic-boundary-helper-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == x + 1 > x\nInit == x = 2147483647 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  }
+]

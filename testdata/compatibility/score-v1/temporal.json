@@ -1,0 +1,1163 @@
+[
+  {
+    "name": "blocked-SF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "blocked-SF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "blocked-WF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "blocked-WF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "blocked-none-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "blocked-none-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "branch-SF-cond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == IF x=0 THEN <>(x=1) ELSE <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "branch-SF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "branch-SF-initcond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == (x=0) => <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "branch-SF-persist",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == [](x=0 => [](x=0))\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "branch-SF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "branch-WF-cond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == IF x=0 THEN <>(x=1) ELSE <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "branch-WF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "branch-WF-initcond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == (x=0) => <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "branch-WF-persist",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == [](x=0 => [](x=0))\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "branch-WF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "branch-none-cond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == IF x=0 THEN <>(x=1) ELSE <>(x=0)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "branch-none-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "branch-none-initcond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == (x=0) => <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "branch-none-persist",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == [](x=0 => [](x=0))\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "branch-none-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x \\in 0..1\nNext == x' \\in 0..1\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "choice-SF-act",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == []<><<Next>>_x\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-SF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-SF-leads",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == (x=0) ~> (x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-SF-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == []<>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-SF-sf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == SF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-SF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "choice-SF-wf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == WF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-WF-act",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == []<><<Next>>_x\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-WF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-WF-leads",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == (x=0) ~> (x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-WF-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == []<>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-WF-sf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == SF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-WF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "choice-WF-wf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == WF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "choice-none-act",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == []<><<Next>>_x\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "choice-none-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "choice-none-leads",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == (x=0) ~> (x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "choice-none-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == []<>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "choice-none-sf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == SF_x(Next)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "choice-none-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "choice-none-wf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x' \\in 0..1\n\nCheck == WF_x(Next)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "cut-ACTION_CONSTRAINT114",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == x'=0\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "cut-ACTION_CONSTRAINT115",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == x'=0\nCheck == <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "cut-ACTION_CONSTRAINT118",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == TRUE\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "cut-ACTION_CONSTRAINT119",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == TRUE\nCheck == <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "cut-ACTION_CONSTRAINT122",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == x'=1\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "cut-ACTION_CONSTRAINT123",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == x'=1\nCheck == <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "cut-CONSTRAINT116",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == x=0\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "cut-CONSTRAINT117",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == x=0\nCheck == <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "cut-CONSTRAINT120",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == TRUE\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "cut-CONSTRAINT121",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == TRUE\nCheck == <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "cut-CONSTRAINT124",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == x=1\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 0
+    }
+  },
+  {
+    "name": "cut-CONSTRAINT125",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1-x\nC == x=1\nCheck == <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 0
+    }
+  },
+  {
+    "name": "none-SF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=x\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "none-SF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=x\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "none-WF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=x\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "none-WF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=x\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "none-none-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=x\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "none-none-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=x\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-SF-act",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == []<><<Next>>_x\nSpec == Init /\\ [][Next]_x /\\ SF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-SF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-SF-leads",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == (x=0) ~> (x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-SF-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == []<>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-SF-sf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == SF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-SF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-SF-wf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == WF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-WF-act",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == []<><<Next>>_x\nSpec == Init /\\ [][Next]_x /\\ WF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-WF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-WF-leads",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == (x=0) ~> (x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-WF-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == []<>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-WF-sf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == SF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-WF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-WF-wf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == WF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Serve)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-none-act",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == []<><<Next>>_x\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-none-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-none-leads",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == (x=0) ~> (x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-none-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == []<>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-none-sf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == SF_x(Next)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-none-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "partial-none-wf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == Tick \\/ Serve\n\nCheck == WF_x(Next)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "quant-all126",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in 0..1: WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "quant-all127",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == []<>(x=0)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in 0..1: WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "quant-all128",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == \\A i \\in 0..1: <>(x=i)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in 0..1: WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "quant-none135",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in 0..1: FALSE => WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "quant-none136",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == []<>(x=0)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in 0..1: FALSE => WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "quant-none137",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == \\A i \\in 0..1: <>(x=i)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in 0..1: FALSE => WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "quant-one129",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in 0..1: (k=0) => WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "quant-one130",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == []<>(x=0)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in 0..1: (k=0) => WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "quant-one131",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == \\A i \\in 0..1: <>(x=i)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in 0..1: (k=0) => WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "quant-zero132",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in {}: WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "quant-zero133",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == []<>(x=0)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in {}: WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "quant-zero134",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nStep(k) == x=k /\\ x'=1-k\nInit == x=0\nNext == \\E k \\in 0..1: Step(k)\n\nCheck == \\A i \\in 0..1: <>(x=i)\nSpec == Init /\\ [][Next]_x /\\ (\\A k \\in {}: WF_x(Step(k)))\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-SF-act",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == []<><<Next>>_x\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-SF-cond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == IF x=0 THEN <>(x=1) ELSE <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-SF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-SF-initcond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == (x=0) => <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-SF-leads",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == (x=0) ~> (x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-SF-persist",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == [](x=0 => [](x=0))\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-SF-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == []<>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-SF-sf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == SF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-SF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-SF-wf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == WF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-WF-act",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == []<><<Next>>_x\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-WF-cond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == IF x=0 THEN <>(x=1) ELSE <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-WF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-WF-initcond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == (x=0) => <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-WF-leads",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == (x=0) ~> (x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-WF-persist",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == [](x=0 => [](x=0))\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-WF-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == []<>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-WF-sf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == SF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-WF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-WF-wf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == WF_x(Next)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "sink-none-act",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == []<><<Next>>_x\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-none-cond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == IF x=0 THEN <>(x=1) ELSE <>(x=0)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-none-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-none-initcond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == (x=0) => <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-none-leads",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == (x=0) ~> (x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-none-persist",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == [](x=0 => [](x=0))\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-none-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == []<>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-none-sf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == SF_x(Next)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-none-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "sink-none-wf",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == (x=0 /\\ x'=1) \\/ (x=1 /\\ x'=1)\n\nCheck == WF_x(Next)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "toggle-SF-cond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == IF x=0 THEN <>(x=1) ELSE <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "toggle-SF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "toggle-SF-initcond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == (x=0) => <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "toggle-SF-persist",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == [](x=0 => [](x=0))\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "toggle-SF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "toggle-WF-cond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == IF x=0 THEN <>(x=1) ELSE <>(x=0)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "toggle-WF-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "toggle-WF-initcond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == (x=0) => <>(x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "toggle-WF-persist",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == [](x=0 => [](x=0))\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "toggle-WF-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "toggle-none-cond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == IF x=0 THEN <>(x=1) ELSE <>(x=0)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "toggle-none-ev",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "toggle-none-initcond",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == (x=0) => <>(x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "toggle-none-persist",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == [](x=0 => [](x=0))\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "toggle-none-stable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nTick == x' = IF x=0 THEN 2 ELSE 0\nServe == x=0 /\\ x'=1\nInit == x=0\nNext == x'=1-x\n\nCheck == <>[](x=1)\nSpec == Init /\\ [][Next]_x\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  }
+]

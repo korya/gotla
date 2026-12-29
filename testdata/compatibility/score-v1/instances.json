@@ -1,0 +1,536 @@
+[
+  {
+    "name": "alias-enabled",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == ENABLED (x'=1)\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "alias-equals",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == x=1\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "alias-expr",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == (x+1)=1\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "alias-partial",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == ENABLED (UNCHANGED x /\\ x=0)\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "alias-state",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == x=0\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "alias-unchanged",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == ENABLED (UNCHANGED x)\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "assume-instance",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nI == INSTANCE Support\nInit == x=0\nNext == x'=x\n\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nASSUME FALSE\nA == 1\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "expr-enabled",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- 1-y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == ENABLED (x'=1)\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 2
+    }
+  },
+  {
+    "name": "expr-equals",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- 1-y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == x=1\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "expr-expr",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- 1-y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == (x+1)=1\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "expr-state",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES y\nI == INSTANCE Support WITH x <- 1-y\nInit == y=0\nNext == y'=1-y\n\nCheck == I!P\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nEXTENDS Integers\nVARIABLE x\nP == x=0\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "instance-named-literal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "instance-named-module",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = [Support] TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "instance-named-module-ref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F <- [Support] Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "instance-named-plain",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "instance-named-qualified",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "instance-named-qualified-ref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F <- Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "instance-named-ref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F <- Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "instance-unnamed-literal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nINSTANCE Support\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "instance-unnamed-module",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nINSTANCE Support\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = [Support] TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "instance-unnamed-module-ref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nINSTANCE Support\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F <- [Support] Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "instance-unnamed-plain",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nINSTANCE Support\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "instance-unnamed-qualified",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nINSTANCE Support\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "instance-unnamed-qualified-ref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nINSTANCE Support\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F <- Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "instance-unnamed-ref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nINSTANCE Support\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F <- Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "isolated-I-I-literal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "isolated-I-I-reference",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F <- Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "isolated-I-J-literal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x=0\nNext == x'= IF J!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "isolated-I-J-reference",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x=0\nNext == x'= IF J!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F <- Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "isolated-J-I-literal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT J!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "isolated-J-I-reference",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT J!F <- Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "isolated-J-J-literal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x=0\nNext == x'= IF J!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT J!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "isolated-J-J-reference",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nAllow == TRUE\nI == INSTANCE Support\nJ == INSTANCE Support\nInit == x=0\nNext == x'= IF J!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT J!F <- Allow\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "missed-progress-SF",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN 0 ELSE (x+1)%3\n\nCheck == <>(x=2)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "missed-progress-WF",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN 0 ELSE (x+1)%3\n\nCheck == <>(x=2)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "temporal"
+    }
+  },
+  {
+    "name": "path-anon-module-F",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nINSTANCE Support\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = [Support] TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-anon-module-Use",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nINSTANCE Support\nInit == x=0\nNext == x'= IF Use THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = [Support] TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-anon-plain-F",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nINSTANCE Support\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-anon-plain-Use",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nINSTANCE Support\nInit == x=0\nNext == x'= IF Use THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-extend-module-F",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Support, Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = [Support] TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-extend-module-Use",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Support, Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'= IF Use THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = [Support] TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-extend-plain-F",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Support, Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'= IF F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-extend-plain-Use",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Support, Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'= IF Use THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-named-module-F",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = [Support] TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-named-module-Use",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!Use THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = [Support] TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-named-plain-F",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "path-named-plain-Use",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!Use THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "path-named-qualified-F",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "path-named-qualified-Use",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!Use THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\nUse == F\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "progress-ISF",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nC == FALSE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == <>(x=2)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 3
+    }
+  },
+  {
+    "name": "progress-IWF",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nC == FALSE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF I!F THEN (x+1)%3 ELSE 0\n\nCheck == <>(x=2)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTANT I!F = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 3
+    }
+  },
+  {
+    "name": "var-left0",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,y\nI == INSTANCE Support WITH v <- x\nJ == INSTANCE Support WITH v <- y\nInit == x=0 /\\ y=1\nNext == x'=(x+1)%3 /\\ y'=y\n\nCheck == I!Good\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nVARIABLE v\nGood == v # 0\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "var-left1",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,y\nI == INSTANCE Support WITH v <- x\nJ == INSTANCE Support WITH v <- y\nInit == x=0 /\\ y=1\nNext == x'=(x+1)%3 /\\ y'=y\n\nCheck == I!Good\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nVARIABLE v\nGood == v # 1\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "var-left2",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,y\nI == INSTANCE Support WITH v <- x\nJ == INSTANCE Support WITH v <- y\nInit == x=0 /\\ y=1\nNext == x'=(x+1)%3 /\\ y'=y\n\nCheck == I!Good\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nVARIABLE v\nGood == v # 2\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "var-right0",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,y\nI == INSTANCE Support WITH v <- x\nJ == INSTANCE Support WITH v <- y\nInit == x=0 /\\ y=1\nNext == x'=(x+1)%3 /\\ y'=y\n\nCheck == J!Good\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nVARIABLE v\nGood == v # 0\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 3
+    }
+  },
+  {
+    "name": "var-right1",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,y\nI == INSTANCE Support WITH v <- x\nJ == INSTANCE Support WITH v <- y\nInit == x=0 /\\ y=1\nNext == x'=(x+1)%3 /\\ y'=y\n\nCheck == J!Good\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nVARIABLE v\nGood == v # 1\n====",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "var-right2",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,y\nI == INSTANCE Support WITH v <- x\nJ == INSTANCE Support WITH v <- y\nInit == x=0 /\\ y=1\nNext == x'=(x+1)%3 /\\ y'=y\n\nCheck == J!Good\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "Support.tla": "---- MODULE Support ----\nVARIABLE v\nGood == v # 2\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 3
+    }
+  }
+]

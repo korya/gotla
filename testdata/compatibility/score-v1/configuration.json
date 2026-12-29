@@ -1,0 +1,668 @@
+[
+  {
+    "name": "action-literal-first-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = TRUE\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "action-literal-first-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = TRUE\nACTION_CONSTRAINT UseC\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "action-literal-last-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nACTION_CONSTRAINT C\nCONSTANT C = TRUE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "action-literal-last-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nACTION_CONSTRAINT UseC\nCONSTANT C = TRUE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "action-off-first-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == TRUE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = FALSE\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "action-off-first-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == TRUE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = FALSE\nACTION_CONSTRAINT UseC\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "action-off-last-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == TRUE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nACTION_CONSTRAINT C\nCONSTANT C = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "action-off-last-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == TRUE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nACTION_CONSTRAINT UseC\nCONSTANT C = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "action-original-last-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "action-original-last-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nACTION_CONSTRAINT UseC\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "action-reference-first-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C <- Allow\nACTION_CONSTRAINT C\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "action-reference-first-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C <- Allow\nACTION_CONSTRAINT UseC\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "action-reference-last-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nACTION_CONSTRAINT C\nCONSTANT C <- Allow\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "action-reference-last-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nACTION_CONSTRAINT UseC\nCONSTANT C <- Allow\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "bad-constant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == FALSE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "check-false",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == ~(x=0)\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "check-false-const",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == FALSE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "check-true",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == ~(x=0)\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "const-override-false",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nCONSTANT K\nInit == x=K\nNext == x'=x\nVal == 1\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT K <- Val\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "constant-INVARIANT-False",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == FALSE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "constant-PROPERTY-False",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == FALSE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY Check\nCONSTANT Check = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "direct-INVARIANTlit",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == FALSE\nCheck == TRUE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "direct-INVARIANTref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == FALSE\nCheck == TRUE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check <- Bad\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "direct-PROPERTYlit",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == FALSE\nCheck == TRUE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY Check\nCONSTANT Check = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "direct-PROPERTYref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == FALSE\nCheck == TRUE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY Check\nCONSTANT Check <- Bad\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "false-property",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == FALSE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "init-ref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nC == FALSE\nInit == x=IF C THEN 2 ELSE 0\nNext == x'=x\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = TRUE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "next-ref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nC == FALSE\nInit == x=0\nNext == x'=IF C THEN (x+1)%3 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = TRUE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "override-assume",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nCONSTANT K\nASSUME K=0\nInit == x=0\nNext == x'=x\n\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT K=1\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 10
+    }
+  },
+  {
+    "name": "override-bad",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == TRUE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "override-bad2",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nNo == FALSE\nCheck == TRUE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check <- No\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "override-check",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == x=1\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check <- Bad\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "override-constraint",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nC == FALSE\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTRAINT C\nCONSTANT C = TRUE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "override-good2",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nYes == TRUE\nCheck == FALSE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Check <- Yes\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "override-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nFlag == FALSE\nInit == x=0\nNext == x'= IF Flag THEN 1 ELSE 0\n\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Flag = TRUE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "override-next",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == x'=1\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Next <- Bad\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "override-next-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nC == FALSE\nInit == x=0\nNext == x'=IF C THEN 2 ELSE 0\n\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = TRUE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "override-prop",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == TRUE\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY Check\nCONSTANT Check = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "override-value",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nGood == FALSE\nCheck == Good\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Good = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "post-empty",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nPost == FALSE\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nPOSTCONDITION Post\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "post-state",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=1\nPost == TLCGet(\"diameter\") = 1\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nPOSTCONDITION Post\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "progress-CSF",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nC == FALSE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF C THEN (x+1)%3 ELSE 0\n\nCheck == <>(x=2)\nSpec == Init /\\ [][Next]_x /\\ SF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTANT C = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 3
+    }
+  },
+  {
+    "name": "progress-CWF",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\nC == FALSE\nI == INSTANCE Support\nInit == x=0\nNext == x'= IF C THEN (x+1)%3 ELSE 0\n\nCheck == <>(x=2)\nSpec == Init /\\ [][Next]_x /\\ WF_x(Next)\n====\n",
+    "Audit.cfg": "SPECIFICATION Spec\nPROPERTY Check\nCONSTANT C = TRUE\n",
+    "Support.tla": "---- MODULE Support ----\nF == FALSE\n====",
+    "tlc": {
+      "outcome": "pass",
+      "states": 3
+    }
+  },
+  {
+    "name": "replace-member",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nZero(s) == 0\nF(a,b) == 5\nCheck == x \\in {1,2}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "replace-plus",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nZero(s) == 0\nF(a,b) == 5\nCheck == x+1=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "replace-seq",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nZero(s) == 0\nF(a,b) == 5\nCheck == Len(<<1,2>>) = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT Len <- Zero\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "replace-tuple",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nZero(s) == 0\nF(a,b) == 5\nCheck == <<x>> = <<0>>\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "root-INVARIANT-F-FALSE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == TRUE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT F\nCONSTANT F = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "root-INVARIANT-F-TRUE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == FALSE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT F\nCONSTANT F = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "root-INVARIANT-Use-FALSE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == TRUE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Use\nCONSTANT F = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "root-INVARIANT-Use-TRUE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == FALSE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Use\nCONSTANT F = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "root-POSTCONDITION-F-FALSE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == TRUE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPOSTCONDITION F\nCONSTANT F = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 255
+    }
+  },
+  {
+    "name": "root-POSTCONDITION-F-TRUE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == FALSE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPOSTCONDITION F\nCONSTANT F = TRUE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 255
+    }
+  },
+  {
+    "name": "root-POSTCONDITION-Use-FALSE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == TRUE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPOSTCONDITION Use\nCONSTANT F = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 255
+    }
+  },
+  {
+    "name": "root-POSTCONDITION-Use-TRUE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == FALSE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPOSTCONDITION Use\nCONSTANT F = TRUE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 255
+    }
+  },
+  {
+    "name": "root-PROPERTY-F-FALSE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == TRUE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY F\nCONSTANT F = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "root-PROPERTY-F-TRUE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == FALSE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY F\nCONSTANT F = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "root-PROPERTY-Use-FALSE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == TRUE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY Use\nCONSTANT F = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "root-PROPERTY-Use-TRUE",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nF == FALSE\nUse == F\nCheck == x=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY Use\nCONSTANT F = TRUE\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "state-literal-first-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = TRUE\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "state-literal-first-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = TRUE\nCONSTRAINT UseC\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "state-literal-last-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTRAINT C\nCONSTANT C = TRUE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "state-literal-last-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTRAINT UseC\nCONSTANT C = TRUE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "state-off-first-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == TRUE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = FALSE\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "state-off-first-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == TRUE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = FALSE\nCONSTRAINT UseC\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "state-off-last-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == TRUE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTRAINT C\nCONSTANT C = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "state-off-last-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == TRUE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTRAINT UseC\nCONSTANT C = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "state-original-last-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "state-original-last-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTRAINT UseC\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "state-reference-first-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C <- Allow\nCONSTRAINT C\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "state-reference-first-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C <- Allow\nCONSTRAINT UseC\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "state-reference-last-direct",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTRAINT C\nCONSTANT C <- Allow\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "state-reference-last-wrapped",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=(x+1)%3\nAllow == TRUE\nC == FALSE\nUseC == C\nCheck == x<=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTRAINT UseC\nCONSTANT C <- Allow\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "wrapped-INVARIANTlit",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == FALSE\nC == TRUE\nCheck == C /\\ x>=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C = FALSE\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "wrapped-INVARIANTref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == FALSE\nC == TRUE\nCheck == C /\\ x>=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANT C <- Bad\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "wrapped-PROPERTYlit",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == FALSE\nC == TRUE\nCheck == C /\\ x>=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY Check\nCONSTANT C = FALSE\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "wrapped-PROPERTYref",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\nBad == FALSE\nC == TRUE\nCheck == C /\\ x>=0\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nPROPERTY Check\nCONSTANT C <- Bad\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  }
+]
