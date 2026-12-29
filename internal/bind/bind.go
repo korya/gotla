@@ -20,6 +20,7 @@ func problem(e settings.Entry, msg string) *source.Error {
 func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadlock bool) (*model.Model, *source.Error) {
 	m := &model.Model{Project: p, Settings: c, Deadlock: true, Assumptions: p.Root.Assumptions}
 	seen := map[string]bool{}
+	var unsupported *source.Error
 	if err := bindAssignments(ctx, m); err != nil {
 		if err.Kind != "unsupported" {
 			return nil, err
@@ -59,8 +60,22 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		if ref.Path.Arguments() != 0 {
 			return nil, problem(e, "missing instance arguments")
 		}
+		if predicateDirective(e.Directive) {
+			if err := bindPredicate(m, e, ref); err != nil {
+				if err.Kind != "unsupported" {
+					return nil, err
+				}
+				if unsupported == nil {
+					unsupported = err
+				}
+			}
+			continue
+		}
 		ref = replacement(m.Overrides, ref)
 		x := ref.Target
+		if a := m.Overrides.Lookup(ref); a != nil && a.Setting.Literal != nil && (x.Level != r.Constant || x.Arity != 0) {
+			return nil, problem(e, "expected an operator")
+		}
 		if x.Arity != 0 || x.Module == nil || x.Instance != nil || x.Kind != s.Definition {
 			return nil, problem(e, "expected a parameterless definition")
 		}
@@ -108,21 +123,6 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 			if err := split(m, &m.Behavior, expr, e, true, 0); err != nil {
 				return nil, err
 			}
-		case "CONSTRAINT", "ACTION_CONSTRAINT":
-			if x.Level > r.Action || e.Directive == "CONSTRAINT" && x.Level > r.State {
-				return nil, problem(e, "invalid constraint level")
-			}
-			m.Constraints = append(m.Constraints, ob)
-		case "INVARIANT":
-			if x.Level > r.State {
-				return nil, problem(e, "invalid invariant level")
-			}
-			ob.Kind = "invariant"
-			m.Obligations = append(m.Obligations, ob)
-		case "PROPERTY":
-			if err := split(m, &m.Obligations, expr, e, false, 0); err != nil {
-				return nil, err
-			}
 		}
 	}
 	if !seen["SPECIFICATION"] && (!seen["INIT"] || !seen["NEXT"]) {
@@ -146,6 +146,19 @@ func Model(ctx context.Context, p *r.Project, c *settings.Config, disableDeadloc
 		if x.Kind == s.Constant && m.Deferred == nil && m.Overrides.Lookup(r.Reference{Target: x}) == nil {
 			return nil, x.At().Error("config-error", "missing assignment for %s", x.Name)
 		}
+	}
+	if !m.ConstantsOnly && m.Deferred == nil {
+		if err := inspectPredicates(ctx, m); err != nil {
+			if err.Kind != "unsupported" {
+				return nil, err
+			}
+			if unsupported == nil {
+				unsupported = err
+			}
+		}
+	}
+	if m.Deferred == nil {
+		m.Deferred = unsupported
 	}
 	if disableDeadlock {
 		m.Deadlock = false
