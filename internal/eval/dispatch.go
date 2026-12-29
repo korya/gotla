@@ -81,6 +81,9 @@ func (w *Worker) fastEqual(id int, i p.Instr, from state.View) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if w.code.Mixed(id) && (value.KindOf(x) == value.Mapping || value.KindOf(y) == value.Mapping) {
+		return (i.Op == p.Equal) == w.compare(id, x, y), nil
+	}
 	if !compatible(x, y) {
 		return false, w.fail(id, "incompatible equality operands")
 	}
@@ -116,11 +119,18 @@ func (w *Worker) predicateTest(id int, row state.View, useCache bool) (bool, err
 		if err != nil {
 			return false, err
 		}
-		return w.has(w.items(i.B, y, value.Set), x), nil
+		items := w.items(i.B, y, value.Set)
+		if w.code.Mixed(id) && (value.KindOf(x) == value.Mapping || value.KindOf(x) == value.Text) {
+			return w.probeSet(id, w.materialized(i.B, items), x, w.origin(i.A)), nil
+		}
+		return w.has(items, x), nil
 	case p.CallMemberTest:
 		x := w.call(i.A, w.code.Code[i.A], row)
-		if i.Value != 0 && w.exec.plan.DirectSets {
+		if i.Value != 0 && w.exec.plan.DirectSets && (!w.code.Mixed(id) || value.KindOf(x) != value.Mapping) {
 			return i.Value&(1<<x) != 0, nil
+		}
+		if w.code.Mixed(id) {
+			return w.testMember(id, x, w.origin(i.A), i.B, row), nil
 		}
 		return w.member(x, i.B, row), nil
 	case p.CallTest:
@@ -168,6 +178,9 @@ func (w *Worker) compareField(id int) bool {
 	y := right.Value
 	if i.Path == p.CompareFieldLocal {
 		y = w.locals[right.A]
+	}
+	if w.code.Mixed(id) && (value.KindOf(x) == value.Mapping || value.KindOf(y) == value.Mapping) {
+		return (i.Op == p.Equal) == w.compare(id, x, y)
 	}
 	if !compatible(x, y) {
 		w.bad(id, "incompatible equality operands")

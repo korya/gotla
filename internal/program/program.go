@@ -196,6 +196,7 @@ type FiniteFilter struct {
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	Comparisons *Comparisons
 	// Generators maps the instruction binding variable zero to the
 	// matching fairness group. No compiler or syntax identities escape.
 	Generators                                  map[int]Generator

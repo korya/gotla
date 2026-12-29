@@ -54,6 +54,9 @@ func (w *Worker) compose(left int, i p.Instr, action state.ActionID, from state.
 				}
 				w.undo = append(w.undo, slot)
 				w.row[slot], w.set[slot] = x, true
+				if w.boundShapes != nil {
+					w.boundShapes[slot] = w.stages[i.A].boundShapes[slot]
+				}
 			}
 			return w.walk(i.B, action, from, emit)
 		})

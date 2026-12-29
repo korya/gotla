@@ -16,6 +16,7 @@ import (
 )
 
 type compiler struct {
+	comparisonInputs
 	generation   *generationAnalysis
 	nextAction   node // resolved identity, retained only during lowering
 	assuming     bool
@@ -67,6 +68,9 @@ func root(x r.Expr) node {
 
 func (c *compiler) add(n node, i p.Instr) int {
 	id := len(c.out.Code)
+	if (c.projection != nil && (i.Op == p.Current || i.Op == p.Candidate)) || (c.enabling && i.Op == p.Candidate) {
+		c.unknownRead(id)
+	}
 	// Keep the normal slice growth for small models. At larger sizes
 	// grow both tapes in step, avoiding a succession of full copies.
 	if id == 2048 || id == 8192 {
@@ -90,6 +94,9 @@ const (
 
 func (c *compiler) emit(i p.Instr) int {
 	pc := len(c.out.Flow)
+	if c.enabling && i.Op == p.Bind {
+		c.tentativeBind(pc)
+	}
 	c.out.Flow = append(c.out.Flow, i)
 	return pc
 }
@@ -172,7 +179,8 @@ func (c *compiler) unchanged(n, operand node, depth int) {
 		return
 	}
 	if slot, ok := c.variable(x); ok {
-		c.emit(p.Instr{Op: p.Bind, A: slot, B: c.add(n, p.Instr{Op: p.Current, A: slot})})
+		pc := c.emit(p.Instr{Op: p.Bind, A: slot, B: c.add(n, p.Instr{Op: p.Current, A: slot})})
+		c.bindingSite(pc, p.Binding{Unchanged: true})
 		return
 	}
 	c.emit(p.Instr{Op: p.Guard, B: c.sameValue(n, x, transition, depth)})
@@ -325,7 +333,7 @@ func (c *compiler) resolvedAction(n node, phase mode, depth int) {
 						if rhs.kind() == s.Filter {
 							rhs = a.next() // retain the cache key of a named constant filter
 						}
-						c.choices(slot, rhs, phase, depth)
+						c.choices(slot, rhs, a.next(), phase, depth)
 					}
 				}
 				return
@@ -356,14 +364,16 @@ func (c *compiler) assignmentSlot(lhs node, phase mode, depth int) (int, bool) {
 	return 0, false
 }
 
-func (c *compiler) choices(slot int, rhs node, phase mode, depth int) {
+func (c *compiler) choices(slot int, rhs, operand node, phase mode, depth int) {
 	if rhs.name() == "Nat" {
 		rhs.unsupported("Nat enumeration")
 	}
 	domain := c.expr(rhs, phase, depth+1)
+	c.rememberSet(operand, domain)
 	local := c.local()
 	b := c.group(domain, []int{local}, false)
-	c.emit(p.Instr{Op: p.Each, A: b})
+	pc := c.emit(p.Instr{Op: p.Each, A: b})
+	c.bindingSite(pc, p.Binding{Membership: slot + 1})
 	c.emit(p.Instr{Op: p.Bind, A: slot, B: c.add(rhs, p.Instr{Op: p.Local, A: local})})
 }
 
@@ -648,6 +658,8 @@ func Lower(ctx context.Context, m *model.Model) (out *p.Program, err error) {
 	}()
 	c := compiler{ctx: ctx, slots: make(map[*r.Symbol]int), budget: 1 << 18, prior: -1}
 	c.build(m)
+	c.hasAlias = m.Alias != nil
+	c.comparisons(nil)
 	if m.Alias != nil {
 		c.out.Alias = c.alias(*m.Alias)
 	}
@@ -676,6 +688,11 @@ func (c *compiler) alias(x r.Expr) (out *p.Alias) {
 	if a.effects != 0 {
 		root(x).unsupported("effects in ALIAS")
 	}
+	var state []*p.Shape
+	if c.out.Comparisons != nil {
+		state = c.out.Comparisons.State
+	}
+	a.comparisons(state)
 	code := a.out
 	c.out.Strings = code.Strings
 	return &p.Alias{Code: &code, Expr: id}

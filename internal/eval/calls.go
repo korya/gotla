@@ -147,15 +147,25 @@ func (w *Worker) call(id int, i p.Instr, from state.View) value.Word {
 		}
 		return w.remember(callKey{site: -site.def, args: [4]value.Word{x}}, i, from)
 	}
+	key, ok := w.scalarKey(id)
+	if !ok {
+		return w.scope(i, from)
+	}
+	return w.remember(key, i, from)
+}
+
+// A composite argument could carry comparison order or tuple provenance
+// that is absent from its canonical representation.
+func (w *Worker) scalarKey(id int) (callKey, bool) {
 	key := callKey{site: id}
-	for j, arg := range e.plan.Calls[id] {
+	for j, arg := range w.exec.plan.Calls[id] {
 		v, ok := w.available(arg)
 		if !ok || value.KindOf(v) >= value.Set {
-			return w.scope(i, from)
+			return callKey{}, false
 		}
 		key.args[j] = v
 	}
-	return w.remember(key, i, from)
+	return key, true
 }
 
 func (w *Worker) remember(key callKey, i p.Instr, from state.View) value.Word {

@@ -196,6 +196,9 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 			out = append(out, a...)
 		}
 	case p.Union, p.Intersect, p.Difference:
+		if w.code.Mixed(id) {
+			return w.enumeration(id, w.combinedLookup(id, i, from).items)
+		}
 		a, b := set(i.A), set(i.B)
 		if i.Op == p.Union && len(a)+len(b) > maxElements {
 			w.unsupported(id, "collection size")
