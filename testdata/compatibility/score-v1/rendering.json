@@ -1,0 +1,259 @@
+[
+  {
+    "name": "print-explicit",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = {1,2,3}\nNext == x'=x\n\nCheck == PrintT(ToString(x))\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "print-model",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"a\"\nNext == x'=x\n\nCheck == PrintT(x)\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "print-range",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = 1..3\nNext == x'=x\n\nCheck == PrintT(ToString(x))\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "print-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = [b |-> 1,a |-> 0]\nNext == x'=x\n\nCheck == PrintT(ToString(x))\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "print-tuple",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<1..3>>\nNext == x'=x\n\nCheck == PrintT(ToString(x))\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "render-digits",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<1,2>>\nNext == x'=x\n\nCheck == ToString(x) = \"<<1, 2>>\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "render-mapping-interval",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = [k \\in 0..1 |-> k]\nNext == x'=x\n\nCheck == ToString(x) = \"(0 :> 0 @@ 1 :> 1)\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "render-nested-set",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = {{2,1}}\nNext == x'=x\n\nCheck == ToString(x) = \"{{1, 2}}\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "render-power",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = SUBSET {1,2}\nNext == x'=x\n\nCheck == ToString(x) = \"{{}, {1}, {2}, {1, 2}}\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "render-rec-ordered",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = [a |-> 0,b |-> 1]\nNext == x'=x\n\nCheck == ToString(x) = \"[a |-> 0, b |-> 1]\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "render-tuple-range",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<1..2>>\nNext == x'=x\n\nCheck == ToString(x) = \"<<{1, 2}>>\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "render-tuple-set",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<{2,1}>>\nNext == x'=x\n\nCheck == ToString(x) = \"<<{1, 2}>>\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-args",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=1..3\nNext == x'=x\nRender(y) == ToString(y)\nCheck == Render(x)=\"1..3\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-explicit",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x={1,2,3}\nNext == x'=x\n\nCheck == ToString(x)=\"{1, 2, 3}\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-fn",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=[i \\in 1..2 |-> i]\nNext == x'=x\n\nCheck == ToString(x)=\"<<1, 2>>\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x, ok\n\nInit == x = 1..3 /\\ ok = TRUE\nNext == x'=x /\\ ok' = (ToString(x) # \"1..3\")\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "text-guard-set",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x, ok\n\nInit == x = {1,2,3} /\\ ok = TRUE\nNext == x'=x /\\ ok' = (ToString(x) # \"1..3\")\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-interval",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == ToString(1..3)=\"1..3\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-inverse",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=1..3\nNext == x'=x\n\nCheck == ToString(x) = \"{1, 2, 3}\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "text-larger",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=1..5\nNext == x'=x\n\nCheck == ToString(x)=\"1..5\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-mapping",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == ToString([i \\in 1..2 |-> i])=\"<<1, 2>>\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-nest",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == ToString(<<1..3>>)=\"<<1..3>>\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-nested",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<1..3>>\nNext == x'=x\n\nCheck == ToString(x)=\"<<1..3>>\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-printed",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=1..3\nNext == x'=x\n\nCheck == PrintT(ToString(x))\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-rec",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == ToString([b |-> 1, a |-> 0])=\"[a |-> 0, b |-> 1]\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "text-record",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=[b |-> 1, a |-> 0]\nNext == x'=x\n\nCheck == ToString(x)=\"[a |-> 0, b |-> 1]\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "text-set",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == ToString({2,1})=\"{1, 2}\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-tuple",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == ToString(<<1,2>>)=\"<<1, 2>>\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "text-variable",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=1..3\nNext == x'=x\n\nCheck == ToString(x)=\"1..3\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  }
+]

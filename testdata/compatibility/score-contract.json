@@ -1,0 +1,156 @@
+[
+  {
+    "name": "pass",
+    "exit": 0,
+    "stdout": "{\"version\":1,\"outcome\":\"pass\",\"completed\":[\"Check\",\"deadlock\"],\"exhaustive\":true,\"pending\":[],\"count\":1}",
+    "stderr": "",
+    "valid": true
+  },
+  {
+    "name": "invariant",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"invariant\",\"property\":\"Check\",\"completed\":[\"Check\"],\"pending\":[\"deadlock\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\",\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":0}}",
+    "stderr": "",
+    "valid": true
+  },
+  {
+    "name": "temporal",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"temporal\",\"property\":\"Check\",\"completed\":[\"Check\"],\"pending\":[\"deadlock\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\",\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":1}}",
+    "stderr": "",
+    "valid": true
+  },
+  {
+    "name": "deadlock",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"deadlock\",\"property\":\"deadlock\",\"completed\":[\"deadlock\"],\"pending\":[\"Check\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\",\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":0}}",
+    "stderr": "",
+    "valid": true
+  },
+  {
+    "name": "action",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"action\",\"property\":\"Check\",\"completed\":[\"Check\"],\"pending\":[\"deadlock\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\",\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":0}}",
+    "stderr": "",
+    "valid": true
+  },
+  {
+    "name": "nonzero pass",
+    "exit": 4,
+    "stdout": "{\"version\":1,\"outcome\":\"pass\",\"completed\":[\"Check\",\"deadlock\"],\"exhaustive\":true,\"pending\":[],\"count\":1}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "wrong version type",
+    "exit": 0,
+    "stdout": "{\"version\":true,\"outcome\":\"pass\",\"completed\":[\"Check\",\"deadlock\"],\"exhaustive\":true,\"pending\":[],\"count\":1}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "extraneous stderr",
+    "exit": 0,
+    "stdout": "{\"version\":1,\"outcome\":\"pass\",\"completed\":[\"Check\",\"deadlock\"],\"exhaustive\":true,\"pending\":[],\"count\":1}",
+    "stderr": "unreported failure",
+    "valid": false
+  },
+  {
+    "name": "duplicate key",
+    "exit": 0,
+    "stdout": "{\"version\": 0, \"version\":1, \"outcome\": \"pass\", \"completed\": [\"Check\", \"deadlock\"], \"exhaustive\": true, \"pending\": [], \"count\": 1}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "unknown field",
+    "exit": 0,
+    "stdout": "{\"version\":1,\"outcome\":\"pass\",\"completed\":[\"Check\",\"deadlock\"],\"exhaustive\":true,\"pending\":[],\"count\":1,\"extra\":\"x\"}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "inconsistent count",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"temporal\",\"property\":\"Check\",\"completed\":[\"Check\"],\"pending\":[\"deadlock\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\",\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":1},\"count\":1}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "missing pending",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"temporal\",\"property\":\"Check\",\"completed\":[\"Check\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\",\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":1}}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "overlap",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"temporal\",\"property\":\"Check\",\"completed\":[\"Check\"],\"pending\":[\"Check\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\",\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":1}}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "no loop",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"temporal\",\"property\":\"Check\",\"completed\":[\"Check\"],\"pending\":[\"deadlock\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\",\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":0}}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "invalid location",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"temporal\",\"property\":\"Check\",\"completed\":[\"Check\"],\"pending\":[\"deadlock\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\"}],\"loop\":1}}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "wrong type",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"temporal\",\"property\":\"Check\",\"completed\":[\"Check\"],\"pending\":[\"deadlock\"],\"trace\":{\"states\":[{\"x\":\"0\"},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":true,\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":1}}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "numeric state",
+    "exit": 1,
+    "stdout": "{\"version\":1,\"outcome\":\"violation\",\"kind\":\"temporal\",\"property\":\"Check\",\"completed\":[\"Check\"],\"pending\":[\"deadlock\"],\"trace\":{\"states\":[{\"x\":0},{\"x\":\"1\"}],\"steps\":[{\"action\":\"Init\",\"file\":\"Audit.tla\",\"line\":1,\"column\":1},{\"action\":\"Next\",\"file\":\"Audit.tla\",\"line\":2,\"column\":1}],\"loop\":1}}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "before checks",
+    "exit": 3,
+    "stdout": "{\"version\":1,\"completed\":[],\"pending\":[],\"outcome\":\"input-error\",\"kind\":\"config-error\",\"file\":\"Audit.cfg\",\"line\":1,\"column\":1,\"message\":\"bad configuration\"}",
+    "stderr": "",
+    "valid": true
+  },
+  {
+    "name": "unsupported",
+    "exit": 2,
+    "stdout": "{\"version\":1,\"completed\":[],\"pending\":[],\"outcome\":\"incomplete\",\"cause\":\"unsupported:SortSeq\"}",
+    "stderr": "",
+    "valid": true
+  },
+  {
+    "name": "no cause",
+    "exit": 2,
+    "stdout": "{\"version\":1,\"completed\":[],\"pending\":[],\"outcome\":\"incomplete\"}",
+    "stderr": "",
+    "valid": false
+  },
+  {
+    "name": "execution failure",
+    "exit": 4,
+    "stdout": "{\"version\":1,\"completed\":[],\"pending\":[],\"outcome\":\"execution-error\",\"cause\":\"read\"}",
+    "stderr": "",
+    "valid": true
+  },
+  {
+    "name": "wrong exit",
+    "exit": 3,
+    "stdout": "{\"version\":1,\"completed\":[],\"pending\":[],\"outcome\":\"execution-error\",\"cause\":\"read\"}",
+    "stderr": "",
+    "valid": false
+  }
+]

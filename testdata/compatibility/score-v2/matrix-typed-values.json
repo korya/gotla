@@ -1,0 +1,106 @@
+[
+  {
+    "name": "matrix-typed-values-positive-direct-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF x # B THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = n_2\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-typed-values-positive-direct-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == x # B\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = n_2\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-typed-values-positive-helper-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nEligible == x # B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = n_2\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-typed-values-positive-helper-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nEligible == x # B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = n_2\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-typed-values-negative-direct-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF x = B THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = n_2\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-typed-values-negative-direct-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == x = B\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = n_2\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-typed-values-negative-helper-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nEligible == x = B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = n_2\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-typed-values-negative-helper-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nEligible == x = B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = n_2\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-typed-values-boundary-direct-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF x # B THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = m_1\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "matrix-typed-values-boundary-direct-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == x # B\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = m_1\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "matrix-typed-values-boundary-helper-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nEligible == x # B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = m_1\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "matrix-typed-values-boundary-helper-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nCONSTANTS A, B\nEligible == x # B\nInit == x = A /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\nCONSTANTS A = n_1 B = m_1\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  }
+]

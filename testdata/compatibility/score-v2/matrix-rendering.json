@@ -1,0 +1,102 @@
+[
+  {
+    "name": "matrix-rendering-positive-direct-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 1..3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF ToString(x) = \"1..3\" THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-rendering-positive-direct-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 1..3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == ToString(x) = \"1..3\"\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-rendering-positive-helper-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == ToString(x) = \"1..3\"\nInit == x = 1..3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-rendering-positive-helper-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == ToString(x) = \"1..3\"\nInit == x = 1..3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "matrix-rendering-negative-direct-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 1..3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF ToString(x) = \"{1, 2, 3}\" THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-rendering-negative-direct-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 1..3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == ToString(x) = \"{1, 2, 3}\"\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-rendering-negative-helper-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == ToString(x) = \"{1, 2, 3}\"\nInit == x = 1..3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-rendering-negative-helper-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == ToString(x) = \"{1, 2, 3}\"\nInit == x = 1..3 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-rendering-boundary-direct-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 3..1 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF ToString(x) = \"3..1\" THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-rendering-boundary-direct-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nInit == x = 3..1 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == ToString(x) = \"3..1\"\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-rendering-boundary-helper-guard",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == ToString(x) = \"3..1\"\nInit == x = 3..1 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (IF Eligible THEN ok ELSE FALSE)\nCheck == ok\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "matrix-rendering-boundary-helper-invariant",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, TLC\nVARIABLES x, ok\nEligible == ToString(x) = \"3..1\"\nInit == x = 3..1 /\\ ok = TRUE\nNext == x' = x /\\ ok' = (ok)\nCheck == Eligible\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  }
+]

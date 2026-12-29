@@ -1,0 +1,554 @@
+[
+  {
+    "name": "guard-characters",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,ok\n\nInit == x = \"ab\" /\\ ok = TRUE\nNext == x'=x /\\ ok' = (x \\notin {<<\"a\",\"b\">>})\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "guard-explicit",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,ok\n\nInit == x = <<\"a\">> /\\ ok = TRUE\nNext == x'=x /\\ ok' = (x \\notin {<<\"a\">>})\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "guard-other",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,ok\n\nInit == x = \"ab\" /\\ ok = TRUE\nNext == x'=x /\\ ok' = (x \\notin {<<\"a\",\"c\">>})\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "guard-string",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,ok\n\nInit == x = \"a\" /\\ ok = TRUE\nNext == x'=x /\\ ok' = (x \\notin {<<\"a\">>})\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "interval-as-seq",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=TRUE\nNext == x'=x\n\nCheck == x /\\ <<1,2>> \\in Seq(Int)\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "nested-seq",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == <<1>> \\in Seq(Int)\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-diff-forward-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"a\"\nNext == x'=x\n\nCheck == x = <<\"b\">>\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-diff-forward-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"a\"\nNext == x'=x\n\nCheck == x \\in {<<\"b\">>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "seq-diff-forward-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"a\"\nNext == x'=x\n\nCheck == x \\notin {<<\"b\">>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-diff-forward-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"a\"\nNext == x'=x\n\nCheck == <<\"b\">> = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "seq-diff-reverse-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"b\">>\nNext == x'=x\n\nCheck == x = \"a\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "seq-diff-reverse-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"b\">>\nNext == x'=x\n\nCheck == x \\in {\"a\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-diff-reverse-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"b\">>\nNext == x'=x\n\nCheck == x \\notin {\"a\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-diff-reverse-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"b\">>\nNext == x'=x\n\nCheck == \"a\" = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-empty",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == <<>> \\in Seq({})\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-empty-forward-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"\"\nNext == x'=x\n\nCheck == x = <<>>\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-empty-forward-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"\"\nNext == x'=x\n\nCheck == x \\in {<<>>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-empty-forward-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"\"\nNext == x'=x\n\nCheck == x \\notin {<<>>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "seq-empty-forward-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"\"\nNext == x'=x\n\nCheck == <<>> = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-empty-reverse-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<>>\nNext == x'=x\n\nCheck == x = \"\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-empty-reverse-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<>>\nNext == x'=x\n\nCheck == x \\in {\"\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-empty-reverse-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<>>\nNext == x'=x\n\nCheck == x \\notin {\"\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-empty-reverse-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<>>\nNext == x'=x\n\nCheck == \"\" = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-order",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == SelectSeq(\"ab\",LAMBDA s: s=\"a\") = <<\"a\">>\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-partial",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == [i \\in {1,3} |-> i] \\in Seq(Nat)\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-single-forward-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"a\"\nNext == x'=x\n\nCheck == x = <<\"a\">>\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-single-forward-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"a\"\nNext == x'=x\n\nCheck == x \\in {<<\"a\">>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-single-forward-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"a\"\nNext == x'=x\n\nCheck == x \\notin {<<\"a\">>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "seq-single-forward-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"a\"\nNext == x'=x\n\nCheck == <<\"a\">> = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-single-reverse-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"a\">>\nNext == x'=x\n\nCheck == x = \"a\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-single-reverse-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"a\">>\nNext == x'=x\n\nCheck == x \\in {\"a\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-single-reverse-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"a\">>\nNext == x'=x\n\nCheck == x \\notin {\"a\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-single-reverse-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"a\">>\nNext == x'=x\n\nCheck == \"a\" = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-two-forward-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"ab\"\nNext == x'=x\n\nCheck == x = <<\"a\",\"b\">>\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-two-forward-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"ab\"\nNext == x'=x\n\nCheck == x \\in {<<\"a\",\"b\">>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-two-forward-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"ab\"\nNext == x'=x\n\nCheck == x \\notin {<<\"a\",\"b\">>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "seq-two-forward-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"ab\"\nNext == x'=x\n\nCheck == <<\"a\",\"b\">> = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-two-reverse-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"a\",\"b\">>\nNext == x'=x\n\nCheck == x = \"ab\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-two-reverse-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"a\",\"b\">>\nNext == x'=x\n\nCheck == x \\in {\"ab\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-two-reverse-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"a\",\"b\">>\nNext == x'=x\n\nCheck == x \\notin {\"ab\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-two-reverse-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"a\",\"b\">>\nNext == x'=x\n\nCheck == \"ab\" = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-whole-forward-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"ab\"\nNext == x'=x\n\nCheck == x = <<\"ab\">>\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-whole-forward-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"ab\"\nNext == x'=x\n\nCheck == x \\in {<<\"ab\">>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "seq-whole-forward-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"ab\"\nNext == x'=x\n\nCheck == x \\notin {<<\"ab\">>}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "seq-whole-forward-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = \"ab\"\nNext == x'=x\n\nCheck == <<\"ab\">> = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "seq-whole-reverse-equal",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"ab\">>\nNext == x'=x\n\nCheck == x = \"ab\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "seq-whole-reverse-in",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"ab\">>\nNext == x'=x\n\nCheck == x \\in {\"ab\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-whole-reverse-notin",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"ab\">>\nNext == x'=x\n\nCheck == x \\notin {\"ab\"}\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "seq-whole-reverse-right",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x = <<\"ab\">>\nNext == x'=x\n\nCheck == \"ab\" = x\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "set-choose",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == (CHOOSE k \\in {2,1}: TRUE) = 1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "set-comprehension",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,ok,s\n\nInit == x=\"ab\" /\\ ok=TRUE /\\ s={<<\"a\",\"b\">>}\nNext == x'=x /\\ s'=s /\\ ok'=(x \\notin ({t : t \\in s}))\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "set-filtered",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,ok,s\n\nInit == x=\"ab\" /\\ ok=TRUE /\\ s={<<\"a\",\"b\">>}\nNext == x'=x /\\ s'=s /\\ ok'=(x \\notin ({t \\in s : TRUE}))\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "set-in-state",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,ok,s\n\nInit == x=\"ab\" /\\ ok=TRUE /\\ s={<<\"a\",\"b\">>}\nNext == x'=x /\\ s'=s /\\ ok'=(x \\notin (s))\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "set-inline",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,ok,s\n\nInit == x=\"ab\" /\\ ok=TRUE /\\ s={<<\"a\",\"b\">>}\nNext == x'=x /\\ s'=s /\\ ok'=(x \\notin ({<<\"a\",\"b\">>}))\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "set-union",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x,ok,s\n\nInit == x=\"ab\" /\\ ok=TRUE /\\ s={<<\"a\",\"b\">>}\nNext == x'=x /\\ s'=s /\\ ok'=(x \\notin (s \\cup {}))\n\nCheck == ok\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "invariant"
+    }
+  },
+  {
+    "name": "string-append",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == Append(\"a\",\"bc\") = \"abc\"\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "string-empty",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == \"\" \\in Seq({})\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "string-function",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == \"ab\" \\in [1..2 -> STRING]\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "string-len",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == Len(\"😀\")=1\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 150
+    }
+  },
+  {
+    "name": "string-match",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == \"ab\" \\in Seq({\"a\",\"b\"})\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  },
+  {
+    "name": "string-match-false",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == \"ab\" \\in Seq({\"a\"})\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 151
+    }
+  },
+  {
+    "name": "string-number",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == \"1\" \\in Nat\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "unscored",
+      "exit": 75
+    }
+  },
+  {
+    "name": "unsupported-sort",
+    "Audit.tla": "---- MODULE Audit ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\nVARIABLES x\n\nInit == x=0\nNext == x'=x\n\nCheck == SortSeq(<<2,1>>, LAMBDA a,b: a<b) = <<1,2>>\n\n====\n",
+    "Audit.cfg": "INIT Init\nNEXT Next\nINVARIANT Check\n\n",
+    "tlc": {
+      "outcome": "pass",
+      "states": 1
+    }
+  }
+]
