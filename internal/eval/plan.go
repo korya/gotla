@@ -21,6 +21,7 @@ type execution struct {
 
 	unary           map[int]unarySite
 	fast, recursive *memoTable
+	overflow        *overflowTable
 
 	results      *[256]answer
 	source       *value.Word

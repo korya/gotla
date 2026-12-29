@@ -1,5 +1,6 @@
 """Measure the pressure controls on macOS, verifying each launched process."""
 
+import argparse
 import csv
 import json
 import os
@@ -67,14 +68,45 @@ def trial(root, binary, manyan, model, count):
     )
 
 
-def main(master, candidate, manyan):
+def controls(overflow):
+    for model, count in [("crowd", 2600), ("pressure", 8000), ("pressureFail", 3001)]:
+        source = Path(__file__).with_name(model + ".tla.in").read_text()
+        rounds = (
+            {"pressure": 25, "crowd": 25, "pressureFail": 15}[model] if overflow else 5
+        )
+        yield model, count, source, rounds
+    if not overflow:
+        return
+    pressure = Path(__file__).with_name("pressure.tla.in").read_text()
+    large = pressure.replace("%8000", "%80000")
+    yield "large", 80000, large, 7
+    yield "single", 80000, large.replace("Walk(5)", "Walk(2)"), 7
+    prefix = pressure.split("RECURSIVE Walk", 1)[0].replace("%8000", "%12000")
+    for group in (2, 4, 8, 16):
+        for stride in (1, 2, 4, 8):
+            start = group * stride
+            model = f"group{group}-stride{stride}"
+            # The first call uses the ordinary cache. The remaining sixteen
+            # cycle through the same set of keys at positive depth.
+            source = (
+                prefix
+                + rf"""RECURSIVE Walk(_,_)
+Walk(k,u) == IF k=0 THEN TRUE
+             ELSE (F(u)={{u,u+1}}) /\ Walk(k-1,x*{start}+{stride}*((k-1)%{group}))
+Check == Walk(17,x*{start})
+====
+"""
+            )
+            yield model, 12000, source, 7
+
+
+def main(master, candidate, manyan, *, overflow=False):
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["model", "round", "tool", "cpu_ms", "wall_ms", "rss_bytes"])
     tools = [("master", master), ("candidate", candidate), ("manyan", manyan)]
-    for model, count in [("crowd", 2600), ("pressure", 8000), ("pressureFail", 3001)]:
-        source = Path(__file__).with_name(model + ".tla.in").read_text()
+    for model, count, source, rounds in controls(overflow):
         reference = None
-        for i in range(5):
+        for i in range(rounds):
             for j in range(len(tools)):
                 name, binary = tools[(i + j) % len(tools)]
                 with tempfile.TemporaryDirectory() as tmp:
@@ -94,4 +126,18 @@ def main(master, candidate, manyan):
 
 
 if __name__ == "__main__":
-    main(*(Path(arg).resolve() for arg in sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--overflow",
+        action="store_true",
+        help="include large and alternating inputs, with additional repetitions",
+    )
+    for name in ("master", "candidate", "manyan"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    main(
+        args.master.resolve(),
+        args.candidate.resolve(),
+        args.manyan.resolve(),
+        overflow=args.overflow,
+    )

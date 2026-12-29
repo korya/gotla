@@ -1,6 +1,6 @@
 # Reuse of pure helper calls inside recursion
 
-The [design](../../../docs/milestones/recursive-constant-calls.md) isolates successful unary calls inside recursion from the ordinary cache. The worker keeps at most 512 entries. It skips a colliding key and evaluates that call normally.
+The [design](../../../docs/milestones/recursive-constant-calls.md) isolates successful unary calls inside recursion from the ordinary cache. The original worker kept 512 entries and evaluated colliding keys normally. The [overflow cache](#overflow-cache) extends that design.
 
 ## Correctness
 
@@ -42,4 +42,26 @@ python3 "$study/measure.py" "$MASTER" bin/gotla "$MANYAN"
 go test ./internal/eval -run '^$' -bench '^BenchmarkRecursiveCall$' -benchmem
 ```
 
-Each invocation of [measure.py](measure.py) runs five rounds of the three synthetic models on macOS. It verifies distinct state counts on passes and the invariant name and every trace state on violations. It also compares complete gotla JSON. Use the [reference input instructions](../../../docs/development.md#run-public-references) for the public release controls. For Huang, run each gotla binary with `check Huang.tla --config Huang.cfg --workers 1 --max-states 5000 --json` in the prepared example directory.
+By default, each invocation of [measure.py](measure.py) runs five rounds of the three synthetic models on macOS. It verifies distinct state counts on passes and the invariant name and every trace state on violations. It also compares complete gotla JSON. Use the [reference input instructions](../../../docs/development.md#run-public-references) for the public release controls. For Huang, run each gotla binary with `check Huang.tla --config Huang.cfg --workers 1 --max-states 5000 --json` in the prepared example directory.
+
+## Overflow cache
+
+The [follow-up design](../../../docs/milestones/recursive-overflow.md) keeps the first 512 slots intact and gives each worker eight replaceable slots for collisions. The trials below compare the implementation with `b6d066c` and Manyan. To reproduce them, set `MASTER` to a build of that revision and run the following command with the paths above.
+
+```sh
+python3 "$study/measure.py" --overflow "$MASTER" bin/gotla "$MANYAN"
+```
+
+Each cell gives median CPU milliseconds, elapsed milliseconds and peak RSS in MiB. These one-worker runs rotated tool order on a busy Mac. Other benchmarks ran concurrently, especially during the first few models. Treat small differences and wall times cautiously.
+
+| Model | Master | Overflow | Manyan | Rounds |
+| --- | ---: | ---: | ---: | ---: |
+| crowd | 6.91 / 10.29 / 6.89 | 6.66 / 9.94 / 6.95 | 4.83 / 7.77 / 4.83 | 25 |
+| pressure | 16.63 / 29.42 / 7.31 | 15.36 / 23.34 / 7.36 | 9.77 / 19.02 / 7.28 | 25 |
+| pressureFail | 13.21 / 19.83 / 10.45 | 12.82 / 20.45 / 10.44 | 26.87 / 36.31 / 16.84 | 15 |
+| large | 126.73 / 166.58 / 11.34 | 109.08 / 129.24 / 11.31 | 69.59 / 85.53 / 33.53 | 7 |
+| single | 68.96 / 75.55 / 11.19 | 70.03 / 72.14 / 11.34 | 43.88 / 48.34 / 34.02 | 7 |
+
+The 80,000-input model used 13.9% less CPU with repeated keys and 1.5% more with single-use keys. The sixteen alternating models each ran seven rounds. Across strides 1, 2, 4 and 8, CPU fell 17.9–21.9% with two keys, 14.7–17.8% with four and 8.6–9.7% with eight. With sixteen keys each recursive argument appears only once per state. CPU rose 0.5–3.6%.
+
+All 154 generated cases and all 188 capped public comparisons matched the baseline, including the same incomplete runs. The two [collision walks](../../../cmd/gotla/finite_test.go) both produced the TLC counterexample at x = 2. The baseline reached the depth limit on the second walk. A separate test cycles through 80,000 singleton sets, resetting scratch after each call. Only primary results remain in the pool and scratch capacity stays constant after warmup.

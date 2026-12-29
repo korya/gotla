@@ -222,20 +222,25 @@ func TestRecursivePublication(t *testing.T) {
 }
 
 func BenchmarkRecursiveCall(b *testing.B) {
-	for _, mode := range []string{"hit", "collision", "crowding"} {
+	for _, mode := range []string{"hit", "overflow", "collision", "crowding"} {
 		b.Run(mode, func(b *testing.B) {
 			w := NewPlanned(nestedPlan())
 			w.depth = 1
-			row := state.View{value.Int(1)}
+			row := state.View{value.Int(4)}
 			w.get(2, row)
-			if mode == "collision" {
-				slot, _ := w.exec.recursive.slot(3, row[0])
-				*slot = memoEntry{4, row[0], value.False}
+			if mode == "collision" || mode == "overflow" {
+				row[0] = value.Int(345)
+				w.get(2, row)
 			}
 			i := 0
 			b.ReportAllocs()
 			for b.Loop() {
-				if mode == "crowding" {
+				switch mode {
+				case "collision":
+					// Alternate two keys that collide in both tables.
+					row[0] = value.Int([2]int{2588, 345}[i&1])
+					i++
+				case "crowding":
 					row[0] = value.Int(i % 2100)
 					i++
 				}
