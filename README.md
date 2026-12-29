@@ -210,7 +210,7 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-**Development build · [score-v1](docs/compatibility.md)** matched **307/353** targeted TLC verdicts (**86.97%**). Gotla missed **17 violations**. TLC gave no verdict on 93 additional inputs. See the [scoped override comparison](experiments/milestone-6.5/instance-overrides.md#implementation-results).
+**Development build · [score-v1](docs/compatibility.md)** matched **307/353** targeted TLC verdicts (**86.97%**). Gotla missed **17 violations**. TLC gave no verdict on 93 additional inputs. See the [comparison in PR #96](https://github.com/korya/gotla/pull/96).
 
 If you used v0.7.0 or earlier with [INSTANCE overrides](docs/development.md#instance-overrides), rerun the checks with the development build. Earlier versions could miss violations or report spurious failures.
 
