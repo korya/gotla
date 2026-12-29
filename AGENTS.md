@@ -114,6 +114,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | Compatibility score | [Compare checker revisions and expand coverage](docs/milestones/compatibility-score.md) |
 | Compatibility | [6.5. TLC survey and verification](docs/milestones/milestone-6.5.md) · [Review bindings and replay counterexamples](docs/milestones/independent-verification.md) |
 | Instance overrides | [Select configured definitions by scope](docs/milestones/instance-overrides.md) |
+| Configured predicates | [Resolve literal assignments and operator replacements before checking a model](docs/milestones/configured-predicates.md) |
 | Recursive operators | [Forward operator parameters through recursion](docs/milestones/recursive-operators.md) |
 | String and tuple comparisons | [Preserve lookup order and check mixed comparisons](docs/milestones/tuple-comparisons.md) |
 | String sequences | [Build and filter strings in finite models](docs/milestones/string-sequences.md) |

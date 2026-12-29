@@ -210,11 +210,11 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-**Development build · [score-v1](docs/compatibility.md)** matched **328/353** targeted TLC verdicts (**92.92%**). Gotla missed **9 violations**. TLC gave no verdict on 93 additional inputs. See the [comparison in PR #97](https://github.com/korya/gotla/pull/97) and the [implementation results](experiments/milestone-6.5/tuple-comparisons.md#implementation-results).
+**Development build · [score-v1](docs/compatibility.md)** matched **340/353** targeted TLC verdicts (**96.32%**). Gotla missed **4 violations**. TLC gave no verdict on 93 additional inputs. See the [configured predicate results](experiments/milestone-6.5/configured-predicates.md#implementation-results).
 
-If you used v0.7.0 or earlier with [INSTANCE overrides](docs/development.md#instance-overrides) or [tuple and string comparisons](docs/development.md#comparing-tuples-and-strings), rerun the checks with the development build. Earlier versions could miss violations or report spurious failures.
+If you used v0.7.0 or earlier with [configured predicates](docs/development.md#configured-predicates), [INSTANCE overrides](docs/development.md#instance-overrides) or [tuple and string comparisons](docs/development.md#comparing-tuples-and-strings), rerun the checks with the development build. Earlier versions could miss violations or report spurious failures.
 
-These tests target difficult language features. Cross-check affected models with TLC, especially those using [configured constraints](https://github.com/korya/gotla/issues/92), [mixed set comparisons](docs/development.md#comparing-tuples-and-strings) or [`ToString` in expressions](https://github.com/korya/gotla/issues/94).
+These tests target difficult language features. Cross-check affected models with TLC, especially those using [mixed set comparisons](docs/development.md#comparing-tuples-and-strings) or [`ToString` in expressions](https://github.com/korya/gotla/issues/94).
 
 The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. A [build of the v0.7.0 revision](experiments/milestone-6/results.md#v070-qualification) matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
 

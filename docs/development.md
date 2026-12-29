@@ -230,6 +230,21 @@ Selected == Find(1..3, LAMBDA n : n = x)
 
 The parameter `n` belongs to the lambda. It can read the state variable `x` at each call. Declare a two-argument parameter as `P(_, _)` and pass `LAMBDA a, b : a = b`. An operator argument may also be a named definition or a forwarded parameter. A lambda cannot serve as a standalone value or use a bounded parameter list.
 
+### Configured predicates
+
+Gotla resolves direct `CONSTRAINT`, `ACTION_CONSTRAINT`, `INVARIANT` and `PROPERTY` requests after collecting all assignments. Their order in the configuration does not matter. For example, the following configuration admits every state even if the module defines `EnabledStates == FALSE`.
+
+```text
+CONSTRAINT EnabledStates
+CONSTANT EnabledStates = TRUE
+```
+
+A directly assigned `TRUE` satisfies that predicate. Other checks still run. A direct `FALSE` or non-Boolean value makes the configuration invalid. A literal assignment to a directly requested parameterized definition can require an unsupported signature. Gotla then returns an incomplete result.
+
+An operator replacement such as `CONSTANT C <- Deny` selects an executable definition. If `Deny == FALSE`, a state constraint can admit zero states. An action constraint can admit the initial state and prevent every transition. An invariant can fail on the initial state. TLC rejects the same replacement as a trivially false property.
+
+The [predicate checks](milestones/configured-predicates.md) recognize literal values through simple aliases and top-level property conjunctions. General constant evaluation can still differ from TLC. For example, TLC rejects the unassigned constraint `C == 1 = 2` before search, while gotla can report an empty search. Keep [reference comparisons](compatibility.md) separate from these configuration errors.
+
 ### INSTANCE overrides
 
 Suppose Support defines `F == FALSE` and `Use == F`. Import it under `I` and `J`. The following settings have different effects.
