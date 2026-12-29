@@ -208,7 +208,7 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. A [build of the v0.6.0 revision](experiments/milestone-6/results.md#v060-qualification) matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
+The [survey](experiments/milestone-6.5/results.md) covers **188 public module and configuration pairs**. A [build of the v0.7.0 revision](experiments/milestone-6/results.md#v070-qualification) matched all 111 conclusive TLC verdicts from the original run. We retried the other 77 pairs under different conditions, including longer deadlines and additional libraries.
 
 | Group | Pairs | What we found |
 | --- | ---: | --- |
@@ -226,20 +226,20 @@ The [latest recheck](experiments/milestone-6.5/recheck-33/refresh.md#repeatable-
 
 ### Release benchmarks
 
-The [v0.6.0 Mac binary](experiments/milestone-6/results.md#v060) met all four elapsed time limits and all four memory limits. Its median elapsed time was lower than Manyan’s on each workload.
+The [v0.7.0 Mac binary](experiments/milestone-6/results.md#v070) met all four elapsed time limits and all four memory limits. It finished faster than Manyan on three workloads. EWD840 took 14.9% longer. Manyan used less peak memory on all four.
 
 Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0. These runs do not measure the cost of liveness checks or `--temporal-view`.
 
 | Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| EWD840 | 7.626 | 7.642 | 8.463 | 9.399 | 7.219 | 4.406 |
-| MCPaxosTiny | 143.734 | 162.237 | 144.478 | 164.830 | 10.812 | 7.188 |
-| Private 1 | 3,916.729 | 8,116.616 | 3,917.245 | 8,137.362 | 15.156 | 6.266 |
-| Private 2 | 3,398.572 | 4,966.569 | 3,398.831 | 4,978.547 | 14.922 | 6.125 |
+| EWD840 | 8.066 | 6.354 | 9.407 | 8.187 | 7.188 | 4.391 |
+| MCPaxosTiny | 147.918 | 161.996 | 149.444 | 164.152 | 10.672 | 7.188 |
+| Private 1 | 4,012.437 | 8,144.607 | 4,014.223 | 8,172.759 | 15.094 | 6.281 |
+| Private 2 | 3,448.866 | 4,973.578 | 3,448.623 | 4,984.899 | 15.000 | 6.172 |
 
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 
-The [v0.6.0 comparison](experiments/milestone-6/results.md#v060) also includes TLC and everystate.
+The [v0.7.0 comparison](experiments/milestone-6/results.md#v070) also includes TLC and everystate.
 
 ### Repeated work in recursive models
 
@@ -258,7 +258,7 @@ Manyan used less CPU on [seven other models that both checkers passed](experimen
 | Milestone | Status | Scope |
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
-| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.6.0 release checks](experiments/milestone-6/results.md#v060). |
+| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.7.0 release checks](experiments/milestone-6/results.md#v070). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results](experiments/milestone-6.5/results.md) and [remaining gaps](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Implemented | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. [Formatting](#format-a-module) and [PlusCal translation](#translate-pluscal) have been available since v0.5.0. |
 
