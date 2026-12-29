@@ -1,6 +1,6 @@
 # gotla release checks
 
-See [v0.6.0](#v060) for the current release results.
+See [v0.7.0](#v070) for the current release results.
 
 ## v0.1.0 prerelease
 
@@ -399,4 +399,54 @@ The Mac binary has an ad hoc signature without Developer ID signing or notarizat
 
 ## v0.7.0
 
-Qualification is pending. This release covers validation, model checking, formatting and PlusCal translation.
+[gotla v0.7.0](https://github.com/korya/gotla/releases/tag/v0.7.0) supports validation, model checking, formatting and PlusCal translation. The release uses [521a0d3](https://github.com/korya/gotla/commit/521a0d376b2d18b980898800f3841be38fff8c92). All four workloads met both TLA-006 limits without exceptions.
+
+### v0.7.0 qualification
+
+[Package checks and public comparisons](https://github.com/korya/gotla/actions/runs/52430767215) passed. The [rehearsal](https://github.com/korya/gotla/actions/runs/52431770307) tested all five targets natively.
+
+| Check | Result |
+| --- | --- |
+| Apple Silicon acceptance | 82/82 local and 90/90 full, with overlapping suites |
+| Front end | 88 trials with zero gaps |
+| Pinned references | 228 validated trials with zero gaps |
+| Focused checks | Safety, temporal scenarios, delivery and EWD840 controls passed |
+| Compatibility survey | A build of the tagged revision matched all 111 conclusive TLC verdicts across 188 pairs. Independent verification covered 110. TLC left 77 pairs inconclusive. |
+| Graph control | All 65,536 four-node graphs passed. The deterministic TLC and gotla comparisons also passed. |
+
+### v0.7.0 performance
+
+Both runs passed all eight time and memory limits. Median host CPU idle time rose from 36.8% to 65.3% on the repeat. The table reports the quieter run. All 80 trials in that run passed validation.
+
+Each figure is the median of five runs with one worker on an Apple M4 Max. Elapsed time includes startup. CPU time combines user and system time. We evaluated limits before rounding. The private models and configurations matched the original pinned hashes.
+
+| Workload | Tool | CPU (ms) | Elapsed (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| EWD840 | gotla | 8.066 | 9.407 | 7.188 |
+| EWD840 | Manyan | 6.354 | 8.187 | 4.391 |
+| EWD840 | everystate | 8.024 | 9.474 | 12.469 |
+| EWD840 | TLC | 1,102.572 | 777.061 | 271.719 |
+| MCPaxosTiny | gotla | 147.918 | 149.444 | 10.672 |
+| MCPaxosTiny | Manyan | 161.996 | 164.152 | 7.188 |
+| MCPaxosTiny | everystate | 344.548 | 346.558 | 14.750 |
+| MCPaxosTiny | TLC | 3,029.308 | 1,759.592 | 909.234 |
+| Private 1 | gotla | 4,012.437 | 4,014.223 | 15.094 |
+| Private 1 | Manyan | 8,144.607 | 8,172.759 | 6.281 |
+| Private 1 | everystate | 29,188.667 | 29,219.373 | 17.141 |
+| Private 1 | TLC | 69,602.664 | 72,692.565 | 10,143.359 |
+| Private 2 | gotla | 3,448.866 | 3,448.623 | 15.000 |
+| Private 2 | Manyan | 4,973.578 | 4,984.899 | 6.172 |
+| Private 2 | everystate | 16,680.285 | 16,699.146 | 17.172 |
+| Private 2 | TLC | 29,312.831 | 29,889.251 | 10,058.047 |
+
+### v0.7.0 downloads
+
+All seven [published files](https://github.com/korya/gotla/actions/runs/52436743680) matched the rehearsal byte for byte. We verified the notes, target architectures and embedded revisions. The downloaded Mac binary passed signature verification and the README examples.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `gotla_0.7.0_darwin_arm64.zip` | `c55027f1b91b36f9c2cd8056d8e3c6b95c7814f73d8be828f4422a3f3b5078a5` |
+| `gotla` | `e90b8750460575b6609e68546f2799fe0c3fff97701dec30800674297d7f91f7` |
+| [`SHA256SUMS-archives`](https://github.com/korya/gotla/releases/download/v0.7.0/SHA256SUMS-archives) | `ef4626f2441ad1b75564dc279c884a80fd56ccc42d93a25f8e845488869c68c1` |
+
+The Mac binary has an ad hoc signature without Developer ID signing or notarization. A dedicated clean Mac was unavailable for browser download and first launch. The publisher verifies its own rebuild before upload. We compared the public downloads with the rehearsal after publication. Linux and Windows builds remain experimental.
