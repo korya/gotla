@@ -148,7 +148,7 @@ func checkSettings(m *model.Model, names, directives, surplus []string) error {
 		case "CONSTANT":
 			// TLC permits unused literal assignments. Only skip those explicitly
 			// reviewed as surplus, and never skip a replacement.
-			if unused < len(surplus) && surplus[unused] == v.Name && !v.Override && v.Module == "" && v.Literal != nil && m.Project.Root.Exports[v.Name] == nil {
+			if unused < len(surplus) && surplus[unused] == v.Name && !v.Override && v.Module == "" && v.Literal != nil && !hasExport(m.Project.Root, v.Name) {
 				unused++
 				name += "=" + v.Value
 				settings = append(settings, name)
@@ -159,13 +159,19 @@ func checkSettings(m *model.Model, names, directives, surplus []string) error {
 			}
 			a := m.Assignments[ai]
 			ai++
-			if a.Target == nil || a.Target.Name != v.Name || a.Setting != v {
+			scope := m.Project.Root
+			if v.Module != "" {
+				if a.Scope == nil || module(a.Scope) != v.Module || m.Project.Modules[a.Scope.Unit] != a.Scope {
+					return fmt.Errorf("wrong override scope")
+				}
+				scope = a.Scope
+			} else if a.Scope != nil {
+				return fmt.Errorf("unexpected override scope")
+			}
+			if a.Setting != v || !matchesExport(m, scope, v.Name, a.From) {
 				return fmt.Errorf("incorrect assignment for %s", v.Name)
 			}
-			if v.Module != "" && !matchesScope(m, a.Target, v.Module) {
-				return fmt.Errorf("wrong override scope")
-			}
-			if v.Override && (a.Replacement == nil || a.Replacement.Name != v.Value) {
+			if v.Override && !matchesExport(m, m.Project.Root, v.Value, a.To) {
 				return fmt.Errorf("wrong replacement")
 			}
 		case "CONSTRAINT", "ACTION_CONSTRAINT":
@@ -196,16 +202,59 @@ func checkSettings(m *model.Model, names, directives, surplus []string) error {
 func loadProject(ctx context.Context, dir string, c record.Case) (*model.Model, *source.Error) {
 	l := load.Loader{Read: files.Read, Parse: parser.Parse, Standard: resolve.Standard}
 	op := project.Operations{Load: l.Load, Read: files.Read, Resolve: resolve.Project, ParseConfig: config.Parse, Bind: bind.Model}
-	return op.Check(ctx, project.Request{Root: filepath.Join(dir, c.Root+".tla"), Config: filepath.Join(dir, c.Config), DisableDeadlock: c.DisableDeadlock})
+	m, err := op.Check(ctx, project.Request{Root: filepath.Join(dir, c.Root+".tla"), Config: filepath.Join(dir, c.Config), DisableDeadlock: c.DisableDeadlock})
+	if err == nil && m.Deferred != nil {
+		return nil, m.Deferred
+	}
+	return m, err
 }
 
-func matchesScope(m *model.Model, target *r.Symbol, scope string) bool {
-	if target.Module != nil {
-		return module(target.Module) == scope
+// Walk the configuration independently of the production selector. A
+// qualified name is never a single key in the root's export table.
+func hasExport(scope *r.Module, name string) bool {
+	for {
+		part, tail, more := strings.Cut(name, "!")
+		x := scope.Exports[part]
+		if !more {
+			return x != nil
+		}
+		if x == nil || x.Instance == nil {
+			return false
+		}
+		scope, name = x.Instance.Module, tail
 	}
-	for _, mod := range m.Project.Modules {
-		if module(mod) == scope && (mod.LocalStandard[target.Name] == target || mod.Exports[target.Name] == target) {
-			return true
+}
+
+func matchesExport(m *model.Model, scope *r.Module, name string, ref r.Reference) bool {
+	var parents []*r.Symbol
+	for p := ref.Path; p != nil; p = p.Outer {
+		parents = append(parents, p.Namespace)
+	}
+	for i := len(parents) - 1; i >= 0; i-- {
+		part, tail, more := strings.Cut(name, "!")
+		x := scope.Exports[part]
+		if !more || x == nil || x != parents[i] || x.Instance == nil {
+			return false
+		}
+		scope, name = x.Instance.Module, tail
+	}
+	if ref.Target == nil || ref.Target.Name != name {
+		return false
+	}
+	if x := scope.Exports[name]; x != nil {
+		return x == ref.Target
+	}
+	if ref.Target.Module != nil {
+		return false
+	}
+	if scope.LocalStandard[name] == ref.Target {
+		return true
+	}
+	if scope == m.Project.Root && ref.Path == nil {
+		for _, mod := range m.Project.Modules {
+			if mod.Exports[name] == ref.Target {
+				return true
+			}
 		}
 	}
 	return false

@@ -36,10 +36,10 @@ func (c *compiler) prepareFunctions(m *r.Module) {
 		if x.Module != m || x.Context != nil || x.Arity != 0 || x.Level != r.Constant {
 			continue
 		}
-		if _, overridden := c.assignments[x]; overridden {
+		if c.assignments.Has(x) {
 			continue
 		}
-		f := node{m, x.ID, nil}
+		f := node{m, x.ID, nil, nil}
 		if x.Kind == s.Definition {
 			f = f.last()
 		}

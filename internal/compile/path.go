@@ -30,10 +30,10 @@ func (c *compiler) pathQuery(n node, phase mode, depth int) (int, bool) {
 			return 0, false
 		}
 		x := domain.first().ref().Target
-		if x == nil || x.Module == nil || x.Kind != s.Definition || x.Recursive || c.assignments[x].Target != nil {
+		if x == nil || x.Module == nil || x.Kind != s.Definition || x.Recursive || c.assignments.Has(x) {
 			return 0, false
 		}
-		filter = ungroup(node{x.Module, x.Module.Unit.Tree.Last(x.ID), domain.env})
+		filter = ungroup(node{x.Module, x.Module.Unit.Tree.Last(x.ID), domain.env, nil})
 		if filter.kind() != s.Filter || !c.sequenceCall(filter.first().last()) {
 			return 0, false
 		}
@@ -114,7 +114,7 @@ func (c *compiler) pathLength(n, b node) bool {
 		return false
 	}
 	op := n.first().ref().Target
-	return op != nil && op.Module == nil && op.Name == "Len" && c.assignments[op].Target == nil
+	return op != nil && op.Module == nil && op.Name == "Len" && !c.assignments.Has(op)
 }
 func pathIndex(n, b node) bool {
 	return n.kind() == s.Index && n.first().next().i == n.last().i && boundRef(n.first(), b)

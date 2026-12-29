@@ -36,32 +36,33 @@ type compiler struct {
 	slots        map[*r.Symbol]int
 	budget       int
 	literals     map[string]uint32
-	assignments  map[*r.Symbol]model.Assignment
+	assignments  *model.Overrides
 	bindings     map[key]binding
 	prior        int
 }
 
 type node struct {
-	m   *r.Module
-	i   s.ID
-	env *r.Instance
+	m        *r.Module
+	i        s.ID
+	env      *r.Instance
+	supplied *r.Reference
 }
 
 func (n node) tree() *s.Tree   { return n.m.Unit.Tree }
 func (n node) at() source.Span { return n.tree().At(n.i) }
 func (n node) kind() s.Kind    { return n.tree().Nodes[n.i].Kind }
 func (n node) name() string    { return n.tree().Name(n.i) }
-func (n node) first() node     { return node{n.m, n.tree().First(n.i), n.env} }
-func (n node) next() node      { return node{n.m, n.tree().Next(n.i), n.env} }
+func (n node) first() node     { return node{n.m, n.tree().First(n.i), n.env, nil} }
+func (n node) next() node      { return node{n.m, n.tree().Next(n.i), n.env, nil} }
 func (n node) unsupported(reason string) {
 	panic(n.at().Error("unsupported", "unsupported:%s", reason))
 }
 
 func root(x r.Expr) node {
 	if x.Env != nil && x.Env.Module == nil {
-		node{x.Module, x.ID, nil}.unsupported("invalid instance")
+		node{x.Module, x.ID, nil, nil}.unsupported("invalid instance")
 	}
-	return node{x.Module, x.ID, x.Env}
+	return node{x.Module, x.ID, x.Env, x.Supplier}
 }
 
 func (c *compiler) add(n node, i p.Instr) int {
@@ -201,6 +202,11 @@ func (c *compiler) resolvedAction(n node, phase mode, depth int) {
 	}
 	a := n.first()
 	switch n.kind() {
+	case s.Qualified:
+		if a := c.assignment(n, n.ref().Target); a != nil && a.To.Target != nil && a.From.Path.Arguments() != 0 {
+			c.scope(n, phase, depth, true)
+			return
+		}
 	case s.Call, s.Let:
 		if n.kind() == s.Let || a.ref().Target != nil && a.ref().Target.Module != nil {
 			c.scope(n, phase, depth, true)
@@ -471,14 +477,9 @@ func (c *compiler) build(m *model.Model) {
 	if m.Deadlock {
 		c.out.Deadlock = c.out.Checks[len(c.out.Checks)-1]
 	}
-	for _, a := range m.Assignments {
-		if a.Target == nil {
-			panic(&source.Error{Kind: "config-error", Message: "missing assignment target"})
-		}
-		if c.assignments == nil {
-			c.assignments = map[*r.Symbol]model.Assignment{}
-		}
-		c.assignments[a.Target] = a
+	c.assignments = m.Overrides
+	if c.assignments == nil && len(m.Assignments) > 0 {
+		panic(&source.Error{Kind: "config-error", Message: "missing override index"})
 	}
 	c.prepareFunctions(m.Project.Root)
 	if m.View != nil {
@@ -626,6 +627,9 @@ func (c *compiler) build(m *model.Model) {
 
 // Lower reports only expected compilation failures. Programmer errors propagate.
 func Lower(ctx context.Context, m *model.Model) (out *p.Program, err error) {
+	if m.Deferred != nil {
+		return nil, m.Deferred
+	}
 	defer func() {
 		if v := recover(); v != nil {
 			switch e := v.(type) {

@@ -17,10 +17,10 @@ func (c *compiler) symbolicCall(n node, depth int) bool {
 	}
 	op := c.operator(n.first())
 	x := op.symbol
-	if x.Module == nil || x.Kind != s.Definition || x.Recursive || op.captured != nil {
+	if op.literal != nil || x.Module == nil || x.Kind != s.Definition || x.Recursive || op.captured != nil {
 		return false
 	}
-	body := node{x.Module, x.Module.Unit.Tree.Last(x.ID), op.env}
+	body := node{x.Module, x.Module.Unit.Tree.Last(x.ID), op.env, nil}
 	return c.domainShape(body, depth+1).symbolic
 }
 

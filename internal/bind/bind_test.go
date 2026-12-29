@@ -1,6 +1,8 @@
 package bind
 
 import (
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/korya/gotla/internal/model"
@@ -23,7 +25,7 @@ func fixture() (*r.Project, *settings.Config) {
 func TestBindings(t *testing.T) {
 	p, c := fixture()
 	m, e := Model(t.Context(), p, c, false)
-	if e != nil || len(m.Checks) != 2 || !m.Deadlock || m.Assignments[0].Replacement != nil {
+	if e != nil || len(m.Checks) != 2 || !m.Deadlock || m.Assignments[0].To.Target != nil {
 		t.Fatal(e)
 	}
 	only := &settings.Config{File: c.File, Entries: c.Entries[3:]}
@@ -40,7 +42,7 @@ func TestBindings(t *testing.T) {
 	b.Entries[3].Value = "Replacement"
 	b.Entries[3].Override = true
 	m2, e := Model(t.Context(), p, b, true)
-	if e != nil || m2.Deadlock || m2.Assignments[0].Replacement != p.Root.Exports["Replacement"] || m.Assignments[0].Replacement != nil {
+	if e != nil || m2.Deadlock || m2.Assignments[0].To.Target != p.Root.Exports["Replacement"] || m.Assignments[0].To.Target != nil {
 		t.Fatal(e)
 	}
 	for _, edit := range []func(*settings.Config){
@@ -98,13 +100,74 @@ func TestFairBinding(t *testing.T) {
 	req := settings.Entry{Name: "All", At: f.At(0, 2)}
 	for _, behavior := range []bool{false, true} {
 		var out []model.Obligation
-		if err := split(nil, &out, expr, req, behavior, 0); err != nil || len(out) != 1 || out[0].Expr != expr || out[0].Kind != "quantified fairness" || out[0].Request.Name != "All" {
+		if err := split(&model.Model{}, &out, expr, req, behavior, 0); err != nil || len(out) != 1 || out[0].Expr != expr || out[0].Kind != "quantified fairness" || out[0].Request.Name != "All" {
 			t.Fatal(out, err)
 		}
 	}
 	t1.Nodes[1].Head = 1
 	var out []model.Obligation
-	if err := split(nil, &out, expr, req, true, 0); err == nil || len(out) > 0 {
+	if err := split(&model.Model{}, &out, expr, req, true, 0); err == nil || len(out) > 0 {
 		t.Fatal("existential accepted")
+	}
+}
+
+func TestScopedBinding(t *testing.T) {
+	p, c := fixture()
+	inner, _ := fixture()
+	for _, name := range []string{"I", "J"} {
+		p.Root.Exports[name] = &r.Symbol{Name: name, Module: p.Root, Instance: &r.Instance{Module: inner.Root}}
+	}
+	c.Entries = append(c.Entries, settings.Entry{Directive: "CONSTANT", Name: "I!P", Value: "J!Replacement", Override: true})
+	c.Entries[2].Name = "I!P"
+	first, e := Model(t.Context(), p, c, false)
+	if e != nil {
+		t.Fatal(e)
+	}
+	other := *c
+	other.Entries = slices.Clone(c.Entries[:4])
+	second, e := Model(t.Context(), p, &other, false)
+	if e != nil {
+		t.Fatal(e)
+	}
+	i, j := p.Root.Exports["I"], p.Root.Exports["J"]
+	if first.Obligations[0].Expr.Env != j.Instance || second.Obligations[0].Expr.Env != i.Instance ||
+		first.Overrides.Lookup(find(p.Root, "I!P")) == nil || second.Overrides.Lookup(find(p.Root, "I!P")) != nil || first.Overrides.Lookup(find(p.Root, "J!P")) != nil {
+		t.Fatal("replacement leaked between instances or models")
+	}
+}
+
+func TestTemporalOverrideBody(t *testing.T) {
+	p, c := fixture()
+	m := p.Root
+	m.Unit.Tree.Nodes[2].Kind = s.Ref
+	m.Refs = map[s.ID]r.Reference{2: {Target: m.Exports["A"]}}
+	m.Levels = []r.Level{0, r.Temporal, r.Temporal}
+	// The reference needs a temporal body even though the selected
+	// export now supplies only a value. Never expand the original.
+	c.Entries[2].Directive = "PROPERTY"
+	c.Entries = append(c.Entries, settings.Entry{Directive: "INVARIANT", Name: "deadlock"})
+	m.Exports["deadlock"] = m.Exports["P"]
+	bound, e := Model(t.Context(), p, c, false)
+	if e != nil || bound.Deferred == nil || bound.Deferred.Kind != "unsupported" || bound.Deferred.Property != "P" || len(bound.Obligations) != 1 || !slices.Equal(bound.Checks, []string{"P", "deadlock", "@deadlock"}) {
+		t.Fatal(e, bound)
+	}
+}
+
+func BenchmarkBindInstances(b *testing.B) {
+	p, c := fixture()
+	inner, _ := fixture()
+	middle, _ := fixture()
+	middle.Root.Exports["J"] = &r.Symbol{Module: middle.Root, Instance: &r.Instance{Module: inner.Root}}
+	for i := 0; i < 128; i++ {
+		name := "I" + strconv.Itoa(i)
+		p.Root.Exports[name] = &r.Symbol{Name: name, Module: p.Root, Instance: &r.Instance{Module: middle.Root}}
+		c.Entries = append(c.Entries, settings.Entry{Directive: "CONSTANT", Name: name + "!J!P", Value: "Replacement", Override: true})
+	}
+	c.Entries[2].Name = "I63!J!P"
+	for b.Loop() {
+		m, e := Model(b.Context(), p, c, false)
+		if e != nil || len(m.Assignments) != 129 || m.Obligations[0].Expr.Module != p.Root {
+			b.Fatal(e)
+		}
 	}
 }

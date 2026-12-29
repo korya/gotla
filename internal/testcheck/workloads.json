@@ -122,11 +122,15 @@
   },
   "internal/resolve": {
     "Tests": ["TestResolve","TestRecursiveSignature","TestLocalInstanceIdentity","TestLambdaScope","TestInstanceArguments"],
-    "Benchmarks": {"BenchmarkRecursiveSignature":"Resolve a recursive call with an operator parameter","BenchmarkInstanceArguments":"Resolve two uses of a parameterized module instance","BenchmarkResolve":"Resolve two uses of a state variable in a prepared action"}
+    "Benchmarks": {"BenchmarkRecursiveSignature":"Resolve a recursive call with an operator parameter","BenchmarkResolveInstances":"Resolve 128 sibling paths with two qualifiers","BenchmarkInstanceArguments":"Resolve two uses of a parameterized module instance","BenchmarkResolve":"Resolve two uses of a state variable in a prepared action"}
+  },
+  "internal/model": {
+    "Tests": ["TestOverrideSelection","TestImportedOverrides"],
+    "Benchmarks": {"BenchmarkOverrideLookup":"Select root and module settings through 128 sibling paths of depth 17"}
   },
   "internal/bind": {
-    "Tests": ["TestFairBinding","TestBindings","TestReplacementOrder"],
-    "Benchmarks": {"BenchmarkBind":"Bind two behavior operators, an invariant and a constant"}
+    "Tests": ["TestFairBinding","TestBindings","TestReplacementOrder","TestScopedBinding","TestTemporalOverrideBody"],
+    "Benchmarks": {"BenchmarkBindInstances":"Bind a nested property with 128 sibling overrides","BenchmarkBind":"Bind two behavior operators, an invariant and a constant"}
   },
   "internal/result": {
     "Tests": ["TestBudget"],
@@ -150,7 +154,7 @@
       "BenchmarkRetainSets":"Intern 4096 distinct sets with shared members","BenchmarkUnion":"Merge two sorted sets of 24 integers with eight common elements","BenchmarkTupleCompare":"Compare a retained tuple and a temporary tuple differing at the last integer","BenchmarkCollections":"Build a set and tuple and select a member","BenchmarkHashEqual":"Hash and compare four tagged scalar slots"}
   },
   "internal/compile": {
-    "Tests": ["TestAssignmentTails","TestFiniteProof","TestFunctionProof","TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestRecursiveLower","TestSequenceLower","TestStringDomain","TestFairTemplates","TestResponseLower","TestTemporalLower","TestFullNext","TestSubstitutions","TestInstructionGrowth"],
+    "Tests": ["TestAssignmentTails","TestFiniteProof","TestFunctionProof","TestLower","TestInitialConjuncts","TestActionArgument","TestConditionalSymmetry","TestLambdaLower","TestRecursiveLower","TestSequenceLower","TestStringDomain","TestFairTemplates","TestResponseLower","TestTemporalLower","TestFullNext","TestSubstitutions","TestDeferredOverride","TestInstructionGrowth"],
     "Benchmarks": {"BenchmarkAssignmentTails":"Check assignment coverage after 128 guards","BenchmarkFiniteProof":"Recognize a two-field sum through closed aliases",
       "BenchmarkActionArgument":"Lower a wrapped assignment as a successor action",
       "BenchmarkStringDomain":"Lower membership in STRING","BenchmarkSequenceLower":"Lower SelectSeq with a unary lambda predicate",
@@ -160,7 +164,7 @@
       "BenchmarkFairLower/1":"Lower two clauses over 1 participants",
       "BenchmarkFairLower/8":"Lower two clauses over 8 participants",
       "BenchmarkFairLower/65":"Lower two clauses over 65 participants",
-      "BenchmarkInstructionGrowth":"Emit 31000 aligned instructions and locations","BenchmarkSubstitutions":"Resolve two nested substitutions and both constraint roles","BenchmarkTemporalLower":"Lower two temporal goals under weak fairness","BenchmarkLower":"Lower two assignment expressions into six instructions"}
+      "BenchmarkInstructionGrowth":"Emit 31000 aligned instructions and locations","BenchmarkLowerInstances":"Lower a constraint under one of 128 nested overrides","BenchmarkSubstitutions":"Resolve two nested substitutions and both constraint roles","BenchmarkTemporalLower":"Lower two temporal goals under weak fairness","BenchmarkLower":"Lower two assignment expressions into six instructions"}
   },
   "internal/optimize": {
     "Tests": ["TestConstantLookup","TestQuantifiedActions","TestIdentityPlan","TestProjectionPlanning","TestGenerationPlan","TestSubsetGuards","TestActionTables","TestScalarActions","TestThreadJumps","TestInvariantMemoPlan","TestInvariantClauses","TestAnalysis","TestRecursivePlan","TestFunctions","TestCalls","TestAnalysisLimits","TestStructuralKeys","TestCallDependencies","TestFilterPaths","TestRelationFilterPaths","TestDispatchPaths","TestPowerDependencies","TestChoiceReuse","TestSelectDependencies","TestObjectDependencies","TestIndexedDependencies","TestGuardDependencies"],

@@ -3,6 +3,7 @@ package compile
 import (
 	p "github.com/korya/gotla/internal/program"
 	r "github.com/korya/gotla/internal/resolved"
+	"github.com/korya/gotla/internal/settings"
 	s "github.com/korya/gotla/internal/syntax"
 	"github.com/korya/gotla/internal/value"
 )
@@ -10,12 +11,15 @@ import (
 // Operator arguments are compile-time substitutions. Only the expressions
 // that supply their value arguments need runtime slots.
 type operator struct {
+	prefix   []node
+	literal  *settings.Literal
 	symbol   *r.Symbol
 	env      *r.Instance
 	captured map[key]binding
 }
 
 func (c *compiler) operator(op node) operator {
+	var prefix []node
 	x := op.ref().Target
 	env := r.Compose(op.ref().Env, op.env)
 	for hops := 0; ; hops++ {
@@ -28,8 +32,37 @@ func (c *compiler) operator(op node) operator {
 		if b := c.bindings[key{x.Module, x.ID}]; b.operator != nil {
 			return *b.operator
 		}
-		if target := c.assignments[x].Replacement; target != nil && !c.originalDefinition(op, x) {
-			x, env = target, target.Context
+		if a := c.assignment(op, x); a != nil {
+			if a.Setting.Literal != nil {
+				return operator{symbol: x, literal: a.Setting.Literal}
+			}
+			if count := a.From.Path.Arguments(); count != 0 {
+				prefix = make([]node, count)
+				// The path is inside out. Fill backwards by namespace, preserving
+				// argument order within each application.
+				for q := op.ref().Path; q != nil; q = q.Outer {
+					if q.Namespace.Arity == 0 {
+						continue
+					}
+					if q.Call == 0 {
+						op.unsupported("missing instance arguments")
+					}
+					at := q.Outer.Arguments()
+					call := node{m: op.m, i: q.Call, env: op.env}
+					for v := call.first().next(); v.i != 0; v = v.next() {
+						if at >= q.Arguments() || q.Namespace.Formals[at-q.Outer.Arguments()].Arity != 0 {
+							v.unsupported("instance operator argument")
+						}
+						prefix[at] = v
+						at++
+					}
+					if at != q.Arguments() {
+						op.unsupported("missing instance arguments")
+					}
+				}
+			}
+			x, env = a.To.Target, a.To.Env
+			op = node{m: x.Module, i: x.ID, supplied: &a.To}
 			continue
 		}
 		if env == nil || (x.Kind != s.Constant && x.Kind != s.Parameter) {
@@ -44,7 +77,7 @@ func (c *compiler) operator(op node) operator {
 		op = arg
 		env = r.Compose(arg.ref().Env, arg.env)
 	}
-	return operator{symbol: x, env: env}
+	return operator{symbol: x, env: env, prefix: prefix}
 }
 
 // Invoking a built-in through an operator argument has the same domain
@@ -102,6 +135,9 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 		// TLC 2.19 can invoke a named definition or a lambda here, but not
 		// a bare standard operator. An empty sequence never invokes it.
 		pred := c.operator(n.last())
+		if pred.literal != nil || len(pred.prefix) != 0 {
+			n.unsupported("configured SelectSeq predicate")
+		}
 		ins := p.Instr{Op: p.SelectSeq, A: seq, B: -1}
 		if pred.symbol.Module != nil {
 			slot := c.local()
@@ -152,7 +188,7 @@ func (c *compiler) configField(call node, field string, depth int) (int, bool) {
 		return 0, false
 	}
 	x := call.first().ref().Target
-	if x == nil || x.Module != nil || x.Name != "TLCGet" || c.assignments[x].Target != nil {
+	if x == nil || x.Module != nil || x.Name != "TLCGet" || c.assignments.Has(x) {
 		return 0, false
 	}
 	key := c.resolve(call.last(), depth+1)

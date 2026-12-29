@@ -180,7 +180,8 @@ func nestedModel() *model.Model {
 	env := &r.Instance{Module: mod, Bindings: map[*r.Symbol]r.Expr{a: asExpr(b)}, Parent: &r.Instance{Module: mod, Bindings: map[*r.Symbol]r.Expr{b: asExpr(k)}}}
 	tree.Nodes[4] = tree.Nodes[a.ID]
 	mod.Refs[4] = r.Reference{Target: a, Env: env}
-	m.Assignments = []model.Assignment{{Target: k, Setting: settings.Entry{Literal: &settings.Literal{Text: "3"}}}}
+	m.Assignments = []model.Assignment{{From: r.Reference{Target: k}, Setting: settings.Entry{Literal: &settings.Literal{Text: "3"}}}}
+	m.Overrides, _ = model.Index(m.Assignments)
 	m.Constraints = []model.Obligation{{Kind: "CONSTRAINT", Expr: m.Behavior[0].Expr}, {Kind: "ACTION_CONSTRAINT", Expr: m.Behavior[1].Expr}}
 	return m
 }
@@ -582,6 +583,41 @@ func BenchmarkStringDomain(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		if _, err := Lower(b.Context(), m); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func TestDeferredOverride(t *testing.T) {
+	diag := &source.Error{Kind: "unsupported", Message: "unsupported:temporal override body"}
+	// No source tree is available. Accessing one would panic.
+	if out, err := Lower(t.Context(), &model.Model{Deferred: diag}); out != nil || err != diag {
+		t.Fatal(out, err)
+	}
+}
+
+func BenchmarkLowerInstances(b *testing.B) {
+	m := nestedModel()
+	mod := m.Project.Root
+	ref := mod.Refs[4]
+	ns := &r.Symbol{Module: mod}
+	m.Assignments = nil
+	for i := 0; i < 128; i++ {
+		path := ref.Path.Qualify(&r.Symbol{Module: mod}, 0).Qualify(ns, 0)
+		target := r.Reference{Target: ref.Target, Path: path}
+		m.Assignments = append(m.Assignments, model.Assignment{From: target, Setting: settings.Entry{Literal: &settings.Literal{Text: "3"}}})
+		if i == 63 {
+			mod.Refs[4] = target
+		}
+	}
+	var e *source.Error
+	m.Overrides, e = model.Index(m.Assignments)
+	if e != nil {
+		b.Fatal(e)
+	}
+	for b.Loop() {
+		code, err := Lower(b.Context(), m)
+		if err != nil || code.Code[code.Code[code.Constraints[0].Expr].B].Value != 12 {
 			b.Fatal(err)
 		}
 	}

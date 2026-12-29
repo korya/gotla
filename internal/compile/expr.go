@@ -125,8 +125,7 @@ func (c *compiler) infiniteDomain(n node) bool {
 	if x == nil || x.Module != nil || x.Name != "Nat" && x.Name != "Int" {
 		return false
 	}
-	_, assigned := c.assignments[x]
-	return !assigned
+	return !c.assignments.Has(x)
 }
 
 // Lower finiteness in the scope of the inspected expression. Infinite
@@ -219,8 +218,13 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			}
 			return c.add(n, ins)
 		}
-		if a, ok := c.assignments[x]; ok && a.Setting.Literal != nil {
-			return c.literal(n, *a.Setting.Literal)
+		if a := c.assignment(n, x); a != nil {
+			if a.Setting.Literal != nil {
+				return c.literal(n, *a.Setting.Literal)
+			}
+			if a.From.Path.Arguments() != 0 {
+				return c.scope(n, phase, depth, false)
+			}
 		}
 		if x.Module == nil && x.Name == "EmptyBag" {
 			c.out.Composite = true
@@ -256,7 +260,7 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 		if x == nil {
 			n.unsupported("unresolved call")
 		}
-		if x.Module != nil || c.assignments[x].Replacement != nil {
+		if x.Module != nil || c.assignments.Has(x) {
 			return c.scope(n, phase, depth, false)
 		}
 		return c.builtin(n, x, phase, depth)
