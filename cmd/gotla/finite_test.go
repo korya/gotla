@@ -14,6 +14,7 @@ import (
 
 	"github.com/korya/gotla/internal/app/check"
 	"github.com/korya/gotla/internal/app/project"
+	"github.com/korya/gotla/internal/cli"
 	"github.com/korya/gotla/internal/eval"
 	"github.com/korya/gotla/internal/model"
 	"github.com/korya/gotla/internal/optimize"
@@ -21,6 +22,8 @@ import (
 	"github.com/korya/gotla/internal/report"
 	"github.com/korya/gotla/internal/result"
 	"github.com/korya/gotla/internal/source"
+	"github.com/korya/gotla/internal/state"
+	"github.com/korya/gotla/internal/value"
 )
 
 type observation struct {
@@ -33,15 +36,19 @@ Init == x = 0
 Next == x' = (x+1) % 3
 `
 
-// Run both workers through the application's diagnostic and event handling.
-func compareWorkers(t *testing.T, code *program.Program, limit uint32, out string) {
-	t.Helper()
-	op := check.Operations{
+func preparedCheck(code *program.Program) check.Operations {
+	return check.Operations{
 		Bind: func(context.Context, project.Request) (project.Prepared, *source.Error) {
 			return project.Prepared{Model: &model.Model{}}, nil
 		},
 		Lower: func(context.Context, *model.Model) (*program.Program, error) { return code, nil },
 	}
+}
+
+// Run both workers through the application's diagnostic and event handling.
+func compareWorkers(t *testing.T, code *program.Program, limit uint32, out string) {
+	t.Helper()
+	op := preparedCheck(code)
 	for _, run := range []func(context.Context, *program.Program, uint32) (result.Result, error){
 		func(ctx context.Context, p *program.Program, n uint32) (result.Result, error) {
 			return execute(ctx, p, n, eval.New(p), nil)
@@ -55,6 +62,48 @@ func compareWorkers(t *testing.T, code *program.Program, limit uint32, out strin
 		if err := report.Write(&buf, r, true); err != nil || buf.String() != out {
 			t.Fatalf("prepared run differs: %v %.512s %.512s", err, buf.String(), out)
 		}
+	}
+}
+
+// These two scalar arguments collide in the primary cache. At k=4
+// the resident must survive. At k=256 the second key needs overflow.
+const collisionWalk = `VARIABLE x
+Init == x=0
+Next == x'=(x+1)%4
+RECURSIVE Cost(_), Walk(_,_)
+Cost(z) == IF z=0 \/ z>10 THEN 0 ELSE 1+Cost(z-1)
+Walk(k,u) == IF k=0 THEN x<2 ELSE (Cost(u)>=0 /\ Walk(k-1,IF k=256 THEN 345 ELSE 4))
+Check == Walk(256,4)`
+
+func checkCollisionCancellation(t *testing.T, code *program.Program) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	op := preparedCheck(code)
+	printed := 0
+	op.Explore = func(ctx context.Context, p *program.Program, _ uint32) (result.Result, error) {
+		plan, err := optimize.Analyze(ctx, p)
+		if err != nil {
+			return result.Result{}, err
+		}
+		w := eval.NewPlanned(plan)
+		w.Context = ctx
+		w.Print = func(x value.Word) error {
+			if x != value.Int(250) {
+				t.Fatal("unexpected frame", x)
+			}
+			printed++
+			cancel()
+			return nil
+		}
+		_, err = w.Predicate(p.Invariants[0].Expr, state.View{value.Int(0)})
+		return result.Result{}, err
+	}
+	command := cli.CLI{Check: op.Run, Write: report.Write}
+	var out, diag bytes.Buffer
+	exit := command.Run(ctx, []string{"check", "Probe.tla", "--json"}, &out, &diag)
+	var got observation
+	if printed != 1 || exit != 2 || diag.Len() != 0 || json.Unmarshal(out.Bytes(), &got) != nil || got.Outcome != "incomplete" || got.Cause != "cancelled" || got.Trace != nil {
+		t.Fatalf("prints %d, exit %d, %s %s", printed, exit, out.String(), diag.String())
 	}
 }
 
@@ -116,6 +165,31 @@ func TestFiniteCLI(t *testing.T) {
 		}
 		return got
 	}
+	t.Run("recursive collisions", func(t *testing.T) {
+		for _, tc := range []struct{ name, condition string }{
+			{"preserve primary", "k=4"}, {"reuse overflow", "k=256"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				src := strings.Replace(collisionWalk, "k=256", tc.condition, 1)
+				c := project(t, src, "INVARIANT Check")
+				out, diag := run(t, c, 1, "--json")
+				var got observation
+				if diag != "" || json.Unmarshal([]byte(out), &got) != nil || got.Outcome != "violation" || got.Kind != "invariant" || got.Property != "Check" || got.Trace == nil || len(got.Trace.States) != 3 {
+					t.Fatal(out, diag)
+				}
+				for i, s := range got.Trace.States {
+					if s["x"] != strconv.Itoa(i) {
+						t.Fatal(out)
+					}
+				}
+			})
+		}
+		t.Run("cancel after repeated hits", func(t *testing.T) {
+			src := strings.Replace(collisionWalk, "Cost(u)>=0", `Cost(u)>=0 /\ (k#250 \/ PrintT(k))`, 1)
+			c := project(t, src, "INVARIANT Check")
+			checkCollisionCancellation(t, compileModel(t, c.path("Probe.tla"), c.path("Probe.cfg")))
+		})
+	})
 	// Avoid compareWorkers only at the depth boundary. The plain worker
 	// exhausts its frames computing Cost again, even on the passing model.
 	t.Run("recursive limit", func(t *testing.T) {

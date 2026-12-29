@@ -2,6 +2,8 @@
 
 A recursive walk can ask the same helper the same question hundreds of times. Give each worker a separate table for those answers so recursive calls cannot crowd out ordinary calls. The approved change narrows the recursive bypass in [the cache rules](../architecture.md).
 
+The [overflow cache](recursive-overflow.md) supersedes the original collision rule in step 4. The measurements below describe the original implementation.
+
 ## Approach summary
 
 The optimizer identifies constant calls whose bodies depend only on arguments and fixed inputs. The baseline evaluator bypassed those plans inside recursion. Allow one exception when a planned unary call can supply its scalar argument without evaluating anything. Match the exact instruction and tagged argument across positive depths within one worker. The instruction fixes the body and bindings, and the argument supplies the only varying input.

@@ -22,6 +22,7 @@ type callKey struct {
 }
 
 const maxCalls = 2048
+const maxCallWords = 12
 
 // Do not promote an unbounded graph of temporary values into the pool.
 // Cap each entry at twelve scalar words, excluding the fixed-size key.
@@ -30,7 +31,7 @@ func (w *Worker) cacheable(x value.Word) bool {
 		return true
 	}
 	items := w.Pool.Items(x)
-	if len(items) > 12 {
+	if len(items) > maxCallWords {
 		return false
 	}
 	for _, v := range items {
@@ -106,7 +107,7 @@ func (w *Worker) recursiveCall(id int, i p.Instr, from state.View) value.Word {
 		return slot.out
 	}
 	if slot.def != 0 {
-		return w.scope(i, from)
+		return w.overflowCall(site, x, i, from)
 	}
 	return w.fillCall(slot, site, x, i, from)
 }

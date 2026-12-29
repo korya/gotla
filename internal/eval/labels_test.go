@@ -269,10 +269,22 @@ func TestLabelOptimizedReads(t *testing.T) {
 }
 
 func TestRecursiveLabelReads(t *testing.T) {
+	t.Run("primary", func(t *testing.T) { testRecursiveLabelReads(t, false) })
+	t.Run("overflow", func(t *testing.T) { testRecursiveLabelReads(t, true) })
+}
+
+func testRecursiveLabelReads(t *testing.T, overflow bool) {
 	plan := nestedPlan()
 	plan.Program.Variables = []string{"x", "y"}
 	w := NewPlanned(plan)
 	w.depth = 2
+	if overflow {
+		w.exec.recursive = new(memoTable)
+		for _, arg := range []value.Word{value.True, value.False} {
+			slot, _ := w.exec.recursive.slot(3, arg)
+			*slot = memoEntry{def: 99}
+		}
+	}
 	row := state.View{value.True, value.True}
 	w.get(2, row)
 	clear(w.saved)
