@@ -1,8 +1,10 @@
 # gotla
 
-gotla is a TLA+ model checker written in Go. It runs as a single executable without Java or Docker. Give it a `.tla` module and a TLC `.cfg` file to check a finite model for invariant violations, deadlocks and progress failures.
+**gotla is a fast, native TLA+ model checker written in Go.** Run many existing TLA+ specifications and TLC configurations unchanged, without Java or Docker.
 
-When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it identifies where the loop starts. If you opt into [checking a projected model](#check-liveness-with-view), the loop may repeat only in that view.
+Check finite models for safety violations, deadlocks and liveness failures under weak or strong fairness assumptions. The same executable lets you [inspect counterexamples](#read-a-counterexample), [format TLA+](#format-a-module) and [translate PlusCal](#translate-pluscal).
+
+**Moving from TLC?** Review the [supported features](#tlc-compatibility) and update your CI scripts to use [gotla’s commands and exit codes](#use-gotla-in-ci).
 
 [Download the latest release](https://github.com/korya/gotla/releases/latest) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
 
@@ -187,9 +189,9 @@ See the [CLI contract](docs/acceptance.md#provisional-cli-contract) for result f
 
 ## TLC compatibility
 
-gotla can run many existing TLC models unchanged. It supports a subset of TLA+ and uses its own command line. Check your model with both tools before replacing TLC in CI.
+gotla supports a subset of TLA+ and uses its own flags, output formats and exit codes. Before switching CI, run both tools on the same `.tla` and `.cfg` files. Compare the properties checked and their verdicts. Treat an incomplete run (exit 2) as unresolved.
 
-The development build supports [string operations](docs/development.md#sequences-and-functions) in models, including `"id" \o ToString(x)`.
+gotla supports [string operations](docs/development.md#sequences-and-functions) in models, including `"id" \o ToString(x)`.
 Try `bin/gotla check testdata/models/TextCycle.tla` to see three states built from strings.
 
 ### Supported features
