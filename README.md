@@ -210,7 +210,7 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-**Development build · [score-v1](docs/compatibility.md)** matched **340/353** targeted TLC verdicts (**96.32%**). Gotla missed **4 violations**. TLC gave no verdict on 93 additional inputs. See the [configured predicate results](experiments/milestone-6.5/configured-predicates.md#implementation-results).
+**Development build · [score-v1](docs/compatibility.md)** matched **340/353** targeted TLC verdicts (**96.32%**). Gotla missed **4 violations**. TLC gave no verdict on 93 additional inputs. See the [comparison in PR #98](https://github.com/korya/gotla/pull/98) and the [configured predicate results](experiments/milestone-6.5/configured-predicates.md#implementation-results).
 
 If you used v0.7.0 or earlier with [configured predicates](docs/development.md#configured-predicates), [INSTANCE overrides](docs/development.md#instance-overrides) or [tuple and string comparisons](docs/development.md#comparing-tuples-and-strings), rerun the checks with the development build. Earlier versions could miss violations or report spurious failures.
 
