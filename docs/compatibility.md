@@ -97,7 +97,7 @@ Each invocation gets a fresh directory, one worker, a 1,000-state limit and a 20
 - A violation requires exit 1, the expected kind and failing check, and one step per trace state. Temporal failures require a loop index.
 - The script checks trace structure. Independent replay checks whether the transitions and loops are legal. See [TLA-002](product.md#tla-002-property-verdicts-and-counterexamples) and the [public survey](development.md#survey-tlc-compatibility).
 
-The audit includes multiple variations of [instances](https://github.com/korya/gotla/issues/91), [constraints](https://github.com/korya/gotla/issues/92), [membership](https://github.com/korya/gotla/issues/93) and [rendering](https://github.com/korya/gotla/issues/94). Its percentage describes this corpus alone. Report real project coverage, printed values, diagnostic equivalence and workflow compatibility separately.
+The audit includes multiple variations of [instances](https://github.com/korya/gotla/issues/91), [constraints](https://github.com/korya/gotla/issues/92), [membership](https://github.com/korya/gotla/issues/93) and [rendering](https://github.com/korya/gotla/issues/94). The [scoped override results](../experiments/milestone-6.5/instance-overrides.md#implementation-results) cover the instance fixes in both suites. The percentage describes this corpus alone. Report real project coverage, printed values, diagnostic equivalence and workflow compatibility separately.
 
 Malformed output earns no credit. An invalid pass claim triggers a warning. The JSON field `evidence_error` records invalid evidence even on unscored cases. Only TLC determines whether a fixture enters the denominator.
 

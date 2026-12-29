@@ -183,6 +183,10 @@ Use precedence ranges and associativity for infix operators. Track the starting 
 
 **Binding.** An explicit configuration takes priority over a matching file beside the root module. Bind constants, model values, overrides, constraints, and named properties.
 
+The [override index](../internal/model/overrides.go) belongs to one bound model. Resolution records a lexical path and a separate environment for each qualified use. Binding builds an immutable index from configured paths before selecting any obligations. For `I!J!F`, lookup starts at `F`, then follows `J` and `I`. An outer module setting can supersede an inner match. A root setting wins only on a complete path match. The binder retains ordered assignments for independent verification.
+
+Binding and compilation share this selection rule. A replacement uses its own environment and receives the caller’s actual arguments. Shortcuts that cannot prove the same selection use ordinary lowering. A deferred diagnostic stops lowering before exploration and preserves the names of pending checks. The runtime holds no configuration index. See the [scope and argument examples](milestones/instance-overrides.md#selection-examples).
+
 The binder records applicable `ASSUME` clauses. The check operation uses the evaluator to test them after substitution and before exploration. Report a failed assumption with its source. Accept `INIT` with `NEXT` or decompose a supported `SPECIFICATION` into initial conditions, actions, allowed stuttering, and temporal assumptions.
 
 A single requested property can produce several obligations. Keep its configured name and source span on each component. Distinguish initial predicates, state invariants, action checks, and temporal obligations. Configure deadlock checking separately.

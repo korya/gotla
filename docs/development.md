@@ -188,8 +188,6 @@ TLC's `Assert(condition, message)` evaluates both arguments, even on success. A 
 
 A variable-free module can omit behavior directives. In this case `check` evaluates assumptions and configured constant invariants and properties, then reports zero states. A variable or a partial `INIT`/`NEXT` pair still requires a complete behavior. Empty configuration lists and unused unqualified literal assignments are allowed. Unknown replacement operators and missing constant assignments are errors.
 
-Each use of a parameterized instance such as `P(graph)!Reachable` binds its own arguments. A qualified name in a named instance can call the original operator from a configuration replacement. An override targeted to the defining module also applies through the instance. Repeated parameter-free local imports of the same declaration share its identity. A module imported through `EXTENDS` contributes its assumptions. As in TLC, `INSTANCE` supplies definitions without automatically checking the imported assumptions. To check a named assumption explicitly, refer to it from the calling module.
-
 For variable-free checks, `RandomElement(S)` samples from a nonempty finite set that fits the collection limits. A pass covers the selected inputs only. The text output and JSON `message` identify sampled runs. An empty set is an evaluation error. Stateful checks that need a draw return incomplete.
 
 The parser accepts proof-local `DEFINE`, `TAKE` and `PICK` steps and preserves subexpression selectors. The resolver checks the names in these proofs. During execution `Inv!2` can select the second item of a bulleted list, and `T!:` can select the statement of a named theorem without local assumptions. Other executable selectors produce an incomplete result. The checker can evaluate recursive `LET` definitions and binary definitions of `**` and `\preceq`.
@@ -231,6 +229,26 @@ Selected == Find(1..3, LAMBDA n : n = x)
 ```
 
 The parameter `n` belongs to the lambda. It can read the state variable `x` at each call. Declare a two-argument parameter as `P(_, _)` and pass `LAMBDA a, b : a = b`. An operator argument may also be a named definition or a forwarded parameter. A lambda cannot serve as a standalone value or use a bounded parameter list.
+
+### INSTANCE overrides
+
+Suppose Support defines `F == FALSE` and `Use == F`. Import it under `I` and `J`. The following settings have different effects.
+
+| Setting in the configuration | `I!F` | `J!F` | `I!Use` |
+| --- | --- | --- | --- |
+| `CONSTANT I!F = TRUE` | TRUE | FALSE | FALSE |
+| `CONSTANT F = [Support] TRUE` | TRUE | TRUE | TRUE |
+| Both `I!F = FALSE` and `F = [Support] TRUE` | FALSE | TRUE | TRUE |
+
+The exact export wins regardless of configuration order. A helper resolves its own references where it was defined. A parameter-free anonymous import shares the original declaration. An anonymous import with substitutions has a distinct export. See the [nested examples](milestones/instance-overrides.md#selection-examples).
+
+Each use of `I(k)!G(v)` binds its own arguments. With `I!G <- Replacement`, the replacement takes `k` followed by `v`. A configured literal skips unused arguments. A replacement can call the original through another named instance. Missing arguments in configuration names, incompatible signatures and cycles are configuration errors.
+
+For a property shared with TLC, define `Check == I!Goal` and set `PROPERTY Check`. Gotla also accepts `PROPERTY I!Goal` directly. TLC 2.19 rejected that directive in the [comparison](../experiments/milestone-6.5/instance-overrides.md#implementation-results).
+
+Gotla stops incomplete if an operator replacement would receive excess parent arguments, a configured callback requires partial application, a literal supplies the predicate of `SelectSeq`, or competing re-exports leave the applicable setting ambiguous. Keep [direct constant constraints](https://github.com/korya/gotla/issues/92) separate from overrides inside a constraint body.
+
+A module imported through `EXTENDS` contributes its assumptions. As in TLC, `INSTANCE` supplies definitions without automatically checking the imported assumptions. To check a named assumption explicitly, refer to it from the calling module.
 
 ### Recursive operators with operator parameters
 
