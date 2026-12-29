@@ -33,20 +33,21 @@ type bindings struct {
 	argumentSaves   uint64 // shared with ENABLED probes that can force lazy arguments
 }
 type Worker struct {
-	firstBind  int // instruction that assigned slot zero in the current row
-	reads      uint8
-	stages     map[int]*Worker
-	registers  map[int64]value.Word
-	stats      *runStats
-	postSaved  []int // assignment depth plus one, zero when uncached
-	postValues []value.Word
-	probe      *Worker
-	fair       *changeProbe
-	reduce     bool
-	probing    bool
-	enabling   bool
-	untilPoll  uint8
-	exec       *execution
+	boundShapes []*p.Shape // origin of the first live assignment in this frame
+	firstBind   int        // instruction that assigned slot zero in the current row
+	reads       uint8
+	stages      map[int]*Worker
+	registers   map[int64]value.Word
+	stats       *runStats
+	postSaved   []int // assignment depth plus one, zero when uncached
+	postValues  []value.Word
+	probe       *Worker
+	fair        *changeProbe
+	reduce      bool
+	probing     bool
+	enabling    bool
+	untilPoll   uint8
+	exec        *execution
 	*bindings
 	post      bool
 	Context   context.Context
@@ -65,6 +66,9 @@ type Worker struct {
 func New(code *p.Program) *Worker {
 	n := len(code.Variables)
 	w := &Worker{code: code, Context: context.Background(), row: make(state.View, n), set: make([]bool, n), undo: make([]int, 0, n)}
+	if code.Comparisons != nil {
+		w.boundShapes = make([]*p.Shape, n)
+	}
 	if code.Fixed > 0 || code.Locals > 0 || len(code.Frames) > 0 {
 		w.bindings = &bindings{}
 	}
@@ -128,6 +132,9 @@ again:
 	case p.Contains:
 		if i.Value != 0 && w.exec != nil && w.exec.plan.DirectSets {
 			x, err := w.expr(i.A, from)
+			if err == nil && w.code.Mixed(id) && value.KindOf(x) == value.Mapping {
+				return value.Bool(w.testMember(id, x, w.origin(i.A), i.B, from)), nil
+			}
 			return value.Bool(i.Value&(1<<x) != 0), err
 		}
 	case p.Record, p.Function, p.IndexCall, p.Choose, p.Filter:
@@ -240,6 +247,9 @@ again:
 		return 0, err
 	}
 	if i.Op == p.Equal {
+		if w.code.Mixed(id) {
+			return value.Bool(w.compare(id, x, y)), nil
+		}
 		if !compatible(x, y) {
 			return 0, w.fail(id, "incompatible equality operands")
 		}
@@ -352,6 +362,18 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			}
 			goto resume
 		case p.Each:
+			if w.boundShapes != nil {
+				if slot := w.code.Comparisons.Flow[pc-1].Membership - 1; slot >= 0 && w.set[slot] {
+					domain := w.code.Bounds[i.A].Domain
+					if p.MayCompare(w.boundShapes[slot], w.origin(domain).Member()) {
+						if !w.testMember(domain, w.row[slot], w.boundShapes[slot], domain, from) {
+							goto resume
+						}
+						pc++ // skip the paired Bind
+						continue
+					}
+				}
+			}
 			if w.reduce && !w.post && !w.enabling && action != state.Initial {
 				if bind := w.exec.plan.Witnesses[pc-1]; bind != 0 {
 					if err := w.quantifiedAction(w.code.Bounds[i.A], pc, bind, action, from, emit); err != nil {
@@ -421,6 +443,9 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 			// still check equality and enabledness still tracks reads.
 			if x := w.code.Code[i.B]; x.Op == p.Current && from != nil && !w.post && !w.enabling && !w.set[i.A] {
 				w.row[i.A] = w.current(from, x.A)
+				if w.boundShapes != nil {
+					w.boundShapes[i.A] = w.origin(i.B)
+				}
 				w.set[i.A] = true
 				w.undo = append(w.undo, i.A)
 				continue
@@ -430,6 +455,18 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 				return err
 			}
 			if w.set[i.A] {
+				if w.boundShapes != nil && p.MayCompare(w.boundShapes[i.A], w.origin(i.B)) {
+					x, y := w.row[i.A], v
+					l, r := w.boundShapes[i.A], w.origin(i.B)
+					if !w.enabling && w.code.Comparisons.Flow[pc-1].Unchanged {
+						x, y = y, x
+						l, r = r, l
+					}
+					if !w.directional(i.B, x, y, l, r, 0) {
+						goto resume
+					}
+					continue
+				}
 				if !compatible(w.row[i.A], v) {
 					return w.fail(i.B, "incompatible assignment")
 				}
@@ -440,6 +477,9 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 				w.undo = append(w.undo, i.A)
 				w.set[i.A] = true
 				w.row[i.A] = v
+				if w.boundShapes != nil {
+					w.boundShapes[i.A] = w.origin(i.B)
+				}
 			}
 		case p.Guard:
 			ok, err := w.test(i.B, from)

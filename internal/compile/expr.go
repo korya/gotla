@@ -362,6 +362,7 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 				ins.Op = p.Boolean
 			} else {
 				ins.B = sub(rhs)
+				c.rememberSet(a.next(), ins.B)
 			}
 			id := c.add(n, ins)
 			if n.name() == `\notin` {

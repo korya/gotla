@@ -86,6 +86,9 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		return value.Bool(w.yes(i.A, from) == w.yes(i.B, from))
 	case p.NotEqual:
 		a, b := w.get(i.A, from), w.get(i.B, from)
+		if w.code.Mixed(id) {
+			return value.Bool(!w.compare(id, a, b))
+		}
 		if !compatible(a, b) {
 			w.bad(id, "incompatible equality operands")
 		}
@@ -120,9 +123,15 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.InSequence:
 		return value.Bool(w.inSequence(id, w.get(i.A, from), w.code.SequenceTests[i.B], from))
 	case p.Contains:
+		if w.code.Mixed(id) {
+			return value.Bool(w.mixedMember(id, i, from))
+		}
 		return value.Bool(w.member(w.get(i.A, from), i.B, from))
 	case p.Subset:
 		left := w.items(id, w.get(i.A, from), value.Set)
+		if w.code.Mixed(id) {
+			return value.Bool(w.mixedSubset(id, left, w.origin(i.A).Member(), i.B, from))
+		}
 		return value.Bool(w.subset(left, i.B, from))
 	case p.Function:
 		return w.function(id, i, from)
@@ -167,6 +176,9 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 			v, a := pool.Alloc(value.Set, len(args))
 			for j, arg := range args {
 				a[j] = w.get(arg, from)
+			}
+			if w.code.Mixed(id) && len(w.normalizedItems(id, lookup{items: a, elem: w.origin(id).Member()})) < len(a) {
+				return pool.Set(a[:1])
 			}
 			return pool.FinishSet(v)
 		}

@@ -133,7 +133,7 @@ func testTextTranslation(t *testing.T, p *projectCLI) {
 		t.Fatal(r)
 	}
 	saved := p.translateAndSave(t, name, string(data))
-	saved = strings.Replace(saved, "====", `OK == pc="Done" => result="abc"
+	saved = strings.Replace(saved, "====", `OK == pc="Done" => <<"a","b","c">> = result
 ====`, 1)
 	check := func(code int, stale bool) {
 		p.run(0, "validate", path)
@@ -211,6 +211,41 @@ Next == x'=IF Len(x)=3 THEN Head(x) ELSE x \o "b"
 		exit, count    int
 		property       string
 	}{
+		{"tuple view", `VARIABLE x
+Init == x="a"
+Next == x'=IF x="a" THEN "b" ELSE "a"
+V == <<"a">> = x
+Check == x \in {<<"a">>,<<"b">>}`, "VIEW V\nINVARIANT Check", 0, 2, ""},
+		{"tuple symmetry", `CONSTANT A
+VARIABLES x,y
+Init == x \in A /\ y="a"
+Next == x' \in A /\ y'=IF y="a" THEN "b" ELSE "a"
+Sym == Permutations(A)
+Check == y \in {<<"a">>,<<"b">>}`, "CONSTANT A = {a,b}\nSYMMETRY Sym\nINVARIANT Check", 0, 2, ""},
+		{"tuple deadlock", `VARIABLE x
+Init == x="a"
+Next == <<"a">> = x /\ x'="b"`, "", 1, 0, "deadlock"},
+		// A gotla-only control. Pinned TLC cannot check this composition.
+		{"tuple composition", `VARIABLE x
+Init == x = "a"
+Left == x'="b"
+Right == <<"b">> = x /\ x'="a"
+Next == Left \cdot Right
+Check == <<"a">> = x`, "INVARIANT Check", 0, 1, ""},
+		{"tuple fair progress", `VARIABLE x
+Init == x="a"
+Next == x'=IF x="a" THEN "b" ELSE "a"
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+Check == []<>(<<"b">> = x)`, "SPECIFICATION Spec\nPROPERTY Check", 0, 2, ""},
+		{"tuple fair stutter", `VARIABLE x
+Init == x = <<<<"a">>>>
+Next == x' = <<"a">>
+Spec == Init /\ [][Next]_x /\ WF_x(Next)
+Check == <>FALSE`, "SPECIFICATION Spec\nPROPERTY Check", 1, 0, "Check"},
+		{"tuple known successor", `VARIABLE x
+Init == x="a"
+Next == x'=IF x="a" THEN "b" ELSE "a"
+Check == [][<<"b">> = x']_x`, "PROPERTY Check", 1, 0, "Check"},
 		{"cycle", textCycle + `Valid == Len(x) <= 3`, "INVARIANT Valid", 0, 3, ""},
 		{"duplicate states", `VARIABLE x
 Init == x="ab" \/ x=("a" \o "b")
@@ -240,6 +275,15 @@ OK == y \in {"a","ab"}`, "CONSTANT A = {a,b}\nSYMMETRY Sym\nINVARIANT OK", 0, 2,
 			got := check(t, c, tc.exit)
 			if tc.exit == 0 && int(got.Count) != tc.count || tc.exit == 1 && (got.Trace == nil || got.Property != tc.property) {
 				t.Fatal(got)
+			}
+			if tc.name == "tuple fair stutter" && (got.Trace.Loop != 2 || len(got.Trace.States) != 2 || got.Trace.States[1]["x"] != `<<"a">>`) {
+				t.Fatal(got.Trace)
+			}
+			if tc.name == "tuple known successor" && (len(got.Trace.States) != 3 || got.Trace.States[2]["x"] != `"a"`) {
+				t.Fatal(got.Trace)
+			}
+			if tc.name == "tuple deadlock" && (len(got.Trace.States) != 2 || got.Trace.States[1]["x"] != `"b"`) {
+				t.Fatal(got.Trace)
 			}
 			if tc.name == "missing progress" && got.Trace.Loop == 0 {
 				t.Fatal(got)

@@ -50,7 +50,7 @@ func (a *analysis) actions() {
 func (a *analysis) subsetGuard(b p.Bound, id int) bool {
 	code := a.plan.Program.Code
 	domain, guard := code[b.Domain], code[id]
-	if domain.Op != p.Power || domain.Effect || guard.Op != p.Subset || guard.Effect {
+	if a.original.Mixed(id) || domain.Op != p.Power || domain.Effect || guard.Op != p.Subset || guard.Effect {
 		return false
 	}
 	slot := b.Slots[0]

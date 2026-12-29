@@ -1,0 +1,314 @@
+name	tlc_exit	base	combined	subset	expanded	declarations	init	next	check
+guard-characters	12	pass	violation	violation	violation	-	-	-	-
+guard-explicit	12	violation	violation	violation	violation	-	-	-	-
+guard-other	0	pass	pass	pass	pass	-	-	-	-
+guard-string	12	pass	violation	violation	violation	-	-	-	-
+interval-as-seq	0	pass	pass	pass	pass	-	-	-	-
+nested-seq	0	pass	pass	pass	pass	-	-	-	-
+seq-diff-forward-equal	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-diff-forward-in	12	violation	violation	violation	violation	-	-	-	-
+seq-diff-forward-notin	0	pass	pass	pass	pass	-	-	-	-
+seq-diff-forward-right	12	input-error	violation	violation	violation	-	-	-	-
+seq-diff-reverse-equal	12	input-error	violation	violation	violation	-	-	-	-
+seq-diff-reverse-in	75	violation	incomplete	incomplete	incomplete	-	-	-	-
+seq-diff-reverse-notin	75	pass	incomplete	incomplete	incomplete	-	-	-	-
+seq-diff-reverse-right	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-empty	0	pass	pass	pass	pass	-	-	-	-
+seq-empty-forward-equal	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-empty-forward-in	0	violation	pass	pass	pass	-	-	-	-
+seq-empty-forward-notin	12	pass	violation	violation	violation	-	-	-	-
+seq-empty-forward-right	0	input-error	pass	pass	pass	-	-	-	-
+seq-empty-reverse-equal	0	input-error	pass	pass	pass	-	-	-	-
+seq-empty-reverse-in	75	violation	incomplete	incomplete	incomplete	-	-	-	-
+seq-empty-reverse-notin	75	pass	incomplete	incomplete	incomplete	-	-	-	-
+seq-empty-reverse-right	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-order	0	pass	pass	pass	pass	-	-	-	-
+seq-partial	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-single-forward-equal	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-single-forward-in	0	violation	pass	pass	pass	-	-	-	-
+seq-single-forward-notin	12	pass	violation	violation	violation	-	-	-	-
+seq-single-forward-right	0	input-error	pass	pass	pass	-	-	-	-
+seq-single-reverse-equal	0	input-error	pass	pass	pass	-	-	-	-
+seq-single-reverse-in	75	violation	incomplete	incomplete	incomplete	-	-	-	-
+seq-single-reverse-notin	75	pass	incomplete	incomplete	incomplete	-	-	-	-
+seq-single-reverse-right	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-two-forward-equal	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-two-forward-in	0	violation	pass	pass	pass	-	-	-	-
+seq-two-forward-notin	12	pass	violation	violation	violation	-	-	-	-
+seq-two-forward-right	0	input-error	pass	pass	pass	-	-	-	-
+seq-two-reverse-equal	0	input-error	pass	pass	pass	-	-	-	-
+seq-two-reverse-in	75	violation	incomplete	incomplete	incomplete	-	-	-	-
+seq-two-reverse-notin	75	pass	incomplete	incomplete	incomplete	-	-	-	-
+seq-two-reverse-right	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-whole-forward-equal	75	input-error	input-error	input-error	input-error	-	-	-	-
+seq-whole-forward-in	12	violation	violation	violation	violation	-	-	-	-
+seq-whole-forward-notin	0	pass	pass	pass	pass	-	-	-	-
+seq-whole-forward-right	12	input-error	violation	violation	violation	-	-	-	-
+seq-whole-reverse-equal	12	input-error	violation	violation	violation	-	-	-	-
+seq-whole-reverse-in	75	violation	incomplete	incomplete	incomplete	-	-	-	-
+seq-whole-reverse-notin	75	pass	incomplete	incomplete	incomplete	-	-	-	-
+seq-whole-reverse-right	75	input-error	input-error	input-error	input-error	-	-	-	-
+set-choose	0	pass	pass	pass	pass	-	-	-	-
+set-comprehension	12	pass	violation	violation	violation	-	-	-	-
+set-filtered	75	pass	incomplete	incomplete	incomplete	-	-	-	-
+set-in-state	75	pass	incomplete	incomplete	incomplete	-	-	-	-
+set-inline	12	pass	violation	violation	violation	-	-	-	-
+set-union	12	pass	violation	violation	violation	-	-	-	-
+string-append	0	pass	pass	pass	pass	-	-	-	-
+string-empty	0	pass	pass	pass	pass	-	-	-	-
+string-function	75	input-error	input-error	input-error	input-error	-	-	-	-
+string-len	150	pass	pass	pass	pass	-	-	-	-
+string-match	0	pass	pass	pass	pass	-	-	-	-
+string-match-false	151	input-error	input-error	input-error	input-error	-	-	-	-
+string-number	75	input-error	input-error	input-error	input-error	-	-	-	-
+unsupported-sort	0	incomplete	incomplete	incomplete	incomplete	-	-	-	-
+matrix-sequences-positive-direct-guard	0	violation	pass	pass	pass	-	-	-	-
+matrix-sequences-positive-direct-invariant	0	violation	pass	pass	pass	-	-	-	-
+matrix-sequences-positive-helper-guard	0	violation	pass	pass	pass	-	-	-	-
+matrix-sequences-positive-helper-invariant	0	violation	pass	pass	pass	-	-	-	-
+matrix-sequences-negative-direct-guard	12	violation	violation	violation	violation	-	-	-	-
+matrix-sequences-negative-direct-invariant	12	violation	violation	violation	violation	-	-	-	-
+matrix-sequences-negative-helper-guard	12	violation	violation	violation	violation	-	-	-	-
+matrix-sequences-negative-helper-invariant	12	violation	violation	violation	violation	-	-	-	-
+matrix-sequences-boundary-direct-guard	0	violation	pass	pass	pass	-	-	-	-
+matrix-sequences-boundary-direct-invariant	0	violation	pass	pass	pass	-	-	-	-
+matrix-sequences-boundary-helper-guard	0	violation	pass	pass	pass	-	-	-	-
+matrix-sequences-boundary-helper-invariant	0	violation	pass	pass	pass	-	-	-	-
+p-inline	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({<<"a","b">>}))	ok
+p-inline-inv	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({<<"a","b">>})
+p-stored	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (s))	ok
+p-stored-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (s)
+p-map	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({t : t \in s}))	ok
+p-map-inv	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({t : t \in s})
+p-filter	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({t \in s : TRUE}))	ok
+p-filter-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({t \in s : TRUE})
+p-filter-inline	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({t \in {<<"a","b">>} : TRUE}))	ok
+p-filter-inline-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({t \in {<<"a","b">>} : TRUE})
+p-filter-false	12	violation	violation	violation	violation	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({t \in s : FALSE}))	ok
+p-filter-false-inv	12	violation	violation	violation	violation	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({t \in s : FALSE})
+p-cup-left	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (s \cup {}))	ok
+p-cup-left-inv	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (s \cup {})
+p-cup-right	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({} \cup s))	ok
+p-cup-right-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({} \cup s)
+p-cup-both	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (s \cup s))	ok
+p-cup-both-inv	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (s \cup s)
+p-union	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (UNION {s}))	ok
+p-union-inv	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (UNION {s})
+p-diff	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (s \ {}))	ok
+p-diff-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (s \ {})
+p-intersect	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (s \cap s))	ok
+p-intersect-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (s \cap s)
+p-const	75	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (C))	ok
+p-const-inv	75	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (C)
+p-arg	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (Via(s)))	ok
+p-arg-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (Via(s))
+p-call	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (Make(x)))	ok
+p-call-inv	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (Make(x))
+p-local	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (LET S == {<<"a","b">>} IN S))	ok
+p-local-inv	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (LET S == {<<"a","b">>} IN S)
+p-if	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (IF ok THEN s ELSE {}))	ok
+p-if-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in (IF ok THEN s ELSE {})
+p-var-elem	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({CHOOSE t \in s : TRUE}))	ok
+p-var-elem-inv	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({CHOOSE t \in s : TRUE})
+p-func	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({[i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"]}))	ok
+p-func-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({[i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"]})
+p-record	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({[a |-> "a", b |-> "b"]}))	ok
+p-record-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({[a |-> "a", b |-> "b"]})
+p-empty-fun	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({[i \in {} |-> i]}))	ok
+p-empty-fun-inv	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({[i \in {} |-> i]})
+p-seqfunc	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({Append(<<"a">>, "b")}))	ok
+p-seqfunc-inv	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ok	x \in ({Append(<<"a">>, "b")})
+p-width1hit	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>})	ok
+p-width1miss	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>})	ok
+p-width2hit	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","b">>})	ok
+p-width2miss	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>})	ok
+p-width8hit	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","b">>})	ok
+p-width8miss	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>})	ok
+p-width9hit	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","b">>})	ok
+p-width9miss	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","I8">>})	ok
+p-width11hit	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","I8">>, <<"a","J9">>, <<"a","b">>})	ok
+p-width11miss	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","I8">>, <<"a","J9">>, <<"a","K10">>})	ok
+p-width12hit	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","I8">>, <<"a","J9">>, <<"a","K10">>, <<"a","b">>})	ok
+p-width12miss	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","I8">>, <<"a","J9">>, <<"a","K10">>, <<"a","L11">>})	ok
+p-width13hit	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","I8">>, <<"a","J9">>, <<"a","K10">>, <<"a","L11">>, <<"a","b">>})	ok
+p-width13miss	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","I8">>, <<"a","J9">>, <<"a","K10">>, <<"a","L11">>, <<"a","M12">>})	ok
+p-width30hit	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","I8">>, <<"a","J9">>, <<"a","K10">>, <<"a","L11">>, <<"a","M12">>, <<"a","N13">>, <<"a","O14">>, <<"a","P15">>, <<"a","Q16">>, <<"a","R17">>, <<"a","S18">>, <<"a","T19">>, <<"a","U20">>, <<"a","V21">>, <<"a","W22">>, <<"a","X23">>, <<"a","Y24">>, <<"a","Z25">>, <<"a","A26">>, <<"a","B27">>, <<"a","C28">>, <<"a","b">>})	ok
+p-width30miss	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","A0">>, <<"a","B1">>, <<"a","C2">>, <<"a","D3">>, <<"a","E4">>, <<"a","F5">>, <<"a","G6">>, <<"a","H7">>, <<"a","I8">>, <<"a","J9">>, <<"a","K10">>, <<"a","L11">>, <<"a","M12">>, <<"a","N13">>, <<"a","O14">>, <<"a","P15">>, <<"a","Q16">>, <<"a","R17">>, <<"a","S18">>, <<"a","T19">>, <<"a","U20">>, <<"a","V21">>, <<"a","W22">>, <<"a","X23">>, <<"a","Y24">>, <<"a","Z25">>, <<"a","A26">>, <<"a","B27">>, <<"a","C28">>, <<"a","D29">>})	ok
+p-asciiF	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>})	ok
+p-asciiR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<"a","b">> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-emptyF	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<>>})	ok
+p-emptyR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<>> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {""})	ok
+p-wrongF	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","B">>})	ok
+p-wrongR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<"a","B">> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-wholeF	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"ab">>})	ok
+p-wholeR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<"ab">> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-extraF	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"ab","">>})	ok
+p-extraR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<"ab","">> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-manyF	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"aa","b">>})	ok
+p-manyR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<"aa","b">> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-accentF	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "éÜ" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"é","Ü">>})	ok
+p-accentR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<"é","Ü">> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"éÜ"})	ok
+p-emojiF	150	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "😀" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"😀">>})	ok
+p-emojiR	150	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<"😀">> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"😀"})	ok
+p-escF	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "a\n" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","\n">>})	ok
+p-escR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<"a","\n">> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"a\n"})	ok
+p-nestedF	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<<<"a">>,<<"b">>>>})	ok
+p-nestedR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<<<"a">>,<<"b">>>> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-mixedF	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<1,"b">>})	ok
+p-mixedR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<1,"b">> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-headmismatchF	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"c",1>>})	ok
+p-headmismatchR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<"c",1>> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-shortF	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<1>>})	ok
+p-shortR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<1>> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-numbersF	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<1,2>>})	ok
+p-numbersR	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = <<1,2>> /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab"})	ok
+p-order1	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>, <<1,2>>})	ok
+p-order2	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<1,2>>, <<"a","b">>})	ok
+p-reversematch	0	pass	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {"ab",<<"a","b">>})	ok
+p-large	255	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>, <<1 \div 0>>})	ok
+p-use	75	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (Cardinality(C)=1 /\ x \in C)	ok
+p-count	75	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in C /\ Cardinality(C)=1)	ok
+p-inline-card	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (LET A == {<<"a","b">>} IN Cardinality(A)=1 /\ x \in A)	ok
+p-printed	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>, <<PrintT(9)>>})	ok
+p-funmatch	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {[i \in 1..2 |-> "a"]})	ok
+p-consttext	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}\nVia(S) == S\nMake(v) == {<<Head(v),Head(Tail(v))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ("ab" \in {<<"a","b">>})	ok
+p-eqliteraleqf	0	input-error	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<"a","b">> = x)	ok
+p-eqliteraleqr	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x = <<"a","b">>)	ok
+p-eqliteralnef	12	input-error	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<"a","b">> # x)	ok
+p-eqliteralner	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x # <<"a","b">>)	ok
+p-eqwholeeqf	12	input-error	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<"ab">> = x)	ok
+p-eqwholeeqr	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x = <<"ab">>)	ok
+p-eqwholenef	0	input-error	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<"ab">> # x)	ok
+p-eqwholener	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x # <<"ab">>)	ok
+p-eqnesteqf	0	input-error	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<<<"a">>, <<"b">>>> = x)	ok
+p-eqnesteqr	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x = <<<<"a">>, <<"b">>>>)	ok
+p-eqnestnef	12	input-error	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<<<"a">>, <<"b">>>> # x)	ok
+p-eqnestner	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x # <<<<"a">>, <<"b">>>>)	ok
+p-eqmatchfunceqf	75	input-error	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ([i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"] = x)	ok
+p-eqmatchfunceqr	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x = [i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"])	ok
+p-eqmatchfuncnef	75	input-error	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ([i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"] # x)	ok
+p-eqmatchfuncner	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x # [i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"])	ok
+p-eqreceqf	75	input-error	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ([a |-> "a"] = x)	ok
+p-eqreceqr	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x = [a |-> "a"])	ok
+p-eqrecnef	75	input-error	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ([a |-> "a"] # x)	ok
+p-eqrecner	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x # [a |-> "a"])	ok
+p-eqemptyeqf	12	input-error	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<>> = x)	ok
+p-eqemptyeqr	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x = <<>>)	ok
+p-eqemptynef	0	input-error	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<>> # x)	ok
+p-eqemptyner	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x # <<>>)	ok
+p-eqnumbereqf	75	input-error	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<1,2>> = x)	ok
+p-eqnumbereqr	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x = <<1,2>>)	ok
+p-eqnumbernef	75	input-error	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<1,2>> # x)	ok
+p-eqnumberner	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x # <<1,2>>)	ok
+p-eqwrongleneqf	12	input-error	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<1>> = x)	ok
+p-eqwrongleneqr	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x = <<1>>)	ok
+p-eqwronglennef	0	input-error	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<1>> # x)	ok
+p-eqwronglenner	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x # <<1>>)	ok
+p-eqmismatcheqf	12	input-error	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<"a","c">> = x)	ok
+p-eqmismatcheqr	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x = <<"a","c">>)	ok
+p-eqmismatchnef	0	input-error	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<"a","c">> # x)	ok
+p-eqmismatchner	75	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x # <<"a","c">>)	ok
+p-seq-xymap	0	violation	pass	pass	pass	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({k : k \in s}))	ok
+p-seq-xyunion	0	violation	pass	pass	pass	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (s \cup {}))	ok
+p-seq-xybig	0	violation	pass	pass	pass	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (UNION {s}))	ok
+p-seq-xychoose	0	violation	pass	pass	pass	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({CHOOSE k \in s : TRUE}))	ok
+p-seq-xypass	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (Round(s)))	ok
+p-seq-xyfunarg	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (Round({<<"a","b">>})))	ok
+p-seq-xyfilter	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({k \in s : TRUE}))	ok
+p-fn-xymap	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {[i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"]}	x'=x /\ s'=s /\ ok'= (x \in ({k : k \in s}))	ok
+p-fn-xyunion	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {[i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"]}	x'=x /\ s'=s /\ ok'= (x \in (s \cup {}))	ok
+p-fn-xybig	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {[i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"]}	x'=x /\ s'=s /\ ok'= (x \in (UNION {s}))	ok
+p-fn-xychoose	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {[i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"]}	x'=x /\ s'=s /\ ok'= (x \in ({CHOOSE k \in s : TRUE}))	ok
+p-fn-xypass	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {[i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"]}	x'=x /\ s'=s /\ ok'= (x \in (Round(s)))	ok
+p-fn-xyfunarg	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {[i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"]}	x'=x /\ s'=s /\ ok'= (x \in (Round({<<"a","b">>})))	ok
+p-fn-xyfilter	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\nRound(A) == A	x = "ab" /\ ok = TRUE /\ s = {[i \in 1..2 |-> IF i=1 THEN "a" ELSE "b"]}	x'=x /\ s'=s /\ ok'= (x \in ({k \in s : TRUE}))	ok
+p-letbefore	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (LET V == {<<"a","b">>} IN Cardinality(V) = 1 /\ x \in V)	ok
+p-letafter	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (LET V == {<<"a","b">>} IN x \in V /\ Cardinality(V) = 1)	ok
+p-letused	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (LET V == {<<"a","b">>} IN x \in V)	ok
+p-letif	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (LET V == {<<"a","b">>} IN x \in (IF ok THEN V ELSE {}))	ok
+p-moremixedorder	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<1,2>>, <<"a","b">>})	ok
+p-morerevtype	75	pass	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<"a","b">> \notin {"ab"})	ok
+p-moretuprev	0	pass	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<"a","b">> \in s)	ok
+p-moremultir	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (<<"a","b">> \in {"a", "ab"})	ok
+p-moredups	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>, <<"a","b">>})	ok
+p-moremixed	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>, 42})	ok
+p-moreout	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>, <<PrintT(9)>>})	ok
+p-moreerror	255	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>, <<1 \div 0>>})	ok
+p-moreemptycup	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({} \cup {<<"a","b">>}))	ok
+p-morescope	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in (IF ok THEN {<<"a","b">>} ELSE {}))	ok
+p-moretuple-domain	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {k \in s:TRUE})	ok
+p-moreunbound	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in {k : k \in {<<"a","b">>}})	ok
+p-morecprod	0	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (x \in ({"a"} \X {"b"}))	ok
+p-moreinc	0	violation	violation	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ({"ab"} \subseteq {<<"a","b">>})	ok
+p-repeatedmem	0	violation	pass	pass	pass	VARIABLES j, x, ok, s\nC == {<<"a","b">>}	j=0 /\ x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	j'=(j+1)%4 /\ x'=x /\ s'=s /\ ok'= (x \in {<<"a","b">>})	ok
+p-repeatedeq	0	input-error	pass	pass	pass	VARIABLES j, x, ok, s\nC == {<<"a","b">>}	j=0 /\ x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	j'=(j+1)%4 /\ x'=x /\ s'=s /\ ok'= (<<"a","b">> = x)	ok
+p-repeatedinv-inv	0	violation	pass	pass	pass	VARIABLES j, x, ok, s\nC == {<<"a","b">>}	j=0 /\ x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	j'=(j+1)%4 /\ x'=x /\ s'=s /\ ok'= ok	x \in {<<"a","b">>}
+p-repeatedconst	75	violation	pass	pass	pass	VARIABLES j, x, ok, s\nC == {<<"a","b">>}	j=0 /\ x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	j'=(j+1)%4 /\ x'=x /\ s'=s /\ ok'= (x \in C)	ok
+p-check-unrelated-record-negative	12	pass	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in {<<"a","b">>} /\ [a |-> ok].a))	ok
+p-check-unrelated-record	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in {<<"a","b">>} /\ [a |-> ok].a))	ok
+p-check-unrelated-function-negative	12	pass	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in {<<"a","b">>} /\ [i \in 1..1 |-> ok][1]))	ok
+p-check-unrelated-function	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in {<<"a","b">>} /\ [i \in 1..1 |-> ok][1]))	ok
+p-check-wrong-shape-negative	75	pass	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in {[i \in 1..2 |-> IF i = 1 THEN "a" ELSE "b"]}))	ok
+p-check-wrong-shape	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in {[i \in 1..2 |-> IF i = 1 THEN "a" ELSE "b"]}))	ok
+p-check-state-subset-negative	75	pass	pass	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({"ab"} \subseteq s))	ok
+p-check-state-subset	75	violation	violation	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({"ab"} \subseteq s))	ok
+p-check-subset-negative	12	pass	pass	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \subseteq {<<"a","b">>}))	ok
+p-check-subset	0	violation	violation	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \subseteq {<<"a","b">>}))	ok
+p-check-cartesian-negative	12	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in ({"a"} \X {"b"})))	ok
+p-check-cartesian	0	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in ({"a"} \X {"b"})))	ok
+p-check-leftempty-negative	75	pass	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in ({} \cup s)))	ok
+p-check-leftempty	75	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in ({} \cup s)))	ok
+p-check-rightempty-negative	12	pass	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in (s \cup {})))	ok
+p-check-rightempty	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in (s \cup {})))	ok
+p-check-alias-negative	75	pass	violation	violation	violation	VARIABLES x, ok, s\nC == {<<"a","b">>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in C))	ok
+p-check-alias	75	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<"a","b">>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in C))	ok
+p-check-dynamic-negative	12	pass	violation	violation	violation	VARIABLES x, ok, s\nC == {<<Head(x),Head(Tail(x))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in C))	ok
+p-check-dynamic	0	violation	pass	pass	pass	VARIABLES x, ok, s\nC == {<<Head(x),Head(Tail(x))>>}	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in C))	ok
+p-check-field-negative	12	input-error	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~([a |-> <<"a","b">>].a = x))	ok
+p-check-field	0	input-error	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (([a |-> <<"a","b">>].a = x))	ok
+p-check-call-negative	12	input-error	violation	violation	violation	VARIABLES x, ok, s\nMake(t) == <<Head(t),Head(Tail(t))>>	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(Make(x) = x))	ok
+p-check-call	0	input-error	pass	pass	pass	VARIABLES x, ok, s\nMake(t) == <<Head(t),Head(Tail(t))>>	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((Make(x) = x))	ok
+p-check-elem-negative	12	pass	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in {<<"a","b">>, <<"c", "d">>}))	ok
+p-check-elem	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in {<<"a","b">>, <<"c", "d">>}))	ok
+p-check-local-negative	12	pass	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(LET A == {<<"a","b">>} IN x \in A))	ok
+p-check-local	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((LET A == {<<"a","b">>} IN x \in A))	ok
+p-check-conditional-negative	12	pass	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~(x \in (IF ok THEN {<<"a","b">>} ELSE s)))	ok
+p-check-conditional	0	violation	incomplete	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= ((x \in (IF ok THEN {<<"a","b">>} ELSE s)))	ok
+p-sub-all-negative	12	pass	pass	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x,"cd"} \subseteq {<<"a","b">>,<<"c","d">>}))	ok
+p-sub-all	0	violation	violation	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x,"cd"} \subseteq {<<"a","b">>,<<"c","d">>}))	ok
+p-sub-one-negative	0	pass	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x,"cd"} \subseteq {<<"a","b">>}))	ok
+p-sub-one	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x,"cd"} \subseteq {<<"a","b">>}))	ok
+p-sub-diff-negative	0	pass	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \subseteq {<<"a","d">>}))	ok
+p-sub-diff	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \subseteq {<<"a","d">>}))	ok
+p-sub-empty-negative	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({} \subseteq {<<"a","b">>}))	ok
+p-sub-empty	0	pass	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({} \subseteq {<<"a","b">>}))	ok
+p-sub-empty-rhs-negative	0	pass	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \subseteq {}))	ok
+p-sub-empty-rhs	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \subseteq {}))	ok
+p-sub-order-negative	12	pass	pass	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \subseteq {<<"a","b">>,<<1,2>>}))	ok
+p-sub-order	0	violation	violation	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \subseteq {<<"a","b">>,<<1,2>>}))	ok
+p-sub-order-rev-negative	75	pass	pass	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \subseteq {<<1,2>>,<<"a","b">>}))	ok
+p-sub-order-rev	75	violation	violation	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \subseteq {<<1,2>>,<<"a","b">>}))	ok
+p-sub-side-negative	12	pass	pass	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x,"cd"} \subseteq {<<"a","b">>,<<"c","d">>,<<PrintT(9)>>}))	ok
+p-sub-side	0	violation	violation	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x,"cd"} \subseteq {<<"a","b">>,<<"c","d">>,<<PrintT(9)>>}))	ok
+p-sub-error-negative	255	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \subseteq {<<"a","b">>,<<1 \div 0>>}))	ok
+p-sub-error	255	input-error	input-error	input-error	input-error	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \subseteq {<<"a","b">>,<<1 \div 0>>}))	ok
+p-sub-power-negative	12	pass	pass	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \in SUBSET {<<"a","b">>}))	ok
+p-sub-power	0	violation	violation	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \in SUBSET {<<"a","b">>}))	ok
+p-sub-power-stored-negative	75	pass	pass	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \in SUBSET s))	ok
+p-sub-power-stored	75	violation	violation	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \in SUBSET s))	ok
+p-sub-union-negative	12	pass	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \subseteq (s \cup {})))	ok
+p-sub-union	0	violation	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \subseteq (s \cup {})))	ok
+p-sub-map-negative	12	pass	pass	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \subseteq {t : t \in s}))	ok
+p-sub-map	0	violation	violation	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \subseteq {t : t \in s}))	ok
+p-sub-intersection-negative	12	pass	pass	pass	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \cap {<<"a","b">>} = {x}))	ok
+p-sub-intersection	0	violation	violation	violation	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \cap {<<"a","b">>} = {x}))	ok
+p-sub-subtract-negative	12	pass	pass	pass	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} \ {<<"a","b">>} = {}))	ok
+p-sub-subtract	0	violation	violation	violation	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} \ {<<"a","b">>} = {}))	ok
+p-sub-normal-negative	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({1,2} \subseteq {1,2,3}))	ok
+p-sub-normal	0	pass	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({1,2} \subseteq {1,2,3}))	ok
+p-sub-plain-negative	12	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({"ab"} \subseteq {x}))	ok
+p-sub-plain	0	pass	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({"ab"} \subseteq {x}))	ok
+p-sub-equalset-negative	75	pass	pass	pass	pass	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({x} = {<<"a","b">>}))	ok
+p-sub-equalset	75	violation	violation	violation	violation	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({x} = {<<"a","b">>}))	ok
+p-sub-reversed-negative	75	pass	pass	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (~({<<"a","b">>} \subseteq {x}))	ok
+p-sub-reversed	75	violation	violation	incomplete	incomplete	VARIABLES x, ok, s\n	x = "ab" /\ ok = TRUE /\ s = {<<"a","b">>}	x'=x /\ s'=s /\ ok'= (({<<"a","b">>} \subseteq {x}))	ok

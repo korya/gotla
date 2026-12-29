@@ -102,6 +102,9 @@ func (w *Worker) collect(id int, op p.Op, b p.Bound, body int, from state.View) 
 	if op == p.Filter {
 		return w.filtered(domain, items, out)
 	}
+	if w.code.Mixed(id) {
+		return w.enumeration(id, out)
+	}
 	return w.Pool.Set(out)
 }
 

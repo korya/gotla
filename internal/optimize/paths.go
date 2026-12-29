@@ -130,7 +130,7 @@ func (a *analysis) relationFilter(i p.Instr) bool {
 	c := a.plan.Program
 	b := c.Bounds[c.Args[i.A]]
 	test := c.Code[c.Args[i.A+1]]
-	if b.Tuple || len(b.Slots) != 1 || test.Op != p.Contains || test.Effect {
+	if c.Mixed(c.Args[i.A+1]) || b.Tuple || len(b.Slots) != 1 || test.Op != p.Contains || test.Effect {
 		return false
 	}
 	pair := c.Code[test.A]

@@ -176,6 +176,9 @@ func (w *Worker) quantify(id int, i p.Instr, from state.View) value.Word {
 	case p.Function:
 		return w.mapping(id, out)
 	}
+	if w.code.Mixed(id) {
+		return w.enumeration(id, out)
+	}
 	return w.Pool.Set(out)
 }
 

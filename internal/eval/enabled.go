@@ -56,10 +56,16 @@ func (w *Worker) enabled(a p.FairAction, from state.View, permutation bool) (ok 
 			}
 		}
 		from = frame.from
+		if w.boundShapes != nil {
+			old := w.boundShapes
+			w.boundShapes = make([]*p.Shape, len(frame.row))
+			defer func() { w.boundShapes = old }()
+		}
 		oldRow, oldSet := w.row, w.set
 		defer func() { w.row, w.set = oldRow, oldSet }()
 		w.row, w.set = frame.row, frame.set
 	}
+	w.fair.projection = a.Projection
 	w.fair.from, w.fair.changed, w.fair.occurs = from, a.Changed, a.Occurs
 	w.enabling = true
 	defer func() {
@@ -76,20 +82,35 @@ func (w *Worker) enabled(a p.FairAction, from state.View, permutation bool) (ok 
 // Enabled runs once per vertex and fairness action. Reuse the callback
 // across those calls, releasing all borrowed rows on every exit path.
 type changeProbe struct {
-	frame   projectedFrame
-	worker  *Worker
-	emit    state.Emit
-	from    state.View
-	changed []int
-	occurs  int
+	frame      projectedFrame
+	worker     *Worker
+	emit       state.Emit
+	from       state.View
+	projection []int
+	changed    []int
+	occurs     int
 }
 
-func (p *changeProbe) check(_ state.ActionID, row state.View) error {
-	for _, slot := range p.changed {
-		if !p.worker.set[slot] {
-			return p.worker.unknown(p.occurs)
+func (probe *changeProbe) check(_ state.ActionID, row state.View) error {
+	for _, slot := range probe.changed {
+		if !probe.worker.set[slot] {
+			return probe.worker.unknown(probe.occurs)
 		}
-		if !p.worker.equal(p.worker.current(p.from, slot), row[slot]) {
+		w := probe.worker
+		old := w.current(probe.from, slot)
+		if w.boundShapes != nil && w.crosses(old, row[slot], 0) {
+			var shape *p.Shape
+			if probe.projection != nil {
+				shape = w.origin(probe.projection[slot])
+			} else {
+				shape = w.code.Comparisons.State[slot]
+			}
+			if !w.directional(probe.occurs, old, row[slot], shape, w.boundShapes[slot], 0) {
+				return changing
+			}
+			continue
+		}
+		if !w.equal(old, row[slot]) {
 			return changing
 		}
 	}
@@ -122,6 +143,9 @@ func (w *Worker) enabledPredicate(id int, i p.Instr, from state.View) bool {
 	if w.probe == nil || len(w.probe.row) != len(from) {
 		n := len(from)
 		child := &Worker{code: w.code, probing: true, enabling: true, row: make(state.View, n), set: make([]bool, n), undo: make([]int, 0, n)}
+		if w.boundShapes != nil {
+			child.boundShapes = make([]*p.Shape, n)
+		}
 		if w.code.PostArgs {
 			child.postSaved = make([]int, w.code.Locals)
 			child.postValues = make([]value.Word, w.code.Locals)
