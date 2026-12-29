@@ -12,6 +12,8 @@ go run ./cmd/checkci
 
 The first command should print nothing. The last command runs uncached tests and one iteration of each benchmark. It checks Go's JSON events for missing or skipped tests and actual benchmark measurements. These checks run without reference executables, external models, Java or Docker.
 
+For checker changes, follow the [compatibility checklist](compatibility.md#compare-a-checker-pr) before submitting the PR.
+
 ### Test the formatter
 
 The public survey checks saved translation bytes independently of the scanner. Include [legacy markers](../experiments/milestone-7.3/README.md#marker-regression) when changing source protection.
@@ -444,6 +446,14 @@ go run ./cmd/reference probe -case Counter-Bounded -candidate "$PWD/bin/gotla"
 ```
 
 The driver checks the TLC verdict, then alternates Manyan and gotla for five rounds. The external directory holds individual captures, `probe.json` and `medians.json`. The probe cannot issue a release verdict. Keep `measure` for the four agreed workloads.
+
+## Measure TLC verdict agreement
+
+Run `python3 scripts/compatibility.py --details` for the local score. Every checker PR must [compare the base and candidate](compatibility.md#compare-a-checker-pr), report the results in the PR and refresh the README in that PR.
+
+### Check the frozen reference
+
+Follow the [reference replay instructions](compatibility.md#check-the-frozen-reference) to check the fixtures against pinned TLC.
 
 ## Survey TLC compatibility
 

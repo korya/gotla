@@ -70,6 +70,8 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 ## Compare checker results
 
 - Derive expectations from the original inputs and [pinned references](docs/development.md#run-public-references). Never regenerate expected verdicts from gotla output.
+- For every PR that can change `gotla check`, [measure the base and candidate](docs/compatibility.md#compare-a-checker-pr). Report both scores in the PR description. Name newly missed violations first, then individual improvements, regressions and other changes.
+- Refresh the [README result](README.md#compatibility-results) and link the checker PR within that same PR, even when the score stays flat. The author verifies both updates before merge. CI does not enforce them.
 - For a [TLC survey](docs/development.md#survey-tlc-compatibility), use a clean committed build on Apple Silicon. Compare each module and configuration against the same reference capture.
 - Report matching verdicts separately from independently verified results. Keep [diagnostic retries](docs/development.md#recheck-unresolved-configurations) separate from the [frozen survey](experiments/milestone-6.5/extended/summary.md).
 - For performance work, compare the base, candidate and Manyan with identical inputs, checks, hardware and worker count. Report CPU time, elapsed time and peak RSS per workload. Apply [TLA-006](docs/product.md#tla-006-performance) to whole processes.
@@ -83,6 +85,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | [Architecture](docs/architecture.md) | Change an interface, add a dependency or replace a component. |
 | [Plan](docs/plan.md) | Find current milestones, completion criteria and planned work. |
 | [Development](docs/development.md) | Check language support, run focused tests or set up reference tools. |
+| [TLC agreement](docs/compatibility.md) | Measure checker changes, report them in a PR and refresh the README. |
 | [Acceptance](docs/acceptance.md) | Check the CLI contract, scenarios or candidate evidence. |
 | [Release procedure](docs/release.md) | Prepare, qualify, publish or recover a release. |
 | [Maintaining docs](docs/README.md) | Decide which guide to update or where to add a file. |
@@ -108,6 +111,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | Powerset actions | [Skip impossible subsets while preserving evaluation order](docs/milestones/powerset-actions.md) |
 | Finite sets | [Stream initial records, check filtered membership and prune ordered functions](docs/milestones/finite-spaces.md) |
 | Distribution | [6. macOS qualification](docs/milestones/milestone-6.md) · [Release automation](docs/milestones/release-automation.md) |
+| Compatibility score | [Compare checker revisions and expand coverage](docs/milestones/compatibility-score.md) |
 | Compatibility | [6.5. TLC survey and verification](docs/milestones/milestone-6.5.md) · [Review bindings and replay counterexamples](docs/milestones/independent-verification.md) |
 | Recursive operators | [Forward operator parameters through recursion](docs/milestones/recursive-operators.md) |
 | String sequences | [Build and filter strings in finite models](docs/milestones/string-sequences.md) |

@@ -11,6 +11,7 @@ Update the guide that owns the decision or procedure. The [agent guide](../AGENT
 | A milestone changed scope, order or status | [Implementation plan](plan.md). Link the relevant blueprint and evidence. |
 | A milestone needs a detailed implementation plan | [Milestone blueprints](milestones/). Describe the steps, risks and completion criteria. |
 | The supported language subset, local checks or comparison commands changed | [Development guide](development.md). Try the commands from the repository root. |
+| A PR can affect the checker | Follow the [TLC agreement checklist](compatibility.md#compare-a-checker-pr). Include both scores in the PR description and refresh the [README](../README.md#compatibility-results) in that PR. |
 | A CLI outcome or an end-to-end scenario changed | [Acceptance suite](acceptance.md). Update the corresponding tests and fixtures together. |
 | Release preparation, qualification, publishing or recovery changed | [Release procedure](release.md). Keep the [release instructions](../AGENTS.md#releases) in sync. |
 | Users need a new example or migration instructions | [Project README](../README.md) and [changelog](../CHANGELOG.md). Distinguish the released version from the development build. |
