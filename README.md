@@ -4,15 +4,22 @@ gotla is a TLA+ model checker written in Go. It runs as a single executable with
 
 When a check fails, gotla shows the steps that led to the violation. For a liveness failure, it identifies where the loop starts. If you opt into [checking a projected model](#check-liveness-with-view), the loop may repeat only in that view.
 
-[Download v0.6.0](https://github.com/korya/gotla/releases/tag/v0.6.0) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
+[Download the latest release](https://github.com/korya/gotla/releases/latest) · [Build from source](#build-from-source) · [TLC compatibility](#tlc-compatibility) · [Performance](#performance-against-manyan) · [CLI options](#check-options)
 
 ## Try it
 
-[Version 0.5.0](CHANGELOG.md#050---2026-12-21) adds [TLA+ formatting](#format-a-module) and [PlusCal translation](#translate-pluscal). Both commands preview changes by default. Use `--write` to save them.
+| Task | Command |
+| --- | --- |
+| Load modules and resolve names | `gotla validate Model.tla` |
+| Explore states and check properties | `gotla check Model.tla --config Model.cfg` |
+| Preview [formatting](#format-a-module) | `gotla fmt Model.tla` |
+| Preview a [PlusCal translation](#translate-pluscal) | `gotla translate Model.tla` |
+
+`check` runs the saved TLA+ definitions. If you edit PlusCal, use `gotla translate Model.tla --check` to check for drift before relying on a model check.
 
 ### Check your own model
 
-Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/download/v0.6.0/SHA256SUMS-archives) before extracting it.
+Download the ZIP for your platform. macOS supports Apple Silicon. Linux and Windows builds for x86-64 and ARM64 are experimental. Verify the ZIP against the [archive checksums](https://github.com/korya/gotla/releases/latest/download/SHA256SUMS-archives) before extracting it.
 
 Run these commands from the directory containing the executable. Replace the example paths with yours. On Windows, use `.\gotla.exe` in place of `./gotla`.
 
@@ -187,16 +194,17 @@ Try `bin/gotla check testdata/models/TextCycle.tla` to see three states built fr
 
 ### Supported features
 
-| Area | v0.2.0 | Added in v0.3.0 |
-| --- | --- | --- |
-| State exploration | Finite models, invariant and action checks, deadlocks, symmetry reduction for safety | Compose two complete actions with `A \cdot B`. Only the final state enters the search. Use [symmetry for temporal progress](docs/development.md#symmetry-and-liveness) with automatic fallback to concrete exploration. |
-| Liveness | Weak and strong fairness, recurrence and eventual stability | Assume `<>[][A]_v`, including under finite universal quantifiers. After a finite prefix, every step must satisfy `A` or leave `v` unchanged. |
-| Configuration and traces | TLC configuration files and step-by-step counterexamples | Use `ALIAS` for display fields, computed `VIEW` expressions for state identity and [`--temporal-view`](#check-liveness-with-view) for projected checks. |
-| Expressions | Recursive functions, `LAMBDA` and membership tests such as `x \in Nat` | Use `SelectSeq` on sequences and define infix operators such as `\prec`. |
+| Area | What you can check |
+| --- | --- |
+| State exploration | Finite models, invariants, action properties and deadlocks. Compose two complete actions with `A \cdot B`. Only the final state enters the search. |
+| Liveness | Weak and strong fairness, recurrence and eventual stability. Assume `<>[][A]_v` to require every step after a finite prefix to satisfy `A` or leave `v` unchanged. |
+| State reduction | Use symmetry for safety and [temporal progress](docs/development.md#symmetry-and-liveness). Use computed `VIEW` expressions for state identity and [`--temporal-view`](#check-liveness-with-view) for projected checks. |
+| Recursion | Use recursive functions, `LAMBDA` and [recursive operators](docs/milestones/recursive-operators.md) that pass callbacks unchanged. |
+| Strings and sequences | Join strings with `\o` or `Append`. Use `Len`, `Head`, `Tail`, `SubSeq` and `SelectSeq`. Filtering a string returns a tuple of characters. |
+| Sets and operators | Test membership in `Nat` and `STRING`, define infix operators and check supported [large filtered sets](experiments/milestone-6.5/finite-spaces/results.md) without constructing every candidate. |
+| Configuration and traces | Load TLC configuration files and use `ALIAS` to choose fields for counterexamples. |
 
-**Added in v0.4.0.** The checker handles [large filtered sets](experiments/milestone-6.5/finite-spaces/results.md) without constructing every candidate up front in supported cases. It completes both large CoffeeCan configurations and CarTalkPuzzle Model_3 unchanged.
-
-Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. It can check existing PlusCal translations. Source builds can [translate PlusCal](#translate-pluscal). Proof verification remains outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
+Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. Proof verification remains outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
 
 ### Compatibility results
 
@@ -232,6 +240,12 @@ Each figure is the median of five runs on an Apple M4 Max with one worker. CPU t
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 
 The [v0.6.0 comparison](experiments/milestone-6/results.md#v060) also includes TLC and everystate.
+
+### Repeated work in recursive models
+
+Since v0.7.0, `check` can reuse the result of a pure helper across recursion depths. The helper must depend only on one scalar argument and fixed inputs. Some checks now finish within the same 256-frame limit. If the checker still reaches that limit, it reports an incomplete run.
+
+[Collision benchmarks](experiments/milestone-6.5/recursive-constant-calls/README.md#overflow-cache) measured 13.9% less CPU on 80,000 repeated inputs and 1.5% more on single-use inputs. Models that repeatedly filter sets can also reuse pure results while preserving the order and duplicates of `Print` and `PrintT` output.
 
 ### Development builds
 
