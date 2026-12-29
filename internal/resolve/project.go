@@ -111,8 +111,8 @@ func (g *graph) module(u *s.Unit, outer *scope, at source.Span) *r.Module {
 			} else {
 				builtins := map[string]*r.Symbol{}
 				standard(n, builtins)
-				// Config overrides bind by symbol identity. Imports through
-				// different modules must refer to the same standard operator.
+				// Shared standard operators need one declaration identity.
+				// The lexical path distinguishes qualified overrides.
 				for name, x := range builtins {
 					if existing := g.builtins[name]; existing != nil {
 						x = existing
@@ -143,8 +143,8 @@ func (g *graph) module(u *s.Unit, outer *scope, at source.Span) *r.Module {
 				if x.Kind == s.Variable || x.Kind == s.Constant {
 					continue
 				}
-				// Standard operators have no instance parameters. Reuse their
-				// identity so imported overrides still reach every use.
+				// Standard operators have no instance parameters. Keep their
+				// shared identity so module settings reach anonymous imports.
 				if x.Module == nil {
 					q.add(x, w.At(k))
 					if !local {
