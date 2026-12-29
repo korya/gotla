@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"context"
+	"strconv"
 	"testing"
 
 	r "github.com/korya/gotla/internal/resolved"
@@ -125,6 +126,9 @@ func TestInstanceArguments(t *testing.T) {
 	}
 	for i, actual := range map[s.ID]s.ID{1: 4, 5: 8} {
 		ref := w.mod.Refs[i]
+		if ref.Path == nil || ref.Path.Namespace != q.get("P") || ref.Path.Call != i+1 || ref.Path.Arguments() != 1 || ref.Path.Outer != nil {
+			t.Fatal("incorrect instance path", ref.Path)
+		}
 		v, ok := ref.Env.Parent.Substitute(f)
 		if !ok || v.Module != w.mod || v.ID != actual || v.Env != nil {
 			t.Fatal(i, v)
@@ -191,6 +195,37 @@ func BenchmarkRecursiveSignature(b *testing.B) {
 	for b.Loop() {
 		if _, err := Project(ctx, g); err != nil {
 			b.Fatal(err)
+		}
+	}
+}
+
+// I0!J!F through I127!J!F. All siblings share the inner namespace.
+func BenchmarkResolveInstances(b *testing.B) {
+	w, q, _ := instanceFixture(b.Context())
+	inner := q.get("P").Instance
+	middle := &r.Module{}
+	middle.Exports = map[string]*r.Symbol{"J": {Module: middle, Name: "J", Instance: inner}}
+	t := w.Tree
+	t.Nodes = []s.Node{{}}
+	t.Items = []source.Range{{Start: 0, End: 1}, {Start: 2, End: 3}}
+	text := "F J "
+	for i := range 128 {
+		name := "I" + strconv.Itoa(i)
+		q.names[name] = &r.Symbol{Module: w.mod, Name: name, Instance: &r.Instance{Module: middle}}
+		at := uint32(len(text))
+		text += name + " "
+		head := uint32(len(t.Items))
+		t.Items = append(t.Items, source.Range{Start: at, End: at + uint32(len(name))})
+		id := s.ID(len(t.Nodes))
+		t.Nodes = append(t.Nodes, s.Node{Kind: s.Qualified, Child: id + 1}, s.Node{Kind: s.Qualified, Head: 1, Child: id + 2}, s.Node{Kind: s.Ref, Head: head})
+	}
+	t.File, _ = source.New("Outer.tla", text)
+	w.mod.Levels = make([]r.Level, len(t.Nodes))
+	for b.Loop() {
+		for id := s.ID(1); int(id) < len(t.Nodes); id += 3 {
+			if ref := w.lookup(q, id); ref.Target != inner.Module.Exports["F"] || ref.Path.Depth != 2 {
+				b.Fatal(id)
+			}
 		}
 	}
 }

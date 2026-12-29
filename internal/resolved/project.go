@@ -16,16 +16,18 @@ const (
 )
 
 type Symbol struct {
-	Name       string
-	Kind       s.Kind
-	Arity      int
-	Level      Level
-	Module     *Module
-	ID         s.ID
-	Instance   *Instance
-	Context    *Instance
-	Parameters []int
-	Recursive  bool // declared with RECURSIVE
+	Name        string
+	Kind        s.Kind
+	Arity       int
+	Level       Level
+	Module      *Module
+	ID          s.ID
+	Instance    *Instance
+	Context     *Instance
+	Imported    *Symbol // source export of an anonymous import
+	Substituted bool    // this import supplies its own bindings
+	Parameters  []int
+	Recursive   bool // declared with RECURSIVE
 	// Formal parameters carry level limits inferred from their uses.
 	Formals  []*Symbol
 	MaxLevel Level
@@ -39,9 +41,10 @@ func (x *Symbol) At() source.Span {
 }
 
 type Expr struct {
-	Module *Module
-	ID     s.ID
-	Env    *Instance
+	Supplier *Reference // implicit WITH can name an export without a syntax reference
+	Module   *Module
+	ID       s.ID
+	Env      *Instance
 }
 
 type Instance struct {
@@ -66,7 +69,33 @@ func (env *Instance) Substitute(x *Symbol) (Expr, bool) {
 	return Expr{}, false
 }
 
+// Path records lexical qualifiers, innermost first. Only a use site has
+// actual arguments. Neither argument values nor dynamic frames identify an export.
+type Path struct {
+	Depth     int
+	Outer     *Path
+	Namespace *Symbol
+	Call      s.ID
+	Arity     int
+}
+
+func (p *Path) Qualify(ns *Symbol, call s.ID) *Path {
+	depth := 1
+	if p != nil {
+		depth += p.Depth
+	}
+	return &Path{Depth: depth, Outer: p, Namespace: ns, Call: call, Arity: p.Arguments() + ns.Arity}
+}
+
+func (p *Path) Arguments() int {
+	if p == nil {
+		return 0
+	}
+	return p.Arity
+}
+
 type Reference struct {
+	Path   *Path
 	Target *Symbol
 	Env    *Instance
 }

@@ -159,6 +159,8 @@ func (g *graph) module(u *s.Unit, outer *scope, at source.Span) *r.Module {
 					continue
 				}
 				copy := *x
+				copy.Imported = x
+				copy.Substituted = len(env.Bindings) != 0
 				// A re-exported definition can already carry substitutions.
 				copy.Context = r.Compose(x.Context, env)
 				q.add(&copy, w.At(k))
@@ -322,7 +324,11 @@ func (w *walker) instance(q *scope, i s.ID) *r.Instance {
 		if y.Kind == s.Parameter {
 			y.Module.Refs[y.ID] = r.Reference{Target: y}
 		}
-		inst.Bindings[x] = r.Expr{Module: y.Module, ID: y.ID, Env: y.Context}
+		actual := r.Expr{Module: y.Module, ID: y.ID, Env: y.Context}
+		if y.Imported != nil {
+			actual.Supplier = &r.Reference{Target: y}
+		}
+		inst.Bindings[x] = actual
 	}
 	// INSTANCE imports definitions. Only EXTENDS inherits assumptions.
 	// Hoisting them here would also leave instance formals unbound.
@@ -344,7 +350,9 @@ func (w *walker) lookup(q *scope, i s.ID) r.Reference {
 		env := parent.Target.Instance
 		ref.Target = env.Module.Exports[name]
 		outer := parent.Env
+		var call s.ID
 		if w.Nodes[left].Kind == s.Call {
+			call = left
 			// Actual arguments belong to this use, never the shared module.
 			args := &r.Instance{Module: w.mod, Arguments: true, Bindings: map[*r.Symbol]r.Expr{}, Parent: outer}
 			arg := w.Next(w.First(left))
@@ -354,6 +362,7 @@ func (w *walker) lookup(q *scope, i s.ID) r.Reference {
 			}
 			outer = args
 		}
+		ref.Path = parent.Path.Qualify(parent.Target, call)
 		ref.Env = r.Compose(env, outer)
 		w.mod.Levels[i] = w.mod.Levels[left]
 	} else if w.Nodes[i].Kind == s.Call {
