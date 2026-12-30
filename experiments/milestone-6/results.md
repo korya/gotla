@@ -450,3 +450,7 @@ All seven [published files](https://github.com/korya/gotla/actions/runs/52436743
 | [`SHA256SUMS-archives`](https://github.com/korya/gotla/releases/download/v0.7.0/SHA256SUMS-archives) | `ef4626f2441ad1b75564dc279c884a80fd56ccc42d93a25f8e845488869c68c1` |
 
 The Mac binary has an ad hoc signature without Developer ID signing or notarization. A dedicated clean Mac was unavailable for browser download and first launch. The publisher verifies its own rebuild before upload. We compared the public downloads with the rehearsal after publication. Linux and Windows builds remain experimental.
+
+## v0.8.0
+
+Qualification is pending for validation, model checking, formatting and PlusCal translation. This section will record the tested revision, performance limits and download verification.
