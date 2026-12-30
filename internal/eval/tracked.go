@@ -6,9 +6,17 @@ import (
 	"github.com/korya/gotla/internal/value"
 )
 
+const trackedFilterBuckets = 32768
+
+type retainedInput struct {
+	occurrence, canonical value.Word
+	tag                   uint16
+}
+
 // Share the existing promotion budget across keys and retained results.
 // Limit the descriptor dictionary to 64 KiB of constructor bytes.
 type trackedCache struct {
+	inputs            [1024]retainedInput
 	pool              *value.Pool
 	revision          uint64
 	spent             int
@@ -50,6 +58,7 @@ func (w *Worker) trackedKey(id int, q p.Projection, from state.View) (trackedKey
 		clear(c.filters)
 		clear(c.scalars)
 		clear(c.forms)
+		clear(c.inputs[:])
 		c.pool, c.revision = w.Pool, w.Pool.Revision()
 	}
 	var key trackedKey
@@ -79,29 +88,10 @@ func (w *Worker) trackedKey(id int, q p.Projection, from state.View) (trackedKey
 			return trackedKey{}, 0, false
 		}
 		if value.KindOf(x) >= value.Set {
-			forms, ok := w.Pool.InputForms(x)
+			var ok bool
+			x, key.forms[j], ok = c.input(w, x)
 			if !ok {
 				return trackedKey{}, 0, false
-			}
-			if c.forms == nil {
-				c.forms = make(map[value.Forms]uint16)
-			}
-			tag := c.forms[forms]
-			if tag == 0 {
-				if len(c.forms) >= 1024 {
-					return trackedKey{}, 0, false
-				}
-				tag = uint16(len(c.forms) + 1)
-				c.forms[forms] = tag
-			}
-			key.forms[j] = tag
-			if x.Temporary() {
-				x = w.keepBounded(x, maxObjectWords, &c.spent)
-				if x.Temporary() {
-					return trackedKey{}, 0, false
-				}
-			} else {
-				x = w.Pool.Keep(x)
 			}
 		}
 		key.args[j] = x
@@ -111,6 +101,38 @@ func (w *Worker) trackedKey(id int, q p.Projection, from state.View) (trackedKey
 	return key, h, true
 }
 
+// Retained occurrences are immutable within a pool revision. Match the
+// full occurrence before stripping its spelling. Scratch handles can be
+// recycled or normalized in place, so always inspect their current form.
+func (c *trackedCache) input(w *Worker, x value.Word) (value.Word, uint16, bool) {
+	slot := &c.inputs[(x>>4)%value.Word(len(c.inputs))]
+	if !x.Temporary() && slot.occurrence == x {
+		return slot.canonical, slot.tag, true
+	}
+	forms, ok := w.Pool.InputForms(x)
+	if !ok {
+		return 0, 0, false
+	}
+	if c.forms == nil {
+		c.forms = make(map[value.Forms]uint16)
+	}
+	tag := c.forms[forms]
+	if tag == 0 {
+		if len(c.forms) >= 1024 {
+			return 0, 0, false
+		}
+		tag = uint16(len(c.forms) + 1)
+		c.forms[forms] = tag
+	}
+	if x.Temporary() {
+		kept := w.keepBounded(x, maxObjectWords, &c.spent)
+		return kept, tag, !kept.Temporary()
+	}
+	canonical := w.Pool.Keep(x)
+	*slot = retainedInput{x, canonical, tag}
+	return canonical, tag, true
+}
+
 func (w *Worker) trackedFilter(id int, i p.Instr, from state.View, q p.Projection) value.Word {
 	key, h, ok := w.trackedKey(id, q, from)
 	if !ok {
@@ -118,9 +140,9 @@ func (w *Worker) trackedFilter(id int, i p.Instr, from state.View, q p.Projectio
 	}
 	c := w.exec.tracked
 	if c.filters == nil {
-		c.filters = make([]trackedEntry, filterBuckets)
+		c.filters = make([]trackedEntry, trackedFilterBuckets)
 	}
-	slot := &c.filters[h%filterBuckets]
+	slot := &c.filters[h%trackedFilterBuckets]
 	if slot.key == key {
 		w.checkNow()
 		// Preserve canonical set order. Consumers request TLC ordering separately.

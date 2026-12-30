@@ -33,11 +33,32 @@ func (p *Pool) Enumeration(a []Word) ([]Word, error) {
 	return a, nil
 }
 
+type rankTable [1024]rankEntry
+
+type rankEntry struct {
+	text Word
+	rank int
+}
+
 func (p *Pool) tokenRank(x Word) (int, bool) {
 	if KindOf(x) != Text {
 		return 0, false
 	}
-	n, ok := p.rendering.ranks[p.Strings[x>>2]]
+	r := p.rendering
+	id := uint64(x >> 2)
+	slot := id % uint64(len(r.rankCache))
+	if r.rankCache != nil {
+		if e := r.rankCache[slot]; e.text == x {
+			return e.rank, true
+		}
+	}
+	n, ok := r.ranks[p.Strings[id]]
+	if ok {
+		if r.rankCache == nil {
+			r.rankCache = new(rankTable)
+		}
+		r.rankCache[slot] = rankEntry{x, n}
+	}
 	return n, ok
 }
 
