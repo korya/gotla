@@ -39,10 +39,10 @@ type execution struct {
 func NewPlanned(plan *p.Plan) *Worker {
 	w := New(plan.Program)
 	if plan.Program.Rendering != nil {
-		if len(plan.Calls) > 0 || len(plan.FilterInputs) > 0 {
+		if len(plan.Calls) > 0 || len(plan.FilterInputs) > 0 || len(plan.ScopeInputs) > 0 {
 			w.exec = &execution{plan: plan, callPool: w.Pool, callRevision: w.Pool.Revision()}
 			w.planCalls(plan)
-			if len(plan.FilterInputs) > 0 {
+			if len(plan.FilterInputs) > 0 || len(plan.ScopeInputs) > 0 {
 				w.exec.tracked = new(trackedCache)
 			}
 		}

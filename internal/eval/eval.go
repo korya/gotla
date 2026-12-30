@@ -121,6 +121,11 @@ again:
 		id = args[0]
 		goto again
 	case p.Scope:
+		if w.exec != nil && w.exec.plan.ScopeInputs != nil && !w.post {
+			if q, ok := w.exec.plan.ScopeInputs[id]; ok {
+				return w.trackedScalar(id, i, from, q), nil
+			}
+		}
 		w.resetArguments(i)
 		id = int(i.Value)
 		goto again

@@ -367,3 +367,31 @@ Check == ToString({x}) = "{0}" /\ Has(1) /\ Walk(4)
 		t.Fatal(got.Trace)
 	}
 }
+
+// Force a large pure filter with no eligible helper calls. Repeat the
+// same state input at a single site and check both output events.
+func TestRenderingProductReuse(t *testing.T) {
+	b := testbinary.Candidate(t, ".")
+	const src = `---- MODULE Audit ----
+EXTENDS Integers, TLC
+VARIABLE n
+Init == n = 1
+Next == n' = n
+Check == \A k \in 1..2 :
+    PrintT(ToString({p \in {2,1,1} \X {1} : CONDITION}))
+====`
+	for _, tc := range []struct{ name, cond, want string }{
+		{"one", "p[1] = n", "{<<1, 1>>}"},
+		{"both", "p[1] >= n", "{<<1, 1>>, <<2, 1>>}"},
+		{"empty", "p[1] < n", "{}"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cond := strings.Repeat(tc.cond+` /\ `, 32) + tc.cond
+			got := comparisonRun(t, b, strings.Replace(src, "CONDITION", cond, 1), auditConfig, 0)
+			want := `"` + tc.want + `"`
+			if !slices.Equal(got.Values, []string{want, want}) {
+				t.Fatal(got.Values)
+			}
+		})
+	}
+}

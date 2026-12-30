@@ -14,6 +14,7 @@ type trackedCache struct {
 	spent             int
 	forms             map[value.Forms]uint16
 	filters           []trackedEntry
+	scalars           []trackedEntry
 	compositeProducts uint64
 }
 
@@ -47,6 +48,7 @@ func (w *Worker) trackedKey(id int, q p.Projection, from state.View) (trackedKey
 	c := w.exec.tracked
 	if !c.valid(w.Pool) {
 		clear(c.filters)
+		clear(c.scalars)
 		clear(c.forms)
 		c.pool, c.revision = w.Pool, w.Pool.Revision()
 	}
@@ -66,6 +68,11 @@ func (w *Worker) trackedKey(id int, q p.Projection, from state.View) (trackedKey
 				return trackedKey{}, 0, false
 			}
 			x = w.destination(input.Slot)
+		case p.Save:
+			if !w.saved[input.Slot] {
+				return trackedKey{}, 0, false
+			}
+			x = w.locals[input.Slot]
 		case p.Local:
 			x = w.locals[input.Slot]
 		default:
@@ -125,9 +132,10 @@ func (w *Worker) trackedFilter(id int, i p.Instr, from state.View, q p.Projectio
 		}
 		return out
 	}
+	pool, revision := c.pool, c.revision
 	comparisons, products := w.Pool.IdentityComparisons(), c.compositeProducts
 	set := w.complex(id, i, from)
-	if !c.valid(w.Pool) || comparisons != w.Pool.IdentityComparisons() || products != c.compositeProducts || !w.canReplayPairs(set) {
+	if pool != w.Pool || revision != w.Pool.Revision() || comparisons != w.Pool.IdentityComparisons() || products != c.compositeProducts || !w.canReplayPairs(set) {
 		return set
 	}
 	if stored := w.keepBounded(set, maxFilterWords, &c.spent); !stored.Temporary() {
@@ -154,4 +162,34 @@ func (w *Worker) canReplayPairs(set value.Word) bool {
 		}
 	}
 	return true
+}
+
+// Preserve the original call path when a key is unavailable or cold.
+// In particular, a projected miss must still consult the closed-call table.
+func (w *Worker) trackedScalar(id int, i p.Instr, from state.View, q p.Projection) value.Word {
+	c := w.exec.tracked
+	key, h, ok := w.trackedKey(id, q, from)
+	var slot *trackedEntry
+	if ok {
+		if c.scalars == nil {
+			c.scalars = make([]trackedEntry, filterBuckets)
+		}
+		slot = &c.scalars[h%filterBuckets]
+		if slot.key == key {
+			w.poll()
+			return slot.out
+		}
+	}
+	pool, revision := c.pool, c.revision
+	before := w.Pool.IdentityComparisons()
+	var x value.Word
+	if i.Op == p.CachedCall {
+		x = w.call(id, i, from)
+	} else {
+		x = w.scope(i, from)
+	}
+	if ok && value.KindOf(x) < value.Set && pool == w.Pool && revision == w.Pool.Revision() && before == w.Pool.IdentityComparisons() {
+		*slot = trackedEntry{key, x}
+	}
+	return x
 }

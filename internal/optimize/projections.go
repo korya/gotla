@@ -14,7 +14,6 @@ func (a *analysis) projection(id, limit int) (p.Projection, bool) {
 	d := dependencies{plan: a.plan, object: true, projection: &q, left: start}
 	if a.plan.Program.Rendering != nil {
 		c := a.plan.Program
-		d.tracked = a
 		d.outer = c.Bounds[c.Args[c.Code[id].A]].Slots[0]
 	}
 	ok := d.visit(id, nil)

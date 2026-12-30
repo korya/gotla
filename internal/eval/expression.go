@@ -55,6 +55,11 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 	case p.Recur:
 		return w.recursive(id, w.code.Args[i.A:i.B], from)
 	case p.CachedCall:
+		if w.exec.plan.ScopeInputs != nil && !w.post {
+			if q, ok := w.exec.plan.ScopeInputs[id]; ok {
+				return w.trackedScalar(id, i, from, q)
+			}
+		}
 		return w.call(id, i, from)
 	case p.Field:
 		return w.field(id, i)

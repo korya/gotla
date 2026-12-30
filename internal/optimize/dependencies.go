@@ -10,7 +10,7 @@ import (
 // retained across states, so its key must include every state dependency.
 // Reject undiscovered reads, effects and recursion, even in lazy branches.
 type dependencies struct {
-	tracked    *analysis
+	formals    []bool
 	outer      int // first slot local to the tracked expression
 	action     *actionInputs
 	plan       *p.Plan
@@ -98,7 +98,28 @@ func (d *dependencies) visit(id int, bound []int) bool {
 		*count++
 		return true
 	case p.Save:
-		// Skipping a filter must not skip an observable outer lazy evaluation.
+		// The argument expression on the tape belongs to the first call.
+		// Recursive entry replaces the formal with the live value. Only
+		// enclosing frames may supply an argument before the target resets.
+		// A captured application can also depend on a caller's frame.
+		// Use it only after the caller has already materialized the result.
+		if d.formals != nil && (d.formals[i.A] || i.A < d.outer && c.Code[i.B].Op == p.Apply) {
+			if i.A >= d.outer || i.Value != 0 {
+				return false
+			}
+			q := d.projection
+			k := p.Input{Op: p.Save, Slot: i.A}
+			if slices.Contains(q.Inputs[:q.Count], k) {
+				return true
+			}
+			if q.Count == len(q.Inputs) {
+				return false
+			}
+			q.Inputs[q.Count] = k
+			q.Count++
+			return true
+		}
+		// Skipping a computation must not skip an observable outer lazy evaluation.
 		if c.Rendering != nil && d.projection != nil && i.A < d.outer {
 			switch c.Code[i.B].Op {
 			case p.Local, p.Current, p.After, p.Fixed, p.Literal, p.Save:

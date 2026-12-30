@@ -22,6 +22,7 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 		a.calls()
 		a.projectionBudget = 64 * len(code.Code)
 		a.filters()
+		a.trackedScopes()
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
