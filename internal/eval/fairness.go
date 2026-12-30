@@ -162,7 +162,7 @@ func (w *Worker) expandDomain(d *p.TemporalDomain, b *temporalBudget, emit func(
 		for j, slot := range d.Slots {
 			x := w.locals[slot]
 			w.chargeValue(b, x)
-			values[j] = w.Pool.Keep(x)
+			values[j] = w.retain(w.code.Bounds[d.Groups[0]].Domain, x)
 		}
 		emit(values)
 	}

@@ -69,6 +69,7 @@ func (w *Worker) cartesian(id int, factors []int, from state.View) value.Word {
 	for index := range tuples {
 		w.poll()
 		tuple, pairs := pool.Alloc(value.Mapping, 2*len(domains))
+		pool.MarkForm(tuple, value.Sequence, nil)
 		rank := index
 		for j := len(domains) - 1; j >= 0; j-- {
 			xs := domains[j]

@@ -332,7 +332,11 @@ func (c *compiler) expression(n node, phase mode, depth int) int {
 			return c.list(n, p.Or, many(a))
 		case ":>":
 			c.out.Composite = true
-			return c.list(n, p.Record, many(a))
+			id := c.list(n, p.Record, many(a))
+			// The singleton function shares the record opcode but keeps a
+			// function domain, even with a legal field name as its key.
+			c.out.Code[id].Value = 1
+			return id
 		case `\in`, `\notin`, `\subseteq`:
 			rhs := c.resolve(a.next(), depth+1)
 			ins := p.Instr{Op: binary[n.name()], A: sub(a)}

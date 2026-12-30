@@ -142,6 +142,7 @@ func (w *Worker) appendCharacters(id int, pairs []value.Word, s string) value.Wo
 		}
 	}
 	result, out := w.Pool.Alloc(value.Mapping, 2*n)
+	w.Pool.MarkForm(result, value.Sequence, nil)
 	copy(out, pairs)
 	j := len(pairs)
 	for len(s) > 0 {

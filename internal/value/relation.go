@@ -103,6 +103,13 @@ func (d *relationIndex) rollback(n int) {
 }
 
 func (p *Pool) stableItems(x Word) []Word {
+	if x&occurrenceFlag != 0 {
+		d := p.descriptor(x)
+		if d.children != nil {
+			return d.children
+		}
+		x = d.key
+	}
 	if x&relationFlag == 0 {
 		return p.kept.At(int(x >> 4)).items
 	}
@@ -125,6 +132,9 @@ func (p *Pool) stableItems(x Word) []Word {
 }
 
 func (p *Pool) canonical(x Word) Word {
+	if p.rendering != nil {
+		x = p.key(x)
+	}
 	if x.Temporary() {
 		if id := p.scratch[(x^temporary)>>4].canonical; id != 0 {
 			return id
