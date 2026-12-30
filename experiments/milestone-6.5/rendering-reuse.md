@@ -104,3 +104,47 @@ Each cell shows CPU ms / wall ms / peak RSS MiB. Each metric is the median of fi
 | MCPaxosTiny | 161.048 / 177.669 / 10.922 | 163.165 / 174.424 / 10.859 | 161.047 / 166.848 / 11.156 | 161.820 / 164.588 / 7.250 | 2,842.371 / 2,070.103 / 835.906 | 352.370 / 366.674 / 14.781 |
 | Private 1 | 4,406.309 / 4,739.013 / 15.938 | 4,482.919 / 4,749.074 / 15.938 | 4,519.993 / 4,661.511 / 16.062 | 8,397.113 / 8,646.663 / 6.266 | 67,426.798 / 76,977.334 / 10,175.312 | 30,143.586 / 35,759.273 / 16.875 |
 | Private 2 | 3,830.332 / 4,527.550 / 15.891 | 3,873.803 / 4,129.313 / 15.875 | 3,829.638 / 3,944.311 / 16.203 | 5,124.818 / 5,269.950 / 6.141 | 30,829.429 / 36,694.571 / 10,160.031 | 17,374.353 / 17,626.942 / 17.188 |
+
+## Tracked filter and scalar results
+
+The [three changes](../../docs/milestones/rendering-projections.md) supplement the closed call cache. They reduce scratch scans, reconstruct selected filtered sets of scalar pairs and reuse pure scalar helpers. A recursive caller supplies the current arguments. The same rule covers ordinary callers.
+
+The combined build (`c39d817`, binary SHA-256 prefix `edf6a34cc65f`) matched the closed call build (`e0f2a844eae2`) on both compatibility suites. There were no newly missed violations, changes of verdict or changes of exit code. Against master (`bf17258`), score-v1 rose from 340/353 to 349/353 and score-v2 rose from 384/405 to 401/405. The rendering correction accounts for the recovered cases. The combined build missed zero violations and returned no verdict on four scored inputs in each suite. The unscored `text-rec` case still changed from a pass on master to an input error.
+
+All 144 rendering controls matched the original correction in exit code and JSON. Fifteen additional controls agreed across all eight combinations. The pinned TLC run for `TestRenderingProductReuse` printed each of the three expected sets twice, including the empty set. To repeat the focused checks, run the following from the repository root.
+
+```sh
+go test -count=1 ./cmd/gotla ./internal/eval ./internal/optimize ./internal/value \
+  -run 'Rendering|Tracked|ArgumentHistory|NestedScratch|EnabledScratch|InputForms'
+```
+
+### Ring controls
+
+Use the ring from the [reproduction](#reproduction) with and without its `IF n = 1 THEN ToString(v) = "{1, 2}" ELSE TRUE` clause. Replace the clause with `TRUE` for the plain case. Every process completed 1,000 states. Each cell gives median CPU ms / elapsed ms / peak RSS MiB for ten rotating one-worker runs on an Apple M4 Max.
+
+| Ring | Master | Closed calls | Combined | Manyan |
+| --- | ---: | ---: | ---: | ---: |
+| plain | 4.037 / 5.831 / 6.359 | 4.070 / 5.688 / 6.508 | 4.026 / 5.881 / 6.547 | 3.633 / 6.468 / 3.688 |
+| tracked | 4.396 / 5.638 / 6.320 | 4.524 / 5.936 / 6.602 | 4.621 / 6.455 / 6.625 | 3.617 / 5.783 / 3.688 |
+
+### Standard workloads after all three changes
+
+Five rotating one-worker trials per gotla build compared stdout and stderr against master. The final four columns use a separate full reference run with 80 validated trials. Each cell shows median CPU ms / elapsed ms / peak RSS MiB.
+
+| Workload | Master paired | Closed calls paired | Combined paired | Combined full | Manyan | TLC | everystate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| EWD840 | 7.002 / 10.516 / 7.359 | 7.564 / 10.893 / 7.312 | 6.599 / 7.302 / 7.547 | 7.536 / 10.813 / 7.438 | 6.894 / 11.389 / 4.406 | 1,115.438 / 984.172 / 265.938 | 8.496 / 11.752 / 12.484 |
+| MCPaxosTiny | 158.547 / 159.227 / 10.984 | 160.915 / 161.665 / 11.375 | 158.326 / 158.616 / 10.984 | 164.012 / 189.541 / 11.016 | 167.042 / 172.165 / 7.219 | 2,998.935 / 1,935.654 / 904.266 | 359.349 / 412.428 / 14.766 |
+| Private 1 | 4,383.141 / 4,565.692 / 16.125 | 4,498.942 / 4,627.371 / 16.344 | 4,507.853 / 4,556.177 / 16.094 | 4,479.920 / 4,484.395 / 16.281 | 8,197.591 / 8,218.550 / 6.297 | 63,928.739 / 65,776.409 / 10,209.672 | 29,905.572 / 30,023.964 / 17.125 |
+| Private 2 | 3,849.386 / 4,164.188 / 15.938 | 3,952.185 / 4,347.253 / 16.094 | 3,910.368 / 4,165.893 / 16.031 | 3,789.653 / 3,800.654 / 16.281 | 5,039.789 / 5,064.518 / 6.141 | 27,843.313 / 27,899.398 / 10,179.188 | 16,851.487 / 17,858.655 / 17.172 |
+
+All four workloads met the [TLA-006](../../docs/product.md#tla-006-performance) elapsed limit. Both private workloads still missed the peak RSS limit. Gotla used 2.59× and 2.65× Manyan’s peak RSS respectively against a 2.5× ceiling. The reference command exited 1.
+
+The first paired run measured 2.8% and 1.6% higher CPU than master on the private workloads. A second set of five rotating trials per build gave the results below. The differences shrank to 1.05% and less than 0.01%. A small slowdown on Private 1 remains possible. Wall time varied substantially on Private 2. These repeat trials do not change the release assessment.
+
+| Workload | Master | Closed calls | Combined | CPU vs master |
+| --- | ---: | ---: | ---: | ---: |
+| EWD840 | 7.319 / 9.209 / 7.469 | 7.153 / 9.398 / 7.453 | 7.303 / 9.451 / 7.453 | -0.22% |
+| MCPaxosTiny | 163.127 / 165.256 / 11.172 | 164.436 / 167.113 / 10.859 | 164.052 / 165.168 / 10.688 | +0.57% |
+| Private 1 | 4,504.125 / 4,537.183 / 16.234 | 4,501.259 / 4,529.263 / 16.156 | 4,551.528 / 4,616.892 / 16.328 | +1.05% |
+| Private 2 | 3,898.331 / 5,242.482 / 16.016 | 3,892.203 / 3,909.223 / 16.172 | 3,898.359 / 3,931.424 / 16.188 | +0.00% |
