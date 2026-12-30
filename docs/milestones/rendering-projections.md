@@ -2,6 +2,14 @@
 
 Keep the [closed call implementation](rendering-reuse.md) and qualify three independent changes. Start with scratch lifetime, then reuse filtered sets and finally scalar predicates inside recursion.
 
+## Implementation
+
+The [qualification results](../../experiments/milestone-6.5/rendering-reuse.md#tracked-filter-and-scalar-results) compare the implementation with the closed call baseline. The plan below describes the original sequence and source locations.
+
+The scalar rule covers ordinary callers and active recursive frames. Restricting reuse to active recursion missed repeated work outside those frames. Both paths require the same proof. The planner skips bodies that cost fewer than 22 visits in its dependency walk. Filters retain the existing minimum of 96 visits. The worker requires a complete key from the caller and stores only successful scalar results. A helper that enters recursion fails the proof.
+
+Each worker interns up to 1,024 input signatures. Each signature covers at most 64 constructors and 256 payload words. The canonical value supplies the structure. The signature records how that value was built. The evaluator declines ambiguous record order and comparisons that could depend on handle identity. For product filters it retains a private copy in canonical order and rebuilds each occurrence for TLC enumeration.
+
 ## Approach summary
 
 The current working tree preserves spelling but repeatedly evaluates expensive filters. Workers can avoid scanning every local by recording which arguments acquired temporary values. The planner can identify the exact inputs to a pure expression, called its projection. The worker can then compare those inputs before repeating a filter or predicate.

@@ -211,4 +211,4 @@ Require lower median CPU on the ring and lower total generator CPU across the se
 
 ## Implementation status
 
-The approved implementation enables only closed calls. The code references above describe the starting revision `1273591`. The [implementation results](../../experiments/milestone-6.5/rendering-reuse.md#implementation-results) cover the production changes and remaining costs. Filter reuse and replay of nested values remain separate experiments.
+This first stage enabled only closed calls. The code references above describe the starting revision `1273591`. The [implementation results](../../experiments/milestone-6.5/rendering-reuse.md#implementation-results) cover the production changes and remaining costs. The [next stage](rendering-projections.md) adds selected product filters and scalar helpers. General replay of nested values remains out of scope.
