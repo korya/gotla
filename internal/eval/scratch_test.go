@@ -85,3 +85,55 @@ func TestEnabledScratch(t *testing.T) {
 		t.Fatal("lost probe's argument")
 	}
 }
+
+func TestArgumentHistory(t *testing.T) {
+	for _, n := range []int{0, 1, 31, 32, 33, 65} {
+		for _, start := range []uint64{0, 31, ^uint64(0) - 1} {
+			w := New(&p.Program{Composite: true, Locals: 40, PostArgs: true})
+			w.argumentSaves = start
+			m := w.markBody()
+			w.noteSave(0, value.Int(1))
+			if w.argumentSaves != start {
+				t.Fatal("logged a scalar")
+			}
+			for k := range n {
+				j := k % 35
+				v := w.Pool.Set(nil)
+				if k%2 == 0 {
+					w.locals[j], w.saved[j] = v, true
+				} else {
+					w.postValues[j], w.postSaved[j] = v, 1
+				}
+				w.noteSave(j, v)
+			}
+			for limit := range 40 {
+				want := false
+				for j := range limit {
+					want = want || w.borrows(j, m.scratch)
+				}
+				if w.borrowedArgument(m, limit) != want {
+					t.Fatal(n, start, limit)
+				}
+			}
+			clear(w.saved)
+			clear(w.postSaved)
+			w.releaseBody(m, 40)
+			if w.Pool.Mark() != m.scratch {
+				t.Fatal("stale slot blocked release")
+			}
+		}
+	}
+}
+
+func BenchmarkArgumentHistory(b *testing.B) {
+	w := New(&p.Program{Composite: true, Locals: 1200})
+	m := w.markBody()
+	w.locals[1100] = w.Pool.Set(nil)
+	w.saved[1100] = true
+	w.noteSave(1100, w.locals[1100])
+	for b.Loop() {
+		if !w.borrowedArgument(m, 1150) {
+			b.Fatal("lost saved value")
+		}
+	}
+}

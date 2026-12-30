@@ -184,22 +184,44 @@ func (w *Worker) recycle(mark bodyMark, slot int) {
 	}
 }
 
-// A Boolean body can leave a new scratch reference in an outer argument
-// only by forcing it. Frame-local bindings disappear on return. Snapshot
-// the save count separately for each nested body so an inner release
-// cannot hide a save from its caller.
-func (w *Worker) releaseBody(start bodyMark, slot int) {
-	mark := start.scratch
-	if w.argumentSaves != start.saves {
-		// Outer slots precede the binding. Inner scopes reset on reentry.
-		for j, saved := range w.saved[:slot] {
-			if saved && w.locals[j].BorrowedSince(mark) {
-				return
-			}
-			if w.postSaved != nil && w.postSaved[j] != 0 && w.postValues[j].BorrowedSince(mark) {
-				return
+// A forced lazy argument can leave a temporary in an outer slot. Recursive
+// frames restore their own locals on return. Indexed application flags
+// do not store values. Nested bodies share the history, never consume it.
+func (w *Worker) noteSave(slot int, v value.Word) {
+	if v.Temporary() {
+		w.tempSlots[w.argumentSaves%uint64(len(w.tempSlots))] = slot
+		w.argumentSaves++
+	}
+}
+
+func (w *Worker) borrows(j, mark int) bool {
+	return w.saved[j] && w.locals[j].BorrowedSince(mark) ||
+		w.postSaved != nil && w.postSaved[j] != 0 && w.postValues[j].BorrowedSince(mark)
+}
+
+func (w *Worker) borrowedArgument(start bodyMark, slot int) bool {
+	n := w.argumentSaves - start.saves
+	if n > uint64(len(w.tempSlots)) || start.saves > w.argumentSaves {
+		for j := range slot {
+			if w.borrows(j, start.scratch) {
+				return true
 			}
 		}
+		return false
+	}
+	for k := start.saves; k < w.argumentSaves; k++ {
+		j := w.tempSlots[k%uint64(len(w.tempSlots))]
+		if j < slot && w.borrows(j, start.scratch) {
+			return true
+		}
+	}
+	return false
+}
+
+func (w *Worker) releaseBody(start bodyMark, slot int) {
+	mark := start.scratch
+	if w.borrowedArgument(start, slot) {
+		return
 	}
 	// These caches can borrow scratch even when no argument was saved.
 	if w.exec != nil && w.exec.active {
