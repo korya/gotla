@@ -36,9 +36,7 @@ func (w *Worker) overflowCall(site int, arg value.Word, i p.Instr, from state.Vi
 			return entry.items[0]
 		}
 		// The caller can outlive this entry, including across nested replacements.
-		out, items := w.Pool.Alloc(entry.kind, int(entry.n))
-		copy(items, entry.items[:entry.n])
-		return out
+		return w.copyCall(entry.kind, entry.items[:entry.n])
 	}
 
 	out := w.scope(i, from)

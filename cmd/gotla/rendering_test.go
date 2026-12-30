@@ -264,3 +264,106 @@ Check == n = 0 \/ ToString([b |-> 1, a |-> 0]) # "[b |-> 1, a |-> 0]"
 		t.Fatal(r.Trace)
 	}
 }
+
+// Call reuse must not enable unrelated shortcuts, even in a model with
+// only one conversion. Keep these controls independent of the frozen score.
+func TestRenderingCalls(t *testing.T) {
+	binary := testbinary.Candidate(t, ".")
+	const header = "---- MODULE Audit ----\nEXTENDS Integers, TLC\n"
+	const one = `VARIABLE n
+Init == n = 1
+Next == n' = n
+`
+	const has = `Has(i) == \E j \in 1..400 : j = 400 + i
+`
+	const shape = `VARIABLE x
+Init == x = <<0>>
+Next == x' = x
+F(k) == \A z \in 1..1 : (IF z = 1 THEN <<"a">> ELSE k) = "a"
+Check == ToString(x) # "" /\ `
+	for _, tc := range []struct {
+		name, model string
+		count       int
+		cause       string
+		values      []string
+	}{
+		{"rare conversion", `VARIABLES n, v
+` + has + `Init == n = 0 /\ v = {1,2}
+Next == n' = (n+1) % 1000 /\ v' = v
+Check == /\ IF n = 1 THEN ToString(v) = "{1, 2}" ELSE TRUE
+         /\ \A k \in 1..12 : ~Has(k)`, 1000, "", nil},
+		{"full filter", one + has + `R == 1..3
+Check == n = 0 \/ (~Has(n) /\ PrintT(ToString({i \in R : TRUE}))
+                         /\ ToString({i \in R : TRUE}) = "{1, 2, 3}")`, 1, "", []string{`"{1, 2, 3}"`}},
+		{"empty product evaluates domain once", one + has + `Check == /\ ~Has(n)
+         /\ ToString({n}) = "{1}"
+         /\ {p \in (IF PrintT("domain") THEN {} ELSE {1}) \X {2} : TRUE} = {}`, 1, "", []string{`"domain"`}},
+		{"interval result", one + `Interval(i) == IF \E j \in 1..i : j = i THEN 1..3 ELSE {}
+Check == \A j \in 0..1 : PrintT(ToString(Interval(n))) /\ ToString(Interval(n)) = "1..3"`, 1, "", []string{`"1..3"`, `"1..3"`}},
+		{"nested fresh sets", one + `F(k) == {t \in {"a", "b"} : k = 1}
+Check == n = 0 \/ (ToString(CHOOSE t \in {<<F(n),j>> : j \in 0..1} : TRUE) # "")`, 0, "unsupported:rendering evidence", nil},
+		{"literal then lookup", shape + `F(0) /\ F(x[1])`, 0, "unsupported:unproven tuple origin", nil},
+		{"lookup then literal", shape + `F(x[1]) /\ F(0)`, 0, "unsupported:unproven tuple origin", nil},
+		{"unused failing argument", one + `F(i,k) == \E j \in 1..i : j = i
+Check == ToString({n}) # "" /\ F(n,1 \div 0)`, 1, "", nil},
+		{"eventful body", one + `F(i) == \E j \in 1..i : PrintT(ToString({j}))
+Check == \A k \in 1..2 : F(n)`, 1, "", []string{`"{1}"`, `"{1}"`}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			exit := 0
+			if tc.cause != "" {
+				exit = 2
+			}
+			got := comparisonRun(t, binary, header+tc.model+"\n====", auditConfig, exit)
+			if got.Cause != tc.cause || got.Count != tc.count || !slices.Equal(got.Values, tc.values) {
+				t.Fatal(got)
+			}
+		})
+	}
+}
+
+// A back edge to the initial state still has to satisfy Step. Inspect
+// the trace and the independently evaluated alias for each occurrence.
+func TestRenderingCallOnKnownTarget(t *testing.T) {
+	c := emptyStage(t, testbinary.Candidate(t, "."))
+	c.write("Audit.tla", auditHeader+`VARIABLE n
+Has(i) == \E j \in 1..400 : j = 400 + i
+Init == n = 0
+Next == n' = 1 - n
+Check == ToString({n}) # "" /\ Has(0)
+Step == [][Has(0) /\ n' = 1]_n
+Display == [label |-> ToString({n})]
+====`)
+	c.write("Audit.cfg", auditConfig+"PROPERTY Step\nALIAS Display\n")
+	got := c.run(1, "check", c.path("Audit.tla"))
+	if got.Kind != "action" || got.Property != "Step" || got.Trace == nil || len(got.Trace.States) != 3 || len(got.Trace.Aliases) != 3 {
+		t.Fatal(got, got.Trace)
+	}
+	for j, v := range []string{"0", "1", "0"} {
+		if got.Trace.States[j]["n"] != v || got.Trace.Aliases[j]["label"] != `"{`+v+`}"` {
+			t.Fatal(got.Trace)
+		}
+	}
+}
+
+// A projection of the initial argument and the state alone would reuse
+// Safe(4) when Walk reaches Safe(1). Twice makes the predicate large enough
+// to exercise projection analysis. TLC 2.19 reports Check at x = 0.
+func TestRenderingRecursiveArgument(t *testing.T) {
+	const src = `---- MODULE Audit ----
+EXTENDS Integers, TLC
+VARIABLE x
+Init == x = 0
+Next == x' = x
+Has(i) == \E j \in 1..2 : j = i
+Twice(v) == v /\ v
+Safe(i) == i # 1 /\ Twice(Twice(Twice(Twice(Twice(x = 0)))))
+RECURSIVE Walk(_)
+Walk(k) == IF k = 0 THEN TRUE ELSE Safe(k) /\ Walk(k-1)
+Check == ToString({x}) = "{0}" /\ Has(1) /\ Walk(4)
+====`
+	got := comparisonRun(t, testbinary.Candidate(t, "."), src, auditConfig, 1)
+	if len(got.Trace.States) != 1 || got.Trace.States[0]["x"] != "0" {
+		t.Fatal(got.Trace)
+	}
+}

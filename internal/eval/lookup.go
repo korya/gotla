@@ -274,7 +274,8 @@ func (w *Worker) testMember(id int, x value.Word, left *p.Shape, domain int, fro
 	rhs := w.code.Code[domain]
 	switch rhs.Op {
 	case p.CachedCall:
-		if value.KindOf(x) == value.Text && !w.post && w.depth == 0 {
+		// Tracked calls need the original ordered probe, even on a hit.
+		if w.code.Rendering == nil && value.KindOf(x) == value.Text && !w.post && w.depth == 0 {
 			if hit, ok := w.textMember(id, domain, rhs, x, from); ok {
 				return hit
 			}

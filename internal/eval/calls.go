@@ -30,6 +30,9 @@ func (w *Worker) cacheable(x value.Word) bool {
 	if value.KindOf(x) < value.Set {
 		return true
 	}
+	if w.code.Rendering != nil && (value.KindOf(x) != value.Set || !x.Temporary() || w.Pool.Form(x) != value.Plain || w.Pool.Unknown(x)) {
+		return false
+	}
 	items := w.Pool.Items(x)
 	if len(items) > maxCallWords {
 		return false
@@ -40,6 +43,50 @@ func (w *Worker) cacheable(x value.Word) bool {
 		}
 	}
 	return true
+}
+
+// A fresh set must stay distinct from other equal occurrences. Sharing a
+// canonical word can skip a nested ordering check in Pool.Enumeration.
+// Keep the payload private and return the original on the first evaluation.
+func (w *Worker) storeCall(x value.Word) (stored, result value.Word) {
+	if value.KindOf(x) < value.Set {
+		return x, x
+	}
+	stored = w.Pool.Keep(x)
+	if w.code.Rendering != nil {
+		return stored, x
+	}
+	return stored, stored
+}
+
+func (w *Worker) reuseCall(x value.Word) value.Word {
+	w.poll()
+	if w.code.Rendering != nil && value.KindOf(x) == value.Set {
+		return w.copyCall(value.Set, w.Pool.Items(x))
+	}
+	return x
+}
+
+func (w *Worker) copyCall(kind value.Kind, src []value.Word) value.Word {
+	out, items := w.Pool.Alloc(kind, len(src))
+	copy(items, src)
+	return out
+}
+
+// Rollback can recycle a retained word. Validate before any key probes,
+// including probes of nested calls.
+func (e *execution) resetCalls(pool *value.Pool) {
+	if e.fast != nil {
+		clear(e.fast[:])
+	}
+	if e.recursive != nil {
+		clear(e.recursive[:])
+	}
+	if e.overflow != nil {
+		clear(e.overflow[:])
+	}
+	clear(e.calls)
+	e.callPool, e.callRevision = pool, pool.Revision()
 }
 
 // available never evaluates an argument. In particular, a cache miss cannot
@@ -103,8 +150,7 @@ func (w *Worker) recursiveCall(id int, i p.Instr, from state.View) value.Word {
 	site := id + 1 // Zero marks a vacant slot.
 	slot, hit := e.recursive.slot(site, x)
 	if hit {
-		w.poll()
-		return slot.out
+		return w.reuseCall(slot.out)
 	}
 	if slot.def != 0 {
 		return w.overflowCall(site, x, i, from)
@@ -116,10 +162,9 @@ func (w *Worker) fillCall(slot *memoEntry, identity int, x value.Word, i p.Instr
 	y := w.scope(i, from)
 	// An inner call may have filled the slot while evaluating the body.
 	if slot.def == 0 && w.cacheable(y) {
-		if value.KindOf(y) >= value.Set {
-			y = w.Pool.Keep(y)
-		}
-		*slot = memoEntry{identity, x, y}
+		stored, result := w.storeCall(y)
+		*slot = memoEntry{identity, x, stored}
+		return result
 	}
 	return y
 }
@@ -128,10 +173,13 @@ func (w *Worker) call(id int, i p.Instr, from state.View) value.Word {
 	if w.post {
 		return w.scope(i, from)
 	}
+	e := w.exec
+	if w.code.Rendering != nil && (e.callPool != w.Pool || e.callRevision != w.Pool.Revision()) {
+		e.resetCalls(w.Pool)
+	}
 	if w.depth != 0 {
 		return w.recursiveCall(id, i, from)
 	}
-	e := w.exec
 	if site, ok := e.unary[id]; ok {
 		x, ready := w.peek(site.arg, from, 16, true)
 		if !ready || value.KindOf(x) >= value.Set {
@@ -139,8 +187,7 @@ func (w *Worker) call(id int, i p.Instr, from state.View) value.Word {
 		}
 		slot, hit := e.unarySlot(site.def, x)
 		if hit {
-			w.poll()
-			return slot.out
+			return w.reuseCall(slot.out)
 		}
 		if slot.def == 0 {
 			return w.fillCall(slot, site.def, x, i, from)
@@ -171,18 +218,14 @@ func (w *Worker) scalarKey(id int) (callKey, bool) {
 func (w *Worker) remember(key callKey, i p.Instr, from state.View) value.Word {
 	e := w.exec
 	if x, ok := e.calls[key]; ok {
-		w.poll()
-		return x
+		return w.reuseCall(x)
 	}
 	x := w.scope(i, from)
 	if len(e.calls) < maxCalls && w.cacheable(x) {
 		if e.calls == nil {
 			e.calls = make(map[callKey]value.Word)
 		}
-		if value.KindOf(x) >= value.Set {
-			x = w.Pool.Keep(x)
-		}
-		e.calls[key] = x
+		e.calls[key], x = w.storeCall(x)
 	}
 	return x
 }
@@ -244,7 +287,7 @@ func (w *Worker) peek(id int, from state.View, left int, calls bool) (value.Word
 				return 0, false
 			}
 			slot, hit := w.exec.unarySlot(site.def, x)
-			if !hit {
+			if !hit || w.code.Rendering != nil && value.KindOf(slot.out) >= value.Set {
 				return 0, false
 			}
 			return slot.out, true

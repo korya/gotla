@@ -244,63 +244,66 @@ func TestFiniteCLI(t *testing.T) {
 			t.Fatal(err)
 		}
 		body := strings.Replace(string(data), "MODULE RecursiveCalls", "MODULE Probe", 1)
-		for _, tc := range []struct {
-			name, base, guard string
-			code              int
-			cause             string
-		}{
-			{"warm violation", "x < 2", "Cost(4) = 4", 1, ""},
-			{"warm pass", "TRUE", "Cost(4) = 4", 0, ""},
-			{"warm error", `1 \div 0 = 1`, "Cost(4) = 4", 3, ""},
-			{"first use too late", "TRUE", `(k # 1 \/ Cost(4) = 4)`, 2, "unsupported:recursion depth"},
-			{"state cap", "TRUE", "Cost(4) = 4", 2, "state-limit"},
-			{"never returns", "TRUE", "Cost(4) = 4", 2, "unsupported:recursion depth"},
-		} {
-			t.Run(tc.name, func(t *testing.T) {
-				src := strings.NewReplacer("x < 2", tc.base, "Cost(4) = 4", tc.guard).Replace(body)
-				if tc.name == "never returns" {
-					src = strings.Replace(src, "Walk(255)", "Walk(-1)", 1)
-				}
-				c := stage(t, binary)
-				c.write("Probe.tla", src)
-				code := compileModel(t, c.path("Probe.tla"), c.path("RecursiveCalls.cfg"))
-				_, plainErr := execute(t.Context(), code, 0, eval.New(code), nil)
-				if plainErr == nil || !strings.Contains(plainErr.Error(), "recursion depth") {
-					t.Fatalf("expected the plain evaluator to exhaust its frames, got %v", plainErr)
-				}
-				args := []string{"--json", "--config", "RecursiveCalls.cfg"}
-				if tc.cause == "state-limit" {
-					args = append(args, "--max-states", "2")
-				}
-				out, diag := run(t, c, tc.code, args...)
-				var got observation
-				if json.Unmarshal([]byte(out), &got) != nil || diag != "" || got.Cause != tc.cause || got.Exhaustive != (tc.code == 0) {
-					t.Fatal(out, diag)
-				}
-				switch tc.code {
-				case 0:
-					if got.Outcome != "pass" || got.Count != 4 {
-						t.Fatal(out)
+		tracked := strings.NewReplacer("EXTENDS Integers", "EXTENDS Integers, TLC", "Check == Walk", `Check == ToString({x}) # "" /\ Walk`).Replace(body)
+		for _, variant := range []struct{ mode, module string }{{"ordinary", body}, {"tracked", tracked}} {
+			for _, tc := range []struct {
+				name, base, guard string
+				code              int
+				cause             string
+			}{
+				{"warm violation", "x < 2", "Cost(4) = 4", 1, ""},
+				{"warm pass", "TRUE", "Cost(4) = 4", 0, ""},
+				{"warm error", `1 \div 0 = 1`, "Cost(4) = 4", 3, ""},
+				{"first use too late", "TRUE", `(k # 1 \/ Cost(4) = 4)`, 2, "unsupported:recursion depth"},
+				{"state cap", "TRUE", "Cost(4) = 4", 2, "state-limit"},
+				{"never returns", "TRUE", "Cost(4) = 4", 2, "unsupported:recursion depth"},
+			} {
+				t.Run(variant.mode+"/"+tc.name, func(t *testing.T) {
+					src := strings.NewReplacer("x < 2", tc.base, "Cost(4) = 4", tc.guard).Replace(variant.module)
+					if tc.name == "never returns" {
+						src = strings.Replace(src, "Walk(255)", "Walk(-1)", 1)
 					}
-				case 1:
-					if got.Outcome != "violation" || got.Property != "Check" || got.Trace == nil || len(got.Trace.States) != 3 {
-						t.Fatal(out)
+					c := stage(t, binary)
+					c.write("Probe.tla", src)
+					code := compileModel(t, c.path("Probe.tla"), c.path("RecursiveCalls.cfg"))
+					_, plainErr := execute(t.Context(), code, 0, eval.New(code), nil)
+					if plainErr == nil || !strings.Contains(plainErr.Error(), "recursion depth") {
+						t.Fatalf("expected the plain evaluator to exhaust its frames, got %v", plainErr)
 					}
-					for i, s := range got.Trace.States {
-						if s["x"] != strconv.Itoa(i) {
+					args := []string{"--json", "--config", "RecursiveCalls.cfg"}
+					if tc.cause == "state-limit" {
+						args = append(args, "--max-states", "2")
+					}
+					out, diag := run(t, c, tc.code, args...)
+					var got observation
+					if json.Unmarshal([]byte(out), &got) != nil || diag != "" || got.Cause != tc.cause || got.Exhaustive != (tc.code == 0) {
+						t.Fatal(out, diag)
+					}
+					switch tc.code {
+					case 0:
+						if got.Outcome != "pass" || got.Count != 4 {
+							t.Fatal(out)
+						}
+					case 1:
+						if got.Outcome != "violation" || got.Property != "Check" || got.Trace == nil || len(got.Trace.States) != 3 {
+							t.Fatal(out)
+						}
+						for i, s := range got.Trace.States {
+							if s["x"] != strconv.Itoa(i) {
+								t.Fatal(out)
+							}
+						}
+					case 2:
+						if got.Outcome != "incomplete" || got.Trace != nil {
+							t.Fatal(out)
+						}
+					case 3:
+						if got.Outcome != "input-error" || got.Kind != "evaluation" || !strings.Contains(got.Message, "positive divisor") || got.Line != 10 || got.File != "Probe.tla" {
 							t.Fatal(out)
 						}
 					}
-				case 2:
-					if got.Outcome != "incomplete" || got.Trace != nil {
-						t.Fatal(out)
-					}
-				case 3:
-					if got.Outcome != "input-error" || got.Kind != "evaluation" || !strings.Contains(got.Message, "positive divisor") || got.Line != 10 || got.File != "Probe.tla" {
-						t.Fatal(out)
-					}
-				}
-			})
+				})
+			}
 		}
 	})
 	for _, tc := range []struct {

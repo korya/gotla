@@ -9,6 +9,11 @@ import (
 // Check the shape before evaluating any domain. The general iterator handles
 // tuple patterns, shared domains and lazy ranges (which may be very large).
 func (w *Worker) simpleBounds(groups []int) bool {
+	// The direct loops skip TLC enumeration and can return an interval
+	// unchanged when a filter must construct a fresh set.
+	if w.code.Rendering != nil {
+		return false
+	}
 	for _, g := range groups {
 		b := w.code.Bounds[g]
 		if b.Tuple || len(b.Slots) != 1 || w.code.Code[b.Domain].Op == p.Range {

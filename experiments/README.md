@@ -1,6 +1,6 @@
 # gotla experiments
 
-The [ToString experiments](milestone-6.5/rendering.md) show when equal values change a verdict through their spelling.
+The [ToString experiments](milestone-6.5/rendering.md) show when equal values change a verdict through their spelling. The [call cache controls](milestone-6.5/rendering-reuse.md) cover fresh sets and ordered iteration.
 
 The [configured predicate experiments](milestone-6.5/configured-predicates.md) distinguish false passes, initial violations and configuration errors.
 
