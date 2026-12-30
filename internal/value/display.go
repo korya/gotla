@@ -4,6 +4,10 @@ package value
 // Projecting a row may sort its fields, intern strings or exhaust a limit.
 // None of those operations may change the next row or the search worker.
 func (p *Pool) CopyDisplay(src *Pool, from, to []Word) ([]Word, []Word, error) {
+	// A borrowed string table can assign a different spelling to the same ID.
+	if p.Tracking() {
+		p.rendering.rankCache = nil
+	}
 	p.Strings = src.Strings[:len(src.Strings):len(src.Strings)]
 	copied := make(map[Word]Word)
 	var clone func(Word, int) (Word, error)

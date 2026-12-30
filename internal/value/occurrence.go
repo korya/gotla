@@ -45,6 +45,9 @@ type retained struct {
 
 // Rendering belongs to one pool. Only the compiler's rank table is shared.
 type Rendering struct {
+	// String IDs are local to the current string table. Allocate on the first
+	// known rank so display workers that never compare text pay no table cost.
+	rankCache           *rankTable
 	identityComparisons uint64
 	ranks               map[string]int
 	scratch             []occurrence

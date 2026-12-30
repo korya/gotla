@@ -3,11 +3,12 @@ package eval
 import (
 	"context"
 	"errors"
+	"slices"
+	"testing"
+
 	p "github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/state"
 	"github.com/korya/gotla/internal/value"
-	"slices"
-	"testing"
 )
 
 func productPlan() *p.Plan {
@@ -27,7 +28,7 @@ func TestTrackedProduct(t *testing.T) {
 	row := state.View{w.Pool.Set([]value.Word{b, a, a})}
 	first := w.get(5, row)
 	key, h, ok := w.trackedKey(5, plan.FilterInputs[5], row)
-	if !ok || w.exec.tracked.filters[h%filterBuckets].key != key {
+	if !ok || w.exec.tracked.filters[h%trackedFilterBuckets].key != key {
 		t.Fatal("cold result missing")
 	}
 	w.locals[0] = value.False
@@ -40,7 +41,7 @@ func TestTrackedProduct(t *testing.T) {
 	if err != nil || order[0] != items[1] || !w.has(items, order[0]) {
 		t.Fatal(items, order, err)
 	}
-	w.exec.tracked.filters[h%filterBuckets].key.site++
+	w.exec.tracked.filters[h%trackedFilterBuckets].key.site++
 	w.get(5, row)
 	if w.locals[0] == value.False {
 		t.Fatal("collision")
@@ -158,5 +159,68 @@ func BenchmarkTrackedScalar(b *testing.B) {
 		if w.get(3, nil) != value.Int(1) {
 			b.Fatal()
 		}
+	}
+}
+
+func TestTrackedRetainedInputs(t *testing.T) {
+	plan := productPlan()
+	w := NewPlanned(plan)
+	key := func(x value.Word) trackedKey {
+		t.Helper()
+		k, _, ok := w.trackedKey(5, plan.FilterInputs[5], state.View{x})
+		if !ok {
+			t.Fatal("missing input key")
+		}
+		return k
+	}
+	set := func(n int) value.Word { return w.Pool.Set([]value.Word{value.Int(n)}) }
+	plain := w.Pool.Keep(set(1))
+	interval, err := w.Pool.RetainOccurrence(w.Pool.MarkForm(set(1), value.Interval, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b := key(plain), key(interval)
+	if a.args != b.args || a.forms == b.forms {
+		t.Fatal("lost interval spelling")
+	}
+	for _, x := range []value.Word{plain, interval, interval, plain} {
+		want := a
+		if x == interval {
+			want = b
+		}
+		if key(x) != want {
+			t.Fatal("occurrence collision", x)
+		}
+	}
+	// Force replacement by another canonical word in the same bucket.
+	other := plain
+	for n := range len(w.exec.tracked.inputs) {
+		other = w.Pool.Keep(set(n + 2))
+	}
+	if key(other).args[0] != other || key(plain) != a {
+		t.Fatal("reused a colliding word")
+	}
+	// Scratch words can keep their handle while normalization changes the form.
+	scratch := set(1)
+	if key(scratch) == a {
+		t.Fatal("lost normalization flag")
+	}
+	w.Pool.Normalize(scratch)
+	if key(scratch) != a {
+		t.Fatal("stale scratch form")
+	}
+	w.Pool.Reset(0)
+	w.Pool.Rollback(0)
+	// Reassign the first tag before probing a recycled word.
+	if key(w.Pool.MarkForm(set(3), value.Interval, nil)).forms[0] != 1 {
+		t.Fatal("form table survived rollback")
+	}
+	recycled := w.Pool.Keep(set(3))
+	if recycled != plain || key(recycled).forms[0] != 2 {
+		t.Fatal("stale tag after rollback")
+	}
+	w.Pool = New(plan.Program).Pool
+	if key(w.Pool.Keep(set(4))).forms[0] != 1 {
+		t.Fatal("stale tag from another pool")
 	}
 }

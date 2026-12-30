@@ -10,6 +10,18 @@ The scalar rule covers ordinary callers and active recursive frames. Restricting
 
 Each worker interns up to 1,024 input signatures. Each signature covers at most 64 constructors and 256 payload words. The canonical value supplies the structure. The signature records how that value was built. The evaluator declines ambiguous record order and comparisons that could depend on handle identity. For product filters it retains a private copy in canonical order and rebuilds each occurrence for TLC enumeration.
 
+### Cache capacity and ownership
+
+The [follow-up comparison](../../experiments/milestone-6.5/rendering-reuse.md#filter-capacity-and-input-reuse) separates three sources of repeated work.
+
+| Table | Capacity per worker | Validity |
+| --- | ---: | --- |
+| Tracked product filters | 32,768 entries | Compare the whole key. Allocate on the first eligible probe. Scalar results retain their own 8,192 entries. |
+| Input signatures by occurrence | 1,024 entries | Match the complete retained word, including its spelling. Clear with the signature dictionary on rollback or pool replacement. |
+| Known identifier ranks | 1,024 entries | Match the complete text ID. String interning only appends. Replacing the string table or restarting tracking discards the cache. |
+
+A collision replaces an entry. A missing rank still follows the original error path. The evaluator never forces a lazy argument to improve reuse. The larger filter table trades memory for fewer repeated evaluations without raising the retained word limit.
+
 ## Approach summary
 
 The current working tree preserves spelling but repeatedly evaluates expensive filters. Workers can avoid scanning every local by recording which arguments acquired temporary values. The planner can identify the exact inputs to a pure expression, called its projection. The worker can then compare those inputs before repeating a filter or predicate.

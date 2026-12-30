@@ -148,3 +148,20 @@ The first paired run measured 2.8% and 1.6% higher CPU than master on the privat
 | MCPaxosTiny | 163.127 / 165.256 / 11.172 | 164.436 / 167.113 / 10.859 | 164.052 / 165.168 / 10.688 | +0.57% |
 | Private 1 | 4,504.125 / 4,537.183 / 16.234 | 4,501.259 / 4,529.263 / 16.156 | 4,551.528 / 4,616.892 / 16.328 | +1.05% |
 | Private 2 | 3,898.331 / 5,242.482 / 16.016 | 3,892.203 / 3,909.223 / 16.172 | 3,898.359 / 3,931.424 / 16.188 | +0.00% |
+
+## Filter capacity and input reuse
+
+The [follow-up](../../docs/milestones/rendering-projections.md#cache-capacity-and-ownership) increases the tracked product filter table from 8,192 to 32,768 entries. Scalar capacity stays at 8,192. Workers cache constructor signatures for retained values and known TLC text ranks. The latter cache must expire when a display pool borrows another string table. In the prototype, the same ID in two successive tables could produce the old rank. `TestTokenRankLifetime` reproduced that failure. The CLI already uses a fresh display worker for each row.
+
+We rotated four executables over five one-worker runs per workload on an Apple M4 Max with Go 1.27.5. Previous is the build above (`edf6a34cc65f`), integrated is `b14e671d161e`, master is `bf17258` and Manyan is 0.23.0. All 80 processes matched both recorded output streams for their tool. Each cell shows median CPU ms / elapsed ms / peak RSS MiB. CPU change compares the integrated build with the previous build.
+
+| Workload | Previous | Integrated | Master | Manyan | CPU change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| EWD840 | 6.581 / 7.992 / 7.406 | 6.646 / 8.175 / 7.547 | 6.193 / 7.706 / 7.391 | 5.389 / 7.308 / 4.391 | +1.0% |
+| MCPaxosTiny | 156.612 / 157.374 / 11.031 | 156.330 / 157.089 / 11.406 | 156.268 / 157.477 / 11.000 | 160.148 / 161.893 / 7.203 | -0.2% |
+| Private 1 | 4,396.109 / 4,404.502 / 16.109 | 4,364.073 / 4,408.706 / 16.500 | 4,337.281 / 4,343.585 / 16.078 | 8,249.589 / 8,266.218 / 6.266 | -0.7% |
+| Private 2 | 3,749.653 / 3,753.742 / 16.250 | 3,760.920 / 3,764.886 / 16.219 | 3,707.189 / 3,714.613 / 16.172 | 5,023.182 / 5,031.461 / 6.156 | +0.3% |
+
+The standard workload CPU changes ranged from −0.7% to +1.0% relative to the previous build. All four elapsed medians were within the TLA-006 limits. Both private peak RSS medians still exceeded 2.5× Manyan. This comparison measures the incremental change. A release still requires the full reference run.
+
+Both frozen suites kept the previous verdicts and exits. The integrated build matched 349/353 on score-v1 and 401/405 on score-v2 with zero missed violations. All 144 rendering cases and 15 additional controls preserved their exact output and exit status.
