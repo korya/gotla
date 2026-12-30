@@ -1,5 +1,7 @@
 # gotla experiments
 
+The [ToString experiments](milestone-6.5/rendering.md) show when equal values change a verdict through their spelling.
+
 The [configured predicate experiments](milestone-6.5/configured-predicates.md) distinguish false passes, initial violations and configuration errors.
 
 The [string and tuple experiments](milestone-6.5/tuple-comparisons.md) trace missed violations through set operations and repeated assignments.
