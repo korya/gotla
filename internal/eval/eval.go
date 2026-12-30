@@ -147,6 +147,9 @@ again:
 		}
 		if i.Op == p.Filter && w.exec != nil && w.exec.plan.FilterInputs != nil && !w.post && w.bindings != nil && w.depth == 0 && w.Pool != nil {
 			if inputs, ok := w.exec.plan.FilterInputs[id]; ok {
+				if w.exec.tracked != nil {
+					return w.trackedFilter(id, i, from, inputs), nil
+				}
 				return w.cachedFilter(id, i, from, inputs), nil
 			}
 		}

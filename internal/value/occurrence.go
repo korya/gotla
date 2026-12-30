@@ -45,12 +45,13 @@ type retained struct {
 
 // Rendering belongs to one pool. Only the compiler's rank table is shared.
 type Rendering struct {
-	ranks     map[string]int
-	scratch   []occurrence
-	rows      blocks.Compact[retained]
-	remaining int
-	err       error
-	ctx       context.Context
+	identityComparisons uint64
+	ranks               map[string]int
+	scratch             []occurrence
+	rows                blocks.Compact[retained]
+	remaining           int
+	err                 error
+	ctx                 context.Context
 }
 
 func (p *Pool) Track(ranks map[string]int, ctx context.Context) {

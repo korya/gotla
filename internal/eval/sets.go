@@ -227,6 +227,9 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 		return w.cartesian(id, w.code.Args[i.A:i.B], from)
 	case p.Product:
 		a, b := set(i.A), set(i.B)
+		if w.exec != nil && w.exec.tracked != nil && (!scalarFactor(a) || !scalarFactor(b)) {
+			w.exec.tracked.compositeProducts++
+		}
 		if len(a) > 0 && len(b) > maxElements/len(a) {
 			w.unsupported(id, "collection size")
 		}
