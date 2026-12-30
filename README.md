@@ -210,9 +210,9 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-**Development build · [score-v1](docs/compatibility.md)** matched **349/353** targeted TLC verdicts (**98.87%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. Gotla returned no verdict on four scored cases. See [PR #99](https://github.com/korya/gotla/pull/99) and the [rendering results](experiments/milestone-6.5/rendering.md#implementation-results). Checks that use `ToString` can [reuse selected helper calls and filtered sets](experiments/milestone-6.5/rendering-reuse.md#tracked-filter-and-scalar-results). The [larger filter cache](experiments/milestone-6.5/rendering-reuse.md#filter-capacity-and-input-reuse) trades memory for fewer repeated evaluations.
+**v0.8.0 · [score-v1](docs/compatibility.md)** matched **349/353** targeted TLC verdicts (**98.87%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. Gotla returned no verdict on four scored cases. See [PR #99](https://github.com/korya/gotla/pull/99) and the [rendering results](experiments/milestone-6.5/rendering.md#implementation-results). Checks that use `ToString` can [reuse selected helper calls and filtered sets](experiments/milestone-6.5/rendering-reuse.md#tracked-filter-and-scalar-results). The [larger filter cache](experiments/milestone-6.5/rendering-reuse.md#filter-capacity-and-input-reuse) trades memory for fewer repeated evaluations.
 
-If you used v0.7.0 or earlier with [`ToString` in guards or properties](docs/development.md#rendering-values), [configured predicates](docs/development.md#configured-predicates), [INSTANCE overrides](docs/development.md#instance-overrides) or [tuple and string comparisons](docs/development.md#comparing-tuples-and-strings), rerun the checks with the development build. Earlier versions could miss violations or report spurious failures.
+If you used v0.7.0 or earlier with [`ToString` in guards or properties](docs/development.md#rendering-values), [configured predicates](docs/development.md#configured-predicates), [INSTANCE overrides](docs/development.md#instance-overrides) or [tuple and string comparisons](docs/development.md#comparing-tuples-and-strings), rerun the checks with v0.8.0 or later. Earlier versions could miss violations or report spurious failures.
 
 These tests target difficult language features. Cross-check affected models with TLC, especially those using [mixed set comparisons](docs/development.md#comparing-tuples-and-strings) or [order-sensitive rendering](docs/development.md#rendering-values).
 
@@ -234,20 +234,20 @@ The [latest recheck](experiments/milestone-6.5/recheck-33/refresh.md#repeatable-
 
 ### Release benchmarks
 
-The [v0.7.0 Mac binary](experiments/milestone-6/results.md#v070) met all four elapsed time limits and all four memory limits. It finished faster than Manyan on three workloads. EWD840 took 14.9% longer. Manyan used less peak memory on all four.
+The [v0.8.0 Mac binary](experiments/milestone-6/results.md#v080) finished faster than Manyan on all four workloads in the quieter repeat. **It exceeded the memory limit on both private workloads in both runs.** The first run also missed the EWD840 elapsed limit. The maintainer approved an exception for v0.8.0 only.
 
 Each figure is the median of five runs on an Apple M4 Max with one worker. CPU time combines user and system time. Elapsed time includes startup. Peak RSS measures resident memory. The comparison used Manyan 0.23.0. These runs do not measure the cost of liveness checks or `--temporal-view`.
 
 | Workload | gotla CPU (ms) | Manyan CPU (ms) | gotla elapsed (ms) | Manyan elapsed (ms) | gotla peak RSS (MiB) | Manyan peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| EWD840 | 8.066 | 6.354 | 9.407 | 8.187 | 7.188 | 4.391 |
-| MCPaxosTiny | 147.918 | 161.996 | 149.444 | 164.152 | 10.672 | 7.188 |
-| Private 1 | 4,012.437 | 8,144.607 | 4,014.223 | 8,172.759 | 15.094 | 6.281 |
-| Private 2 | 3,448.866 | 4,973.578 | 3,448.623 | 4,984.899 | 15.000 | 6.172 |
+| EWD840 | 7.220 | 7.280 | 8.497 | 9.178 | 7.469 | 4.375 |
+| MCPaxosTiny | 157.819 | 163.460 | 158.719 | 170.022 | 11.047 | 7.188 |
+| Private 1 | 4,414.279 | 8,142.399 | 4,416.206 | 8,161.434 | 16.281 | 6.281 |
+| Private 2 | 3,796.821 | 5,001.888 | 3,800.194 | 5,012.170 | 16.375 | 6.109 |
 
 The [release criteria](docs/product.md#tla-006-performance) allow up to 25% more elapsed time than Manyan, capped at two extra seconds per workload. The interim memory limit is 2.5 times Manyan’s median peak RSS per workload.
 
-The [v0.7.0 comparison](experiments/milestone-6/results.md#v070) also includes TLC and everystate.
+The [v0.8.0 comparison](experiments/milestone-6/results.md#v080) also includes TLC and everystate.
 
 ### Repeated work in recursive models
 
@@ -266,7 +266,7 @@ Manyan used less CPU on [seven other models that both checkers passed](experimen
 | Milestone | Status | Scope |
 | --- | --- | --- |
 | [5 · Liveness and fairness](experiments/milestone-5/results.md) | Complete | Report repeating counterexamples for supported temporal properties. |
-| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.7.0 release checks](experiments/milestone-6/results.md#v070). |
+| [6 · macOS release](experiments/milestone-6/results.md) | In progress | Complete clean-Mac qualification. See the [v0.8.0 release checks](experiments/milestone-6/results.md#v080). |
 | [6.5 · TLC compatibility](docs/milestones/milestone-6.5.md) | Complete | [Survey results](experiments/milestone-6.5/results.md) and [remaining gaps](experiments/milestone-6.5/recheck-33/refresh.md#what-remains-open). |
 | [7 · Linux and tooling](docs/plan.md#subsequent-releases) | Implemented | [Manual Linux checks](docs/development.md#manual-linux-checks) complete. [Formatting](#format-a-module) and [PlusCal translation](#translate-pluscal) have been available since v0.5.0. |
 
