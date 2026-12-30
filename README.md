@@ -210,7 +210,7 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-**Development build · [score-v1](docs/compatibility.md)** matched **349/353** targeted TLC verdicts (**98.87%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. Gotla returned no verdict on four scored cases. See [PR #99](https://github.com/korya/gotla/pull/99) and the [rendering results](experiments/milestone-6.5/rendering.md#implementation-results).
+**Development build · [score-v1](docs/compatibility.md)** matched **349/353** targeted TLC verdicts (**98.87%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. Gotla returned no verdict on four scored cases. See [PR #99](https://github.com/korya/gotla/pull/99) and the [rendering results](experiments/milestone-6.5/rendering.md#implementation-results). Checks that use `ToString` can [reuse some helper calls](experiments/milestone-6.5/rendering-reuse.md#implementation-results), though repeated set filters can still be expensive.
 
 If you used v0.7.0 or earlier with [`ToString` in guards or properties](docs/development.md#rendering-values), [configured predicates](docs/development.md#configured-predicates), [INSTANCE overrides](docs/development.md#instance-overrides) or [tuple and string comparisons](docs/development.md#comparing-tuples-and-strings), rerun the checks with the development build. Earlier versions could miss violations or report spurious failures.
 

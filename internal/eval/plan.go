@@ -22,6 +22,8 @@ type execution struct {
 	unary           map[int]unarySite
 	fast, recursive *memoTable
 	overflow        *overflowTable
+	callPool        *value.Pool
+	callRevision    uint64
 
 	results      *[256]answer
 	source       *value.Word
@@ -36,6 +38,10 @@ type execution struct {
 func NewPlanned(plan *p.Plan) *Worker {
 	w := New(plan.Program)
 	if plan.Program.Rendering != nil {
+		if len(plan.Calls) > 0 {
+			w.exec = &execution{plan: plan, callPool: w.Pool, callRevision: w.Pool.Revision()}
+			w.planCalls(plan)
+		}
 		return w
 	}
 	if !plan.Program.Composite && plan.Program.Locals == 0 && len(plan.Actions) == 0 && !plan.Generation {
@@ -55,6 +61,17 @@ func NewPlanned(plan *p.Plan) *Worker {
 		w.exec.results = new([256]answer)
 	}
 
+	w.planCalls(plan)
+	if plan.Slots > 0 {
+		w.exec.functions = make([]value.Word, plan.Slots+1)
+	}
+	if plan.Fields {
+		w.exec.hints = new([64]int)
+	}
+	return w
+}
+
+func (w *Worker) planCalls(plan *p.Plan) {
 	if len(plan.Calls) > 0 {
 		for _, c := range plan.Program.Calls {
 			if len(c.Args) != 1 || c.Definition == 0 || plan.Program.Code[c.Site].Op != p.CachedCall {
@@ -64,16 +81,15 @@ func NewPlanned(plan *p.Plan) *Worker {
 				w.exec.unary = make(map[int]unarySite)
 				w.exec.fast = new(memoTable)
 			}
-			w.exec.unary[c.Site] = unarySite{c.Definition, c.Args[0]}
+			identity := c.Definition
+			if plan.Program.Rendering != nil {
+				// Expanded calls of the same definition can carry different
+				// tuple evidence. Keep zero reserved for empty slots.
+				identity = c.Site + 1
+			}
+			w.exec.unary[c.Site] = unarySite{identity, c.Args[0]}
 		}
 	}
-	if plan.Slots > 0 {
-		w.exec.functions = make([]value.Word, plan.Slots+1)
-	}
-	if plan.Fields {
-		w.exec.hints = new([64]int)
-	}
-	return w
 }
 
 func (e *execution) endPredicate() {

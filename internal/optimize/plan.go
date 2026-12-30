@@ -14,11 +14,18 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if code.Rendering != nil {
-		return &p.Plan{Program: code}, nil
-	}
-	plan := &p.Plan{Program: code, DirectSets: true}
+	plan := &p.Plan{Program: code}
 	a := analysis{ctx: ctx, original: code, plan: plan, budget: 16 * len(code.Code)}
+	if code.Rendering != nil {
+		// The call cache replays fresh results. Other rewrites can discard
+		// constructor order or bypass a required comparison.
+		a.calls()
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return plan, nil
+	}
+	plan.DirectSets = true
 	if !code.Composite && code.Locals == 0 {
 		a.scalarActions()
 		a.generation()
