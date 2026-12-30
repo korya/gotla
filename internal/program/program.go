@@ -278,6 +278,7 @@ type Plan struct {
 
 	InvariantClauses []InvariantClause
 	FilterInputs     map[int]Projection
+	ScopeInputs      map[int]Projection // tracked scalar calls, including recursive frames
 	InvariantInputs  map[int]Projection
 }
 

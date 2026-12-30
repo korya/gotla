@@ -100,3 +100,63 @@ func BenchmarkTrackedProduct(b *testing.B) {
 		}
 	}
 }
+
+func scalarPlan() *p.Plan {
+	// A lazy callee reads a recursive formal. Its original argument was zero.
+	c := &p.Program{Composite: true, Locals: 2, Rendering: &p.Rendering{Ordered: true},
+		Code: []p.Instr{{Op: p.Literal, Value: value.Int(0)}, {Op: p.Save, B: 0}, {Op: p.Save, A: 1, B: 1}, {Op: p.Scope, A: 1, B: 2, Value: 2}}}
+	q := p.Projection{Count: 1}
+	q.Inputs[0] = p.Input{Op: p.Save}
+	return &p.Plan{Program: c, ScopeInputs: map[int]p.Projection{3: q}}
+}
+
+func TestTrackedScalar(t *testing.T) {
+	plan := scalarPlan()
+	for range 2 {
+		t.Run("worker", func(t *testing.T) {
+			t.Parallel()
+			w := NewPlanned(plan)
+			w.depth = 3
+			if v := w.get(3, nil); v != value.Int(0) || w.exec.tracked.scalars != nil {
+				t.Fatal("forced input")
+			}
+			for _, n := range []int{1, 2, 1, 0, 3} {
+				w.saved[0] = true
+				w.locals[0] = value.Int(n)
+				w.locals[1] = value.Int(999)
+				w.saved[1] = true
+				if v := w.get(3, nil); v != value.Int(n) {
+					t.Fatal("stale actual", n, v)
+				}
+				w.saved[1] = false
+				if v := w.get(3, nil); v != value.Int(n) || w.saved[1] {
+					t.Fatal("expected scalar hit")
+				}
+			}
+			w.Pool.Keep(w.Pool.Set([]value.Word{value.Int(8)}))
+			w.Pool.Rollback(0)
+			if v := w.get(3, nil); v != value.Int(3) || !w.saved[1] {
+				t.Fatal("hit after rollback")
+			}
+			w.locals[0] = w.Pool.Tuple(nil)
+			for range 2 {
+				w.saved[1] = false
+				if w.get(3, nil) != w.locals[0] || !w.saved[1] {
+					t.Fatal("cached composite result")
+				}
+			}
+		})
+	}
+}
+
+func BenchmarkTrackedScalar(b *testing.B) {
+	w := NewPlanned(scalarPlan())
+	w.saved[0] = true
+	w.locals[0] = value.Int(1)
+	w.get(3, nil)
+	for b.Loop() {
+		if w.get(3, nil) != value.Int(1) {
+			b.Fatal()
+		}
+	}
+}
