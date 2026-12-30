@@ -2,12 +2,30 @@
 
 ## Unreleased
 
+## [0.8.0] - 2026-12-29
+
+gotla v0.8.0 fixes cases where the checker could miss a violation or report one incorrectly. Rerun affected checks with your existing modules and configurations.
+
+Use `gotla validate` and `gotla check` for model checks, `gotla fmt` for formatting and `gotla translate` for PlusCal translation.
+
+See the [release checks](https://github.com/korya/gotla/blob/master/experiments/milestone-6/results.md#v080) and [TLC compatibility limits](https://github.com/korya/gotla/blob/v0.8.0/docs/development.md#compatibility-limits).
+
 ### Fixed
 
 - Rerun models whose guards or properties depend on `ToString`. Earlier versions could confuse an interval with an equal set, miss a violation or report a spurious failure. Gotla now preserves the distinction in checks and counterexamples. If it cannot establish the required order or spelling, it reports an incomplete check. Gotla speeds up repeated helper calls and filters over pairs of scalars when it can preserve the spelling and comparison order. Checks that repeatedly filter pairs can use more memory per worker. Tracking can still slow down a check. Existing files need no edits. See [#94](https://github.com/korya/gotla/issues/94).
 - Rerun checks that override a constraint, invariant or property. Earlier builds could ignore a literal assignment and report a pass after exploring zero or one state. Gotla now applies the assignment before search and reports violations under the configured name. Existing files need no edits. See [#92](https://github.com/korya/gotla/issues/92).
 - Rerun models comparing tuples with strings, including membership and subset checks. Earlier versions could miss violations, report spurious failures or reject valid comparisons. Gotla now reports an incomplete check when it cannot establish the required comparison order. Existing files need no edits. See [#93](https://github.com/korya/gotla/issues/93).
 - Rerun models that use `INSTANCE` overrides. Earlier versions could ignore a configured replacement or apply it to the wrong instance, missing safety and liveness violations or reporting spurious failures. Existing modules and configurations need no edits. See [#91](https://github.com/korya/gotla/issues/91).
+
+### Installation
+
+Choose `darwin_arm64` for Apple Silicon. Linux and Windows builds are experimental. Choose `amd64` for x86-64 or `arm64` for 64-bit ARM. Verify the ZIP against `SHA256SUMS-archives` before extracting it.
+
+The macOS binary has an ad hoc signature without Developer ID signing or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+
+### Release checks
+
+The dedicated clean Mac runner was unavailable for first-launch testing. The publisher checks its rebuild against its own manifest before uploading. We compare all seven public files with the rehearsal after publication.
 
 ## [0.7.0] - 2026-12-28
 
