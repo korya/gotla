@@ -10,6 +10,8 @@ import (
 // retained across states, so its key must include every state dependency.
 // Reject undiscovered reads, effects and recursion, even in lazy branches.
 type dependencies struct {
+	tracked    *analysis
+	outer      int // first slot local to the tracked expression
 	action     *actionInputs
 	plan       *p.Plan
 	object     bool
@@ -96,6 +98,14 @@ func (d *dependencies) visit(id int, bound []int) bool {
 		*count++
 		return true
 	case p.Save:
+		// Skipping a filter must not skip an observable outer lazy evaluation.
+		if c.Rendering != nil && d.projection != nil && i.A < d.outer {
+			switch c.Code[i.B].Op {
+			case p.Local, p.Current, p.After, p.Fixed, p.Literal, p.Save:
+			default:
+				return false
+			}
+		}
 		// Priming a direct lexical local leaves its value unchanged. Other
 		// arguments can switch state reads and need the ordinary evaluator.
 		if i.Value != 0 && (d.projection == nil || i.Value != 1 || c.Code[i.B].Op != p.Local) {

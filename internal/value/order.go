@@ -43,6 +43,9 @@ func (p *Pool) tokenRank(x Word) (int, bool) {
 
 func (p *Pool) tlcCompare(x, y Word, depth int) (int, error) {
 	if x == y {
+		if KindOf(x) >= Set && p.Tracking() && !p.identityIndependent(x, depth) {
+			p.rendering.identityComparisons++
+		}
 		return 0, nil
 	}
 	if depth > 256 || KindOf(x) != KindOf(y) {

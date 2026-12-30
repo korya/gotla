@@ -78,3 +78,26 @@ func TestRenderingPlanBounded(t *testing.T) {
 		t.Fatal(plan, err)
 	}
 }
+
+func TestRenderingProductPlan(t *testing.T) {
+	for _, mode := range []*p.Rendering{nil, {Ordered: true}, {Retain: true}, {Ordered: true, Retain: true}} {
+		c := projectionProgram(p.Filter)
+		c.Rendering = mode
+		c.Code[1].Op = p.Product
+		plan, err := Analyze(t.Context(), c)
+		if err != nil || plan.FilterInputs[12].Count != 4 {
+			t.Fatal(err, plan)
+		}
+		if mode != nil {
+			want := &p.Plan{Program: c, FilterInputs: plan.FilterInputs}
+			if !reflect.DeepEqual(plan, want) {
+				t.Fatal(plan)
+			}
+		}
+		c.Code[11].Effect = true
+		plan, err = Analyze(t.Context(), c)
+		if err != nil || len(plan.FilterInputs) != 0 {
+			t.Fatal(err, plan)
+		}
+	}
+}

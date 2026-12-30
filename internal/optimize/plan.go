@@ -20,6 +20,8 @@ func Analyze(ctx context.Context, code *p.Program) (*p.Plan, error) {
 		// The call cache replays fresh results. Other rewrites can discard
 		// constructor order or bypass a required comparison.
 		a.calls()
+		a.projectionBudget = 64 * len(code.Code)
+		a.filters()
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -123,17 +125,9 @@ func (a *analysis) operands() {
 	if c.Locals == 0 {
 		return
 	}
-	protected := make([]bool, c.Locals)
-	for id, i := range c.Code {
-		if id%256 == 0 && a.ctx.Err() != nil {
-			return
-		}
-		if i.Op == p.Recur {
-			f := c.Frames[c.Args[i.A]]
-			for k := range i.B - i.A - 1 {
-				protected[f.First+k] = true
-			}
-		}
+	protected := a.recursiveSlots()
+	if protected == nil {
+		return
 	}
 	// Operands precede their uses. A forwarded Save still addresses its
 	// original slot, whose own scope must remain in place.

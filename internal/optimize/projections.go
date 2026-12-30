@@ -12,6 +12,11 @@ func (a *analysis) projection(id, limit int) (p.Projection, bool) {
 	var q p.Projection
 	start := min(a.projectionBudget, limit)
 	d := dependencies{plan: a.plan, object: true, projection: &q, left: start}
+	if a.plan.Program.Rendering != nil {
+		c := a.plan.Program
+		d.tracked = a
+		d.outer = c.Bounds[c.Args[c.Code[id].A]].Slots[0]
+	}
 	ok := d.visit(id, nil)
 	cost := start - d.left
 	a.projectionBudget -= cost
@@ -34,6 +39,9 @@ func (a *analysis) filters() {
 		}
 		b := c.Bounds[c.Args[i.A]]
 		if b.Tuple || len(b.Slots) != 1 || b.Domain < 0 || c.Code[b.Domain].Op == p.Power {
+			continue
+		}
+		if c.Rendering != nil && c.Code[b.Domain].Op != p.Product {
 			continue
 		}
 		if q, ok := a.projection(id, 512); ok {
