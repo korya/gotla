@@ -86,6 +86,9 @@ func New(code *p.Program) *Worker {
 	}
 	if code.Composite {
 		w.Pool = &value.Pool{Strings: code.Strings}
+		if code.Rendering != nil {
+			w.Pool.Track(code.Rendering.Ranks, w.Context)
+		}
 	}
 	return w
 }
@@ -196,7 +199,7 @@ again:
 				return 0, err
 			}
 			if w.Pool != nil {
-				v = w.Pool.Keep(v)
+				v = w.retain(id, v)
 			}
 			w.fixed[i.B] = v
 			w.ready[i.B] = true
@@ -250,6 +253,7 @@ again:
 		if w.code.Mixed(id) {
 			return value.Bool(w.compare(id, x, y)), nil
 		}
+		w.normalizeComparison(x, y)
 		if !compatible(x, y) {
 			return 0, w.fail(id, "incompatible equality operands")
 		}
@@ -467,6 +471,7 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 					}
 					continue
 				}
+				w.normalizeComparison(w.row[i.A], v)
 				if !compatible(w.row[i.A], v) {
 					return w.fail(i.B, "incompatible assignment")
 				}

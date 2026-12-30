@@ -16,6 +16,9 @@ func (w *Worker) compare(id int, x, y value.Word) bool {
 }
 
 func (w *Worker) directional(id int, x, y value.Word, left, right *p.Shape, depth int) bool {
+	if depth == 0 {
+		w.normalizeComparison(x, y)
+	}
 	if x == y {
 		return true
 	}

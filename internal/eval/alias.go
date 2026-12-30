@@ -15,10 +15,22 @@ func (w *Worker) Project(from, to state.View) (fields map[string]string, err err
 		return nil, errors.New(a.Error)
 	}
 	v := New(a.Code)
-	v.Context, v.after = w.Context, state.BorrowTarget(to, nil)
+	v.Context = w.Context
 	if w.Pool != nil {
-		v.Pool = w.Pool
+		if a.Code.Rendering != nil || w.Pool.Tracking() {
+			if !v.Pool.Tracking() {
+				v.Pool.Track(w.code.Rendering.Ranks, w.Context)
+			}
+			v.Pool.SetRenderContext(w.Context)
+			from, to, err = v.Pool.CopyDisplay(w.Pool, from, to)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			v.Pool = w.Pool
+		}
 	}
+	v.after = state.BorrowTarget(to, nil)
 	defer v.Pool.Reset(v.Pool.Mark())
 	defer catch(&err)
 	x := v.get(a.Expr, from)

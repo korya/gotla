@@ -58,6 +58,9 @@ type Reader interface {
 }
 
 // A value-aware store can also render borrowed and retained words.
+type witnessRenderer interface {
+	Witness(state.View, int) (string, error)
+}
 type renderer interface{ Text(state.View, int) string }
 
 // Build accepts an optional last step for a rejected or repeated destination.
@@ -79,7 +82,9 @@ func (t *Table) Build(ctx context.Context, p *program.Program, store Reader, id 
 	out := &result.Trace{States: make([]map[string]string, n), Steps: make([]result.Step, n)}
 
 	if last != nil {
-		add(out, p, store, depth, last, via)
+		if err := add(out, p, store, depth, last, via); err != nil {
+			return nil, err
+		}
 		if err := project.apply(ctx, out, depth, last, last); err != nil {
 			return nil, err
 		}
@@ -95,7 +100,9 @@ func (t *Table) Build(ctx context.Context, p *program.Program, store Reader, id 
 		}
 		step := t.rows.At(int(id - 1))
 		depth--
-		add(out, p, store, depth, row, step.Action)
+		if err := add(out, p, store, depth, row, step.Action); err != nil {
+			return nil, err
+		}
 		if last == nil {
 			last = row
 		}
@@ -111,22 +118,34 @@ func (t *Table) Build(ctx context.Context, p *program.Program, store Reader, id 
 	return out, nil
 }
 
-func add(out *result.Trace, p *program.Program, store Reader, j int, row state.View, action state.ActionID) {
-	out.States[j] = fields(p, store, row)
+func add(out *result.Trace, p *program.Program, store Reader, j int, row state.View, action state.ActionID) error {
+	vars, err := fields(p, store, row)
+	if err != nil {
+		return err
+	}
+	out.States[j] = vars
 	out.Steps[j] = step(p, action)
+	return nil
 }
 
-func fields(p *program.Program, store Reader, row state.View) map[string]string {
+func fields(p *program.Program, store Reader, row state.View) (map[string]string, error) {
+	witness, _ := store.(witnessRenderer)
 	render, _ := store.(renderer)
 	vars := make(map[string]string, len(row))
 	for i, v := range row {
-		if render != nil {
+		if witness != nil {
+			text, err := witness.Witness(row, i)
+			if err != nil {
+				return nil, err
+			}
+			vars[p.Variables[i]] = text
+		} else if render != nil {
 			vars[p.Variables[i]] = render.Text(row, i)
 		} else {
 			vars[p.Variables[i]] = v.Text(p.Strings)
 		}
 	}
-	return vars
+	return vars, nil
 }
 
 func step(p *program.Program, action state.ActionID) result.Step {
@@ -161,7 +180,11 @@ func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID,
 			if targets[i] != nil {
 				to = targets[i]
 			}
-			out.Successors[i] = fields(p, store, to)
+			var err error
+			out.Successors[i], err = fields(p, store, to)
+			if err != nil {
+				return err
+			}
 		}
 		return project.apply(ctx, out, i, from, to)
 	}
@@ -179,7 +202,9 @@ func Loop(ctx context.Context, p *program.Program, store Reader, ids []state.ID,
 		if err != nil {
 			return nil, err
 		}
-		add(out, p, store, j, row, via)
+		if err := add(out, p, store, j, row, via); err != nil {
+			return nil, err
+		}
 		if stuttering {
 			out.Steps[j] = result.Step{Action: "Stutter"}
 		}

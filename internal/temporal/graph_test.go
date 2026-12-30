@@ -495,3 +495,33 @@ func TestLabelBatch(t *testing.T) {
 	}
 }
 func BenchmarkLabelBatch(b *testing.B) { benchmarkLabel(b, false, new(testLabels)) }
+
+func TestRenderingSelfEdge(t *testing.T) {
+	var g Graph
+	if err := g.Record(0, 1, 0, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Record(1, 1, 1, false); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	spec := &p.Temporal{Actions: []p.FairAction{{}}}
+	err := g.Label(t.Context(), spec, Evaluator{
+		DirectSelf: true,
+		Lookup:     func(id state.ID) (state.View, error) { return state.View{value.Int(int(id))}, nil },
+		Enabled:    func(p.FairAction, state.View) (bool, error) { return true, nil },
+		Occurs: func(_ p.FairAction, from, to state.View) (bool, error) {
+			calls++
+			if from[0] != value.Int(1) || to[0] != from[0] {
+				t.Fatal(from, to)
+			}
+			return true, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 || g.Edge(1, 0).Taken[0] || !g.Edge(1, 1).Taken[0] {
+		t.Fatal("only the explicit self-edge should reach the evaluator", calls)
+	}
+}

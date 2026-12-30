@@ -10,10 +10,13 @@ import (
 
 func (w *Worker) toString(id, arg int, from state.View) value.Word {
 	var text string
-	// TLC prints intervals in source notation, including empty intervals.
+	// TLC prints intervals in source notation, except for empty intervals.
 	if r := w.code.Code[arg]; r.Op == p.Range {
 		lo := w.integer(id, w.get(r.A, from))
 		hi := w.integer(id, w.get(r.B, from))
+		if lo > hi {
+			return w.intern(id, "{}")
+		}
 		text = strconv.FormatInt(lo, 10) + ".." + strconv.FormatInt(hi, 10)
 	} else {
 		x := w.get(arg, from)
@@ -23,7 +26,9 @@ func (w *Worker) toString(id, arg int, from state.View) value.Word {
 			return w.intern(id, strconv.FormatInt(n, 10))
 		}
 		var ok bool
-		text, ok = w.Pool.BoundedText(x, 8<<20)
+		var err error
+		text, ok, err = w.Pool.ModelText(x, 8<<20, false)
+		w.renderError(id, err)
 		if !ok {
 			w.unsupported(id, "ToString size")
 		}
@@ -37,4 +42,24 @@ func (w *Worker) intern(id int, text string) value.Word {
 		w.unsupported(id, "generated string storage")
 	}
 	return v
+}
+
+func (w *Worker) normalizeComparison(x, y value.Word) {
+	if w.code.Rendering != nil {
+		w.Pool.Normalize(x)
+		w.Pool.Normalize(y)
+	}
+}
+
+func (w *Worker) retain(id int, x value.Word) value.Word {
+	v, err := w.Pool.RetainOccurrence(x)
+	w.renderError(id, err)
+	return v
+}
+
+func (w *Worker) renderError(id int, err error) {
+	if err != nil {
+		w.checkNow()
+		w.unsupported(id, err.Error())
+	}
 }

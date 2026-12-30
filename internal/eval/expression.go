@@ -89,6 +89,7 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		if w.code.Mixed(id) {
 			return value.Bool(!w.compare(id, a, b))
 		}
+		w.normalizeComparison(a, b)
 		if !compatible(a, b) {
 			w.bad(id, "incompatible equality operands")
 		}
@@ -170,7 +171,7 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 				a[j*2] = value.Int(j + 1)
 				a[j*2+1] = w.get(arg, from)
 			}
-			return x
+			return pool.MarkForm(x, value.Sequence, nil)
 		}
 		if i.Op == p.Set {
 			v, a := pool.Alloc(value.Set, len(args))
@@ -187,7 +188,11 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 			a[j] = w.get(arg, from)
 		}
 
-		return w.mapping(id, a)
+		x := w.mapping(id, a)
+		if i.Value != 0 {
+			return pool.MarkForm(x, value.Function, nil)
+		}
+		return pool.MarkForm(x, value.Record, a)
 	case p.Update:
 		return w.update(id, w.code.Args[i.A:i.B], from)
 	case p.Apply:
@@ -205,12 +210,20 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		}
 		fallthrough
 	case p.Domain:
-		pairs := w.items(id, w.get(i.A, from), value.Mapping)
+		x := w.get(i.A, from)
+		if pool.Unknown(x) {
+			w.unsupported(id, "rendering evidence")
+		}
+		pairs := w.items(id, x, value.Mapping)
 		keys := make([]value.Word, len(pairs)/2)
 		for j := range keys {
 			keys[j] = pairs[2*j]
 		}
-		return pool.Set(keys)
+		v := pool.Set(keys)
+		if pool.Form(x) == value.Sequence {
+			return pool.MarkForm(v, value.Interval, nil)
+		}
+		return v
 	case p.IsFiniteSet:
 		w.checkFinite(id, i.A, from)
 		return value.True
@@ -256,7 +269,7 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 			v, out := pool.Alloc(value.Mapping, len(a)+2)
 			copy(out, a)
 			out[len(a)], out[len(a)+1] = value.Int(len(a)/2+1), right
-			return v
+			return pool.MarkForm(v, value.Sequence, nil)
 		}
 		return w.concatTuple(id, a, from)
 	}
@@ -330,7 +343,7 @@ func (w *Worker) register(id int, i p.Instr, from state.View) value.Word {
 		if w.registers == nil {
 			w.registers = make(map[int64]value.Word)
 		}
-		w.registers[k] = w.Pool.Keep(v)
+		w.registers[k] = w.retain(id, v)
 		return value.True
 	}
 	v, ok := w.registers[k]

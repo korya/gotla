@@ -53,6 +53,17 @@ func (w *Worker) checkFinite(call, id int, from state.View) {
 }
 
 func (w *Worker) has(set []value.Word, x value.Word) bool {
+	if w.code.Rendering != nil && value.KindOf(x) >= value.Set {
+		// Equality during membership can normalize a shared record.
+		for _, v := range set {
+			w.poll()
+			w.normalizeComparison(x, v)
+			if w.equal(x, v) {
+				return true
+			}
+		}
+		return false
+	}
 	if len(set) < 12 {
 		for _, v := range set {
 			if w.equal(x, v) {
@@ -185,7 +196,7 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 			}
 			a[j] = w.number(id, lo+int64(j))
 		}
-		return x
+		return pool.MarkForm(x, value.Interval, nil)
 	case p.BigUnion:
 		for _, v := range set(i.A) {
 			w.poll()
@@ -265,7 +276,11 @@ func (w *Worker) setExpr(id int, i p.Instr, from state.View) value.Word {
 				buf[2*j], buf[2*j+1] = k, a[rank%len(a)]
 				rank /= len(a)
 			}
-			out = append(out, w.mapping(id, buf))
+			f := value.Function
+			if i.Op == p.RecordSpace {
+				f = value.Record
+			}
+			out = append(out, pool.MarkForm(w.mapping(id, buf), f, buf))
 		}
 	default:
 		panic("invalid expression opcode")

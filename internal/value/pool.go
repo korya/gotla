@@ -79,6 +79,7 @@ type Pool struct {
 	index        valueIndex
 	relations    *relationIndex
 	revision     uint64
+	rendering    *Rendering
 }
 
 // BorrowedSince reports whether resetting to mark would invalidate v.
@@ -120,6 +121,9 @@ func (p *Pool) Items(x Word) []Word {
 // Reuse backing arrays only after the enclosing evaluation has unwound.
 func (p *Pool) Alloc(k Kind, n int) (Word, []Word) {
 	i := len(p.scratch)
+	if r := p.rendering; r != nil && i < len(r.scratch) {
+		r.scratch[i] = occurrence{fields: r.scratch[i].fields[:0]}
+	}
 	if i < cap(p.scratch) {
 		p.scratch = p.scratch[:i+1]
 	} else {
@@ -176,7 +180,13 @@ func (p *Pool) Compare(a, b Word) int {
 func (p *Pool) Equal(a, b Word) bool {
 	// A pool interns each full tree exactly once. Distinct stable handles
 	// therefore differ. Borrowed values still need a structural comparison.
-	return a == b || (a|b)&temporary != 0 && KindOf(a) >= Set && KindOf(b) >= Set && p.Compare(a, b) == 0
+	if a == b {
+		return true
+	}
+	if (a|b)&temporary == 0 {
+		return p.rendering != nil && p.key(a) == p.key(b)
+	}
+	return KindOf(a) >= Set && KindOf(b) >= Set && p.Compare(a, b) == 0
 }
 
 // Union merges two canonical sets directly into fresh scratch space.
@@ -224,7 +234,11 @@ func (p *Pool) FinishSet(v Word) Word {
 		}
 		return v
 	}
-	slices.SortFunc(a, p.Compare)
+	if p.rendering != nil {
+		slices.SortStableFunc(a, p.Compare)
+	} else {
+		slices.SortFunc(a, p.Compare)
+	}
 	p.scratch[(v^temporary)>>4].items = slices.CompactFunc(a, p.Equal)
 	return v
 }
@@ -243,7 +257,7 @@ func (p *Pool) Tuple(items []Word) Word {
 		a[2*j] = Int(j + 1)
 		a[2*j+1] = x
 	}
-	return v
+	return p.MarkForm(v, Sequence, nil)
 }
 
 // Hint seeds a candidate offset. Always validate the key before use.
@@ -321,7 +335,13 @@ func (p *Pool) retainWords(a []Word) []Word {
 // check compare whole slices, including keys, without another traversal.
 func (p *Pool) Keep(x Word) Word {
 	k := KindOf(x)
-	if k < Set || x&temporary == 0 {
+	if k < Set {
+		return x
+	}
+	if x&temporary == 0 {
+		if x&occurrenceFlag != 0 {
+			return p.descriptor(x).key
+		}
 		return x
 	}
 	slot := &p.scratch[(x^temporary)>>4]
@@ -333,7 +353,7 @@ func (p *Pool) Keep(x Word) Word {
 	// rejects this row. Normalize only the parents of temporary children.
 	start := len(p.normalized)
 	for i, y := range a {
-		if KindOf(y) < Set || y&temporary == 0 {
+		if KindOf(y) < Set || y&(temporary|occurrenceFlag) == 0 {
 			continue
 		}
 		if len(p.normalized) == start {
@@ -411,68 +431,11 @@ func (p *Pool) Text(x Word) string {
 // BoundedText stops expanding a shared value as soon as its spelling
 // exceeds the caller's budget. JSON quoting can only increase the size.
 func (p *Pool) BoundedText(x Word, limit int) (string, bool) {
-	var b strings.Builder
-	if !p.render(&b, x, limit) {
+	r := printer{Pool: p, limit: limit}
+	if !r.render(x, 0) {
 		return "", false
 	}
-	return b.String(), true
-}
-
-func (p *Pool) render(b *strings.Builder, x Word, limit int) bool {
-	if KindOf(x) < Atom {
-		b.WriteString(x.Text(p.Strings))
-		return b.Len() <= limit
-	}
-	if KindOf(x) == Atom {
-		b.WriteString(p.Strings[x>>4])
-		return b.Len() <= limit
-	}
-	a := p.Items(x)
-
-	left, right, sep := "{", "}", ", "
-	step := 1
-	record := false
-	if KindOf(x) == Mapping {
-		step = 2
-		if p.Sequence(x) {
-			left, right = "<<", ">>"
-		} else {
-			record = true
-			for i := 0; i < len(a); i += 2 {
-				if KindOf(a[i]) != Text || !identifier(p.Strings[a[i]>>2]) {
-					record = false
-					break
-				}
-			}
-			if record {
-				left, right = "[", "]"
-			} else {
-				left, right, sep = "(", ")", " @@ "
-			}
-		}
-	}
-	b.WriteString(left)
-	for i := 0; i < len(a); i += step {
-		if i > 0 {
-			b.WriteString(sep)
-		}
-		if step == 2 {
-			if record {
-				b.WriteString(p.Strings[a[i]>>2])
-				b.WriteString(" |-> ")
-			} else if left == "(" {
-				if !p.render(b, a[i], limit) {
-					return false
-				}
-				b.WriteString(" :> ")
-			}
-		}
-		if !p.render(b, a[i+step-1], limit) {
-			return false
-		}
-	}
-	b.WriteString(right)
-	return b.Len() <= limit
+	return r.b.String(), true
 }
 
 func identifier(s string) bool {

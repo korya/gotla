@@ -33,6 +33,11 @@ func (w *Worker) iterate(g int, from state.View, budget *temporalBudget, needKey
 	}
 	domain := w.get(b.Domain, from)
 	items := w.items(b.Domain, domain, value.Set)
+	if w.code.Rendering != nil && w.code.Rendering.Ordered {
+		var err error
+		items, err = w.Pool.Enumeration(items)
+		w.renderError(b.Domain, err)
+	}
 	if b.Tuple || len(b.Slots) == 1 {
 		for _, v := range items {
 			w.poll()
@@ -174,7 +179,7 @@ func (w *Worker) quantify(id int, i p.Instr, from state.View) value.Word {
 		}
 		return chosen
 	case p.Function:
-		return w.mapping(id, out)
+		return w.Pool.MarkForm(w.mapping(id, out), value.Function, nil)
 	}
 	if w.code.Mixed(id) {
 		return w.enumeration(id, out)
@@ -224,7 +229,7 @@ func (w *Worker) update(id int, args []int, from state.View) value.Word {
 			if w.equal(a[j], key) {
 				w.locals[slot] = a[j+1]
 				v := w.get(expr, from)
-				if v == a[j+1] {
+				if v == a[j+1] && !w.Pool.Tracking() {
 					return base
 				}
 				return w.Pool.WithValue(base, j+1, v)
@@ -245,7 +250,7 @@ func (w *Worker) update(id int, args []int, from state.View) value.Word {
 				y, out := w.Pool.Alloc(value.Mapping, len(a))
 				copy(out, a)
 				out[j+1] = replace(a[j+1], path[1:])
-				return y
+				return w.Pool.Updated(y, x)
 			}
 		}
 		return x
@@ -257,10 +262,10 @@ func (w *Worker) update(id int, args []int, from state.View) value.Word {
 // value, including when the operands are records or sequences.
 func (w *Worker) override(id int, left, right value.Word) value.Word {
 	a, b := w.items(id, left, value.Mapping), w.items(id, right, value.Mapping)
-	if len(a) == 0 {
+	if len(a) == 0 && !w.Pool.Tracking() {
 		return right
 	}
-	if len(b) == 0 {
+	if len(b) == 0 && !w.Pool.Tracking() {
 		return left
 	}
 	if len(a)+len(b) > 2*maxElements {
@@ -284,5 +289,5 @@ func (w *Worker) override(id int, left, right value.Word) value.Word {
 	}
 	n += copy(out[n:], a)
 	n += copy(out[n:], b)
-	return w.Pool.FinishMapping(v, n/2)
+	return w.Pool.OverrideForm(w.Pool.FinishMapping(v, n/2), left, right)
 }

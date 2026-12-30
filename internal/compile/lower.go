@@ -673,8 +673,9 @@ func Lower(ctx context.Context, m *model.Model) (out *p.Program, err error) {
 	c.build(m)
 	c.hasAlias = m.Alias != nil
 	c.comparisons(nil)
+	c.rendering(m.Project.Root.Unit)
 	if m.Alias != nil {
-		c.out.Alias = c.alias(*m.Alias)
+		c.out.Alias = c.alias(*m.Alias, m.Project.Root.Unit)
 	}
 	// A pointer into c would keep its symbol table and the entire source
 	// graph alive for the duration of the search.
@@ -684,7 +685,7 @@ func Lower(ctx context.Context, m *model.Model) (out *p.Program, err error) {
 
 // Keep ALIAS off the search instruction tape. It can share variable slots
 // and literal IDs, but never fixed values, effects or the lowering budget.
-func (c *compiler) alias(x r.Expr) (out *p.Alias) {
+func (c *compiler) alias(x r.Expr, unit *s.Unit) (out *p.Alias) {
 	defer func() {
 		if v := recover(); v != nil {
 			e, ok := v.(*source.Error)
@@ -706,6 +707,7 @@ func (c *compiler) alias(x r.Expr) (out *p.Alias) {
 		state = c.out.Comparisons.State
 	}
 	a.comparisons(state)
+	a.rendering(unit)
 	code := a.out
 	c.out.Strings = code.Strings
 	return &p.Alias{Code: &code, Expr: id}

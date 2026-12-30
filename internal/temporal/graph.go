@@ -169,11 +169,12 @@ type labelBatch interface {
 }
 
 type Evaluator struct {
-	Batch     EdgeBatch // optional alternative to Occurs
-	Lookup    func(state.ID) (state.View, error)
-	Predicate func(p.StatePredicate, state.View) (bool, error)
-	Enabled   func(p.FairAction, state.View) (bool, error)
-	Occurs    func(p.FairAction, state.View, state.View) (bool, error)
+	DirectSelf bool      // evaluate real self-edges when their occurrences matter
+	Batch      EdgeBatch // optional alternative to Occurs
+	Lookup     func(state.ID) (state.View, error)
+	Predicate  func(p.StatePredicate, state.View) (bool, error)
+	Enabled    func(p.FairAction, state.View) (bool, error)
+	Occurs     func(p.FairAction, state.View, state.View) (bool, error)
 }
 
 // Only the incremental dense labels are capped here. Each action needs
@@ -303,7 +304,7 @@ func (g *Graph) labelEdges(ctx context.Context, t *p.Temporal, e Evaluator, batc
 		edge := g.edges.At(i)
 		taken := g.taken.row(i)
 		dst := g.targets[i]
-		if edge.to == id && dst == nil {
+		if edge.to == id && dst == nil && !e.DirectSelf {
 			copy(taken, g.stutter)
 			continue
 		}

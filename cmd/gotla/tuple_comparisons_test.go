@@ -16,9 +16,14 @@ import (
 // Use only TLC reference outcomes, never historical prototype verdicts.
 func comparisonRun(t *testing.T, binary, src, cfg string, exit int) observation {
 	t.Helper()
+	return comparisonProject(t, binary, map[string]string{"Audit.tla": src, "Audit.cfg": cfg}, exit)
+}
+func comparisonProject(t *testing.T, binary string, inputs map[string]string, exit int) observation {
+	t.Helper()
 	dir := t.TempDir()
 	root, config := filepath.Join(dir, "Audit.tla"), filepath.Join(dir, "Audit.cfg")
-	for file, data := range map[string]string{root: src, config: cfg} {
+	for name, data := range inputs {
+		file := filepath.Join(dir, name)
 		if err := os.WriteFile(file, []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}

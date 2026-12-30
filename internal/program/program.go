@@ -191,11 +191,18 @@ type FiniteFilter struct {
 	Ordered           bool          // nondecreasing function with a fixed sum
 }
 
+// Rendering is immutable. Identifier ranks never replace string IDs.
+type Rendering struct {
+	Retain, Ordered bool
+	Ranks           map[string]int
+}
+
 // Program uses separate tapes for expressions (Code) and action control
 // (Flow). Init and Next are entry points into Flow. Expression operands
 // index Code, except variadic operations which reference a range in Args. Locations
 // run parallel to Code. Step zero identifies seed generation.
 type Program struct {
+	Rendering   *Rendering
 	Comparisons *Comparisons
 	// Generators maps the instruction binding variable zero to the
 	// matching fairness group. No compiler or syntax identities escape.

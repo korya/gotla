@@ -217,7 +217,7 @@ func (w *Worker) copySequence(pairs []value.Word) value.Word {
 		w.poll()
 		out[j], out[j+1] = value.Int(j/2+1), pairs[j+1]
 	}
-	return v
+	return w.Pool.MarkForm(v, value.Sequence, nil)
 }
 
 func (w *Worker) concatTuple(id int, a []value.Word, from state.View) value.Word {
@@ -235,7 +235,7 @@ func (w *Worker) concatTuple(id int, a []value.Word, from state.View) value.Word
 		k := len(a) + j
 		out[k], out[k+1] = value.Int(k/2+1), b[j+1]
 	}
-	return x
+	return w.Pool.MarkForm(x, value.Sequence, nil)
 }
 
 func (w *Worker) subSeq(id int, args []int, from state.View) value.Word {
@@ -255,7 +255,7 @@ func (w *Worker) subSeq(id int, args []int, from state.View) value.Word {
 	if lo < 1 || hi > int64(len(pairs)/2) {
 		w.bad(id, "SubSeq index outside sequence domain")
 	}
-	if lo == 1 && hi == int64(len(pairs)/2) {
+	if lo == 1 && hi == int64(len(pairs)/2) && !w.Pool.Tracking() {
 		return seq
 	}
 	return w.copySequence(pairs[2*(lo-1) : 2*hi])
@@ -286,5 +286,5 @@ func (w *Worker) selectSeq(id int, i p.Instr, from state.View) value.Word {
 			kept++
 		}
 	}
-	return w.Pool.FinishMapping(result, kept)
+	return w.Pool.MarkForm(w.Pool.FinishMapping(result, kept), value.Sequence, nil)
 }

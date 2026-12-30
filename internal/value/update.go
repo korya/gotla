@@ -18,6 +18,13 @@ func updateIndex(base Word, offset int, replacement Word) int {
 // WithValue replaces the value at a validated odd word offset in a mapping.
 // A miss allocates scratch as usual. Only Keep can publish a reusable result.
 func (p *Pool) WithValue(base Word, offset int, replacement Word) Word {
+	if p.Tracking() {
+		a := p.Items(base)
+		x, out := p.Alloc(Mapping, len(a))
+		copy(out, a)
+		out[offset] = replacement
+		return p.Updated(x, base)
+	}
 	base, replacement = p.canonical(base), p.canonical(replacement)
 	var entry *update
 	var index int
