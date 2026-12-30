@@ -167,7 +167,7 @@ For a breadth-first check, `TLCGet("config").mode` returns `"bfs"`, `.worker` re
 
 Startup assumptions can use `TLCSet(i, value)` and `TLCGet(i)` with nonnegative integer indices. A write returns `TRUE`. Later assumptions see the latest value. Reading an unset register or using a negative index is an evaluation error. Each run starts with empty registers. Register access during state exploration remains unsupported.
 
-`ToString(v)` returns a string containing the checker’s TLA+ rendering of `v`. The worker shares generated strings with matching literal values and preserves them for the run. A single rendering is limited to 8 MiB. The pool allows 64 MiB of generated text and up to 1,048,576 strings including literals. Direct intervals retain their `a..b` spelling. Composite values use gotla’s canonical ordering, so formatting can differ from TLC for equivalent values.
+`ToString(v)` returns a string containing the checker’s TLA+ rendering of `v`. The worker shares generated strings with matching literal values and preserves them for the run. A single rendering is limited to 8 MiB. The pool allows 64 MiB of generated text and up to 1,048,576 strings including literals. See [rendering values](#rendering-values) for spelling and ordering limits.
 
 `POSTCONDITION Done` asks for a parameterless Boolean expression about the completed run. TLC 1.8.0 supports this directive. The pinned 1.7.4 release rejects it. For example, `Done == TLCGet("distinct") = 3 /\ TLCGet("stats").diameter = 3` checks the three-state counter. Initial states occupy layer one. The checker runs these expressions in order once safety and temporal checks pass. A false postcondition reports its name with exit 3, like a failed assumption. A violation or state limit leaves the postcondition pending. A postcondition can read a numeric startup register. References to state variables are invalid. Expressions without a supported run observation remain incomplete.
 
@@ -229,6 +229,16 @@ Selected == Find(1..3, LAMBDA n : n = x)
 ```
 
 The parameter `n` belongs to the lambda. It can read the state variable `x` at each call. Declare a two-argument parameter as `P(_, _)` and pass `LAMBDA a, b : a = b`. An operator argument may also be a named definition or a forwarded parameter. A lambda cannot serve as a standalone value or use a bounded parameter list.
+
+### Rendering values
+
+The expression `ToString(<<1..3, {1,2,3}>>)` produces `"<<1..3, {1, 2, 3}>>"`. The two elements compare equal. The spelling can still determine whether a transition runs. Empty intervals print as `{}`. A direct range does not need to be enumerated to print it. For [#94](https://github.com/korya/gotla/issues/94), substituting the set for the interval in the counterexample would change the guard.
+
+When order matters, gotla uses the pinned TLC identifier order for supported imports and tracks when a record has been normalized. Dynamically generated strings, model values and nested comparisons can require ordering information the checker lacks. A check that needs missing evidence returns exit 2 (`unsupported:rendering evidence`). This also applies to safety symmetry reduction with tracked rendering and to a temporal action that could observe a different spelling on a merged edge. Effects in `VIEW` remain unsupported.
+
+Tracking disables the optimizer for the whole check. Even a rarely evaluated expression can slow down unrelated predicates. Models that rely on repeated helper calls or filter reuse can take much longer. See the [performance measurements](../experiments/milestone-6.5/rendering.md#cost-of-disabling-the-optimizer).
+
+Tracking has a separate 64 MiB metadata budget per worker. Exhaustion leaves the check incomplete (`unsupported:rendering storage`). A counterexample field that exceeds the 8 MiB rendering bound also leaves the check incomplete. An `ALIAS` that alone needs unavailable spelling information can fall back to the original fields with `_ALIASEvalError`. Compare unfamiliar order-sensitive models with TLC. See the [tested scenarios](../experiments/milestone-6.5/rendering.md#implementation-results).
 
 ### Configured predicates
 
