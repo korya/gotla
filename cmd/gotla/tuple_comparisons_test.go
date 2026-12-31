@@ -80,7 +80,7 @@ func TestTupleComparisonTrials(t *testing.T) {
 		}
 		name := r[0]
 		switch name {
-		case "unsupported-sort", "p-morecprod", "p-check-cartesian", "p-check-cartesian-negative":
+		case "unsupported-sort":
 			continue
 		}
 		if r[1] != "0" && r[1] != "12" {
@@ -111,7 +111,7 @@ func TestTupleComparisonTrials(t *testing.T) {
 			}
 		})
 	}
-	if checked != 178 {
+	if checked != 181 {
 		t.Fatal(checked)
 	}
 }
@@ -151,12 +151,111 @@ Check == ok
 			comparisonRun(t, binary, src, auditConfig, tc.exit)
 		})
 	}
-	for _, d := range []string{`{"ab","ba","aa"}`, `{"ab","aa","ba"}`} {
-		comparisonRun(t, binary, auditHeader+`VARIABLES x,s
-Init == x = <<"a","b">> /\ s = `+d+`
+}
+
+// The same token order drives ToString and normalized membership.
+func TestTupleTokenOrder(t *testing.T) {
+	got := comparisonRun(t, testbinary.Candidate(t, "."), auditHeader+`VARIABLE x
+Init == x = 17
+Next == x'=x
+Check == PrintT(ToString({"zzzz","MODULE","LAMBDA","ENABLED","UNCHANGED","1","0","17","a","S","b","x"}))
+====
+`, auditConfig, 0)
+	if !slices.Equal(got.Values, []string{`"{\"ENABLED\", \"UNCHANGED\", \"x\", \"17\", \"a\", \"0\", \"S\", \"1\", \"b\", \"LAMBDA\", \"zzzz\", \"MODULE\"}"`}) {
+		t.Fatal(got.Values)
+	}
+}
+
+func TestNormalizedTupleSearch(t *testing.T) {
+	binary := testbinary.Candidate(t, ".")
+	// Pinned TLC 2.19. Each column probes a tuple spelling a member.
+	// A linear scan would report a hit in all 18 cases.
+	for _, tc := range []struct {
+		stored     string
+		ab, ba, aa int
+	}{
+		{`{"ab","ba","aa"}`, 0, 0, 1},
+		{`{"ab","aa","ba"}`, 1, 0, 0},
+		{`{"ba","ab","aa"}`, 0, 1, 1},
+		{`{"ba","aa","ab"}`, 0, 1, 0},
+		{`{"aa","ab","ba"}`, 0, 0, 0},
+		{`{"aa","ba","ab"}`, 1, 0, 0},
+	} {
+		for j, probe := range []string{`<<"a","b">>`, `<<"b","a">>`, `<<"a","a">>`} {
+			t.Run(tc.stored+probe, func(t *testing.T) {
+				exit := []int{tc.ab, tc.ba, tc.aa}[j]
+				got := comparisonRun(t, binary, auditHeader+`VARIABLES x,ok,s
+Init == x = `+probe+` /\ ok = TRUE /\ s = `+tc.stored+`
+Next == x'=x /\ s'=s /\ ok' = (x \in s)
+Check == ok
+====`, auditConfig, exit)
+				if exit == 1 && (len(got.Trace.States) != 2 || got.Trace.States[1]["ok"] != "FALSE" || got.Trace.Steps[1].Action != "Next") {
+					t.Fatal(got.Trace)
+				}
+			})
+		}
+	}
+	for _, tc := range []struct {
+		name, prefix, x, set string
+		exit                 int
+	}{
+		{"earlier identifier", "ab == 1", `<<"b","a">>`, `{"ba","ab","aa"}`, 0},
+		{"earlier literal", `C == "aa"`, `<<"a","b">>`, `{"ab","ba","aa"}`, 0},
+		{"shorter", "", `<<"b">>`, `{"ab","ba","aa"}`, 1},
+		{"longer", "", `<<"a","b","b">>`, `{"ab","ba","aa"}`, 1},
+		{"absent", "", `<<"b","b">>`, `{"ab","ba","aa"}`, 1},
+		{"unknown character rank", "", `<<"h","i">>`, `{"hi","ha","ho"}`, 2},
+		{"generated string", "", `<<"a","b">>`, `{"a" \o "b","ba","aa"}`, 2},
+		{"punctuation", "", `<<"a","b">>`, `{"ab","ba","+"}`, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			comparisonRun(t, binary, auditHeader+"VARIABLES x,s\n"+tc.prefix+`
+Init == x = `+tc.x+` /\ s = `+tc.set+`
 Next == x'=x /\ s'=s
-Check == x \notin s
-====`, auditConfig, 2)
+Check == x \in s
+====`, auditConfig, tc.exit)
+		})
+	}
+}
+
+func TestTextProductProbes(t *testing.T) {
+	binary := testbinary.Candidate(t, ".")
+	for _, tc := range []struct {
+		name, text, test string
+		exit             int
+	}{
+		{"miss", "ab", `x \in ({"a"} \X {"c"})`, 1},
+		{"flat", "abc", `x \in ({"a"} \X {"b"} \X {"c"})`, 0},
+		{"nested", "ab", `x \in ({"a"} \X ({"b"} \X {"c"}))`, 1},
+		{"empty string", "", `x \in ({1} \X {2})`, 1},
+		{"too short", "a", `x \in ({TRUE} \X {FALSE})`, 1},
+		{"accent", "éß", `x \in ({"é"} \X {"ß"})`, 0},
+		{"empty factor", "ab", `x \in ({} \X {1})`, 1},
+		{"subset", "ab", `{x} \subseteq ({"a"} \X {"b"})`, 0},
+		{"power", "ab", `{x} \in SUBSET ({"a"} \X {"b"})`, 0},
+		{"stored factors", "ab", `x \in (s \X s)`, 0},
+		{"tuple factor", "ab", `x \in ({"a"} \X {<<"b">>})`, 0},
+		{"image", "ab", `x \in ({"a"} \X {t : t \in Q})`, 0},
+		{"named tuple factor", "ab", `x \in ({"a"} \X Q)`, 2},
+		{"named product", "ab", `x \in P`, 2},
+		{"filter", "ab", `x \in ({"a"} \X {t \in Q : TRUE})`, 2},
+		{"early hit", "ab", `x \in ({"a"} \X {"b",1})`, 0},
+		{"early error", "ab", `x \in ({"a"} \X {1,"b"})`, 3},
+		{"later fault", "ab", `x \in ({"a"} \X {"b"} \X {1 \div 0})`, 3},
+		{"one event", "ab", `{x,"bb"} \subseteq (s \X {IF PrintT(9) THEN "b" ELSE "c"})`, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := comparisonRun(t, binary, auditHeader+`VARIABLES x,ok,s
+Q == {<<"b">>}
+P == {"a"} \X {<<"b">>}
+Init == x = "`+tc.text+`" /\ ok = TRUE /\ s = {"a","b"}
+Next == x'=x /\ s'=s /\ ok' = (`+tc.test+`)
+Check == ok
+====`, auditConfig, tc.exit)
+			if tc.name == "one event" && !slices.Equal(got.Values, []string{"9"}) {
+				t.Fatal(got.Values)
+			}
+		})
 	}
 }
 
@@ -206,7 +305,7 @@ func testTupleAuthoring(t *testing.T, p *projectCLI) {
 	const src = auditHeader + `VARIABLE x
 Init==x= <<"a","b">>
 Next==x'=x
-Check==x# "ab"
+Check== "ab" \in ({"a"} \X {"b"}) /\ x# "ab"
 Display == [ok |-> "ab" = x]
 ====
 `

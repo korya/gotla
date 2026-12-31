@@ -235,7 +235,7 @@ Constant == 0
 
 func TestRenderingUncertain(t *testing.T) {
 	b := testbinary.Candidate(t, ".")
-	for _, src := range []string{
+	for i, src := range []string{
 		`Init == x = 0
 Next == x' = x
 Check == PrintT(x) /\ ToString({ToString(x),ToString(x+1)})=""`,
@@ -243,7 +243,15 @@ Check == PrintT(x) /\ ToString({ToString(x),ToString(x+1)})=""`,
 Next == \E s \in {ToString(x),ToString(x+1)} : x' = 1
 Check == PrintT(x) /\ x=0`,
 	} {
-		got := comparisonRun(t, b, auditHeader+"VARIABLE x\n"+src+"\n====", auditConfig, 2)
+		// TLC already interned the numerals 0 and 1 while parsing.
+		// The original checks now reach the same violations as TLC.
+		model := auditHeader + "VARIABLE x\n" + src + "\n===="
+		known := comparisonRun(t, b, model, auditConfig, 1)
+		if len(known.Trace.States) != i+1 || !slices.Equal(known.Values, []string{"0", "1"}[:i+1]) {
+			t.Fatal(known)
+		}
+		// The value 2 appears only at runtime and still has no rank.
+		got := comparisonRun(t, b, strings.Replace(model, "x+1", "x+1+1", 1), auditConfig, 2)
 		if got.Cause != "unsupported:rendering evidence" || !slices.Equal(got.Values, []string{"0"}) {
 			t.Fatal(got)
 		}

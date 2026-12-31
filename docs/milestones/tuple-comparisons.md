@@ -2,6 +2,10 @@
 
 Recover the missed invariant violations in [#93](https://github.com/korya/gotla/issues/93) while keeping strings and tuples distinct in the state graph. Preserve operand order and how the set was built so the evaluator can choose the comparison TLC uses.
 
+## Follow-up
+
+The [follow-up measurements](../../experiments/milestone-6.5/tuple-comparisons.md#stored-string-sets-and-cartesian-products) extend the original scope below. String probes now work on Cartesian products. Stored string sets use the pinned search order when the compiler has enough evidence. The two original three-string permutations now produce opposite verdicts.
+
 ## Approach summary
 
 TLC can compare a tuple with the characters of a string. Reversing that comparison can raise an error. Even the same set can change lookup behavior after TLC sorts it and removes duplicates.

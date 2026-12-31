@@ -210,7 +210,9 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-**v0.8.0 · [score-v1](docs/compatibility.md)** matched **349/353** targeted TLC verdicts (**98.87%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. Gotla returned no verdict on four scored cases. See [PR #99](https://github.com/korya/gotla/pull/99) and the [rendering results](experiments/milestone-6.5/rendering.md#implementation-results). Checks that use `ToString` can [reuse selected helper calls and filtered sets](experiments/milestone-6.5/rendering-reuse.md#tracked-filter-and-scalar-results). The [larger filter cache](experiments/milestone-6.5/rendering-reuse.md#filter-capacity-and-input-reuse) trades memory for fewer repeated evaluations.
+**Development build · [score-v1](docs/compatibility.md)** matched **349/353** targeted TLC verdicts (**98.87%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. Gotla returned no verdict on four scored cases. The [tuple and string checks](experiments/milestone-6.5/tuple-comparisons.md#integrated-lookup-results) matched 181 of 182 conclusive trials in a separate comparison, including all three Cartesian product cases.
+
+For the previous release, see [PR #99](https://github.com/korya/gotla/pull/99) and the [rendering results](experiments/milestone-6.5/rendering.md#implementation-results). Checks that use `ToString` can [reuse selected helper calls and filtered sets](experiments/milestone-6.5/rendering-reuse.md#tracked-filter-and-scalar-results). The [larger filter cache](experiments/milestone-6.5/rendering-reuse.md#filter-capacity-and-input-reuse) trades memory for fewer repeated evaluations.
 
 If you used v0.7.0 or earlier with [`ToString` in guards or properties](docs/development.md#rendering-values), [configured predicates](docs/development.md#configured-predicates), [INSTANCE overrides](docs/development.md#instance-overrides) or [tuple and string comparisons](docs/development.md#comparing-tuples-and-strings), rerun the checks with v0.8.0 or later. Earlier versions could miss violations or report spurious failures.
 

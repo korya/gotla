@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Rerun checks that probe Cartesian products with strings or stored string sets with tuples. Gotla now compares characters in product order and can reproduce TLC's search when it knows the string order. Ambiguous searches still report an incomplete check. See [#93](https://github.com/korya/gotla/issues/93).
+- Checks that depend on the order of numeric strings and reserved names in `ToString` can now reach a different verdict. Gotla accounts for numerals, reserved names and the order of literals in set images. A choice that depends on an unknown string order can now stop with exit 2 before emitting output.
+
 ## [0.8.0] - 2026-12-29
 
 gotla v0.8.0 fixes cases where the checker could miss a violation or report one incorrectly. Rerun affected checks with your existing modules and configurations.

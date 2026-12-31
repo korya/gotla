@@ -2,6 +2,7 @@ package compile
 
 import (
 	p "github.com/korya/gotla/internal/program"
+	s "github.com/korya/gotla/internal/syntax"
 	"github.com/korya/gotla/internal/value"
 )
 
@@ -358,4 +359,63 @@ func (a *origins) infer(id, depth int) *p.Shape {
 		return scalarShape
 	}
 	return nil
+}
+
+// Reuse TLC token order without enabling rendering or changing storage.
+// Configured values and user imports can introduce strings before the
+// root literals. Leave these searches incomplete without ordering proof.
+func (c *compiler) lookupRanks(root *s.Unit) {
+	f := c.out.Comparisons
+	if f == nil {
+		return
+	}
+	needed := false
+	for _, b := range f.Flow {
+		if b.Membership != 0 {
+			needed = true
+			break
+		}
+	}
+	for id, i := range c.out.Code {
+		switch i.Op {
+		case p.Contains, p.Subset, p.Intersect, p.Difference, p.Union:
+			needed = needed || f.Mixed[id]
+		}
+	}
+	if !needed {
+		return
+	}
+	// A producer may be in a helper or feed a saved argument. Only
+	// choices and images need this view, never all program quantifiers.
+	for _, i := range c.out.Code {
+		if i.Op != p.Image && i.Op != p.Choose {
+			continue
+		}
+		for _, g := range c.out.Args[i.A : i.B-1] {
+			d := c.out.Bounds[g].Domain
+			if d < 0 || c.out.Code[d].Op == p.Range {
+				continue
+			}
+			if f.Ordered == nil {
+				f.Ordered = make([]p.BoundOrder, len(c.out.Bounds))
+			}
+			f.Ordered[g] = p.ProbeOrder
+			if i.Op == p.Choose || i.Effect {
+				f.Ordered[g] = p.ObserveOrder
+			}
+		}
+	}
+	if len(c.assignments.Assignments()) > 0 || len(root.Nested) > 0 || len(root.Tree.Companions) > 0 {
+		return
+	}
+	for _, unit := range root.Imports {
+		if unit != nil {
+			return
+		}
+	}
+	if c.out.Rendering != nil {
+		f.Ranks = c.out.Rendering.Ranks
+	} else {
+		f.Ranks = c.tokenRanks(root)
+	}
 }

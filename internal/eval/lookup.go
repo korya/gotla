@@ -1,6 +1,9 @@
 package eval
 
 import (
+	"cmp"
+	"slices"
+
 	p "github.com/korya/gotla/internal/program"
 	"github.com/korya/gotla/internal/state"
 	"github.com/korya/gotla/internal/value"
@@ -36,17 +39,7 @@ func (w *Worker) prepare(id int, from state.View) lookup {
 		w.resetArguments(i)
 		return w.prepare(int(i.Value), from)
 	case p.Conditional:
-		args := w.code.Args[i.A:i.B]
-		for len(args) > 1 {
-			if w.yes(args[0], from) {
-				return w.prepare(args[1], from)
-			}
-			args = args[2:]
-		}
-		if len(args) == 0 {
-			w.bad(id, "no matching CASE arm")
-		}
-		return w.prepare(args[0], from)
+		return w.prepare(w.selectedArm(id, i, from), from)
 	case p.Set:
 		args := w.code.Args[i.A:i.B]
 		if len(args) > maxElements {
@@ -98,7 +91,7 @@ func (w *Worker) imageValues(id int, i p.Instr, from state.View) []value.Word {
 			out = append(out, w.get(body, from))
 			return true
 		}
-		return w.iterate(groups[j], from, nil, false, func(value.Word) bool { return visit(j + 1) })
+		return w.iterateDomain(groups[j], from, nil, false, true, func(value.Word) bool { return visit(j + 1) })
 	}
 	visit(0)
 	return out
@@ -182,6 +175,10 @@ func (w *Worker) probeSet(id int, l lookup, x value.Word, probe *p.Shape) bool {
 	if len(l.items) == 1 && l.order == p.Normalized {
 		return w.directional(id, x, l.items[0], probe, l.elem, 0)
 	}
+	if l.order == p.Normalized && value.KindOf(l.items[0]) == value.Text &&
+		value.KindOf(l.items[len(l.items)-1]) == value.Text && probe.IsTuple() && w.Pool.Sequence(x) {
+		return w.searchText(id, l.items, x)
+	}
 	for _, item := range l.items {
 		w.poll()
 		if w.crosses(x, item, 0) {
@@ -189,6 +186,140 @@ func (w *Worker) probeSet(id int, l lookup, x value.Word, probe *p.Shape) bool {
 		}
 	}
 	return w.has(l.items, x)
+}
+
+func (w *Worker) textRank(id int, s string) int {
+	if w.code.Comparisons != nil {
+		if rank, ok := w.code.Comparisons.Ranks[s]; ok {
+			return rank
+		}
+	}
+	w.unsupported(id, "mixed set lookup order")
+	return 0
+}
+
+// Sort a private copy only. The canonical slice remains in pool order.
+// Check all ranks before the first visit, including any short-circuit.
+func (w *Worker) sortText(id int, words []value.Word) {
+	for _, x := range words {
+		w.poll()
+		w.textRank(id, w.Pool.Strings[x>>2])
+	}
+	ranks := w.code.Comparisons.Ranks
+	slices.SortFunc(words, func(a, b value.Word) int {
+		w.poll()
+		return cmp.Compare(ranks[w.Pool.Strings[a>>2]], ranks[w.Pool.Strings[b>>2]])
+	})
+}
+
+// Images and choices can observe string order without a ToString call.
+// They must use the same order in the interpreter and the planned scan.
+func (w *Worker) orderedDomain(group int, items []value.Word, probe bool) []value.Word {
+	f := w.code.Comparisons
+	if f == nil || len(f.Ordered) == 0 || f.Ordered[group] == p.PoolOrder || len(items) < 2 {
+		return items
+	}
+	// Pure images need no ranks when every result is materialized.
+	// A mixed pair that could depend on insertion order is checked below
+	// in normalizedItems, before choosing a survivor.
+	if !probe && f.Ordered[group] == p.ProbeOrder && f.Ranks == nil {
+		return items
+	}
+	id := w.code.Bounds[group].Domain
+	first, last := value.KindOf(items[0]), value.KindOf(items[len(items)-1])
+	if first != value.Text || last != value.Text {
+		if first <= value.Text && last >= value.Text {
+			w.unsupported(id, "mixed set lookup order")
+		}
+		if last >= value.Set {
+			budget := maxElements
+			for _, x := range items[1:] {
+				w.checkTextOrder(id, items[0], x, 0, &budget)
+			}
+		}
+		return items
+	}
+	out := slices.Clone(items)
+	w.sortText(id, out)
+	return out
+}
+
+// Equal record keys and constant tags, for example, cannot distinguish
+// two witnesses. Decline varying nested strings instead of using lexical
+// order. Bound comparisons even when subvalues share a large DAG.
+func (w *Worker) checkTextOrder(id int, a, b value.Word, depth int, budget *int) {
+	w.poll()
+	*budget--
+	if depth > 256 || *budget < 0 {
+		w.unsupported(id, "mixed set lookup order")
+	}
+	if a == b {
+		return
+	}
+	ka, kb := value.KindOf(a), value.KindOf(b)
+	if ka == value.Text || kb == value.Text {
+		w.unsupported(id, "mixed set lookup order")
+	}
+	if ka < value.Set && kb < value.Set {
+		return
+	}
+	var left, right []value.Word
+	if ka >= value.Set {
+		left = w.Pool.Items(a)
+	}
+	if kb >= value.Set {
+		right = w.Pool.Items(b)
+	}
+	for j := range max(len(left), len(right)) {
+		var x, y value.Word
+		if j < len(left) {
+			x = left[j]
+		}
+		if j < len(right) {
+			y = right[j]
+		}
+		w.checkTextOrder(id, x, y, depth+1, budget)
+	}
+}
+
+// TLC's ValueVec.search takes the upper midpoint and compares the probe
+// on the left. The set is sorted by whole string tokens but the tuple
+// compares length and individual character tokens. A linear scan or a
+// conventional lower-bound search can therefore give a different verdict.
+func (w *Worker) searchText(id int, items []value.Word, tuple value.Word) bool {
+	var local [8]value.Word
+	ordered := append(local[:0], items...)
+	w.sortText(id, ordered)
+	parts := w.Pool.Items(tuple)
+	lo, hi := 0, len(ordered)
+	for lo < hi {
+		mid := (lo + hi) / 2
+		text := w.Pool.Strings[ordered[mid]>>2]
+		d := cmp.Compare(len(parts)/2, len(text))
+		if d == 0 {
+			for j := 1; j < len(parts); j += 2 {
+				w.poll()
+				if value.KindOf(parts[j]) != value.Text {
+					w.unsupported(id, "mixed set lookup order")
+				}
+				a, b := w.Pool.Strings[parts[j]>>2], text[:1]
+				if a != b {
+					d = cmp.Compare(w.textRank(id, a), w.textRank(id, b))
+					break
+				}
+				text = text[1:]
+			}
+		}
+		if d == 0 {
+			return true
+		}
+		if d < 0 {
+			hi = mid
+		} else {
+			lo = mid + 1
+		}
+	}
+	return false
 }
 
 // Normalization is different from a membership probe. TLC compares the
@@ -210,6 +341,16 @@ func (w *Worker) normalizedItems(id int, l lookup) []value.Word {
 	}
 	if p.MayCompare(l.elem, l.elem) {
 		if len(xs) == 2 && w.crosses(xs[1], xs[0], 0) {
+			if i := w.code.Code[id]; i.Op == p.Image && w.code.Rendering == nil {
+				f := w.code.Comparisons
+				if f != nil && f.Ranks == nil && len(f.Ordered) > 0 {
+					for _, g := range w.code.Args[i.A : i.B-1] {
+						if f.Ordered[g] == p.ProbeOrder {
+							w.unsupported(id, "mixed set enumeration order")
+						}
+					}
+				}
+			}
 			if w.directional(id, xs[1], xs[0], l.elem, l.elem, 0) {
 				return xs[:1]
 			}
@@ -271,6 +412,13 @@ func (w *Worker) mixedMember(id int, i p.Instr, from state.View) bool {
 }
 
 func (w *Worker) testMember(id int, x value.Word, left *p.Shape, domain int, from state.View) bool {
+	var normalized bool
+	if value.KindOf(x) == value.Text {
+		domain, normalized = w.textOperand(domain, from)
+		if op := w.code.Code[domain].Op; op == p.Product || op == p.Cartesian {
+			return w.textProduct(domain, []value.Word{x}, from, normalized)
+		}
+	}
 	rhs := w.code.Code[domain]
 	switch rhs.Op {
 	case p.CachedCall:
@@ -288,7 +436,7 @@ func (w *Worker) testMember(id int, x value.Word, left *p.Shape, domain int, fro
 	if k := value.KindOf(x); k != value.Text && k != value.Mapping {
 		return w.member(x, domain, from)
 	}
-	return w.probeSet(id, w.prepare(domain, from), x, left)
+	return w.probeSet(id, w.prepareOperand(domain, from, normalized), x, left)
 }
 
 // A closed call with scalar inputs can reuse a text-only result for a
@@ -329,11 +477,18 @@ func (w *Worker) textMember(site, id int, i p.Instr, x value.Word, from state.Vi
 }
 
 func (w *Worker) mixedSubset(id int, xs []value.Word, shape *p.Shape, rhs int, from state.View) bool {
+	var normalized bool
+	if len(xs) > 0 && value.KindOf(xs[0]) == value.Text {
+		rhs, normalized = w.textOperand(rhs, from)
+		if op := w.code.Code[rhs].Op; op == p.Product || op == p.Cartesian {
+			return w.textProduct(rhs, xs, from, normalized)
+		}
+	}
 	switch w.code.Code[rhs].Op {
 	case p.Product, p.Cartesian, p.FunctionSpace, p.RecordSpace, p.Power, p.Range:
 		return w.subset(xs, rhs, from)
 	}
-	l := w.prepare(rhs, from)
+	l := w.prepareOperand(rhs, from, normalized)
 	for _, x := range xs {
 		if !w.probeSet(id, l, x, shape) {
 			return false

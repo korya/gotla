@@ -81,3 +81,38 @@ func BenchmarkCartesianProduct(b *testing.B) {
 		w.Pool.Reset(mark)
 	}
 }
+
+func TestCartesianString(t *testing.T) {
+	w := productWorker()
+	w.Pool.Strings = []string{"a", "é", "b", "aéb", "éb", "aéa", "aébb"}
+	row := make(state.View, 4)
+	for j := range 3 {
+		row[j] = w.Pool.Set([]value.Word{value.String(uint32(j))})
+	}
+	for j := range 4 {
+		row[3] = value.String(uint32(j + 3))
+		if hit, err := w.Predicate(5, row); err != nil || hit != (j == 0) {
+			t.Fatal(j, hit, err)
+		}
+	}
+	if len(w.Pool.Strings) != 7 {
+		t.Fatal("duplicated character strings")
+	}
+}
+
+func BenchmarkCartesianString(b *testing.B) {
+	w := productWorker()
+	w.Pool.Strings = []string{"a", "é", "b", "aéb"}
+	row := state.View{0, 0, 0, value.String(3)}
+	for j := range 3 {
+		row[j] = w.Pool.Keep(w.Pool.Set([]value.Word{value.String(uint32(j))}))
+	}
+	mark := w.Pool.Mark()
+	b.ReportAllocs()
+	for b.Loop() {
+		if hit, err := w.Predicate(5, row); err != nil || !hit {
+			b.Fatal(hit, err)
+		}
+		w.Pool.Reset(mark)
+	}
+}

@@ -4,11 +4,23 @@ package program
 // Code and Flow are separate address spaces. The facts never enter a
 // fingerprint, a serialized value or a state key.
 type Comparisons struct {
-	Code  []*Shape
-	Mixed []bool // indexed by comparison site
-	Flow  map[int]Binding
-	State []*Shape
+	Ordered []BoundOrder   // indexed by bound group for images and choices
+	Ranks   map[string]int // TLC token order for normalized text searches
+	Code    []*Shape
+	Mixed   []bool // indexed by comparison site
+	Flow    map[int]Binding
+	State   []*Shape
 }
+
+// An image can be searched in construction order or materialized as a
+// canonical set. Only witnesses and effects always observe iteration.
+type BoundOrder uint8
+
+const (
+	PoolOrder BoundOrder = iota
+	ProbeOrder
+	ObserveOrder
+)
 
 type Binding struct {
 	Membership int // one plus the target slot of a generated Each/Bind pair

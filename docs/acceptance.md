@@ -120,7 +120,9 @@ Run `go test -count=1 ./cmd/gotla -run 'TestCommands/formatting/Text'` to check 
 
 ### Tuple comparison checks
 
-Run `go test -count=1 ./cmd/gotla -run 'TestTuple|TestCommands/(tuple_comparisons|text_translation)'`. The [CLI scenarios](../cmd/gotla/tuple_comparisons_test.go) read pinned TLC outcomes from the [trial table](../experiments/milestone-6.5/tuple-comparisons.tsv). Exercise each supported conclusive case in ordinary and planned execution. Compare JSON, the named invariant, trace values, action labels and output events. Keep TLC errors outside the verdict count.
+Run `go test -count=1 ./cmd/gotla -run 'TestTuple|TestNormalizedTupleSearch|TestTextProductProbes|TestRenderingUncertain|TestCommands/(tuple_comparisons|text_translation)'`. The [CLI scenarios](../cmd/gotla/tuple_comparisons_test.go) read pinned TLC outcomes from the [trial table](../experiments/milestone-6.5/tuple-comparisons.tsv). Exercise each supported conclusive case in ordinary and planned execution. Compare JSON, the named invariant, trace values, action labels and output events. Keep TLC errors outside the verdict count.
+
+The [ordering and product cases](../cmd/gotla/tuple_lookup_test.go) check unused images, reserved names, configured and unknown orders, helper calls, shared probes, effects and deferred errors. Compare verdicts with and without printing and check the exact output sequence. A check that lacks evidence for a choice must stop before it prints or chooses a witness. The [generated comparison](../experiments/milestone-6.5/tuple-comparisons.md#integrated-lookup-results) replays 1,600 individual answers against pinned TLC outside the frozen scores.
 
 Require the same verdict after formatting and when checking a saved translation. An unsupported display expression must preserve the violation and fall back to the concrete row with `_ALIASEvalError`. An uncertain comparison in the property itself must leave it pending and report the source location with exit 2. Keep distinct state counts separate from language equality, especially in `UNCHANGED` and `ENABLED`.
 
