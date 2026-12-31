@@ -98,17 +98,17 @@ func (w *Worker) test(id int, row state.View) (bool, error) {
 
 func (w *Worker) predicateTest(id int, row state.View, useCache bool) (bool, error) {
 	orig := id
-	i := w.code.Code[id]
+	i := &w.code.Code[id]
 	if useCache && i.TestSlot != 0 && w.after.Present() && w.exec != nil {
 		return w.projected(id, row, i.TestSlot)
 	}
 	if i.Op == p.Forward {
 		id = i.A
-		i = w.code.Code[id]
+		i = &w.code.Code[id]
 	}
 	switch i.Test {
 	case p.CompareTest:
-		return w.fastEqual(id, i, row)
+		return w.fastEqual(id, *i, row)
 	case p.LookupMemberTest:
 		left := w.code.Code[i.A]
 		x := left.Value
@@ -134,7 +134,7 @@ func (w *Worker) predicateTest(id int, row state.View, useCache bool) (bool, err
 		}
 		return w.member(x, i.B, row), nil
 	case p.CallTest:
-		v := w.call(id, i, row)
+		v := w.call(id, *i, row)
 		if !v.Boolean() {
 			return false, w.fail(orig, "expected Boolean predicate")
 		}
