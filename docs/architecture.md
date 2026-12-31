@@ -260,7 +260,9 @@ An instance can use the label cache when its projection permutes every state slo
 
 For a nonrecursive indexed function with one scalar key and that same local as its body, the [identity plan](../internal/optimize/functions.go) avoids creating a binding. The evaluator still prepares the domain, evaluates the key and checks membership in that order. Local functions and prepared tables keep the ordinary path.
 
-For an ordinary function lookup, track the key expression, all domains and the body. Only the body binds the key variables. Recursive calls, local functions and prepared tables follow their own evaluation rules. For `SelectSeq`, the element parameter is bound only inside the predicate. Include dependencies of both the sequence and the predicate when caching the enclosing function.
+For an ordinary function lookup, track the key expression, all domains and the body. Only the body binds the key variables. Recursive calls, local functions and prepared tables follow their own evaluation rules. For `SelectSeq` and `SortSeq`, the element parameters are bound only inside the predicate. Include dependencies of both the sequence and the predicate when caching the enclosing function.
+
+`SortSeq` evaluates the input once and copies it to worker scratch. It inserts each new item from right to left, binding the item and its left neighbor to consecutive local slots. This preserves [TLC's comparison order](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org.lamport.tlatools/src/tlc2/module/TLC.java#L377-L424) for ties, errors and model output (TLA-010). Check for cancellation inside the inner loop. A reverse-ordered sequence of length n takes n(n−1)/2 comparisons.
 
 The [projection planner](../internal/optimize/projections.go) walks all branches, including lazy arguments. The planner leaves expressions with fewer than 96 visits on their existing paths. The planner allows at most 512 visits per filter and 4,096 per invariant. Both share a limit of 4,096 sites and a visit budget of 64 times the instruction count. An incomplete proof leaves the ordinary evaluation path intact.
 
