@@ -212,7 +212,7 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 **Development build · [score-v1](docs/compatibility.md)** matched **352/353** targeted TLC verdicts (**99.72%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. The expanded suite matched **404/405** verdicts (**99.75%**).
 
-Supporting negative divisors in `\div` recovered two passes in both suites. The one remaining scored gap is [`expr-enabled`](testdata/compatibility/score-v1/instances.json). TLC passes the model, while gotla reports an incomplete check when `ENABLED` uses a variable replaced by an expression through `INSTANCE`.
+[PR #104](https://github.com/korya/gotla/pull/104) adds negative divisors to `\div` and recovers two passes in both suites. The one remaining scored gap is [`expr-enabled`](testdata/compatibility/score-v1/instances.json). TLC passes the model, while gotla reports an incomplete check when `ENABLED` uses a variable replaced by an expression through `INSTANCE`.
 
 [PR #103](https://github.com/korya/gotla/pull/103) adds `SortSeq` and recovers one pass in each suite. The [tuple and string checks](experiments/milestone-6.5/tuple-comparisons.md#sortseq-results) now match all **182/182** conclusive TLC trials in both execution modes.
 
