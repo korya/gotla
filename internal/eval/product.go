@@ -9,11 +9,10 @@ import (
 // Evaluate every factor once before rejecting a candidate. Wrong tuple
 // length and empty subsets must not hide errors in later operands.
 func (w *Worker) productMembers(id int, xs []value.Word, from state.View) bool {
-	i := w.code.Code[id]
-	factors := []int{i.A, i.B}
-	if i.Op == p.Cartesian {
-		factors = w.code.Args[i.A:i.B]
+	if len(xs) > 0 && value.KindOf(xs[0]) == value.Text {
+		return w.textProduct(id, xs, from, false)
 	}
+	factors := w.productFactors(w.code.Code[id])
 	var local [4]elementDomain
 	domains := local[:0]
 	if len(factors) > len(local) {
@@ -38,6 +37,13 @@ func (w *Worker) productMembers(id int, xs []value.Word, from state.View) bool {
 		}
 	}
 	return true
+}
+
+func (w *Worker) productFactors(i p.Instr) []int {
+	if i.Op == p.Cartesian {
+		return w.code.Args[i.A:i.B]
+	}
+	return []int{i.A, i.B}
 }
 
 func (w *Worker) cartesian(id int, factors []int, from state.View) value.Word {

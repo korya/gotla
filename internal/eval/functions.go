@@ -12,6 +12,10 @@ import (
 // short-circuits every outer domain without generating additional choices.
 // Only a constructor or a selector needs a tuple key for shared variables.
 func (w *Worker) iterate(g int, from state.View, budget *temporalBudget, needKey bool, visit func(value.Word) bool) bool {
+	return w.iterateDomain(g, from, budget, needKey, false, visit)
+}
+
+func (w *Worker) iterateDomain(g int, from state.View, budget *temporalBudget, needKey, probe bool, visit func(value.Word) bool) bool {
 	b := w.code.Bounds[g]
 	// Iterate a range directly so a witness or state limit can stop an
 	// otherwise very large finite enumeration at its first few elements.
@@ -37,6 +41,8 @@ func (w *Worker) iterate(g int, from state.View, budget *temporalBudget, needKey
 		var err error
 		items, err = w.Pool.Enumeration(items)
 		w.renderError(b.Domain, err)
+	} else {
+		items = w.orderedDomain(g, items, probe)
 	}
 	if b.Tuple || len(b.Slots) == 1 {
 		for _, v := range items {

@@ -45,7 +45,7 @@ func (c *compiler) rendering(root *s.Unit) {
 	if !retain && !enumerate {
 		return
 	}
-	code.Rendering = &p.Rendering{Retain: retain, Ordered: enumerate, Ranks: tokenRanks(root)}
+	code.Rendering = &p.Rendering{Retain: retain, Ordered: enumerate, Ranks: c.tokenRanks(root)}
 	code.FiniteFilters = nil
 	code.Generators = nil
 	if code.Temporal != nil {
@@ -60,23 +60,23 @@ func (c *compiler) rendering(root *s.Unit) {
 // reversed-literal probes. Include formal parameters, not just exports.
 // A module without a reviewed ordering ends the known prefix.
 var standardOrder = map[string]struct{ names, imports string }{
-	"Integers":   {"EXTENDS Naturals Int a", "Naturals"},
+	"Integers":   {"EXTENDS Naturals Int a 0", "Naturals"},
 	"Naturals":   {"Nat a b CHOOSE n", ""},
-	"Sequences":  {"LOCAL INSTANCE Naturals Seq S n Nat Len s CHOOSE t i IF THEN ELSE Append e Head Tail CASE SubSeq m SelectSeq Test _ LET F IN", "Naturals"},
-	"FiniteSets": {"LOCAL INSTANCE Naturals Sequences IsFiniteSet S seq Seq s n Len Cardinality LET CS T IF THEN ELSE CHOOSE x IN", "Naturals Sequences"},
-	"TLC":        {"LOCAL INSTANCE Naturals Sequences FiniteSets Print out val PrintT Assert IF THEN ELSE CHOOSE v JavaTime n Nat TLCGet i TLCSet d e x f g Permutations S w SortSeq s Op _ LET Perm p Len j IN RandomElement Any ToString a b TLCEval", "Naturals Sequences FiniteSets"},
+	"Sequences":  {"LOCAL INSTANCE Naturals Seq S 1 n Nat Len s CHOOSE t i IF THEN ELSE Append e Head Tail CASE SubSeq m SelectSeq Test _ LET F 0 IN", "Naturals"},
+	"FiniteSets": {"LOCAL INSTANCE Naturals Sequences IsFiniteSet S seq Seq s n 1 Len Cardinality LET CS T IF THEN 0 ELSE CHOOSE x IN", "Naturals Sequences"},
+	"TLC":        {"LOCAL INSTANCE Naturals Sequences FiniteSets Print out val PrintT Assert IF THEN ELSE CHOOSE v JavaTime n Nat TLCGet i TLCSet d e x f g Permutations S w SortSeq s Op _ LET Perm p 1 Len j IN RandomElement Any ToString a b TLCEval", "Naturals Sequences FiniteSets"},
 }
 
 // TLC interns identifiers while parsing the root, before discovering
 // imports. Quoted strings acquire their value tokens separately.
-func tokenRanks(root *s.Unit) map[string]int {
+func (c *compiler) tokenRanks(root *s.Unit) map[string]int {
 	ranks := make(map[string]int)
 	put := func(k string) {
-		if _, ok := ranks[k]; !ok {
+		if _, ok := ranks[k]; !ok && rankable(k) {
 			ranks[k] = len(ranks)
 		}
 	}
-	for name := range strings.FieldsSeq("SUBSET UNION DOMAIN STRING FALSE TRUE BOOLEAN") {
+	for name := range strings.FieldsSeq("ENABLED UNCHANGED SUBSET UNION DOMAIN STRING FALSE TRUE BOOLEAN") {
 		put(name)
 	}
 	type module struct {
@@ -85,7 +85,8 @@ func tokenRanks(root *s.Unit) map[string]int {
 	}
 	seen := make(map[module]bool)
 	queue := []module{{unit: root}}
-	var quoted []string
+	var units []*s.Unit
+	quotedOrder := true
 	for len(queue) > 0 {
 		mod := queue[0]
 		queue = queue[1:]
@@ -108,18 +109,19 @@ func tokenRanks(root *s.Unit) map[string]int {
 			continue
 		}
 		t := u.Tree
+		units = append(units, u)
 		for i := range t.Items {
-			k := t.Text(uint32(i))
-			if k == "" {
-				continue
-			}
-			if k[0] == '"' {
-				if v, err := strconv.Unquote(k); err == nil {
-					quoted = append(quoted, v)
+			if i%256 == 0 && c.ctx != nil {
+				if err := c.ctx.Err(); err != nil {
+					panic(err)
 				}
+			}
+			k := t.Text(uint32(i))
+			// The module header interns its name but not the MODULE marker.
+			if k == "" || k == "MODULE" {
 				continue
 			}
-			if k[0] == '_' || k[0] >= 'a' && k[0] <= 'z' || k[0] >= 'A' && k[0] <= 'Z' {
+			if k[0] >= '0' && k[0] <= '9' || k[0] == '_' || k[0] >= 'a' && k[0] <= 'z' || k[0] >= 'A' && k[0] <= 'Z' {
 				put(k)
 			}
 		}
@@ -130,18 +132,87 @@ func tokenRanks(root *s.Unit) map[string]int {
 			}
 		}
 		slices.SortFunc(imports, func(a, b s.ID) int { return int(t.Nodes[a].Head) - int(t.Nodes[b].Head) })
+		userImports := 0
 		for _, id := range imports {
 			if next := u.Imports[id]; next != nil {
+				userImports++
+				if userImports > 1 {
+					// Parsing still orders field names across sibling
+					// modules. Quoted values need a separate proof.
+					quotedOrder = false
+				}
 				queue = append(queue, module{unit: next})
 			} else {
 				queue = append(queue, module{standard: t.Name(id)})
 			}
 		}
 	}
-	for _, k := range quoted {
+	// SANY creates these names after parsing and before processing literals.
+	for _, k := range []string{"SF_", "WF_", "LAMBDA"} {
 		put(k)
 	}
+	if !quotedOrder {
+		return ranks
+	}
+	// Complete the identifier pass across imports before assigning any
+	// quoted values. Imported definitions precede the root's definitions.
+	for _, u := range slices.Backward(units) {
+		if len(u.Nested) > 0 || len(u.Tree.Companions) > 0 || !c.quotedRanks(u, put) {
+			break
+		}
+	}
 	return ranks
+}
+
+// Follow semantic order even for unused definitions. An image stores
+// its body first in the syntax tree, but binds its domains first in TLC.
+func (c *compiler) quotedRanks(u *s.Unit, put func(string)) bool {
+	t := u.Tree
+	remaining := len(t.Nodes)
+	var visit func(s.ID, int) bool
+	visit = func(id s.ID, depth int) bool {
+		if depth > 512 || remaining <= 0 {
+			return false
+		}
+		remaining--
+		if remaining%256 == 0 && c.ctx != nil {
+			if err := c.ctx.Err(); err != nil {
+				panic(err)
+			}
+		}
+		n := t.Nodes[id]
+		if n.Kind == s.Literal {
+			if raw := t.Text(n.Head); strings.HasPrefix(raw, `"`) {
+				v, err := strconv.Unquote(raw)
+				if err != nil {
+					return false
+				}
+				// Punctuation can also be a built-in operator with an
+				// earlier token. Never publish guessed ranks to either user.
+				put(v)
+			}
+		}
+		start := n.Child
+		if n.Kind == s.Image {
+			start = t.Next(start)
+		}
+		for j := start; j != 0; j = t.Next(j) {
+			if !visit(j, depth+1) {
+				return false
+			}
+		}
+		return n.Kind != s.Image || visit(n.Child, depth+1)
+	}
+	return u.Root != 0 && visit(u.Root, 0)
+}
+
+func rankable(v string) bool {
+	for _, r := range v {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_') {
+			return false
+		}
+	}
+	return true
 }
 
 // A direct range has its own printer. Other producers need facts unless

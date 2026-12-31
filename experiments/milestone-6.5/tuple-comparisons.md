@@ -268,3 +268,254 @@ The existing benchmarks had identical allocation counts and byte totals on both 
 ### Verification
 
 Run the [comparison checks](../../docs/acceptance.md#tuple-comparison-checks) and [both score suites](../../docs/compatibility.md#compare-a-checker-pr). The candidate passed `python3 scripts/release.py check`, `gofmt -l .`, `go vet ./...`, `go run ./cmd/checkci` and all 82 local acceptance trials. The working CLI build matched the measured candidate byte for byte. A clean build of [f00ff08](https://github.com/korya/gotla/commit/f00ff0813b5cebe136a52dc04ee99b6d598e7c8e) had SHA-256 prefix `468a200f80fb`. Both suites reproduced every comparison result on this build.
+
+## Stored string sets and Cartesian products
+
+The follow-up to [#93](https://github.com/korya/gotla/issues/93) compared master `fdd7739` with the initial prototype `525b47641859`. Neither frozen suite changed. Score-v1 matched 349/353 and score-v2 matched 401/405. Both had zero missed or extra violations.
+
+The original [trial table](tuple-comparisons.tsv) now yields **181/182** conclusive matches in both workers, up from 178. The three Cartesian cases recovered two passes and one invariant violation. The remaining case uses `SortSeq` to sort integers.
+
+### Additional CLI checks
+
+Run the [tuple comparison checks](../../docs/acceptance.md#tuple-comparison-checks). The separate `TestNormalizedTupleSearch` and `TestTextProductProbes` cases use TLC 2.19 with one worker. Each scenario also compares the ordinary and planned workers. The table counts scenarios once.
+
+| TLC result | Cases | Master | Development build |
+| --- | ---: | --- | --- |
+| Pass | 25 | 16 incomplete, 9 input errors | 23 passes, 2 incomplete |
+| Invariant violation | 15 | 10 incomplete, 5 input errors | 14 violations, 1 incomplete |
+| Evaluation error | 5 | 5 input errors | 3 incomplete, 2 input errors |
+
+All 18 [permutation probes](#normalized-search) match TLC. For a stored set, TLC sorts by whole string identifiers. Its [binary search](https://github.com/tlaplus/tlaplus/blob/5a47802b5c391f59ecdd44117981f4ff8c0656ba/tlatools/org.lamport.tlatools/src/tlc2/value/impl/ValueVec.java#L151-L173) compares the tuple against the midpoint. Tuple length comes first, then character identifiers. A linear scan would miss six of the 18 outcomes.
+
+Three new conclusive cases remain incomplete. TLC passed the generated-string and punctuation probes. It violated the invariant for `<<"h","i">> \in s` with `s = {"hi","ha","ho"}`. Gotla lacks a rank for the character `"o"`. These checks return exit 2 under TLA-003.
+
+### Ordering controls
+
+A separate diagnostic generated two groups of 800 membership expressions. Each group used five standard import lists and 160 named sets per module. Each set had two to ten strings. A tuple spelling one of them was the probe. The first group included keywords and numerals. The second used lowercase text. Compare each printed Boolean individually, since a successful run alone cannot establish agreement.
+
+The initial rank table disagreed on 67 expressions in the first group. The corrected table matched all 1,600 printed results. TLC interns numerals during parsing, skips the module header marker and introduces `LAMBDA` before quoted values. The permanent `TestTupleTokenOrder` checks the order against the pinned printer. Two former incomplete rendering checks now reproduce TLC violations because the source contains both numerals. The controls still require exit 2 for a generated numeral with no rank.
+
+### A set image changes an unrelated lookup
+
+On 2026-12-31 we tested the development binary above against pinned TLC 2.19 on Apple Silicon. Use the [same commands](#string-and-tuple-comparisons-in-tlc) and this module with `INIT Init`, `NEXT Next` and `INVARIANT Check`.
+
+```tla
+---- MODULE Audit ----
+EXTENDS Integers, Sequences, FiniteSets, TLC
+VARIABLES x,s
+C == {"aa": i \in {"ab"}}
+Init == x = <<"a","b">> /\ s = {"ab","ba","aa"}
+Next == x'=x /\ s'=s
+Check == (x \in s)
+====
+```
+
+Only change the body of `C`. The last column comes from a temporary Go build overlay on the development tree. It collected quoted literals from the syntax tree, visiting each image's bounds before its body. It kept the original pass over identifier and numeral tokens.
+
+| Body of C | TLC exit | Prototype exit | Overlay exit |
+| --- | ---: | ---: | ---: |
+| `{"aa": i \in {"ab"}}` | 12 | 0 | 1 |
+| `{"ab": i \in {"aa"}}` | 0 | 1 | 0 |
+| `{"ba": i \in {"aa"}}` | 12 | 0 | 1 |
+| `{"aa": i \in {"ba"}}` | 0 | 1 | 0 |
+| `{"aa": i \in {"ba" : j \in {"ab"}}}` | 0 | 1 | 0 |
+| `{{"aa": j \in {"ba"}}: i \in {"ab"}}` | 0 | 1 | 0 |
+| `{"ba" : i \in {"aa"},j \in {"ab"}}` | 0 | 0 | 0 |
+
+The prototype (`525b47641859`) missed two initial violations and raised four false alarms. The overlay (`c433613db3b0`) agreed on all seven verdicts and retained all 1,600 printed results above. The [integrated version](#integrated-lookup-results) also handles the reserved names below.
+
+For the first row, prepend `PrintT(ToString(s)) /\` to the invariant expression. TLC and the overlay print the strings in the order `ab, aa, ba`. The prototype prints `aa, ab, ba`. The original seven checks do not call the printer. The discrepancy affects the verdict independently of rendering.
+
+### Reserved names in a stored set
+
+On 2026-12-31 the same pinned reference exposed a second source of missed violations. Remove `C` from the module above. Use `s = {"ab","aa","WF_"}` in Init and `Check == PrintT(ToString(s)) /\ (x \notin s)`. Repeat with `"SF_"` as the third string.
+
+| Third string | TLC order | TLC exit | Image overlay exit | Revised overlay exit |
+| --- | --- | ---: | ---: | ---: |
+| `"WF_"` | WF_, ab, aa | 12 | 0 | 1 |
+| `"SF_"` | SF_, ab, aa | 12 | 0 | 1 |
+
+A separate printer control put `SF_`, `WF_` and `LAMBDA` in that order after the standard module names and before ordinary quoted strings. The revised overlay (`ec1358e11323`) added the first two at the same point as `LAMBDA`, respecting prior occurrences. Both counterexamples start in Init.
+
+The image overlay also matched the printed string order and verdict on every row in the preceding table with the printer enabled. Both workers agreed in the temporary CLI tests with and without printing.
+
+### What a product factor observes
+
+On 2026-12-31 we ran the same configuration and TLC build on this second module. Replace the second factor and initial value as shown.
+
+```tla
+---- MODULE Audit ----
+EXTENDS Integers, Sequences, FiniteSets, TLC
+VARIABLE x
+P == {"b"} \X {"c"}
+Init == x = "ab"
+Next == x'=x
+Check == x \in ({"a"} \X {IF (CHOOSE k \in {"zz","aa"} : TRUE)="aa" THEN "b" ELSE "c"})
+====
+```
+
+| Initial x | Second factor | TLC exit | Reserved-name overlay exit | Factor overlay exit |
+| --- | --- | ---: | ---: | ---: |
+| `"ab"` | As above | 12 | 0 | 1 |
+| `"ab"` | As above with `{"aa","zz"}` | 0 | 0 | 0 |
+| `"ab"` | `{IF k="zz" THEN <<"b">> ELSE <<1>> : k \in {"zz","aa"}}` | 0 | 2 | 0 |
+| `"ab"` | `{IF PrintT(k) THEN "b" ELSE "z" : k \in {"zz","aa"}}` | 0 | 0 | 0 |
+| `"a"` | `1` | 12 | 3 | 1 |
+| `"zb"` | `1` | 12 | 3 | 1 |
+| `"ab"` | `1` | 75 | 3 | 3 |
+| `"ab"` | `({"b"} \X {IF PrintT(9) THEN "b" ELSE "z"})` | 12 | 3 | 1 |
+| `"ab"` | `P` | 12 | 2 | 1 |
+
+The fourth row also checks output order. TLC prints `"zz"` then `"aa"`. The reserved-name overlay reversed those events. The nested product prints `9` once. TLC exit 75 indicates an evaluation error.
+
+A diagnostic overlay (`cdf250c7515e`) activated the existing ordered iterator for mixed finite comparisons with non-range bounds. It recovered the first four results including event order. It matched 401/405 on score-v2 with no status changes against `fdd7739`. This broad trigger can affect unrelated optimizations. We did not measure its performance.
+
+A further diagnostic overlay (`f8e5052d76ab`) deferred type checking for a literal factor and recognized nested products through fixed references. It matched all rows above and the seven image and two reserved-name verdicts. The experiment only handled literal scalars. Production needs a general distinction between evaluating a factor and probing it.
+
+For two more controls, set `P == {"a"} \X {"b"}` and `x = "ab"`. Use `Check == {x} \subseteq P` and `Check == {x} \in SUBSET P` separately. TLC passed both. The reserved-name overlay returned incomplete on both. Following the pure fixed definition to the product in `mixedSubset` recovered both passes in a diagnostic build (`94f9e599e2e0`). This checks dispatch only. The final implementation must also preserve normalization when following a reference.
+
+### Avoid ordering unrelated domains
+
+The broad ordering control failed on the public MCPaxosTiny model on 2026-12-31. It returned exit 2 at `Paxos.tla:36:21` with `unsupported:rendering evidence`. Triggering the same global mode only when an image or choice had a non-range bound also failed. The original model passed with 3,921 states.
+
+A diagnostic build (`a6c6463ac789`) instead sorted temporary copies of all-text domains for images and choices in the ordinary iterator and planned collector. It left existing rendering requests intact. It passed MCPaxosTiny with 3,921 states and EWD840 with 302 states using the pinned public inputs and one worker. It retained 401/405 on score-v2, passed 82/82 local acceptance trials and matched all 20 checks below.
+
+| Scenarios | Expected outcomes |
+| --- | --- |
+| Seven image probes without printing | Five passes and two violations |
+| Two reserved names with printing | Two violations |
+| Nine factor checks | Three passes, five violations and one input error |
+| Two named subset checks | Two passes |
+
+The diagnostic scanned instructions at runtime to identify relevant bounds. Production needs a compiler decision per bound and explicit fallback for unsupported domains. The experiment gives no performance estimate.
+
+### Unknown order must stop the producer
+
+With the product module above, use the following invariant.
+
+```tla
+Check == x \in ({"a"} \X {IF (CHOOSE k \in {"zz","+"} : TRUE)="zz" THEN "b" ELSE "c"})
+         /\ PrintT(1+1) /\ PrintT(ToString({"zz","+"}))
+```
+
+Pinned TLC reported an initial violation with no output. The local ordering overlay passed and printed twice. The printer had assigned a rank to `"+"` as if it were an ordinary literal. The character restriction on the final search did not protect the earlier choice.
+
+In another diagnostic build (`2b49be7a50c5`), the compiler omitted unproven quoted ranks from the shared table. Both permutations stopped incomplete before emitting anything. The tuple and rendering tests passed and score-v2 stayed at 401/405. The missing rank still costs a verdict. Keep this control separate from the 20 cases above.
+
+### Structural and symmetry controls for implementation
+
+On 2026-12-31 we compared TLC with the prototype and the restricted ordering experiment. Use the product module above, add `Id(s) == s` and set `P == {"a"} \X {"b"}`. The ordering experiment alone failed the structural controls.
+
+| Input | TLC | Restricted experiment |
+| --- | --- | --- |
+| `x = "a"`, second factor `SUBSET 1`, `[{"a"} -> 1]` or `[foo : 1]` | Initial violation for each | Input error for each |
+| Same factors with `x = "ab"` | Evaluation error for each | Input error for each |
+| Second factor `SUBSET (1 \div 0)` with either input | Evaluation error for each | Input error for each |
+| Each of the nine combinations below | Pass | Incomplete |
+| `x \in Id({"a"} \X {IF PrintT(9) THEN "b" ELSE "z"})` | Pass and one event | Incomplete |
+
+For the nine combinations, set `x = "ab"`. Test each of `Id(P)`, `Id({"a"} \X {"b"})` and `(IF x="ab" THEN P ELSE {})` as D. Check `x \in D`, `{x} \subseteq D` and `{x} \in SUBSET D`.
+
+For the symmetry control add `CONSTANT S` and `Sym == Permutations(S)`. Configure `CONSTANT S = {v1,v2}` and `SYMMETRY Sym`. Keep `x = "ab"` and check `x \in ({"a"} \X {"b"}) /\ (\A s \in {"zz","aa"}: TRUE)`. TLC, the prototype and the restricted experiment passed. The broad ordering trigger returned incomplete.
+
+## Integrated lookup results
+
+On 2026-12-31 we compared master `fdd7739` (binary SHA-256 prefix `73ab77ff2bb4`) with the combined development build (`fa3d1300a8e4`). The results below supersede the prototype measurements for this change.
+
+| Check | Master | Combined |
+| --- | ---: | ---: |
+| Frozen score-v1 | 349/353 | 349/353 |
+| Frozen score-v2 | 401/405 | 401/405 |
+| Original conclusive tuple trials | 178/182 | 181/182 |
+| Additional conclusive cases in the [45-case comparison](#additional-cli-checks) | 0/40 | 37/40 |
+
+Neither frozen suite had a change in status, outcome or exit. Both had zero missed and zero extra violations. The local acceptance suite passed 82/82. The trial groups overlap. Do not add them to each other or to the frozen scores.
+
+- The three recovered Cartesian trials were `p-morecprod`, `p-check-cartesian` and `p-check-cartesian-negative`. Integer `SortSeq` remains unsupported.
+- The separate comparison matched 23 passes and 14 violations. As with the prototype, two passes and one violation had unknown ranks and stopped incomplete. All five TLC errors stayed outside the denominator.
+- All 18 stored-set permutations matched. All seven image cases produced the expected five passes and two initial violations, both with and without printing. Both reserved names produced initial violations in both modes. The two rendering controls using source numerals also reproduced the violations.
+- Both workers passed the [factor, dispatch and order tests](../../cmd/gotla/tuple_lookup_test.go). These include the nine forwarded or conditional product probes, a forwarded effect with exactly one event, deferred structural errors, nested products, symmetry and guarded output. A named conditional set keeps its normalization when passed through an identity operator. An alias with unknown order preserves the violation and falls back to the concrete state.
+- Negation, subset, powerset, intersection, difference, a repeated assignment followed by membership and a duplicate string matched seven additional pinned TLC checks. These controls are separate from the frozen suites.
+
+### Reproduce the ordering stress check
+
+Use Python 3 with the [pinned jar and runtime](../../testdata/tools.json). Run from the repository root with the paths to Java and the jar in the environment. The script verifies the jar digest and creates temporary modules. It exits on a missing or different printed answer.
+
+```sh
+go build -o bin/gotla ./cmd/gotla
+python3 experiments/milestone-6.5/tuple-lookups.py \
+  --java "$JAVA" --tlc "$TLA2TOOLS_JAR" --candidate "$PWD/bin/gotla"
+```
+
+The [generator](tuple-lookups.py) uses seed 42 for each vocabulary and reproduces the ten original modules byte for byte. All **1,600** printed answers matched TLC 2.19. These are individual probes within ten runs, not 1,600 independent models.
+
+### Regressions caught during integration
+
+An early attempt to reject every nested string in a bound stopped MCPaxosTiny. Equal record keys and constant tags cannot distinguish two witnesses. The worker now compares only varying positions for unknown nested text order. A second attempt required ranks for pure images even when a caller only needed a canonical set. Both private workloads stopped early. The final plan distinguishes direct probes, observable iteration and materialization. It still refuses a mixed pair whose surviving element could depend on the unknown order. The [configured image regression](../../cmd/gotla/tuple_lookup_test.go) covers that distinction without private inputs.
+
+Five rendering trials with multiple user modules also showed why identifier discovery must finish before discarding uncertain literal order. Keeping the proven identifiers restored all five. The new ranked search still declines user imports.
+
+### Performance of the combined build
+
+We used Go 1.27.5 on an Apple M4 Max and one worker per process. The developer comparison alternated the execution order over five trials per tool on the same inputs and checked verdicts and state counts. Each column reports a separate median. The change column compares the combined build with master. Negative means a decrease. The host had competing work, with about 47% CPU idle at the start. Small differences may reflect interference. This comparison uses Manyan 0.23.0 for the [TLA-006 limits](../../docs/product.md#tla-006-performance). It is separate from release qualification.
+
+| Model | Median | Master | Combined | Manyan | Change |
+| --- | --- | ---: | ---: | ---: | ---: |
+| EWD840 | CPU ms | 7.686 | 7.018 | 5.342 | -8.69% |
+| EWD840 | Wall ms | 9.419 | 9.742 | 7.135 | +3.43% |
+| EWD840 | Peak RSS MiB | 7.500 | 7.484 | 4.453 | -0.21% |
+| MCPaxosTiny | CPU ms | 161.791 | 163.476 | 165.370 | +1.04% |
+| MCPaxosTiny | Wall ms | 162.734 | 165.284 | 168.697 | +1.57% |
+| MCPaxosTiny | Peak RSS MiB | 11.219 | 10.875 | 7.266 | -3.06% |
+| Private 1 | CPU ms | 4,493.722 | 4,594.846 | 8,317.720 | +2.25% |
+| Private 1 | Wall ms | 4,500.525 | 4,605.498 | 8,347.447 | +2.33% |
+| Private 1 | Peak RSS MiB | 16.203 | 16.516 | 6.281 | +1.93% |
+| Private 2 | CPU ms | 3,695.682 | 3,772.055 | 4,981.035 | +2.07% |
+| Private 2 | Wall ms | 3,705.337 | 3,775.979 | 4,991.291 | +1.91% |
+| Private 2 | Peak RSS MiB | 16.062 | 16.219 | 6.156 | +0.97% |
+
+All 60 measurements passed their correctness checks. EWD840 and MCPaxosTiny reached 302 and 3,921 states. The two private workloads reached 9,396 and 11,340 states. No private model or raw capture is included here.
+
+The combined build used more CPU than master in nine of ten paired private trials. The median increases of 2.25% and 2.07% merit a quieter repeat before claiming performance parity. Both were faster than Manyan. Both gotla builds exceeded the private memory limits of 15.703 and 15.391 MiB. The combined build used 2.63 times Manyan's peak memory on each. Both gotla builds also exceeded the EWD840 time limit of 8.919 ms in this run. MCPaxosTiny passed both limits. The thresholds remain unchanged.
+
+### Independent benchmarks
+
+Run from the repository root. Each row gives medians of five measurements on the same machine.
+
+```sh
+go test ./internal/compile ./internal/eval -run '^$' -bench '^Benchmark(LookupRanks|RankedLookup|RankedLookupLarge|CartesianString)$' -benchmem -count=5
+```
+
+| Benchmark | Time per operation | Bytes | Allocations |
+| --- | ---: | ---: | ---: |
+| Compile ranks with the TLC standard module | 5.691 µs | 7,272 | 17 |
+| Probe three stored strings | 97.36 ns | 0 | 0 |
+| Probe 1,024 stored strings in permuted token order | 207.250 µs | 8,192 | 1 |
+| Check a three-character string against stored factors | 125.8 ns | 0 | 0 |
+
+The small search uses a local eight-word buffer. The large search makes one private copy and sorts it on every probe. No rank-sorted set survives a lookup. The large result identifies a possible follow-up for models that repeatedly probe the same retained set.
+
+### Repeat measurements
+
+An isolated EWD840 repeat yielded 7.329 ms for master, 7.381 ms for the combined build and 6.053 ms for Manyan. Both gotla medians were within the 7.567 ms limit. An earlier attempt selected the public suite with an incompatible workload count. We excluded that attempt and used the four-workload manifest with the EWD840 test filter for this repeat.
+
+We then repeated the full comparison on the same binaries and machine with about 74% CPU idle at the start. This run used the same five-trial procedure. Keep the two sets of medians separate.
+
+| Model | Median | Master | Combined | Manyan | Change |
+| --- | --- | ---: | ---: | ---: | ---: |
+| EWD840 | CPU ms | 6.269 | 6.258 | 4.726 | -0.18% |
+| EWD840 | Wall ms | 7.364 | 7.084 | 6.172 | -3.80% |
+| EWD840 | Peak RSS MiB | 7.562 | 7.359 | 4.375 | -2.69% |
+| MCPaxosTiny | CPU ms | 154.721 | 155.943 | 159.591 | +0.79% |
+| MCPaxosTiny | Wall ms | 155.622 | 157.015 | 161.812 | +0.89% |
+| MCPaxosTiny | Peak RSS MiB | 10.984 | 11.328 | 7.188 | +3.13% |
+| Private 1 | CPU ms | 4,321.696 | 4,453.562 | 8,180.576 | +3.05% |
+| Private 1 | Wall ms | 4,320.211 | 4,463.820 | 8,203.259 | +3.32% |
+| Private 1 | Peak RSS MiB | 16.469 | 16.500 | 6.266 | +0.19% |
+| Private 2 | CPU ms | 3,867.298 | 3,957.935 | 5,181.073 | +2.34% |
+| Private 2 | Wall ms | 3,907.757 | 4,118.612 | 5,204.662 | +5.40% |
+| Private 2 | Peak RSS MiB | 16.250 | 16.188 | 6.188 | -0.38% |
+
+All 60 checks passed again. The EWD840 wall limit was 7.715 ms. Both public workloads met both limits. Both gotla builds exceeded the 15.664 and 15.469 MiB private memory limits. The candidate used 2.63 and 2.62 times Manyan's memory and met both private time limits. The host reached 45% idle at the end, so the repeat was also subject to competing load.
+
+Both private CPU increases repeated in every pair. Across the two full runs, 19 of 20 private pairs used more CPU than master. Treat the 2–3% increase as a regression for follow-up. The data do not identify which execution path accounts for it. Peak memory changed by less than 0.4% on each private case in the repeat. No release exception or limit change applies.

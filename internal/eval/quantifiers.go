@@ -57,6 +57,9 @@ func (w *Worker) quantifiedTest(id int, groups []int, body int, stop bool, from 
 func (w *Worker) collect(id int, op p.Op, b p.Bound, body int, from state.View) value.Word {
 	domain := w.get(b.Domain, from)
 	items := w.items(b.Domain, domain, value.Set)
+	if op == p.Choose || op == p.Image {
+		items = w.orderedDomain(w.code.Args[w.code.Code[id].A], items, false)
+	}
 	slot := b.Slots[0]
 	var small [12]value.Word
 	out := small[:0]

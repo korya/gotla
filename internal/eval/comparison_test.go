@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"testing"
 
 	p "github.com/korya/gotla/internal/program"
@@ -162,5 +163,96 @@ func TestComparisonMemo(t *testing.T) {
 	var e *source.Error
 	if _, err := NewPlanned(plan).Predicate(5, nil); !errors.As(err, &e) || e.Kind != "unsupported" {
 		t.Fatal(err)
+	}
+}
+
+func rankedLookup() (*Worker, lookup, value.Word) {
+	code := comparisonPlan(1, 0).Program
+	code.Strings = []string{"a", "b", "aa", "ab", "ba"}
+	code.Comparisons.Ranks = map[string]int{"a": 0, "b": 1, "ab": 2, "ba": 3, "aa": 4}
+	w := New(code)
+	l := lookup{order: p.Normalized, items: []value.Word{value.String(2), value.String(3), value.String(4)}}
+	x := w.Pool.Tuple([]value.Word{value.String(0), value.String(1)})
+	return w, l, x
+}
+
+func TestRankedLookup(t *testing.T) {
+	w, l, x := rankedLookup()
+	original := slices.Clone(l.items)
+	if !w.probeSet(5, l, x, w.origin(2)) || !slices.Equal(original, l.items) {
+		t.Fatal("wrong result or reordered canonical set")
+	}
+	other, set, y := rankedLookup()
+	other.code.Comparisons.Ranks["aa"] = 3
+	other.code.Comparisons.Ranks["ba"] = 4
+	if other.probeSet(5, set, y, other.origin(2)) || !w.probeSet(5, l, x, w.origin(2)) {
+		t.Fatal("rank order leaked between programs")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	w.Context = ctx
+	w.untilPoll = 0
+	err := func() (err error) { defer catch(&err); w.probeSet(5, l, x, w.origin(2)); return nil }()
+	if !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+}
+
+func BenchmarkRankedLookup(b *testing.B) {
+	w, l, x := rankedLookup()
+	shape := w.origin(2)
+	b.ReportAllocs()
+	for b.Loop() {
+		if !w.probeSet(5, l, x, shape) {
+			b.Fatal("miss")
+		}
+	}
+}
+
+func TestRankedLookupSizes(t *testing.T) {
+	w, l, _ := rankedLookup()
+	for _, n := range []int{0, 2, 7, 8, 9, 26} {
+		var letters []value.Word
+		for j := range n {
+			key := string(rune('A' + j))
+			w.code.Comparisons.Ranks[key] = 100 - j
+			letters = append(letters, value.String(uint32(len(w.Pool.Strings))))
+			w.Pool.Strings = append(w.Pool.Strings, key)
+		}
+		l.items = slices.Clone(letters)
+		if w.probeSet(5, l, w.Pool.Tuple(nil), w.origin(2)) {
+			t.Fatal("empty tuple hit", n)
+		}
+		for _, x := range letters {
+			if !w.probeSet(5, l, w.Pool.Tuple([]value.Word{x}), w.origin(2)) || !slices.Equal(l.items, letters) {
+				t.Fatal(n, x)
+			}
+		}
+	}
+}
+
+// The upper midpoint is "1512" after sorting. A nonmonotonic permutation
+// prevents the sort from seeing an already ordered or reversed slice.
+func BenchmarkRankedLookupLarge(b *testing.B) {
+	w, l, _ := rankedLookup()
+	l.items = nil
+	intern := func(key string) value.Word {
+		x := value.String(uint32(len(w.Pool.Strings)))
+		w.Pool.Strings = append(w.Pool.Strings, key)
+		return x
+	}
+	for i := range 1024 {
+		key := strconv.Itoa(1000 + i)
+		l.items = append(l.items, intern(key))
+		w.code.Comparisons.Ranks[key] = 10 + (i*619)%1024
+	}
+	one := intern("1")
+	x := w.Pool.Tuple([]value.Word{one, intern("5"), one, intern("2")})
+	shape := w.origin(2)
+	b.ReportAllocs()
+	for b.Loop() {
+		if !w.probeSet(5, l, x, shape) {
+			b.Fatal("miss")
+		}
 	}
 }

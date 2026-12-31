@@ -674,6 +674,7 @@ func Lower(ctx context.Context, m *model.Model) (out *p.Program, err error) {
 	c.hasAlias = m.Alias != nil
 	c.comparisons(nil)
 	c.rendering(m.Project.Root.Unit)
+	c.lookupRanks(m.Project.Root.Unit)
 	if m.Alias != nil {
 		c.out.Alias = c.alias(*m.Alias, m.Project.Root.Unit)
 	}
@@ -708,6 +709,7 @@ func (c *compiler) alias(x r.Expr, unit *s.Unit) (out *p.Alias) {
 	}
 	a.comparisons(state)
 	a.rendering(unit)
+	a.lookupRanks(unit)
 	code := a.out
 	c.out.Strings = code.Strings
 	return &p.Alias{Code: &code, Expr: id}

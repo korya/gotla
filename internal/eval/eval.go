@@ -107,18 +107,7 @@ again:
 	}
 	switch i.Op {
 	case p.Conditional:
-		args := w.code.Args[i.A:i.B]
-		for len(args) > 1 {
-			if w.yes(args[0], from) {
-				id = args[1]
-				goto again
-			}
-			args = args[2:]
-		}
-		if len(args) == 0 {
-			w.bad(id, "no matching CASE arm")
-		}
-		id = args[0]
+		id = w.selectedArm(id, i, from)
 		goto again
 	case p.Scope:
 		if w.exec != nil && w.exec.plan.ScopeInputs != nil && !w.post {
@@ -531,4 +520,18 @@ func (w *Worker) walk(pc int, action state.ActionID, from state.View, emit state
 		w.rollback(ch.undo)
 		pc, action = ch.pc, ch.action
 	}
+}
+
+func (w *Worker) selectedArm(id int, i p.Instr, from state.View) int {
+	args := w.code.Args[i.A:i.B]
+	for len(args) > 1 {
+		if w.yes(args[0], from) {
+			return args[1]
+		}
+		args = args[2:]
+	}
+	if len(args) == 0 {
+		w.bad(id, "no matching CASE arm")
+	}
+	return args[0]
 }

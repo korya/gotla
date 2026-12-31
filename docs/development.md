@@ -305,7 +305,13 @@ When it cannot prove that evaluating an argument is safe, it reports `lazy recur
 
 The direction matters. A fresh enumeration or image compares the stored item first. A normalized singleton, such as a set read from state, compares the probe first. With `s = {"ab"}`, `<<"a", "b">> \in s` succeeds. Inlining `{"ab"}` changes the order and can cause a TLC error.
 
-Gotla stops with exit 2 when it encounters the reverse comparison, an unproven tuple origin or an ambiguous mixed lookup in a larger normalized set. Shared local definitions can also lose the original order. The same rules apply to finite subset tests, membership in a powerset and the supported set operations. Storage still distinguishes text from a tuple. General set equality, nested record equality and Cartesian products remain outside this [comparison work](milestones/tuple-comparisons.md).
+Larger stored sets of strings can depend on literal order. TLC sorts by whole string identifiers but compares a tuple by length and then by character identifiers. Gotla reproduces that search for known ASCII letters, digits and underscores in a single module with supported standard imports. Configured assignments, user imports, punctuation or missing character ranks can leave the search incomplete. See the [permutation tests](../experiments/milestone-6.5/tuple-comparisons.md#stored-string-sets-and-cartesian-products).
+
+`"ab" \in ({"a"} \X {"b"})` succeeds. Each character must belong to the corresponding factor. A length mismatch returns false after evaluating the factors. For example, `"a" \in ({"a"} \X 1)` is false, while the same test with `"ab"` reaches the invalid factor and reports an input error. An expression such as `1 \div 0` fails even with a short string. A subset test reuses the prepared factors for every probe. Strings remain strings in the state and counterexample.
+
+An unused definition can affect lookup order. TLC assigns string identifiers in the bounds of a set image before processing its body. A choice or an image with output may also depend on the order of its domain. If gotla needs a rank it cannot establish, it leaves the property pending under [TLA-003](product.md#tla-003-incomplete-runs). A pure image used only to compute a set can still work when its result is independent of that order.
+
+Gotla stops with exit 2 when it encounters the reverse comparison, an unproven tuple origin or an ambiguous mixed lookup in a larger normalized set. Shared local definitions can also lose the original order. The same rules apply to finite subset tests, membership in a powerset and the supported set operations. Storage still distinguishes text from a tuple. General set equality and nested record equality remain outside this [comparison work](milestones/tuple-comparisons.md).
 
 ### Sequences and functions
 
