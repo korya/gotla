@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"math"
 	"math/rand/v2"
 
 	p "github.com/korya/gotla/internal/program"
@@ -107,11 +108,17 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		case p.Sub:
 			return w.number(id, a-b)
 		case p.Div:
-			if b <= 0 {
-				w.bad(id, "expected positive divisor")
+			if b == 0 {
+				w.bad(id, "division by zero")
 			}
+			// TLC's signed 32-bit division overflows on this pair.
+			if a == math.MinInt32 && b == -1 {
+				w.bad(id, "integer division overflow")
+			}
+			// Go truncates toward zero. TLC rounds down, so only a
+			// negative, nonintegral quotient needs adjustment.
 			q := a / b
-			if a%b < 0 {
+			if (a < 0) != (b < 0) && a%b != 0 {
 				q--
 			}
 			return w.number(id, q)

@@ -173,7 +173,14 @@ def check(binary, root):
         check=False,
         timeout=10,
     )
-    return run.returncode, json.loads(run.stdout)
+    result = json.loads(run.stdout)
+    # Older builds rejected every nonpositive divisor. These probes divide
+    # only by zero. Keep the source location and all other fields comparable.
+    if run.returncode == 3 and result.get("kind") == "evaluation":
+        result["message"] = result["message"].replace(
+            "expected positive divisor", "division by zero"
+        )
+    return run.returncode, result
 
 
 def verify_completion(name, code, result):
@@ -203,7 +210,7 @@ def verify_completion(name, code, result):
         ]
     elif code == 3:
         cause = (
-            "outside function domain" if name == "late-bad-key" else "positive divisor"
+            "outside function domain" if name == "late-bad-key" else "division by zero"
         )
         valid = (
             valid and result["outcome"] == "input-error" and cause in result["message"]

@@ -76,7 +76,7 @@ Edge == [][S' = S]_<<t,x>>`, "INVARIANT Log\nPROPERTY Edge", 3)
 	t.Run("filter output lazy error", func(t *testing.T) {
 		set := filter("1..2", `IF x=1 THEN i <= x ELSE (1 \div 0)=0`)
 		r := check(t, prepare(t, "S == "+set+log, "INVARIANT Log", 1), 3)
-		if r.Kind != "evaluation" || !strings.Contains(r.Message, "positive divisor") || !slices.Equal(r.Values, []string{"1", "1"}) {
+		if r.Kind != "evaluation" || !strings.Contains(r.Message, "division by zero") || !slices.Equal(r.Values, []string{"1", "1"}) {
 			t.Fatal(r)
 		}
 	})

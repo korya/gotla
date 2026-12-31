@@ -141,7 +141,7 @@ func TestOverflowNestedFault(t *testing.T) {
 		return w
 	}
 	w := worker()
-	if _, err := w.Predicate(4, state.View{inner}); err == nil || !strings.Contains(err.Error(), "expected positive divisor") {
+	if _, err := w.Predicate(4, state.View{inner}); err == nil || !strings.Contains(err.Error(), "division by zero") {
 		t.Fatal("expected division failure", err)
 	}
 	entry := w.exec.overflow.slot(5, outer)

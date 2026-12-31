@@ -388,7 +388,9 @@ The same limit applies to unbounded choices such as `x' \in Nat`. Once bound, a 
 
 `PrintT` and `Print(a, b)` preserve evaluation order, including repeated events. `Print` emits the two rendered values separated by two spaces and returns `b`. A single formal argument or local definition shares its value on repeated demand in the same context. See the [output protocol](acceptance.md#provisional-cli-contract).
 
-Use `--max-states` for large searches. The evaluator uses signed 62-bit integers. Integer exponentiation requires a nonnegative exponent and a signed 32-bit result. `0^0` raises an evaluation error. Finite sets can be tested for inclusion in `Nat`, `Int` and `Nat \ S` for finite `S`. A configuration can replace `Nat` with a finite domain for enumeration.
+Use `--max-states` for large searches. The evaluator uses signed 62-bit integers. Integer division (`\div`) rounds down for either sign of divisor. For example, `3 \div (-2)` gives `-2` and `(-3) \div (-2)` gives `1`. Division by zero and the TLC 32-bit overflow case `(-2147483647-1) \div (-1)` raise evaluation errors. The modulus operator (`%`) requires a positive divisor.
+
+Integer exponentiation requires a nonnegative exponent and a signed 32-bit result. `0^0` raises an evaluation error. Finite sets can be tested for inclusion in `Nat`, `Int` and `Nat \ S` for finite `S`. A configuration can replace `Nat` with a finite domain for enumeration.
 
 Pure filters over `[D -> R]` and `UNION {[D -> R] : i \in S}` can test functions as they are generated and reuse storage for rejected candidates. For example, a finite override of `Seq` can generate sequences of several lengths and keep only the sorted ones. The scan allows up to 256 keys per mapping and 1,048,576 candidates. The retained key budget is also 1,048,576 with a minimum charge of one per accepted mapping before duplicate removal.
 

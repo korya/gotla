@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- `gotla check` now accepts negative divisors in `\div` and rounds down like TLC. For example, `3 \div (-2)` gives `-2`. Rerun models that stopped with “expected positive divisor” using the same inputs. Division by zero still exits 3.
 - Rerun checks that probe Cartesian products with strings or stored string sets with tuples. Gotla now compares characters in product order and can reproduce TLC's search when it knows the string order. Ambiguous searches still report an incomplete check. See [#93](https://github.com/korya/gotla/issues/93).
 - Checks that depend on the order of numeric strings and reserved names in `ToString` can now reach a different verdict. Gotla accounts for numerals, reserved names and the order of literals in set images. A choice that depends on an unknown string order can now stop with exit 2 before emitting output.
 
