@@ -53,6 +53,7 @@ func TestTupleComparisonTrials(t *testing.T) {
 		Name   string
 		Module string `json:"Audit.tla"`
 		Config string `json:"Audit.cfg"`
+		TLC    struct{ States int }
 	}
 	frozen := map[string]fixture{}
 	for _, file := range []string{"score-v1/sequences-and-sets", "score-v2/matrix-sequences"} {
@@ -79,10 +80,6 @@ func TestTupleComparisonTrials(t *testing.T) {
 			t.Fatal(line)
 		}
 		name := r[0]
-		switch name {
-		case "unsupported-sort":
-			continue
-		}
 		if r[1] != "0" && r[1] != "12" {
 			continue
 		}
@@ -97,6 +94,9 @@ func TestTupleComparisonTrials(t *testing.T) {
 				exit = 1
 			}
 			got := comparisonRun(t, binary, src, cfg, exit)
+			if r[6] == "-" && exit == 0 && (got.Outcome != "pass" || got.Count != frozen[name].TLC.States) {
+				t.Fatalf("expected pass with %d distinct states, got %+v", frozen[name].TLC.States, got)
+			}
 			if exit == 1 {
 				states := got.Trace.States
 				if len(states) == 0 || len(states) != len(got.Trace.Steps) || got.Trace.Steps[0].Action != "Init" {
@@ -111,7 +111,7 @@ func TestTupleComparisonTrials(t *testing.T) {
 			}
 		})
 	}
-	if checked != 181 {
+	if checked != 182 {
 		t.Fatal(checked)
 	}
 }

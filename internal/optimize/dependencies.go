@@ -147,6 +147,11 @@ func (d *dependencies) visit(id int, bound []int) bool {
 			}
 		}
 		return true
+	case p.SortSeq:
+		// The two elements are bound only while comparing. The sequence
+		// and captures still contribute to the enclosing object's key.
+		return d.object && i.B >= 0 && d.visit(i.A, bound) &&
+			d.visit(i.B, append(bound, int(i.Value), int(i.Value)+1))
 	case p.SelectSeq:
 		// The filter parameter is in scope only for the predicate. Capture
 		// the sequence and all outer reads, even for an empty sequence.

@@ -107,6 +107,7 @@ const (
 	DirectedPath
 	UndirectedPath
 	Forward // Evaluate A at its original source location.
+	SortSeq // A is the sequence. B compares locals Value and Value+1 (-1 for a literal instead of an operator).
 )
 
 type Instr struct {
