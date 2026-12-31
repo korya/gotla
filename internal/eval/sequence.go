@@ -288,3 +288,37 @@ func (w *Worker) selectSeq(id int, i p.Instr, from state.View) value.Word {
 	}
 	return w.Pool.MarkForm(w.Pool.FinishMapping(result, kept), value.Sequence, nil)
 }
+
+// TLC inserts each new element from right to left. Comparator calls can
+// print, fail, or return true for equal keys, so their order is observable.
+func (w *Worker) sortSeq(id int, i p.Instr, from state.View) value.Word {
+	seq := w.get(i.A, from)
+	var result value.Word
+	if value.KindOf(seq) == value.Text {
+		result = w.appendCharacters(id, nil, w.Pool.Strings[seq>>2])
+	} else {
+		result = w.copySequence(w.seq(id, seq))
+	}
+	if i.B < 0 {
+		w.bad(id, "SortSeq requires a binary comparator")
+	}
+	// Both conversions return fresh scratch. Move only the values in
+	// the alternating key/value pairs, leaving the indices in place.
+	out := w.Pool.Items(result)
+	slot := int(i.Value)
+	for pos := 3; pos < len(out); pos += 2 {
+		item := out[pos]
+		j := pos
+		for j > 1 {
+			w.poll()
+			w.locals[slot], w.locals[slot+1] = item, out[j-2]
+			if !w.matches(i.B, slot, from) {
+				break
+			}
+			out[j] = out[j-2]
+			j -= 2
+		}
+		out[j] = item
+	}
+	return result
+}

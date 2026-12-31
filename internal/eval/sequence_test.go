@@ -112,3 +112,74 @@ func BenchmarkSequenceOperations(b *testing.B) {
 		}
 	}
 }
+
+// SortSeq(q, LAMBDA a,b: a<b) = expected
+func sortFixture(n int, trace bool) (*Worker, state.View) {
+	code := &p.Program{
+		Composite: true, Locals: 2,
+		Code: []p.Instr{
+			{Op: p.Current}, {Op: p.Local}, {Op: p.Local, A: 1},
+			{Op: p.Less, A: 1, B: 2}, {Op: p.SortSeq, B: 3},
+			{Op: p.Current, A: 1}, {Op: p.Equal, A: 4, B: 5},
+		},
+	}
+	if trace {
+		code.Code = append(code.Code, p.Instr{Op: p.Print, A: 1}, p.Instr{Op: p.And, B: 2})
+		code.Args = []int{7, 3}
+		code.Code[4].B = 8
+	}
+	code.Locations = make([]source.Location, len(code.Code))
+	w := New(code)
+	input, sorted := make([]value.Word, n), make([]value.Word, n)
+	for j := range input {
+		input[j], sorted[j] = value.Int(n-j), value.Int(j+1)
+	}
+	return w, state.View{w.Pool.Keep(w.Pool.Tuple(input)), w.Pool.Keep(w.Pool.Tuple(sorted))}
+}
+
+func TestSortSequence(t *testing.T) {
+	w, row := sortFixture(40, true)
+	mark := w.Pool.Mark()
+	check := func() {
+		t.Helper()
+		if ok, err := w.Predicate(6, row); err != nil || !ok || w.Pool.Mark() != mark {
+			t.Fatal(ok, err, w.Pool.Mark())
+		}
+		for j, x := range w.Pool.Items(row[0]) {
+			if j%2 == 1 && x != value.Int(40-j/2) {
+				t.Fatal("input mutated", j, x)
+			}
+		}
+	}
+	// Cancel inside a comparison. The retained input and the next sort
+	// must survive unwinding the partially shifted result.
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	w.Context = ctx
+	calls := 0
+	w.Print = func(value.Word) error {
+		calls++
+		if calls == 5 {
+			cancel()
+		}
+		return nil
+	}
+	if _, err := w.Predicate(6, row); !errors.Is(err, context.Canceled) || calls != 5 || w.Pool.Mark() != mark {
+		t.Fatal(err, calls, w.Pool.Mark())
+	}
+	w.Context = t.Context()
+	check()
+	if calls != 5+40*39/2 {
+		t.Fatal(calls)
+	}
+}
+
+func BenchmarkSortSequence(b *testing.B) {
+	w, row := sortFixture(32, false)
+	b.ReportAllocs()
+	for b.Loop() {
+		if ok, err := w.Predicate(6, row); err != nil || !ok {
+			b.Fatal(ok, err)
+		}
+	}
+}

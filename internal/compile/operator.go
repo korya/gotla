@@ -124,13 +124,16 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 		c.effects++
 		return c.add(n, p.Instr{Op: p.RandomElement, A: c.expr(a.next(), phase, depth+1)})
 	}
-	if x.Name == "SubSeq" || x.Name == "SelectSeq" {
+	if x.Name == "SubSeq" || x.Name == "SelectSeq" || x.Name == "SortSeq" {
 		c.out.Composite = true
 		seq := c.expr(a.next(), phase, depth+1)
 		if x.Name == "SubSeq" {
 			lo := c.expr(a.next().next(), phase, depth+1)
 			hi := c.expr(n.last(), phase, depth+1)
 			return c.list(n, p.SubSeq, []int{seq, lo, hi})
+		}
+		if x.Name == "SortSeq" {
+			return c.sortSeq(n, seq, phase, depth+1)
 		}
 		// TLC 2.19 can invoke a named definition or a lambda here, but not
 		// a bare standard operator. An empty sequence never invokes it.
@@ -143,10 +146,28 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 			slot := c.local()
 			ins.Value = value.Word(slot)
 			arg := c.add(n, p.Instr{Op: p.Local, A: slot})
-			ins.B = c.scoped(n.last(), phase, depth+1, false, nil, &predicateCall{pred, arg})
+			ins.B = c.scoped(n.last(), phase, depth+1, false, nil, &predicateCall{pred, []int{arg}})
 		}
 		return c.add(n, ins)
 	}
+	op := c.standardOp(n, x)
+	arg := a.next()
+	if n.kind() == s.Binary {
+		arg = a
+	}
+	if arg.i == 0 {
+		n.unsupported("builtin arity")
+	}
+	ins := p.Instr{Op: op, A: c.expr(arg, phase, depth+1)}
+	if second := arg.next(); second.i != 0 {
+		ins.B = c.expr(second, phase, depth+1)
+	}
+	return c.add(n, ins)
+}
+
+// Direct calls and operator arguments share the same built-in operations
+// and effect flags. The caller supplies either expressions or bound locals.
+func (c *compiler) standardOp(n node, x *r.Symbol) p.Op {
 	op := standard[x.Name]
 	// A formal operator can denote an infix standard operator. Its
 	// arguments are in call order, unlike the children of a Binary node.
@@ -166,18 +187,42 @@ func (c *compiler) builtin(n node, x *r.Symbol, phase mode, depth int) int {
 	} else {
 		c.out.Composite = true
 	}
-	arg := a.next()
-	if n.kind() == s.Binary {
-		arg = a
+	return op
+}
+
+// SortSeq binds a fresh pair on every comparison. The callback uses
+// the ordinary call scope so forwarded operators retain their captures.
+func (c *compiler) sortSeq(n node, seq int, phase mode, depth int) int {
+	at := n.last()
+	cmp := c.operator(at)
+	if cmp.literal != nil || len(cmp.prefix) != 0 || cmp.symbol.Kind == s.Constant {
+		at.unsupported("configured SortSeq comparator")
 	}
-	if arg.i == 0 {
-		n.unsupported("builtin arity")
+	x := cmp.symbol
+	if x.Module != nil {
+		// TLC treats a bare numeral or quoted literal as the comparator
+		// value itself, even for an empty tuple. Defer the error until use.
+		def := node{m: x.Module, i: x.ID, env: cmp.env}
+		body := ungroup(def.last())
+		if body.kind() == s.Literal && literalComparator(body.name()) {
+			return c.add(n, p.Instr{Op: p.SortSeq, A: seq, B: -1})
+		}
 	}
-	ins := p.Instr{Op: op, A: c.expr(arg, phase, depth+1)}
-	if second := arg.next(); second.i != 0 {
-		ins.B = c.expr(second, phase, depth+1)
+	slot := c.local()
+	left := c.add(at, p.Instr{Op: p.Local, A: slot})
+	right := c.add(at, p.Instr{Op: p.Local, A: c.local()})
+	ins := p.Instr{Op: p.SortSeq, A: seq, Value: value.Word(slot)}
+	if x.Module != nil {
+		ins.B = c.scoped(at, phase, depth, false, nil, &predicateCall{cmp, []int{left, right}})
+	} else {
+		op := c.standardOp(at, x)
+		ins.B = c.add(at, p.Instr{Op: op, A: left, B: right})
 	}
 	return c.add(n, ins)
+}
+
+func literalComparator(name string) bool {
+	return len(name) != 0 && (name[0] == '"' || name[0] >= '0' && name[0] <= '9')
 }
 
 // Resolve individual fields without fabricating a complete TLC record.

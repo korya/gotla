@@ -77,7 +77,7 @@ func (c *compiler) comparisons(parent []*p.Shape) {
 			hasText = hasText || value.KindOf(i.Value) == value.Text
 		case p.ToString, p.GetRegister:
 			hasText = true
-		case p.Tuple, p.Record, p.Function, p.Update, p.Override, p.SelectSeq, p.Append, p.Concat, p.Tail, p.SubSeq, p.Product, p.Cartesian, p.RecordSpace, p.FunctionSpace:
+		case p.Tuple, p.Record, p.Function, p.Update, p.Override, p.SelectSeq, p.SortSeq, p.Append, p.Concat, p.Tail, p.SubSeq, p.Product, p.Cartesian, p.RecordSpace, p.FunctionSpace:
 			hasMapping = true
 		}
 	}
@@ -351,7 +351,7 @@ func (a *origins) infer(id, depth int) *p.Shape {
 		return &p.Shape{Element: functionShape}
 	case p.ToString:
 		return textShape
-	case p.SelectSeq:
+	case p.SelectSeq, p.SortSeq:
 		return tupleShape
 	case p.Append, p.Tail, p.SubSeq, p.Concat:
 		return &p.Shape{Tuple: true, Text: true}

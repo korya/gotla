@@ -20,7 +20,7 @@ func (c *compiler) rendering(root *s.Unit) {
 		case p.ToString:
 			render = true
 		case p.Record, p.RecordSpace, p.Set, p.Function, p.Tuple, p.Product, p.FunctionSpace, p.Cartesian,
-			p.Append, p.Concat, p.SelectSeq, p.Tail, p.SubSeq, p.Override, p.Update, p.Domain, p.LocalDomain, p.Range,
+			p.Append, p.Concat, p.SelectSeq, p.SortSeq, p.Tail, p.SubSeq, p.Override, p.Update, p.Domain, p.LocalDomain, p.Range,
 			p.GetRegister, p.Image, p.Filter, p.Power, p.Union, p.Intersect, p.Difference, p.BigUnion:
 			composite = true
 		}

@@ -658,3 +658,52 @@ func TestConfiguredPredicateLowering(t *testing.T) {
 		t.Fatal(code, err)
 	}
 }
+
+// Extend the existing unary callback fixture to SortSeq(x, LAMBDA v,w: v=w).
+func sortModel() *model.Model {
+	m := sequenceModel()
+	mod := m.Project.Root
+	t := mod.Unit.Tree
+	t.Nodes[17].Next = 21
+	t.Nodes = append(t.Nodes, s.Node{Kind: s.Parameter, Next: 18})
+	t.Nodes[20] = s.Node{Kind: s.Ref}
+	mod.Levels = append(mod.Levels, r.Constant)
+	second := &r.Symbol{Module: mod, ID: 21, Kind: s.Parameter}
+	mod.Refs[20] = r.Reference{Target: second}
+	op := mod.Refs[16].Target
+	op.Arity, op.Formals = 2, append(op.Formals, second)
+	mod.Refs[15] = r.Reference{Target: &r.Symbol{Name: "SortSeq", Kind: s.Definition, Arity: 2, Parameters: []int{0, 2}}}
+	return m
+}
+
+func TestSortSequenceLower(t *testing.T) {
+	code, err := Lower(t.Context(), sortModel())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sort := code.Code[code.Invariants[0].Expr]
+	if !code.Composite || sort.Op != p.SortSeq || code.Code[sort.A].Op != p.Current || sort.B < 0 {
+		t.Fatal(sort)
+	}
+	scope := code.Code[sort.B]
+	if scope.Op != p.Scope || scope.A <= int(sort.Value)+1 {
+		t.Fatal(scope)
+	}
+	test := code.Code[scope.Value]
+	for j, id := range []int{test.A, test.B} {
+		arg := code.Code[id]
+		if test.Op != p.Equal || arg.Op != p.Save || code.Code[arg.B].Op != p.Local || code.Code[arg.B].A != int(sort.Value)+j {
+			t.Fatal(test, arg)
+		}
+	}
+}
+
+func BenchmarkSortSequenceLower(b *testing.B) {
+	m := sortModel()
+	b.ReportAllocs()
+	for b.Loop() {
+		if code, err := Lower(b.Context(), m); err != nil || !code.Composite {
+			b.Fatal(err)
+		}
+	}
+}

@@ -45,6 +45,7 @@ func TestCommands(t *testing.T) {
 		{"text translation", testTextTranslation},
 		{"text authoring", testTextAuthoring},
 		{"tuple comparisons", testTupleAuthoring},
+		{"sort sequence", testSortAuthoring},
 		{"formatting", testFormatting},
 		{"translated models", testTranslatedModels},
 		{"translation workflow", testTranslation},

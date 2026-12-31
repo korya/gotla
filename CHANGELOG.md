@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `gotla check` now evaluates [`SortSeq`](docs/development.md#sequences-and-functions) from the TLC module. Rerun checks that stopped at this operator with exit 2. Existing modules and configurations need no changes.
+
 ### Fixed
 
 - Rerun checks that probe Cartesian products with strings or stored string sets with tuples. Gotla now compares characters in product order and can reproduce TLC's search when it knows the string order. Ambiguous searches still report an incomplete check. See [#93](https://github.com/korya/gotla/issues/93).

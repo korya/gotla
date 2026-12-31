@@ -193,10 +193,10 @@ func (c *compiler) scope(n node, phase mode, d int, action bool) int {
 // single function lookup or a symmetry domain instead of all permutations.
 type compileResult func(body node, depth int) int
 
-// SelectSeq supplies a compiled element in place of a source argument.
+// Sequence operators supply compiled elements in place of source arguments.
 type predicateCall struct {
-	target   operator
-	argument int
+	target    operator
+	arguments []int
 }
 
 // Keep substitutions, lazy arguments and recursion in one call path.
@@ -264,7 +264,7 @@ func (c *compiler) scoped(n node, phase mode, d int, action bool, result compile
 		switch {
 		case predicate != nil:
 			target = predicate.target
-			args = []int{predicate.argument}
+			args = predicate.arguments
 		case n.kind() == s.Qualified:
 			target = c.operator(n)
 		case n.kind() == s.Binary:

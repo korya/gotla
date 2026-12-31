@@ -240,6 +240,8 @@ func (w *Worker) complex(id int, i p.Instr, from state.View) value.Word {
 		return value.Int(len(w.items(id, w.get(i.A, from), value.Set)))
 	case p.SubSeq:
 		return w.subSeq(id, w.code.Args[i.A:i.B], from)
+	case p.SortSeq:
+		return w.sortSeq(id, i, from)
 	case p.SelectSeq:
 		return w.selectSeq(id, i, from)
 	case p.Head, p.Tail, p.Length, p.Append, p.Concat:
