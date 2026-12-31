@@ -212,7 +212,7 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 **Development build · [score-v1](docs/compatibility.md)** matched **350/353** targeted TLC verdicts (**99.15%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. The expanded suite matched **402/405** verdicts (**99.26%**). In both suites, gotla returned no verdict on the same three scored cases.
 
-The [SortSeq comparison with master](experiments/milestone-6.5/tuple-comparisons.md#sortseq-results) recovered one pass. The separate tuple and string checks now match all **182/182** conclusive TLC trials in both execution modes.
+[PR #103](https://github.com/korya/gotla/pull/103) adds `SortSeq` and recovers one pass in each suite. The [tuple and string checks](experiments/milestone-6.5/tuple-comparisons.md#sortseq-results) now match all **182/182** conclusive TLC trials in both execution modes.
 
 For the previous release, see [PR #99](https://github.com/korya/gotla/pull/99) and the [rendering results](experiments/milestone-6.5/rendering.md#implementation-results). Checks that use `ToString` can [reuse selected helper calls and filtered sets](experiments/milestone-6.5/rendering-reuse.md#tracked-filter-and-scalar-results). The [larger filter cache](experiments/milestone-6.5/rendering-reuse.md#filter-capacity-and-input-reuse) trades memory for fewer repeated evaluations.
 
