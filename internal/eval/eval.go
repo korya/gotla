@@ -100,31 +100,31 @@ func (w *Worker) fail(id int, msg string) error {
 
 func (w *Worker) expr(id int, from state.View) (value.Word, error) {
 again:
-	i := w.code.Code[id]
+	i := &w.code.Code[id]
 	if i.Op == p.Forward {
 		id = i.A
-		i = w.code.Code[id]
+		i = &w.code.Code[id]
 	}
 	switch i.Op {
 	case p.Conditional:
-		id = w.selectedArm(id, i, from)
+		id = w.selectedArm(id, *i, from)
 		goto again
 	case p.Scope:
 		if w.exec != nil && w.exec.plan.ScopeInputs != nil && !w.post {
 			if q, ok := w.exec.plan.ScopeInputs[id]; ok {
-				return w.trackedScalar(id, i, from, q), nil
+				return w.trackedScalar(id, *i, from, q), nil
 			}
 		}
-		w.resetArguments(i)
+		w.resetArguments(*i)
 		id = int(i.Value)
 		goto again
 	case p.Apply:
 		if i.Path != p.Generic && w.exec != nil {
-			return w.fastApply(id, i, from)
+			return w.fastApply(id, *i, from)
 		}
 	case p.Equal, p.NotEqual:
 		if i.Path != p.Generic && w.exec != nil {
-			ok, err := w.fastEqual(id, i, from)
+			ok, err := w.fastEqual(id, *i, from)
 			return value.Bool(ok), err
 		}
 	case p.Contains:
@@ -137,14 +137,14 @@ again:
 		}
 	case p.Record, p.Function, p.IndexCall, p.Choose, p.Filter:
 		if w.exec != nil && i.ObjectSlot != 0 && !w.post && (w.bindings == nil || w.depth == 0) {
-			return w.object(id, i, from), nil
+			return w.object(id, *i, from), nil
 		}
 		if i.Op == p.Filter && w.exec != nil && w.exec.plan.FilterInputs != nil && !w.post && w.bindings != nil && w.depth == 0 && w.Pool != nil {
 			if inputs, ok := w.exec.plan.FilterInputs[id]; ok {
 				if w.exec.tracked != nil {
-					return w.trackedFilter(id, i, from, inputs), nil
+					return w.trackedFilter(id, *i, from, inputs), nil
 				}
-				return w.cachedFilter(id, i, from, inputs), nil
+				return w.cachedFilter(id, *i, from, inputs), nil
 			}
 		}
 	case p.And, p.Or:
@@ -237,7 +237,7 @@ again:
 		return w.row[i.A], nil
 	}
 	if i.Op >= p.Local {
-		return w.complex(id, i, from), nil
+		return w.complex(id, *i, from), nil
 	}
 	x, err := w.expr(i.A, from)
 	if err != nil {

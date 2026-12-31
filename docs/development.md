@@ -107,6 +107,16 @@ go test -run '^$' -bench . -benchmem -count=5 ./internal/conformance/replay
 
 Compare repeated measurements for ns/op, B/op and allocs/op. Investigate regressions before merging. The [release limits](product.md#tla-006-performance) use separate whole-process measurements.
 
+### Check ordinary predicates after evaluator changes
+
+Include a control that never exercises the new feature. A change to instruction dispatch can affect every expression, even in models that never call the new operation.
+
+```sh
+go test -run '^TestInstructionDispatch$' -bench '^Benchmark(InstructionDispatch|ForwardedArgument|SourcePredicate|RecordFilter|ComparisonLookup|Quantifiers|Next|Pair)$' -benchmem -count=5 ./internal/eval
+```
+
+`BenchmarkInstructionDispatch` alternates true and false subset checks over a string image and a conditional. Both modes use the same mapping and avoid ranked tuple lookup. Compare each mode against itself across revisions. Keep the test source identical in both builds. Check the answer and allocations alongside elapsed time, then confirm any gain on whole models. See the [dispatch comparison](../experiments/milestone-6.5/tuple-comparisons.md#integrated-dispatch-results).
+
 ## Test the native front end
 
 The local suite runs offline with the Go toolchain. It tests the real process as well as the underlying module and configuration data. Run from the repository root.

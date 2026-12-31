@@ -519,3 +519,131 @@ We then repeated the full comparison on the same binaries and machine with about
 All 60 checks passed again. The EWD840 wall limit was 7.715 ms. Both public workloads met both limits. Both gotla builds exceeded the 15.664 and 15.469 MiB private memory limits. The candidate used 2.63 and 2.62 times Manyan's memory and met both private time limits. The host reached 45% idle at the end, so the repeat was also subject to competing load.
 
 Both private CPU increases repeated in every pair. Across the two full runs, 19 of 20 private pairs used more CPU than master. Treat the 2–3% increase as a regression for follow-up. The data do not identify which execution path accounts for it. Peak memory changed by less than 0.4% on each private case in the repeat. No release exception or limit change applies.
+
+### Dispatch prototype
+
+On 2026-12-31 we tested [reading the current instruction directly](../../docs/milestones/evaluator-dispatch.md) in `expr` and `predicateTest`.
+The Go overlay kept the combined #93 changes, followed the existing forward and passed values to helpers.
+The SHA-256 prefixes were `73ab77ff2bb4` for master at `fdd7739`, `fa3d1300a8e4` for #93 and `b24078d10f00` for the prototype.
+
+Each cell gives the median of five fresh processes on the same four configurations.
+Each process used one worker on an Apple M4 Max with Go 1.27.5.
+We reversed the build order on even rounds, leaving the prototype in the middle.
+All 60 trials passed the development harness checks.
+
+CPU idle fell from 63% to 47%.
+Treat the short EWD840 measurements with particular caution. This run did not include Manyan.
+
+| Workload | Metric | Master | #93 | Prototype |
+| --- | --- | ---: | ---: | ---: |
+| EWD840 | CPU ms | 7.586 | 7.844 | 7.065 |
+| EWD840 | Wall ms | 8.265 | 8.405 | 7.694 |
+| EWD840 | Peak RSS MiB | 7.469 | 7.594 | 7.469 |
+| MCPaxosTiny | CPU ms | 160.000 | 160.177 | 154.171 |
+| MCPaxosTiny | Wall ms | 160.304 | 161.175 | 155.430 |
+| MCPaxosTiny | Peak RSS MiB | 11.266 | 11.047 | 11.219 |
+| Private 1 | CPU ms | 4,414.517 | 4,473.750 | 4,118.695 |
+| Private 1 | Wall ms | 4,417.161 | 4,482.278 | 4,121.561 |
+| Private 1 | Peak RSS MiB | 16.281 | 16.203 | 16.312 |
+| Private 2 | CPU ms | 3,814.712 | 3,869.396 | 3,522.236 |
+| Private 2 | Wall ms | 3,814.566 | 3,875.010 | 3,523.060 |
+| Private 2 | Peak RSS MiB | 16.234 | 16.344 | 16.375 |
+
+Separate counters recorded 202 million and 154 million calls to `expr` on Private 1 and 2 respectively.
+Neither workload called `searchText`, `sortText` or `textProduct`.
+With `go tool objdump` we saw an extra address calculation in the #93 instruction copy.
+The prototype removed the unconditional copy at both entry points.
+
+We also measured mean retired instructions on Private 2 with macOS `/usr/bin/time -lp` in two runs with reversed order.
+In billions, #93 used 64.408, the expression change alone used 63.671, the predicate change alone used 63.785 and both used 62.992.
+A separate control restoring just the original conditional loop used 64.015 against 63.667 on master.
+That control leaves the effect on CPU time unresolved.
+
+We ran the following screen in #93, prototype, prototype, #93 order. For the prototype we supplied the temporary source overlay to Go.
+All eleven cases had lower median ns/op across six samples per build, with unchanged allocations per operation.
+The screen excluded the two forwarded argument cases.
+
+```sh
+go test -run '^$' -bench '^Benchmark(SourcePredicate|RecordFilter|Quantifiers|ComparisonLookup|Next|Pair)$' -benchmem -benchtime=200ms -count=3 ./internal/eval
+```
+
+The prototype passed 82/82 local trials and matched all 1,600 generated TLC outputs.
+Agreement stayed at 349/353 and 401/405, with no changes in status, outcome or exit against #93.
+
+### Integrated dispatch results
+
+On 2026-12-31 we rebuilt the [two dispatch loops](../../docs/milestones/evaluator-dispatch.md) in the working tree. The integrated binary matched the prototype byte for byte. We also reproduced the pre-optimization binary from a source snapshot that included the new files in #93.
+
+| Build | Source | SHA-256 prefix |
+| --- | --- | --- |
+| Master | `origin/master` at `fdd7739` | `73ab77ff2bb4` |
+| #93 | Tuple lookup changes before dispatch optimization | `fa3d1300a8e4` |
+| Integrated | #93 plus the two dispatch changes | `b24078d10f00` |
+
+All three builds matched 349/353 on score-v1 and 401/405 on score-v2. Neither comparison showed a new missed violation, improvement, regression or other change of status, outcome or exit. The full decoded JSON and exit codes also matched #93 for all 506 expanded inputs, including 101 without a TLC verdict.
+
+The integrated build passed 82/82 local acceptance trials and matched 1,600/1,600 generated TLC outputs. Package checks and the race detector in the evaluator and optimizer passed. The dispatch tests cover cache hits and misses, shared instructions and skipped errors. They distinguish a Boolean error at the call site from an error inside the target.
+
+#### Whole processes
+
+We used the same Apple M4 Max, Go 1.27.5, Manyan 0.23.0 and one worker per process. Before timing, the harness rejected a stale private configuration. We verified the frozen v0.8.0 file hashes against the prototype captures and used those inputs for both private workloads.
+
+A temporary overlay of [TestSafetyComparison](../../cmd/reference/comparison_test.go) included EWD840 and replaced the historical membership control with #93. The first round ran master, #93, Manyan and the integrated build. Each subsequent round started one position later. The harness checked each result and required a positive CPU time. We took independent medians across five runs of each build on each workload. Both percentage columns compare the integrated build with the named baseline.
+
+All 80 trials validated. CPU idle rose from 45% to 62% during the comparison. Other jobs were running.
+
+| Workload | Median | Master | #93 | Integrated | Manyan | vs. master | vs. #93 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| EWD840 | CPU ms | 6.705 | 6.698 | 6.384 | 5.033 | -4.79% | -4.69% |
+| EWD840 | Wall ms | 7.927 | 7.447 | 7.709 | 6.448 | -2.75% | +3.52% |
+| EWD840 | Peak RSS MiB | 7.406 | 7.594 | 7.516 | 4.422 | +1.48% | -1.03% |
+| MCPaxosTiny | CPU ms | 160.670 | 162.177 | 154.244 | 162.552 | -4.00% | -4.89% |
+| MCPaxosTiny | Wall ms | 161.788 | 162.934 | 155.377 | 165.437 | -3.96% | -4.64% |
+| MCPaxosTiny | Peak RSS MiB | 11.109 | 10.891 | 11.156 | 7.219 | +0.42% | +2.44% |
+| Private 1 | CPU ms | 4,509.378 | 4,616.910 | 4,201.833 | 8,450.896 | -6.82% | -8.99% |
+| Private 1 | Wall ms | 4,573.563 | 4,630.302 | 4,246.755 | 8,532.044 | -7.15% | -8.28% |
+| Private 1 | Peak RSS MiB | 16.234 | 16.453 | 16.422 | 6.297 | +1.15% | -0.19% |
+| Private 2 | CPU ms | 3,893.459 | 3,930.595 | 3,608.449 | 5,156.828 | -7.32% | -8.20% |
+| Private 2 | Wall ms | 3,900.978 | 3,933.454 | 3,618.154 | 5,175.518 | -7.25% | -8.02% |
+| Private 2 | Peak RSS MiB | 16.141 | 16.203 | 16.031 | 6.141 | -0.68% | -1.06% |
+
+The integrated checker used less CPU than both gotla baselines in every round on each workload. Both private CPU regressions reversed. The two private models also used less CPU than Manyan. EWD840 still used more CPU than Manyan.
+
+All four wall medians met the [TLA-006 limits](../../docs/product.md#tla-006-performance). Both public models passed the memory limit. Both private models still used 2.61 times Manyan's peak RSS, exceeding the 2.5 times limit. The limits were 15.742 and 15.352 MiB respectively. This development comparison leaves the release limits unchanged.
+
+#### Public repeat
+
+EWD840 took 0.262 ms longer than #93 by wall time despite using less CPU. We repeated both public workloads separately with the same inputs, binaries and rotation. All 40 trials validated. CPU idle fell from 63% to 30%.
+
+| Workload | Median | Master | #93 | Integrated | Manyan | vs. master | vs. #93 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| EWD840 | CPU ms | 6.224 | 6.206 | 6.097 | 5.205 | -2.04% | -1.76% |
+| EWD840 | Wall ms | 7.148 | 7.220 | 7.192 | 6.602 | +0.62% | -0.38% |
+| EWD840 | Peak RSS MiB | 7.484 | 7.641 | 7.453 | 4.406 | -0.42% | -2.45% |
+| MCPaxosTiny | CPU ms | 162.421 | 163.304 | 158.378 | 163.712 | -2.49% | -3.02% |
+| MCPaxosTiny | Wall ms | 163.190 | 164.257 | 159.719 | 166.427 | -2.13% | -2.76% |
+| MCPaxosTiny | Peak RSS MiB | 11.156 | 11.203 | 11.031 | 7.250 | -1.12% | -1.53% |
+
+Both CPU medians again improved against both gotla baselines. The small EWD840 wall differences reversed direction against each baseline. The two runs give no consistent evidence of a change in elapsed time on this short workload. Both public workloads met both TLA-006 limits again.
+
+#### Package measurements
+
+The [ordinary predicate control](../../docs/development.md#check-ordinary-predicates-after-evaluator-changes) uses homogeneous values. It never invokes a ranked lookup. We applied the same benchmark source to #93 and the integrated evaluator. We ran three 300 ms samples per batch in the order #93, integrated, integrated, #93. Each row gives the median of six samples. Other development jobs were running, so treat the sizes of individual gains as estimates.
+
+| Benchmark | #93 ns/op | Integrated ns/op | Change | Allocs/op on both |
+| --- | ---: | ---: | ---: | ---: |
+| `ComparisonLookup/short` | 283.450 | 261.150 | -7.87% | 0 |
+| `ComparisonLookup/early` | 15,068.500 | 12,343.500 | -18.08% | 0 |
+| `ComparisonLookup/late` | 29,344.500 | 27,023.500 | -7.91% | 0 |
+| `ComparisonLookup/miss` | 29,060.500 | 26,613.500 | -8.42% | 0 |
+| `ComparisonLookup/prepared` | 145.450 | 139.250 | -4.26% | 0 |
+| `SourcePredicate` | 19.295 | 16.370 | -15.16% | 0 |
+| `RecordFilter` | 981.550 | 895.600 | -8.76% | 2 |
+| `InstructionDispatch/control` | 108.650 | 96.820 | -10.89% | 0 |
+| `InstructionDispatch/planned` | 82.570 | 73.680 | -10.77% | 0 |
+| `Next` | 29.900 | 26.650 | -10.87% | 0 |
+| `Pair` | 28.480 | 23.510 | -17.45% | 0 |
+| `ForwardedArgument/control` | 15.180 | 11.330 | -25.36% | 0 |
+| `ForwardedArgument/planned` | 2.936 | 1.978 | -32.61% | 0 |
+| `Quantifiers/control` | 1,490.500 | 1,350.500 | -9.39% | 0 |
+| `Quantifiers/planned` | 1,335.000 | 1,172.500 | -12.17% | 0 |
