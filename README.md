@@ -210,7 +210,7 @@ Some models still need TLC. For example, gotla cannot enumerate `Nat` to generat
 
 ### Compatibility results
 
-**Development build · [score-v1](docs/compatibility.md)** matched **349/353** targeted TLC verdicts (**98.87%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. Gotla returned no verdict on four scored cases. The [expanded suite](experiments/milestone-6.5/tuple-comparisons.md#integrated-dispatch-results) matched 401/405 verdicts (99.01%) with zero missed violations.
+**Development build · [score-v1](docs/compatibility.md)** matched **349/353** targeted TLC verdicts (**98.87%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. See [PR #102](https://github.com/korya/gotla/pull/102) for the comparison with master. Gotla returned no verdict on four scored cases. The [expanded suite](experiments/milestone-6.5/tuple-comparisons.md#integrated-dispatch-results) matched 401/405 verdicts (99.01%) with zero missed violations.
 
 The [tuple and string checks](experiments/milestone-6.5/tuple-comparisons.md#integrated-lookup-results) matched 181 of 182 conclusive trials in a separate comparison, including all three Cartesian product cases.
 
