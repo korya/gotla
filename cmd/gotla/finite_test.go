@@ -298,7 +298,7 @@ func TestFiniteCLI(t *testing.T) {
 							t.Fatal(out)
 						}
 					case 3:
-						if got.Outcome != "input-error" || got.Kind != "evaluation" || !strings.Contains(got.Message, "positive divisor") || got.Line != 10 || got.File != "Probe.tla" {
+						if got.Outcome != "input-error" || got.Kind != "evaluation" || !strings.Contains(got.Message, "division by zero") || got.Line != 10 || got.File != "Probe.tla" {
 							t.Fatal(out)
 						}
 					}
@@ -506,7 +506,7 @@ Demand == x < 2 \/ x \in Bad`
 		if got := check(t, project(t, src, "INVARIANT Valid"), 0); got.Count != 3 || !slices.Equal(got.Values, []string{"7  0", "7  0", "7  0"}) {
 			t.Fatal(got)
 		}
-		if got := check(t, project(t, src, "INVARIANT Demand"), 3); got.Kind != "evaluation" || !strings.Contains(got.Message, "positive divisor") {
+		if got := check(t, project(t, src, "INVARIANT Demand"), 3); got.Kind != "evaluation" || !strings.Contains(got.Message, "division by zero") {
 			t.Fatal(got)
 		}
 	})
@@ -694,7 +694,7 @@ OK == x \in {f \in [1..1 -> 1..2] : `
 			t.Fatal(r)
 		}
 		c = project(t, src+`f[1]=1 \/ 1 \div (2-f[1]) = 0}`, "INVARIANT OK")
-		if r := check(t, c, 3); r.Kind != "evaluation" || r.Line != 6 || !strings.Contains(r.Message, "positive divisor") {
+		if r := check(t, c, 3); r.Kind != "evaluation" || r.Line != 6 || !strings.Contains(r.Message, "division by zero") {
 			t.Fatal(r)
 		}
 		c = project(t, src+`f[1]=1} \/ 1 \div 0 = 1`, "INVARIANT OK")
@@ -1040,7 +1040,7 @@ Init == x = 0
 Next == /\ x' \in 1..2
         /\ \E k \in 1..2 :
              \E S \in {s \in SUBSET {x'} : Cardinality(s) \div (2-x') = 0} : S = {}`, "")
-		if got := check(t, c, 3); got.Kind != "evaluation" || !strings.Contains(got.Message, "positive divisor") {
+		if got := check(t, c, 3); got.Kind != "evaluation" || !strings.Contains(got.Message, "division by zero") {
 			t.Fatal(got)
 		}
 	})
@@ -2155,7 +2155,7 @@ Bad == x#2`, "INVARIANT Bad")
 		}{
 			{"unbound read", `ENABLED (x'>x)`, "ENABLED assignment", 2},
 			{"infinite search", `ENABLED (x' \in Nat)`, "ENABLED assignment", 2},
-			{"first branch fails", `ENABLED (x'=1 \div 0 \/ x'=x)`, "positive divisor", 3},
+			{"first branch fails", `ENABLED (x'=1 \div 0 \/ x'=x)`, "division by zero", 3},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				got := check(t, project(t, cycle+"OK == "+tc.expr, "INVARIANT OK"), tc.code)
@@ -2184,7 +2184,7 @@ OK == Use2(LAMBDA a,a:a)=1`, "conflicting declaration"},
 OK == [][Forward(LAMBDA a:a'=x',x')]_x`, "exceeds its allowed level"},
 			{"primed input", `Post(Q(_))==Q(x')
 OK == [][Post(LAMBDA a:a'=x')]_x`, "exceeds its allowed level"},
-			{"body error", `OK == Use(LAMBDA v: v \div 0,x)=x`, "positive divisor"},
+			{"body error", `OK == Use(LAMBDA v: v \div 0,x)=x`, "division by zero"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				cfg := "INVARIANT OK"
@@ -2440,16 +2440,16 @@ Apply(k)==Op(k)
 			{"partial constant miss", `F == [n \in {0,1} |-> 6 \div n]
 OK == F[1]=6 /\ F[2]=1`, "outside function domain"},
 			{"partial constant failure", `F == [n \in {0,1} |-> 6 \div n]
-OK == F[1]=6 /\ F[0]=1`, "positive divisor"},
+OK == F[1]=6 /\ F[0]=1`, "division by zero"},
 			{"requested division", `F[n \in 0..2] == 6 \div n
-OK == F[0]=0`, "positive divisor"},
+OK == F[0]=0`, "division by zero"},
 			{"whole value", `F[n \in 0..2] == 6 \div n
-OK == DOMAIN F=0..2`, "positive divisor"},
+OK == DOMAIN F=0..2`, "division by zero"},
 			{"invalid key", `F[n \in Nat] == 1 \div 0
 OK == F[-1]=0`, "outside function domain"},
 			{"invalid cached key", `F[n \in 0..1] == Print(n,n)
 OK == F[2]=2`, "outside function domain"},
-			{"key before body", `OK == [n \in 0..3 |-> 0^0][1 \div 0]=1`, "positive divisor"},
+			{"key before body", `OK == [n \in 0..3 |-> 0^0][1 \div 0]=1`, "division by zero"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				got := check(t, project(t, cycle+tc.src, "INVARIANT OK"), 3)
@@ -2486,7 +2486,7 @@ OK == F[256]=0`, "recursion depth", 2},
 			{"recursive memo domain", `F[n \in Nat] == IF n=0 THEN 0 ELSE F[0]+F[-1]
 OK == F[1]=0`, "outside function domain", 3},
 			{"recursive memo later failure", `F[n \in Nat] == IF n=0 THEN 0 ELSE F[0]+F[0]+(1 \div x)
-OK == F[1]=0`, "positive divisor", 3},
+OK == F[1]=0`, "division by zero", 3},
 			{"runaway recursion", `F[n \in Nat] == F[n]
 OK == F[x]=0`, "recursion depth", 2},
 		} {
@@ -2524,7 +2524,7 @@ Fits(q) == q \in [1..2 -> Values \union {Missing}]
 			{"invalid key", `<<1>> \notin [{"key"} -> Int]`, "incompatible function domain keys", 3},
 			{"scalar instead of function", `1 \notin [{} -> Nat]`, "invalid collection operand", 3},
 			{"invalid direct membership", `TRUE \notin Int`, "expected integer", 3},
-			{"finite operand required for empty function", `<<>> \in [{} -> Nat \union {1 \div 0}]`, "positive divisor", 3},
+			{"finite operand required for empty function", `<<>> \in [{} -> Nat \union {1 \div 0}]`, "division by zero", 3},
 			{"cannot enumerate keys", `<<>> \notin [Nat -> Int]`, "unsupported:Nat", 2},
 			{"cannot construct function space", `Cardinality([1..2 -> Nat]) = 0`, "unsupported:Nat", 2},
 			{"cannot enumerate filtered set", `Cardinality({n \in Nat : n > 0}) > 0`, "unsupported:Nat enumeration", 2},

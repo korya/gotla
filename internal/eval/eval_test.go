@@ -86,6 +86,48 @@ func TestOperands(t *testing.T) {
 	}
 }
 
+func divisionWorker() *Worker {
+	return New(&p.Program{Code: []p.Instr{
+		{Op: p.Current}, {Op: p.Current, A: 1}, {Op: p.Div, A: 0, B: 1},
+	}})
+}
+
+func TestDivisionBoundaries(t *testing.T) {
+	w := divisionWorker()
+	for _, tc := range []struct{ a, b, want int64 }{
+		{3, 2, 1},
+		{-3, 2, -2},
+		{1, -2, -1},
+		{-1, -2, 0},
+		{-2147483648, -2, 1073741824},
+		{-2147483647, -1, 2147483647},
+		{2147483647, -2147483648, -1},
+		{value.MinInt, 1, value.MinInt},
+		{value.MinInt, value.MinInt, 1},
+		{value.MaxInt, value.MinInt, -1},
+		{value.MaxInt, -2, -(1 << 60)},
+		{value.MinInt + 1, -2, (1 << 60) - 1},
+	} {
+		a, _ := value.Integer(tc.a)
+		b, _ := value.Integer(tc.b)
+		got, ok := w.get(2, state.View{a, b}).Int()
+		if !ok || got != tc.want {
+			t.Errorf("%d div %d = %d, want %d", tc.a, tc.b, got, tc.want)
+		}
+	}
+}
+
+func BenchmarkSignedDivision(b *testing.B) {
+	w := divisionWorker()
+	row := state.View{value.Int(3), value.Int(-2)}
+	b.ReportAllocs()
+	for b.Loop() {
+		if got := w.get(2, row); got != value.Int(-2) {
+			b.Fatal(got)
+		}
+	}
+}
+
 func TestAssert(t *testing.T) {
 	code := &p.Program{Composite: true, Strings: []string{"detail"}, Locations: make([]source.Location, 3),
 		Code: []p.Instr{{Value: value.True}, {Value: value.String(0)}, {Op: p.Assert, A: 0, B: 1}}}

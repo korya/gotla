@@ -132,7 +132,7 @@ Edge == [][\A u \in {0,1} : S(u)' = S(u)]_vars
 					t.Fatal(r)
 				}
 			case 3:
-				if r.Line != 5 || !strings.Contains(r.Message, "positive") {
+				if r.Line != 5 || !strings.Contains(r.Message, "division by zero") {
 					t.Fatal(r)
 				}
 			}
