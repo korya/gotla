@@ -120,6 +120,7 @@ go run ./cmd/reference accept -candidate "$PWD/bin/gotla"
 | String and tuple comparisons | [Preserve lookup order and check mixed comparisons](docs/milestones/tuple-comparisons.md) |
 | Tuple lookup | [Check string products and stored sets in TLC order](docs/milestones/tuple-lookup.md) |
 | Evaluator dispatch | [Read instructions directly and verify CPU cost on ordinary checks](docs/milestones/evaluator-dispatch.md) |
+| Sequence sorting | [Check comparator order, captures and errors](docs/milestones/sort-seq.md) |
 | String sequences | [Build and filter strings in finite models](docs/milestones/string-sequences.md) |
 | Authoring | [7.2. Deterministic TLA+ formatting](docs/milestones/milestone-7.2.md) · [7.3. PlusCal translation and compatibility](docs/milestones/milestone-7.3.md) |
 

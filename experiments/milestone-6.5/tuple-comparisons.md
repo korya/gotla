@@ -647,3 +647,96 @@ The [ordinary predicate control](../../docs/development.md#check-ordinary-predic
 | `ForwardedArgument/planned` | 2.936 | 1.978 | -32.61% | 0 |
 | `Quantifiers/control` | 1,490.500 | 1,350.500 | -9.39% | 0 |
 | `Quantifiers/planned` | 1,335.000 | 1,172.500 | -12.17% | 0 |
+
+## SortSeq results
+
+On 2026-12-31, we compared master `4f3dc88` with the development build that evaluates `TLC!SortSeq`. The performance comparison used binaries with SHA-256 prefixes `2028bd5c4c93` and `f60648953173`.
+We repeated both frozen suites against a clean build of the same master revision (`c6e9e29941e0`).
+The final candidate matched the measured executable byte for byte.
+Both comparisons used the same frozen inputs and expectations and produced the same case changes.
+
+The final build passed 82/82 local acceptance trials. The package tests, benchmark smoke checks and race tests for compilation, optimization and evaluation passed.
+We also ran the [documented CLI checks](../../docs/acceptance.md#tuple-comparison-checks) separately and compared all 27 successful examples in `TestSortSeq` directly with pinned TLC.
+Each example matched the expected output in order.
+
+| Check | Master | With SortSeq |
+| --- | ---: | ---: |
+| [Conclusive tuple trials](tuple-comparisons.tsv) | 181/182 | 182/182 |
+| [score-v1](../../docs/compatibility.md) | 349/353 | 350/353 |
+| score-v2 | 401/405 | 402/405 |
+| Missed / extra violations in either suite | 0 / 0 | 0 / 0 |
+
+Only `unsupported-sort` changed. The invariant asks whether sorting `<<2,1>>` with `LAMBDA a,b: a<b` gives `<<1,2>>`. The checker went from incomplete (exit 2) to pass (exit 0). The three remaining gaps in each suite are `expr-enabled`, `negdiv` and `negdiv2`. We excluded the 93 and 101 cases respectively where TLC gave no verdict. The tuple trials overlap the frozen suites. Both ordinary and planned execution check all 182 conclusive trials through the [CLI test](../../cmd/gotla/tuple_comparisons_test.go). The other 131 rows have no conclusive TLC verdict.
+
+### Comparator checks
+
+The [permanent scenarios](../../cmd/gotla/sort_test.go) cover strict and non-strict ties, forwarding, effects, invalid calls, state transitions, action properties, counterexamples and authoring. TLC 2.19 supplied the expected tuples and comparison order. It reproduced the two-state counterexample without `ALIAS`. This pinned version rejects the `ALIAS` directive, so the displayed fields are a separate gotla trace check. Errors stay outside the verdict score.
+
+The return-edge test caught `NoWrap` on the transition from 2 to 0. Both tools reported the same four-state trace.
+On a separate one-state model, gotla returned exit 2 with `output-limit` and left the invariant pending.
+The [prefix test](../../docs/milestones/sort-seq.md#test-plan) verified all 342,698 events in order.
+The array occupied 8,388,603 bytes. The next event required 25 more bytes.
+
+We also generated every tuple of length zero through four over `{0,1,2}` in lexicographic order within each length. For each of six comparators we put the 121 calls in one invariant, joining `PrintT(SortSeq(tuple, comparator))` with conjunctions. Each model had one initial state and a self-loop. We compared the printed values in order between TLC 2.19 and the gotla CLI.
+
+| Comparator | Matching tuples | Purpose |
+| --- | ---: | --- |
+| `<`, `>`, `<=`, `>=` | 484/484 | Increasing, decreasing and duplicate keys |
+| `LAMBDA a,b: (a+1)%3=b` | 121/121 | Cyclic ordering |
+| `LAMBDA a,b: PrintT(<<a,b>>) /\ a#b` | 121/121 | All 474 comparison events also matched in order |
+
+These 726 examples exercise [TLC's insertion order](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org.lamport.tlatools/src/tlc2/module/TLC.java#L377-L424). A different sorting algorithm could change model output or evaluate a failing comparison that TLC skips.
+
+### Sorting measurements
+
+On an Apple M4 Max running macOS, we rotated gotla (Go 1.27.5), Manyan 0.23.0 and TLC 2.19 through five fresh processes each.
+Each process used one worker. TLC used the [pinned ARM64 Temurin 21.0.13.1+2 runtime](../../testdata/tools.json). The table gives whole-process medians. Both invariants are constant and each model visits one state, so startup matters. The second case replaces the input with `[i \in 1..256 |-> 257-i]` and the expected result with `[i \in 1..256 |-> i]`. All 30 runs passed. Master exits incomplete on the original input.
+
+| Model | Checker | CPU ms | Wall ms | Peak RSS MiB |
+| --- | --- | ---: | ---: | ---: |
+| Frozen two-element sort | gotla | 3.272 | 4.519 | 6.312 |
+| | Manyan | 2.840 | 3.916 | 3.328 |
+| | TLC | 583.616 | 649.398 | 230.656 |
+| 256 descending integers | gotla | 3.256 | 3.891 | 6.484 |
+| | Manyan | 3.559 | 4.663 | 7.906 |
+| | TLC | 646.219 | 673.414 | 237.047 |
+
+For a separate measurement of the evaluator, we ran `go test -run '^$' -bench '^BenchmarkSortSequence' -benchmem -benchtime=300ms -count=5 ./internal/compile ./internal/eval`. Median lowering cost was 1,806 ns and 36 allocations per operation. Sorting 32 descending integers and checking the result with a reused worker took 5,403 ns per operation with zero heap allocations in the measured loop.
+
+### Existing workload measurements
+
+We ran the same three-way [safety comparison](../../cmd/reference/comparison_test.go) with master, the candidate and Manyan. Each workload used identical inputs, checks and one worker. All 60 trials validated. The table reports five-run medians with rotating order. CPU idle was 65% before the run and 49% after it. Treat small differences as estimates.
+
+| Workload | Median | Master | With SortSeq | Manyan | vs. master |
+| --- | --- | ---: | ---: | ---: | ---: |
+| EWD840 | CPU ms | 6.442 | 7.018 | 5.145 | +8.94% |
+| EWD840 | Wall ms | 7.568 | 7.887 | 6.737 | +4.22% |
+| EWD840 | Peak RSS MiB | 7.484 | 7.250 | 4.406 | -3.13% |
+| MCPaxosTiny | CPU ms | 152.657 | 152.417 | 162.973 | -0.16% |
+| MCPaxosTiny | Wall ms | 153.466 | 153.007 | 164.917 | -0.30% |
+| MCPaxosTiny | Peak RSS MiB | 11.078 | 11.266 | 7.234 | +1.69% |
+| Private 1 | CPU ms | 4,110.929 | 4,110.943 | 8,292.868 | +0.00% |
+| Private 1 | Wall ms | 4,115.469 | 4,192.647 | 8,331.499 | +1.88% |
+| Private 1 | Peak RSS MiB | 16.297 | 16.516 | 6.281 | +1.34% |
+| Private 2 | CPU ms | 3,521.351 | 3,522.310 | 5,075.701 | +0.03% |
+| Private 2 | Wall ms | 3,538.476 | 3,537.765 | 5,088.392 | -0.02% |
+| Private 2 | Peak RSS MiB | 16.125 | 16.141 | 6.141 | +0.10% |
+
+All four wall times met [TLA-006](../../docs/product.md#tla-006-performance). Both builds exceeded the 2.5× peak RSS budget on the two private workloads. The candidate used 2.63× Manyan on both. The two public workloads met their memory budgets. These measurements are development checks, separate from release qualification.
+
+#### EWD840 follow-up
+
+The five-run median increased by 0.576 ms of CPU on EWD840. We repeated the safety comparison ten times with the same binaries and rotating order. Pooling all 50 validated runs per checker gave the following medians.
+
+| Checker | CPU ms | Wall ms | Peak RSS MiB |
+| --- | ---: | ---: | ---: |
+| Master | 6.698 | 7.823 | 7.523 |
+| With SortSeq | 7.107 | 8.111 | 7.445 |
+| Manyan | 5.348 | 6.974 | 4.422 |
+
+Two diagnostic comparisons tested how much of that difference persisted when we changed the measurement procedure. Neither replaces the three-way comparison.
+
+- We launched the same gotla binaries directly in 100 pairs per model. We shuffled 50 pairs in each order with seed 93 and collected CPU time with `wait4`. All EWD840 checks passed with 302 states. The candidate used less CPU in 56 pairs. Median CPU time was 5.774 ms for the candidate and 5.802 ms for master. For the three-state Counter control, the candidate used less CPU in 50 pairs. The medians were 2.236 and 2.221 ms respectively.
+- To reduce startup costs, a temporary overlay called the full CLI 64 times per process. We rotated three builds through 12 processes each and checked all 2,304 EWD840 verdicts and state counts. Median CPU per check was 3.621 ms on master, 3.591 ms with SortSeq and 3.535 ms with the new compiler but master's evaluator dispatch. The last build was a diagnostic control for a model that never sorts.
+
+The increase in the rotating whole-process comparison did not reproduce consistently. These runs do not isolate a cause. EWD840 stayed within the wall-time budget in both three-way comparisons.

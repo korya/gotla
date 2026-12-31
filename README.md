@@ -202,17 +202,17 @@ Try `bin/gotla check testdata/models/TextCycle.tla` to see three states built fr
 | Liveness | Weak and strong fairness, recurrence and eventual stability. Assume `<>[][A]_v` to require every step after a finite prefix to satisfy `A` or leave `v` unchanged. |
 | State reduction | Use symmetry for safety and [temporal progress](docs/development.md#symmetry-and-liveness). Use computed `VIEW` expressions for state identity and [`--temporal-view`](#check-liveness-with-view) for projected checks. |
 | Recursion | Use recursive functions, `LAMBDA` and [recursive operators](docs/milestones/recursive-operators.md) that pass callbacks unchanged. |
-| Strings and sequences | Join strings with `\o` or `Append`. Use `Len`, `Head`, `Tail`, `SubSeq` and `SelectSeq`. Filtering a string returns a tuple of characters. |
+| Strings and sequences | Join strings with `\o` or `Append`. Use `Len`, `Head`, `Tail`, `SubSeq`, `SelectSeq` and [`SortSeq`](docs/development.md#sequences-and-functions). Filtering or sorting a string returns a tuple of characters. |
 | Sets and operators | Test membership in `Nat` and `STRING`, define infix operators and check supported [large filtered sets](experiments/milestone-6.5/finite-spaces/results.md) without constructing every candidate. |
 | Configuration and traces | Load TLC configuration files and use `ALIAS` to choose fields for counterexamples. |
 
-Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors, evaluate `SortSeq` or check fairness directly on a composed action. Proof verification remains outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
+Some models still need TLC. For example, gotla cannot enumerate `Nat` to generate successors or check fairness directly on a composed action. Proof verification remains outside the CLI. See the [compatibility limits](docs/development.md#compatibility-limits).
 
 ### Compatibility results
 
-**Development build · [score-v1](docs/compatibility.md)** matched **349/353** targeted TLC verdicts (**98.87%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. See [PR #102](https://github.com/korya/gotla/pull/102) for the comparison with master. Gotla returned no verdict on four scored cases. The [expanded suite](experiments/milestone-6.5/tuple-comparisons.md#integrated-dispatch-results) matched 401/405 verdicts (99.01%) with zero missed violations.
+**Development build · [score-v1](docs/compatibility.md)** matched **350/353** targeted TLC verdicts (**99.15%**). Gotla missed **0 violations**. TLC gave no verdict on 93 additional inputs. The expanded suite matched **402/405** verdicts (**99.26%**). In both suites, gotla returned no verdict on the same three scored cases.
 
-The [tuple and string checks](experiments/milestone-6.5/tuple-comparisons.md#integrated-lookup-results) matched 181 of 182 conclusive trials in a separate comparison, including all three Cartesian product cases.
+The [SortSeq comparison with master](experiments/milestone-6.5/tuple-comparisons.md#sortseq-results) recovered one pass. The separate tuple and string checks now match all **182/182** conclusive TLC trials in both execution modes.
 
 For the previous release, see [PR #99](https://github.com/korya/gotla/pull/99) and the [rendering results](experiments/milestone-6.5/rendering.md#implementation-results). Checks that use `ToString` can [reuse selected helper calls and filtered sets](experiments/milestone-6.5/rendering-reuse.md#tracked-filter-and-scalar-results). The [larger filter cache](experiments/milestone-6.5/rendering-reuse.md#filter-capacity-and-input-reuse) trades memory for fewer repeated evaluations.
 

@@ -327,7 +327,11 @@ Gotla stops with exit 2 when it encounters the reverse comparison, an unproven t
 
 For tuples and functions indexed by `1..n`, concatenate with `\circ` or `\o`. Both spellings can appear in one chain. `SubSeq(q, i, j)` extracts the inclusive range and renumbers the result from 1. It returns `<<>>` when `i > j` and reports an evaluation error for a nonempty range outside the sequence.
 
-`SelectSeq(q, LAMBDA item: item /= 0)` keeps matching elements in order, including duplicates. You can also supply a named unary predicate or forward an operator parameter. For a standard operator such as `IsFiniteSet`, use `LAMBDA s: IsFiniteSet(s)`. TLC 2.19 rejects a bare standard operator when it has to call it. `SortSeq` remains unsupported.
+`SelectSeq(q, LAMBDA item: item /= 0)` keeps matching elements in order, including duplicates. You can also supply a named unary predicate or forward an operator parameter. For a standard operator such as `IsFiniteSet`, use `LAMBDA s: IsFiniteSet(s)`. TLC 2.19 rejects a bare standard operator when it has to call it.
+
+Use `SortSeq` from the `TLC` module to sort a sequence by a binary predicate. For example, with `EXTENDS Integers, TLC`, both `SortSeq(<<3,1,2>>, <)` and `SortSeq(<<3,1,2>>, LAMBDA a,b: a<b)` return `<<1,2,3>>`. You can pass a named operator or forward it through another definition. Sorting a string returns a tuple of one-character strings.
+
+Each comparison asks whether the incoming element belongs before its left neighbor. A strict comparison preserves the order of ties. Using `<=` reverses ties. The predicate must return a Boolean whenever called. Empty and singleton sequences need no comparisons. A literal number or string as the comparator body is invalid even then. Configured comparators that require extra instance arguments remain unsupported.
 
 String operations preserve spaces, escape sequences and Unicode code points without normalization.
 For example, `Len("éa")` is 2 and `Tail("éa")` is `"a"`.

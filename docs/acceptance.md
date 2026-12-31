@@ -120,7 +120,14 @@ Run `go test -count=1 ./cmd/gotla -run 'TestCommands/formatting/Text'` to check 
 
 ### Tuple comparison checks
 
-Run `go test -count=1 ./cmd/gotla -run 'TestTuple|TestNormalizedTupleSearch|TestTextProductProbes|TestRenderingUncertain|TestCommands/(tuple_comparisons|text_translation)'`. The [CLI scenarios](../cmd/gotla/tuple_comparisons_test.go) read pinned TLC outcomes from the [trial table](../experiments/milestone-6.5/tuple-comparisons.tsv). Exercise each supported conclusive case in ordinary and planned execution. Compare JSON, the named invariant, trace values, action labels and output events. Keep TLC errors outside the verdict count.
+Run `go test -count=1 ./cmd/gotla -run 'TestTuple|TestNormalizedTupleSearch|TestTextProductProbes|TestRenderingUncertain|TestSortSeq|TestFiniteCLI/sort_|TestCommands/(sort_sequence|tuple_comparisons|text_translation)'`. The [CLI scenarios](../cmd/gotla/tuple_comparisons_test.go) read pinned TLC outcomes from the [trial table](../experiments/milestone-6.5/tuple-comparisons.tsv). Exercise all 182 conclusive cases in ordinary and planned execution. Compare JSON, the named invariant, trace values, action labels and output events. Keep TLC errors outside the verdict count.
+
+The [sorting scenarios](../cmd/gotla/sort_test.go) check comparator arguments, duplicate events, captured variables, recursion, configured operators and mixed string comparisons.
+Check the exact events before an error and the entire prefix that fits the 8 MiB output limit (TLA-010).
+Verify both state variables, each step location and `ALIAS` output on the failing invariant.
+The action check must catch the return from 2 to 0 even though the checker already visited 0 (TLA-011, TLA-014).
+Validate and check the same module before and after formatting.
+The [worker test](../internal/eval/sequence_test.go) interrupts a sort and reuses the same worker and input.
 
 The [ordering and product cases](../cmd/gotla/tuple_lookup_test.go) check unused images, reserved names, configured and unknown orders, helper calls, shared probes, effects and deferred errors. Compare verdicts with and without printing and check the exact output sequence. A check that lacks evidence for a choice must stop before it prints or chooses a witness. The [generated comparison](../experiments/milestone-6.5/tuple-comparisons.md#integrated-lookup-results) replays 1,600 individual answers against pinned TLC outside the frozen scores.
 
