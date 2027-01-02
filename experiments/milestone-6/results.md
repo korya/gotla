@@ -1,6 +1,6 @@
 # gotla release checks
 
-See [v0.8.0](#v080) for the current release results.
+See [v0.9.0](#v090) for the current release results.
 
 ## v0.1.0 prerelease
 
@@ -512,4 +512,51 @@ The Mac binary has an ad hoc signature without Developer ID signing or notarizat
 
 ## v0.9.0
 
-Release qualification is pending. The current published results are for [v0.8.0](#v080).
+[gotla v0.9.0](https://github.com/korya/gotla/releases/tag/v0.9.0) supports validation, checking, formatting and PlusCal translation. The maintainer approved a one-release exception to [TLA-006](../../docs/product.md#tla-006-performance). Peak RSS reached **2.61× and 2.62× Manyan** on the two private workloads. The limit remains 2.5×. All four elapsed times and both public memory measurements passed.
+
+### v0.9.0 qualification
+
+[Master CI](https://github.com/korya/gotla/actions/runs/53237110032) passed after retrying the cancelled public comparison. All five platforms passed the [native rehearsal](https://github.com/korya/gotla/actions/runs/53253527883) for [70de7fd](https://github.com/korya/gotla/commit/70de7fdb34990eb2ba41989765239bd4b3e95023).
+
+| Check | Result |
+| --- | --- |
+| Apple Silicon acceptance | 82/82 local and 90/90 full. The suites overlap. |
+| Front end | 88 trials with zero gaps |
+| Pinned references | 228 validated trials with zero gaps |
+| Focused checks | Safety, temporal scenarios, delivery and both EWD840 controls passed |
+| [TLC verdict agreement](../../docs/compatibility.md) | 352/353 on score-v1 and 404/405 on score-v2. No missed violations. Both suites include `expr-enabled`, where TLC passed and gotla reported unsupported. |
+
+### v0.9.0 performance
+
+All 80 trials validated. Each row shows whole-process medians from five rounds with one worker on the same Apple Silicon Mac. The comparison reused the pinned private inputs from v0.8.0. Median CPU idle time was 60.2%. Offline replay confirmed the two memory failures.
+
+| Model | Tool | CPU (ms) | Elapsed (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| EWD840 | gotla | 7.369 | 8.317 | 7.328 |
+| EWD840 | Manyan | 7.697 | 9.654 | 4.406 |
+| EWD840 | everystate | 7.056 | 8.544 | 12.516 |
+| EWD840 | TLC | 1,104.383 | 742.274 | 268.453 |
+| MCPaxosTiny | gotla | 153.666 | 154.911 | 11.047 |
+| MCPaxosTiny | Manyan | 164.899 | 167.487 | 7.219 |
+| MCPaxosTiny | everystate | 345.885 | 348.783 | 14.750 |
+| MCPaxosTiny | TLC | 3,001.084 | 1,690.132 | 906.953 |
+| Private 1 | gotla | 3,986.275 | 3,992.644 | 16.359 |
+| Private 1 | Manyan | 8,191.767 | 8,220.430 | 6.266 |
+| Private 1 | everystate | 29,161.169 | 29,211.530 | 17.469 |
+| Private 1 | TLC | 66,190.843 | 68,871.757 | 10,146.156 |
+| Private 2 | gotla | 3,444.690 | 3,451.777 | 16.141 |
+| Private 2 | Manyan | 5,015.165 | 5,036.519 | 6.172 |
+| Private 2 | everystate | 16,867.625 | 16,958.048 | 17.203 |
+| Private 2 | TLC | 27,162.653 | 27,593.060 | 10,101.516 |
+
+### v0.9.0 downloads
+
+The [publisher](https://github.com/korya/gotla/actions/runs/53256055610) checked its own rebuild before upload. After publication, all five public ZIPs and both checksum files matched the rehearsal byte for byte. Each executable had the expected architecture and revision. The downloaded Apple Silicon binary passed signature verification, four smoke cases and the README examples, including exit codes 0 through 4.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| [Archive manifest](https://github.com/korya/gotla/releases/download/v0.9.0/SHA256SUMS-archives) | `54b37079e562898745bbb6efaa0e61038950d4fc8dfedeb69ac43c94ad2582ff` |
+| [Apple Silicon ZIP](https://github.com/korya/gotla/releases/download/v0.9.0/gotla_0.9.0_darwin_arm64.zip) | `e25a6d4e714064f8a8e5f59f322218a373f2efc7471de046d1139790cd289bf2` |
+| Extracted `gotla` | `2967e73d8c474bad3484603abd88a3f0149cca8afb416b48a6fd73dc96bdef83` |
+
+The Mac binary has an ad hoc signature without Developer ID signing or notarization. A dedicated clean Mac was unavailable for browser download and first launch. Linux and Windows builds remain experimental.
