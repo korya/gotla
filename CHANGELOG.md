@@ -2,9 +2,17 @@
 
 ## Unreleased
 
+## [0.9.0] - 2027-01-01
+
+gotla v0.9.0 adds sequence sorting and support for negative divisors. Rerun models that compare strings with tuples or depend on the order of values in `ToString`. Existing modules and configurations need no edits.
+
+Use `gotla validate` and `gotla check` for model checks, `gotla fmt` for formatting and `gotla translate` for PlusCal translation.
+
+See the [release checks](https://github.com/korya/gotla/blob/master/experiments/milestone-6/results.md#v090) and [TLC compatibility limits](https://github.com/korya/gotla/blob/v0.9.0/docs/development.md#compatibility-limits).
+
 ### Added
 
-- `gotla check` now evaluates [`SortSeq`](docs/development.md#sequences-and-functions) from the TLC module. Rerun checks that stopped at this operator with exit 2. Existing modules and configurations need no changes.
+- `gotla check` now evaluates [`SortSeq`](https://github.com/korya/gotla/blob/v0.9.0/docs/development.md#sequences-and-functions) from the TLC module. Rerun checks that stopped at this operator with exit 2.
 
 ### Fixed
 
@@ -14,7 +22,13 @@
 
 ### Performance
 
-- `gotla check` reads instructions directly when evaluating expressions and predicates. In a five-run comparison against `fdd7739`, median CPU time fell by 4.0–7.3% across the four [benchmark models](experiments/milestone-6.5/tuple-comparisons.md#integrated-dispatch-results). Existing models and commands need no changes.
+- `gotla check` reads instructions directly when evaluating expressions and predicates. In a five-run comparison against `fdd7739`, median CPU time fell by 4.0–7.3% across the four [benchmark models](https://github.com/korya/gotla/blob/v0.9.0/experiments/milestone-6.5/tuple-comparisons.md#integrated-dispatch-results). Existing models and commands need no changes.
+
+### Installation
+
+Choose `darwin_arm64` for Apple Silicon. Linux and Windows builds are experimental. Choose `amd64` for x86-64 or `arm64` for 64-bit ARM. Verify the ZIP against `SHA256SUMS-archives` before extracting it.
+
+The macOS binary has an ad hoc signature without Developer ID signing or Apple notarization. macOS may block the first launch. See [Apple’s guidance](https://support.apple.com/en-us/102445).
 
 ## [0.8.0] - 2026-12-29
 
